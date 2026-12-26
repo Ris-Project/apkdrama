@@ -27,6 +27,9 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // Wajib untuk flutter_local_notifications (java.time di API < 26):
+        // core library desugaring menyediakan implementasinya saat build.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -76,4 +79,10 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// Pustaka desugaring: versi 2.x wajib untuk compileSdk 34+ (AGP akan
+// memvalidasi kecocokan versi ini saat build release).
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }
