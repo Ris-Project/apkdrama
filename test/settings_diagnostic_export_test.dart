@@ -16,8 +16,7 @@ const String _shareChannel = 'dev.fluttercommunity.plus/share';
 const String _pathProviderChannel = 'plugins.flutter.io/path_provider';
 
 /// 报告文本：分享的文件内容应与它逐字节一致。
-const String _report = 'Log Diagnostik ApexDrama
-format=1\napp_version=1.6.1+161\n';
+const String _report = 'Log Diagnostik ApexDrama\nformat=1\napp_version=1.6.1+161\n';
 
 Future<String> _fixedReport({
   required String appVersion,

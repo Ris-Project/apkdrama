@@ -186,8 +186,7 @@ class DiagnosticLog {
     required String osVersion,
   }) async {
     await flush();
-    final output = StringBuffer('Log Diagnostik ApexDrama
-')
+    final output = StringBuffer('Log Diagnostik ApexDrama\n')
       ..writeln('format=1')
       ..writeln('app_version=$appVersion')
       ..writeln('platform=$platform')

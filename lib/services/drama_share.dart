@@ -11,8 +11,7 @@ class DramaShare {
 
   /// 分享文案：剧名 + 仓库下载地址（固定指向 Releases 所在页）。
   static String message(String title) =>
-      'Aku nonton drama《$title》 di ApexDrama, rekomendasi buatmu!
-'
+      'Aku nonton drama《$title》 di ApexDrama, rekomendasi buatmu!\n'
       'Alamat unduhan: $projectRepoUrl';
 
   /// 失败不抛给调用方，改为在 [context] 上提示，不打断播放。

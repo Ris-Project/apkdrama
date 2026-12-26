@@ -238,9 +238,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         title: const Text('Ekspor Log Diagnostik'),
         content: const Text(
           'Maksimal 300 peristiwa aplikasi & pemutaran dalam 48 jam terakhir hanya tercatat di perangkat, '
-          'tetap bisa diekspor setelah mulai ulang, tidak diunggah otomatis.
-
-'
+          'tetap bisa diekspor setelah mulai ulang, tidak diunggah otomatis.\n\n'
           'Laporan berisi versi aplikasi & sistem dan nama peristiwa tetap, tanpa teks error mentah, '
           'tautan pemutar, akun, atau kredensial WebDAV. Berbagi atau tidak kamu yang putuskan, '
           'Kamu bisa menyalin teks dulu untuk memeriksa sendiri.',
@@ -366,9 +364,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       builder: (BuildContext context) => AlertDialog(
         title: const Text('Aktifkan cast eksperimental'),
         content: const Text(
-          'Paket self-sign iOS tidak mendukung pencarian TV di LAN otomatis; setelah aktif, masukkan IP TV manual di panel cast.
-
-'
+          'Paket self-sign iOS tidak mendukung pencarian TV di LAN otomatis; setelah aktif, masukkan IP TV manual di panel cast.\n\n'
           'Selama cast, jaga aplikasi tetap di depan dan jangan kunci layar：video didekripsi real-time di perangkat lalu dikirim ke TV, pindah ke latar akan memutus stream.',
         ),
         actions: <Widget>[

@@ -68,7 +68,7 @@ class MockCatalogRepository implements CatalogRepository {
       ],
       hotBoard: <SearchCandidate>[
         for (final Drama drama in mockFeatured)
-          SearchCandidate(text: drama.title, score: '${drama.ratingLabel}'),
+          SearchCandidate(text: drama.title, score: drama.ratingLabel),
       ],
     );
   }
@@ -236,7 +236,7 @@ class MockRankRepository implements RankRepository {
       for (final (int index, Drama drama) in pool.indexed)
         RankEntry(
           rank: index + 1,
-          score: '${drama.ratingLabel}',
+          score: drama.ratingLabel,
           drama: drama,
         ),
     ];

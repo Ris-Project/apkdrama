@@ -64,10 +64,8 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   }
 
   String _envBlock() {
-    return 'Versi aplikasi：$_versionLabel
-'
-        'Platform：${Platform.operatingSystem}
-'
+    return 'Versi aplikasi：$_versionLabel\n'
+        'Platform：${Platform.operatingSystem}\n'
         'Versi sistem：${Platform.operatingSystemVersion}';
   }
 
@@ -80,13 +78,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       queryParameters: <String, String>{
         'labels': label,
         'title': titlePrefix,
-        'body': '$promptBody
-
-### Lingkungan
-```
-${_envBlock()}
-```
-',
+        'body': '$promptBody\n\n### Lingkungan\n```\n${_envBlock()}\n```\n',
       },
     );
     await openInBrowser(context, uri.toString());
@@ -112,25 +104,15 @@ ${_envBlock()}
         label: 'bug',
         titlePrefix: '[Bug] Data nyata gagal diambil, beralih ke data demo ',
         promptBody:
-            '### Deskripsi masalah
-'
-            'Saat membuka beranda, data nyata gagal diambil dan otomatis beralih ke data demo.
-'
-            'Penyebab gagal（pesan aplikasi）：$reason
-
-'
-            '### Langkah mereproduksi
-'
-            '1. Buka beranda aplikasi
-'
-            '2. Perhatikan banner 「Data Demo」 di bagian atas
-
-'
-            '### Kondisi jaringan
-'
+            '### Deskripsi masalah\n'
+            'Saat membuka beranda, data nyata gagal diambil dan otomatis beralih ke data demo.\n'
+            'Penyebab gagal（pesan aplikasi）：$reason\n\n'
+            '### Langkah mereproduksi\n'
+            '1. Buka beranda aplikasi\n'
+            '2. Perhatikan banner 「Data Demo」 di bagian atas\n\n'
+            '### Kondisi jaringan\n'
             '```\n$network\n```\n\n'
-            '### Log diagnostik（tanpa data pribadi, cuplikan akhir）
-'
+            '### Log diagnostik（tanpa data pribadi, cuplikan akhir）\n'
             '```\n$excerpt\n```\n',
       );
     } catch (_) {
@@ -144,14 +126,7 @@ ${_envBlock()}
 
   Future<void> _copyTemplate() async {
     final String template =
-        '【Deskripsi masalah / saran】
-
-【Langkah mereproduksi（jika masalah）】
-1. 
-2. 
-
-【Lingkungan】
-${_envBlock()}';
+        '【Deskripsi masalah / saran】\n\n【Langkah mereproduksi（jika masalah）】\n1. \n2. \n\n【Lingkungan】\n${_envBlock()}';
     await Clipboard.setData(ClipboardData(text: template));
     _snack('Template umpan balik & info lingkungan sudah disalin');
   }
@@ -219,12 +194,7 @@ ${_envBlock()}';
                         onTap: () => _openIssue(
                           label: 'bug',
                           titlePrefix: '[Bug] ',
-                          promptBody: '### Deskripsi masalah
-
-### Langkah mereproduksi
-1. 
-2. 
-',
+                          promptBody: '### Deskripsi masalah\n\n### Langkah mereproduksi\n1. \n2. \n',
                         ),
                       ),
                       SettingTile(
@@ -234,10 +204,7 @@ ${_envBlock()}';
                         onTap: () => _openIssue(
                           label: 'enhancement',
                           titlePrefix: '[Saran] ',
-                          promptBody: '### Fitur yang diharapkan
-
-### Skenario pemakaian
-',
+                          promptBody: '### Fitur yang diharapkan\n\n### Skenario pemakaian\n',
                         ),
                       ),
                       SettingTile(
@@ -303,8 +270,7 @@ class _FallbackFeedbackCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            'Penyebab gagal: $reason
-Halaman ini menampilkan data demo offline, bukan konten nyata.'
+            'Penyebab gagal: $reason\nHalaman ini menampilkan data demo offline, bukan konten nyata.'
             'Ketika melapor lewat tombol di bawah, log diagnostik tanpa data pribadi dan hasil probe jaringan（konektivitas DNS / HTTPS、'
             'ada tidaknya variabel lingkungan proxy），membantu memastikan masalah di jaringan, proxy, atau server.',
             style: TextStyle(

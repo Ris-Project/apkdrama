@@ -682,7 +682,7 @@ class _DetailHead extends StatelessWidget {
                   // 真实数据没有评分/在追数时隐藏，避免出现「0.0分 在追」。
                   if (drama.rating > 0)
                     Text(
-                      '${drama.ratingLabel}',
+                      drama.ratingLabel,
                       style: TextStyle(
                         fontSize: 12.5,
                         height: 1.2,
@@ -1108,7 +1108,7 @@ class _SynopsisSection extends StatelessWidget {
       ('Kategori', zhUi(drama.category)),
       ('Tipe', zhUi(drama.kind)),
       ('Jumlah Episode', 'Total ${drama.episodes} episode'),
-      ('Skor', '${drama.ratingLabel}'),
+      ('Skor', drama.ratingLabel),
       ('Status', 'Semua episode sudah rilis'),
       if (payType == 1) ('Tonton', 'Khusus Member'),
       if (payType == 2) ('Tonton', 'Beli per Episode'),
