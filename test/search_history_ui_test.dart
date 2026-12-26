@@ -96,6 +96,8 @@ void main() {
     searchHistory.value = <String>['总裁', '闪婚'];
     await pumpSearch(tester);
 
+    await tester.ensureVisible(find.text('Kosongkan'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Kosongkan'));
     await tester.pumpAndSettle();
 

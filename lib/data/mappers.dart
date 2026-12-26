@@ -15,6 +15,11 @@ const Map<String, String> kDiscoverChannels = <String, String>{
   'Drama Animasi': '漫剧',
   'Drama': '真人剧',
   'Film': '电影',
+  // Alias kind dari data API (nilai data tetap China): dipakai
+  // _recommendPool memetakan kind detail → channel discover.
+  '短剧': '真人剧',
+  '漫剧': '漫剧',
+  '电影': '电影',
 };
 
 /// 为字符串稳定生成一套封面渐变三色（真实剧集无内置封面色时的占位方案）。

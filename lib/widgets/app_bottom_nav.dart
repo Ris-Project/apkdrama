@@ -161,7 +161,10 @@ class _NavItem extends StatelessWidget {
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   color: color,
                 ),
-                child: Text(entry.label),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(entry.label, maxLines: 1),
+                ),
               ),
             ],
           ),

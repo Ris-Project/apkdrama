@@ -447,15 +447,19 @@ class _RightEpisodePanelState extends State<_RightEpisodePanel> {
                 ),
               ),
               const SizedBox(width: 10),
-              Text(
-                widget.totalCount > 0
-                    ? widget.seasons.isNotEmpty
-                        ? 'Total ${widget.totalCount} episode · saat ini episode ${widget.selectedEpisode} · ketuk nama musim untuk berganti musim'
-                        : 'Total ${widget.totalCount} episode · saat ini episode ${widget.selectedEpisode}'
-                    : 'Belum tayang',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: palette.textSecondary,
+              Expanded(
+                child: Text(
+                  widget.totalCount > 0
+                      ? widget.seasons.isNotEmpty
+                          ? 'Total ${widget.totalCount} episode · saat ini episode ${widget.selectedEpisode} · ketuk nama musim untuk berganti musim'
+                          : 'Total ${widget.totalCount} episode · saat ini episode ${widget.selectedEpisode}'
+                      : 'Belum tayang',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: palette.textSecondary,
+                  ),
                 ),
               ),
               const Spacer(),

@@ -366,7 +366,7 @@ void main() {
         ..current = const Duration(seconds: 30);
       await Future<void>.delayed(const Duration(milliseconds: 120));
       expect(controller.phase, CastPhase.error, reason: '没播完就停 + 回源报错 = 断流');
-      expect(controller.errorMessage, contains('已过期'));
+      expect(controller.errorMessage, contains('kedaluwarsa'));
       expect(controller.position, const Duration(seconds: 30));
 
       await controller.retry();

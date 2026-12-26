@@ -682,7 +682,7 @@ void main() {
 
       final SeriesDetailData data = await catalog().seriesDetail('m1');
 
-      expect(data.recommendTitle, '更多漫剧');
+      expect(data.recommendTitle, 'Lainnya · Drama Animasi');
       expect(client.discoverChannels, everyElement('漫剧'));
       expect(data.recommend, hasLength(10));
       expect(

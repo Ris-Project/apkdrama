@@ -5532,17 +5532,28 @@ class _PlayerTopBar extends StatelessWidget {
             ),
           // macOS 窗口置顶在原生标题栏图钉（WindowPinManager），顶栏不放入口。
           // 定时关闭：竖屏与宽屏布局都放在顶栏右侧，标题是 Expanded 不会挤溢出。
-          SleepTimerEntry(timer: sleepTimer, onTap: onSleepTimer),
-          if (showMobileActions) ...<Widget>[
-            _RailTextAction(label: speedLabel, onTap: onSpeed ?? () {}),
-            _GlassSquareButton(
-              icon: isFullscreen
-                  ? Icons.fullscreen_exit_rounded
-                  : Icons.fullscreen_rounded,
-              tooltip: isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh',
-              onPressed: onToggleFullscreen ?? () {},
+          // 集群放在 Expanded 里右对齐：窄屏时胶囊与倍速入口可弹性收缩
+          // （文字省略号），任何宽度与语言下顶栏都不会 overflow。
+          Expanded(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: <Widget>[
+                Flexible(child: SleepTimerEntry(timer: sleepTimer, onTap: onSleepTimer)),
+                if (showMobileActions) ...<Widget>[
+                  Flexible(
+                    child: _RailTextAction(label: speedLabel, onTap: onSpeed ?? () {}),
+                  ),
+                  _GlassSquareButton(
+                    icon: isFullscreen
+                        ? Icons.fullscreen_exit_rounded
+                        : Icons.fullscreen_rounded,
+                    tooltip: isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh',
+                    onPressed: onToggleFullscreen ?? () {},
+                  ),
+                ],
+              ],
             ),
-          ],
+          ),
         ],
       ),
     );
@@ -5973,8 +5984,13 @@ class _PlaybackProgress extends StatelessWidget {
                           Expanded(
                             child: Align(
                               alignment: Alignment.centerLeft,
-                              child: SizedBox(
-                                width: 90,
+                              // 泡 90px 只是期望宽度：320px 竖屏下 Expanded
+                              // 分不到 90，用 ConstrainedBox 让滑条随可用
+                              // 空间收缩，避免底栏溢出。
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 90,
+                                ),
                                 child: SliderTheme(
                                   data: SliderThemeData(
                                     trackHeight: 3,
@@ -6193,6 +6209,9 @@ class _RailTextAction extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
           child: Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            softWrap: false,
             textScaler: MediaQuery.textScalerOf(context).clamp(
               maxScaleFactor: 1.3,
             ),

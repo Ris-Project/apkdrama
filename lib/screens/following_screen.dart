@@ -546,15 +546,18 @@ class _HistoryTab extends ConsumerWidget {
         if (index == 0) {
           return Row(
             children: <Widget>[
-              Text(
-                'Total ${history.length} riwayat tontonan',
-                style: TextStyle(
-                  fontSize: 11,
-                  height: 1.2,
-                  color: colors.textTertiary,
+              Expanded(
+                child: Text(
+                  'Total ${history.length} riwayat tontonan',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    height: 1.2,
+                    color: colors.textTertiary,
+                  ),
                 ),
               ),
-              const Spacer(),
               TextButton(
                 onPressed: () => ref
                     .read(historyProvider.notifier)

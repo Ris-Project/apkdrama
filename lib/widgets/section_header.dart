@@ -53,17 +53,20 @@ class SectionHeader extends StatelessWidget {
 
     return Row(
       children: <Widget>[
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 17.5,
-            height: 1.25,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.1,
-            color: colors.textPrimary,
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 17.5,
+              height: 1.25,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.1,
+              color: colors.textPrimary,
+            ),
           ),
         ),
-        const Spacer(),
         if (trailingWidget != null)
           if (onTrailingTap != null)
             InkWell(

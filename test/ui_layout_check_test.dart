@@ -1196,9 +1196,13 @@ void main() {
     );
 
     // mock 数据里没有 category=现言 的剧：结果为空 → EmptyState。
-    await tester.tap(
-      find.descendant(of: find.byType(SoftChip), matching: find.text('Roman Modern')),
+    final Finder romanChip = find.descendant(
+      of: find.byType(SoftChip),
+      matching: find.text('Roman Modern'),
     );
+    await tester.ensureVisible(romanChip);
+    await tester.pumpAndSettle();
+    await tester.tap(romanChip);
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
@@ -1591,6 +1595,8 @@ void main() {
     expect(find.text('存储剧乙'), findsOneWidget);
 
     // 清空：现有按钮接线 clearHistory，列表被空态替换。
+    await tester.ensureVisible(find.text('Kosongkan'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Kosongkan'));
     await tester.pumpAndSettle();
     expect(find.text('Belum ada riwayat tontonan'), findsOneWidget);

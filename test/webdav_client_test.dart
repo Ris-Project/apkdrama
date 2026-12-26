@@ -50,7 +50,7 @@ void main() {
             .having(
               (WebDavException e) => e.message,
               'message',
-              contains('Sandi Aplikasi'),
+              contains('sandi aplikasi'),
             ),
       ),
     );
@@ -121,7 +121,7 @@ void main() {
             .having(
               (WebDavException e) => e.message,
               'message',
-              contains('上传同步文件失败'),
+              contains('Unggah file sinkronisasi gagal'),
             ),
       ),
     );
@@ -250,7 +250,7 @@ void main() {
         isA<WebDavException>().having(
           (WebDavException e) => e.message,
           'message',
-          contains('无法识别'),
+          contains('tidak dikenal'),
         ),
       ),
     );

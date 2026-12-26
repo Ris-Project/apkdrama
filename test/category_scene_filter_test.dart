@@ -133,6 +133,8 @@ void main() {
     expect(repo.filters.last['category_dim_theme'], <String>['cate_9163']);
 
     // 切到漫剧：面板必须按 comic_series 重新拉，旧 scene 的主题要清掉。
+    await tester.ensureVisible(_chip('Drama Animasi'));
+    await tester.pumpAndSettle();
     await tester.tap(_chip('Drama Animasi'));
     await tester.pumpAndSettle();
     expect(repo.panelGenres, contains('comic_series'));

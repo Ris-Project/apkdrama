@@ -23,9 +23,16 @@ class MockCatalogRepository implements CatalogRepository {
     String cursor = '',
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 350));
+    // Label channel kini Bahasa Indonesia; data demo memakai kind China.
+    final String kindOf = <String, String>{
+      'Drama': '短剧',
+      'Film': '电影',
+      'Serial TV': '电视剧',
+      'Drama Animasi': '漫剧',
+    }[channelLabel] ?? channelLabel;
     final List<Drama> all = channelLabel == 'Rekomendasi'
         ? mockDramas
-        : mockDramas.where((Drama d) => d.kind == channelLabel).toList();
+        : mockDramas.where((Drama d) => d.kind == kindOf).toList();
     // 游标就是下一页的起始下标；演示数据按固定页大小切分。
     final int start = int.tryParse(cursor) ?? 0;
     if (start >= all.length) {

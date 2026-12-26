@@ -138,16 +138,23 @@ class _SleepOptionCell extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: Center(
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13.5,
-              height: 1.1,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              color: selected
-                  ? Colors.white
-                  : Colors.white.withValues(alpha: 0.78),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  height: 1.1,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected
+                      ? Colors.white
+                      : Colors.white.withValues(alpha: 0.78),
+                ),
+              ),
             ),
           ),
         ),
@@ -193,27 +200,33 @@ class SleepTimerEntry extends StatelessWidget {
                       padding: EdgeInsets.symmetric(
                         horizontal: armed ? 10 : _idlePadding,
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Icon(
-                            armed ? Icons.timer_rounded : Icons.timer_outlined,
-                            size: 20,
-                            color: Colors.white.withValues(alpha: 0.86),
-                          ),
-                          if (label != null) ...<Widget>[
-                            const SizedBox(width: 4),
-                            Text(
-                              label,
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                height: 1.1,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                              ),
+                      // FittedBox：顶栏空间不足（窄屏/大字号/其他语言）时
+                      // 整个胶囊内容按比例缩小，图标永远不会再溢出。
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Icon(
+                              armed ? Icons.timer_rounded : Icons.timer_outlined,
+                              size: 20,
+                              color: Colors.white.withValues(alpha: 0.86),
                             ),
+                            if (label != null) ...<Widget>[
+                              const SizedBox(width: 4),
+                              Text(
+                                label,
+                                maxLines: 1,
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  height: 1.1,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                   ),

@@ -185,8 +185,11 @@ class WatchFeedPage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Row(
-                  children: <Widget>[
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
                     AppPillButton(
                       label: 'Lihat Semua Episode',
                       focusNode: actionFocusNode,
@@ -220,6 +223,7 @@ class WatchFeedPage extends StatelessWidget {
                         ],
                       ),
                   ],
+                ),
                 ),
               ],
             ),

@@ -30,12 +30,10 @@ Future<UpdateChannel?> showUpdateChannelGuide(BuildContext context) async {
           borderRadius: BorderRadius.circular(20),
         ),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 620),
-          child: const SingleChildScrollView(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(40, 28, 40, 24),
-              child: UpdateChannelGuide(wide: true),
-            ),
+          constraints: const BoxConstraints(maxWidth: 620, maxHeight: 500),
+          child: const Padding(
+            padding: EdgeInsets.fromLTRB(40, 28, 40, 24),
+            child: UpdateChannelGuide(wide: true),
           ),
         ),
       ),
@@ -131,7 +129,13 @@ class _UpdateChannelGuideState extends State<UpdateChannelGuide> {
             ],
           ),
           const SizedBox(height: 16),
-          Text.rich(
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Text.rich(
             TextSpan(
               children: <InlineSpan>[
                 const TextSpan(text: 'pembaruan,'),
@@ -179,6 +183,10 @@ class _UpdateChannelGuideState extends State<UpdateChannelGuide> {
             _channelCard(colors, textTheme, channel),
             const SizedBox(height: 10),
           ],
+                ],
+              ),
+            ),
+          ),
           const SizedBox(height: 6),
           _confirmButton(colors),
           TextButton(
