@@ -210,13 +210,13 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    /** Ucapkan [text]; QUEUE_REPLACE supaya ujaran baru menggantikan yang lama. */
+    /** Ucapkan [text]; QUEUE_FLUSH menggantikan ujaran yang sedang berjalan. */
     private fun speakIndonesian(text: String, utteranceId: String): Boolean {
         initTtsIfNeeded()
         if (!ttsReady) {
             return false
         }
-        val status = tts?.speak(text, TextToSpeech.QUEUE_REPLACE, null, utteranceId)
+        val status = tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
         return status == TextToSpeech.SUCCESS
     }
 
