@@ -41,6 +41,30 @@ jobs:
           channel: stable
           cache: true
 
+      # Pulihkan keystore rilis dari Secrets bila tersedia supaya APK
+      # bertanda tangan stabil: bisa menimpa instalasi lama tanpa uninstall
+      # (signature sama antar build). Tanpa Secrets, Gradle otomatis pakai
+      # debug signing (fallback lama).
+      - name: Restore release keystore (kalau ada)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > android/apex-release.jks
+            {
+              echo "storeFile=$GITHUB_WORKSPACE/android/apex-release.jks"
+              echo "storePassword=$KEYSTORE_PASSWORD"
+              echo "keyAlias=$KEY_ALIAS"
+              echo "keyPassword=$KEY_PASSWORD"
+            } > android/key.properties
+            echo "keystore rilis dipulihkan: APK bertanda tangan stabil"
+          else
+            echo "Secrets keystore belum ada: pakai debug signing"
+          fi
+
       - name: pub get
         run: flutter pub get
 
