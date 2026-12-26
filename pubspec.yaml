@@ -1,0 +1,93 @@
+name: apexduanju
+description: "ApexDrama：基于开源 SDK 的第三方短剧客户端（Android / Windows / macOS），非官方、免登录，仅供学习研究。"
+publish_to: 'none'
+
+# 版本号规则：buildNumber = major*100 + minor*10 + patch（1.4.0 -> 140）
+# 与已发布 Release 的版本保持连续；发版用 tool/bump_version.ps1 自增。
+version: 1.10.3+203
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+  # Windows HEIC 封面回退解码的 FFI 内存工具（lib/services/heic_fallback.dart）。
+  ffi: ^2.2.0
+  # 水果平台短剧的非官方 SDK（Apache-2.0，上游项目见 README 致谢）。
+  # 通过 git 依赖引用自维护 fork；ref 锁定 commit，同步上游后手动更新 ref。
+  openhongguo:
+    git:
+      url: https://github.com/Sxuan-Coder/openhongguo.git
+      path: bindings/flutter
+      ref: "6d9ccfa5c179ae05fdd5ae1761a932e6b841cc1c"
+  flutter_riverpod: ^3.4.3
+  media_kit: ^1.2.6
+  media_kit_video: ^2.0.1
+  media_kit_libs_android_video: ^1.3.8
+  media_kit_libs_ios_video: ^1.1.4
+  media_kit_libs_linux: ^1.2.1
+  shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+  package_info_plus: ^10.2.2
+  media_kit_libs_windows_video: ^1.0.11
+  # macOS 桌面播放内核（libmpv xcframeworks）。缺点：pod install 时会联网
+  # 从 GitHub releases 下载约 100MB，且把最低系统版本钉在 macOS 12。
+  media_kit_libs_macos_video: ^1.1.4
+  window_manager: ^0.5.1
+  path_provider: ^2.1.6
+  open_filex: ^5.0.0
+  # WebDAV 云同步（GET/PUT/MKCOL/PROPFIND 自定义方法 + 基础认证）。
+  http: ^1.6.0
+  # 应用内更新包的 SHA-256 校验（lib/services/update_integrity.dart）。
+  crypto: ^3.0.6
+  share_plus: ^13.3.1
+  flutter_cache_manager: ^3.5.0
+  file_picker: ^13.4.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+
+# media_kit 三件套统一指向自建 fork 的同一 commit（以 fb84e957 为基线
+# cherry-pick 上游 D3D11 渲染后端 6 个提交，issue #132；三件套必须同源，
+# 否则 render_d3d11 API 缺失会导致 Windows 编译失败）：
+# - Linux 内嵌渲染修复（media-kit/media-kit#1466，修复 #1404）在基线内；
+# - macOS/iOS 的 Package.swift 已删（fb84e957），留着它们会让 Flutter 3.47
+#   改走 SPM，兄弟目录探测失败后编进空 stub，Darwin 端整个视频黑屏；
+# - Windows 新增 D3D11 硬件纹理渲染（libmpv 0.42），初始化失败回落 S/W。
+# ref 锁 fork 的 commit SHA；改动后务必核对各平台产物
+# （见 tool/verify_darwin_video_plugin.py）。
+dependency_overrides:
+  media_kit:
+    git:
+      url: https://github.com/Sxuan-Coder/media-kit.git
+      ref: "dca78605bdc18e45e3d274e4644084b33b994016"
+      path: media_kit
+  media_kit_video:
+    git:
+      url: https://github.com/Sxuan-Coder/media-kit.git
+      ref: "dca78605bdc18e45e3d274e4644084b33b994016"
+      path: media_kit_video
+  media_kit_libs_windows_video:
+    git:
+      url: https://github.com/Sxuan-Coder/media-kit.git
+      ref: "dca78605bdc18e45e3d274e4644084b33b994016"
+      path: libs/windows/media_kit_libs_windows_video
+
+# For information on the generic Dart part of this file, see the
+# following page: https://dart.dev/tools/pub/pubspec
+
+# The following section is specific to Flutter packages.
+flutter:
+
+  uses-material-design: true
+
+  assets:
+    - assets/images/logo.png
+    - assets/images/logo-transparent.png
+    - assets/images/logo-transparent-sizes/logo-transparent-512.png

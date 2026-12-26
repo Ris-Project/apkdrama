@@ -1,0 +1,556 @@
+#include "flutter_window.h"
+
+#include <flutter/method_channel.h>
+#include <flutter/standard_method_codec.h>
+#include <flutter_windows.h>
+#include <windowsx.h>
+#include <dwmapi.h>
+
+#include <algorithm>
+#include <cmath>
+#include <optional>
+
+#include "caption_pin.h"
+#include "flutter/generated_plugin_registrant.h"
+
+#ifndef DWMWA_WINDOW_CORNER_PREFERENCE
+#define DWMWA_WINDOW_CORNER_PREFERENCE 33
+#endif
+#ifndef DWMWCP_DONOTROUND
+#define DWMWCP_DONOTROUND 1
+#endif
+#ifndef DWMWA_BORDER_COLOR
+#define DWMWA_BORDER_COLOR 34
+#endif
+#ifndef DWMWA_COLOR_NONE
+#define DWMWA_COLOR_NONE 0xFFFFFFFE
+#endif
+
+namespace {
+// Start with a 480dp long edge and keep the short edge >= 180dp so the
+// controls stay usable; on 1080p+ desktops 16:9 -> 480x270, 9:16 -> 270x480.
+constexpr LONG kMiniLongEdge = 480;
+constexpr LONG kMiniMinShortEdge = 180;
+constexpr int kMiniMargin = 16;
+// Non-client resize band on left/right/bottom, hardcoded 8px.
+// The DWM invisible drag border is 8px.
+constexpr LONG kFrameInset = 8;
+
+// Physical window bounds <-> Flutter client bounds (video display area).
+SIZE WindowSizeForClient(SIZE client) {
+  return {client.cx + 2 * kFrameInset, client.cy + kFrameInset};
+}
+
+SIZE ClientSizeForWindow(SIZE window) {
+  return {std::max<LONG>(1, window.cx - 2 * kFrameInset),
+          std::max<LONG>(1, window.cy - kFrameInset)};
+}
+
+double EffectiveAspect(double aspect, bool portrait) {
+  return aspect > 0.0 ? aspect : (portrait ? 9.0 / 16.0 : 16.0 / 9.0);
+}
+
+// Derive client (video) size from the long edge and video aspect.
+SIZE AspectSize(double aspect, LONG long_edge) {
+  const LONG other = static_cast<LONG>(std::lround(
+      aspect >= 1.0 ? long_edge / aspect : long_edge * aspect));
+  return aspect >= 1.0
+             ? SIZE{long_edge, std::max<LONG>(1, other)}
+             : SIZE{std::max<LONG>(1, other), long_edge};
+}
+
+SIZE MinSizeForAspect(double aspect, UINT dpi) {
+  const LONG short_edge = MulDiv(kMiniMinShortEdge, dpi, 96);
+  return AspectSize(aspect, static_cast<LONG>(std::lround(
+      aspect >= 1.0 ? short_edge * aspect : short_edge / aspect)));
+}
+
+SIZE FitToBounds(SIZE size, LONG max_w, LONG max_h) {
+  const double scale = std::min({1.0, static_cast<double>(max_w) / size.cx,
+                                 static_cast<double>(max_h) / size.cy});
+  if (scale >= 1.0) return size;
+  return {std::max<LONG>(1, static_cast<LONG>(std::lround(size.cx * scale))),
+          std::max<LONG>(1, static_cast<LONG>(std::lround(size.cy * scale)))};
+}
+}  // namespace
+
+// Host the existing Flutter view in a second HWND. Windows retains both the
+// main window's snap layout and the normal bounds it will use when unsnapped.
+class MiniPlayerWindow : public Win32Window {
+ public:
+  MiniPlayerWindow(Win32Window& main_window, flutter::FlutterEngine& engine)
+      : main_window_(main_window), engine_(engine) {}
+
+  bool Enter(bool portrait) {
+    if (GetHandle()) return true;
+    in_size_move_ = false;
+    pending_orientation_.reset();
+    if (aspect_ratio_ > 0.0) portrait = aspect_ratio_ < 1.0;
+    if (!Place(portrait)) return false;
+    if (!main_window_.TransferChildContent(*this)) {
+      Destroy();
+      return false;
+    }
+    ShowWindow(GetHandle(), SW_SHOW);
+    ShowWindow(main_window_.GetHandle(), SW_HIDE);
+    return true;
+  }
+
+  bool Exit() {
+    if (!GetHandle()) return true;
+    const bool active = GetForegroundWindow() == GetHandle();
+    if (!TransferChildContent(main_window_)) return false;
+    ShowWindow(main_window_.GetHandle(), active ? SW_SHOW : SW_SHOWNA);
+    Destroy();
+    return true;
+  }
+
+  bool SetOrientation(bool portrait) {
+    if (!GetHandle()) return true;
+    if (aspect_ratio_ > 0.0) portrait = aspect_ratio_ < 1.0;
+    return ApplyOrientation(portrait);
+  }
+
+  /// Update the video aspect ratio and immediately clamp the window size.
+  bool SetAspectRatio(double aspect) {
+    if (!(aspect > 0.0) || !std::isfinite(aspect)) return false;
+    aspect_ratio_ = aspect;
+    return !GetHandle() || ApplyOrientation(aspect < 1.0, true);
+  }
+
+ protected:
+  bool OnCreate() override {
+    ApplyFrameStyle();
+    SetWindowPos(GetHandle(), nullptr, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE |
+                     SWP_FRAMECHANGED);
+    return true;
+  }
+
+  LRESULT MessageHandler(HWND hwnd, UINT message, WPARAM wparam,
+                         LPARAM lparam) noexcept override {
+    // window_manager's TitleBarStyle.hidden: keep a fixed native non-client
+    // resize band on left/right/bottom, drop the top caption.
+    if (message == WM_NCCALCSIZE && wparam == TRUE) {
+      auto* params = reinterpret_cast<NCCALCSIZE_PARAMS*>(lparam);
+      params->rgrc[0].right -= kFrameInset;
+      params->rgrc[0].bottom -= kFrameInset;
+      params->rgrc[0].left += kFrameInset;
+      return 0;
+    }
+    if (message == WM_NCACTIVATE) {
+      return 1;
+    }
+    // Keep a native drag strip on the top band (d07a89b): while paused or when
+    // controls stay visible, the center/bottom is covered by playback buttons,
+    // so the Flutter gesture channel alone is unreliable. Only apply it to
+    // HTCLIENT hits so the native NC resize bands and corners win; reserve the
+    // 8px top corners for resizing and the top-right restore button.
+    if (message == WM_NCHITTEST) {
+      const LRESULT hit =
+          Win32Window::MessageHandler(hwnd, message, wparam, lparam);
+      if (hit == HTCLIENT) {
+        POINT pt{GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)};
+        RECT window{};
+        if (GetWindowRect(hwnd, &window)) {
+          const UINT dpi = FlutterDesktopGetDpiForHWND(hwnd);
+          const LONG strip = MulDiv(24, dpi, 96);
+          const LONG corner = kFrameInset;
+          const LONG buttons = MulDiv(52, dpi, 96);
+          const LONG x = pt.x - window.left;
+          const LONG y = pt.y - window.top;
+          if (y >= 0 && y < strip && x >= corner &&
+              x < (window.right - window.left) - buttons) {
+            return HTCAPTION;
+          }
+        }
+      }
+      return hit;
+    }
+    if (message == WM_SIZING) {
+      ClampSizingRect(static_cast<UINT>(wparam),
+                      reinterpret_cast<RECT*>(lparam));
+      return TRUE;
+    }
+    if (message == WM_CLOSE) {
+      PostMessage(main_window_.GetHandle(), WM_CLOSE, wparam, lparam);
+      return 0;
+    }
+    if (message == WM_ENTERSIZEMOVE) in_size_move_ = true;
+    if (message == WM_EXITSIZEMOVE) {
+      if (aspect_ratio_ > 0.0) portrait_ = aspect_ratio_ < 1.0;
+      RECT rect{};
+      if (GetWindowRect(hwnd, &rect)) {
+        const UINT dpi = FlutterDesktopGetDpiForHWND(hwnd);
+        const SIZE client = ClientSizeForWindow(
+            {rect.right - rect.left, rect.bottom - rect.top});
+        sizes_[portrait_] = {MulDiv(client.cx, 96, dpi),
+                             MulDiv(client.cy, 96, dpi)};
+      }
+      in_size_move_ = false;
+    }
+    if (pending_orientation_ && (message == WM_EXITSIZEMOVE ||
+        (message == WM_SIZE && wparam == SIZE_RESTORED))) {
+      SetOrientation(*pending_orientation_);
+    }
+    engine_.ProcessExternalWindowMessage(hwnd, message, wparam, lparam);
+    const LRESULT result =
+        Win32Window::MessageHandler(hwnd, message, wparam, lparam);
+    if (message == WM_DWMCOLORIZATIONCOLORCHANGED ||
+        message == WM_SETTINGCHANGE) {
+      ApplyFrameStyle();
+    }
+    return result;
+  }
+
+ private:
+  void ApplyFrameStyle() {
+    const HWND hwnd = GetHandle();
+    if (!hwnd) return;
+    // Win11 removes the border; Win10 uses dark mode DWM border line.
+    const BOOL dark = TRUE;
+    DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark,
+                          sizeof(dark));
+    const DWORD corner = DWMWCP_DONOTROUND;
+    DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, &corner,
+                          sizeof(corner));
+    const COLORREF border = DWMWA_COLOR_NONE;
+    DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, &border, sizeof(border));
+  }
+
+  bool Place(bool portrait) {
+    HWND hwnd = GetHandle();
+    HMONITOR monitor = MonitorFromWindow(hwnd ? hwnd : main_window_.GetHandle(),
+                                         MONITOR_DEFAULTTONEAREST);
+    MONITORINFO info{};
+    info.cbSize = sizeof(info);
+    RECT current{};
+    if (!GetMonitorInfo(monitor, &info) ||
+        (hwnd && !GetWindowRect(hwnd, &current))) {
+      return false;
+    }
+    const UINT dpi = FlutterDesktopGetDpiForMonitor(monitor);
+    const LONG margin = MulDiv(kMiniMargin, dpi, 96);
+    const RECT& work = info.rcWork;
+    const double aspect = EffectiveAspect(aspect_ratio_, portrait);
+    // Keep the user's long edge and derive the client (video) size from the
+    // aspect, then fit it into the monitor work area.
+    const SIZE base = sizes_[portrait ? 1 : 0];
+    const LONG long_edge = MulDiv(portrait ? base.cy : base.cx, dpi, 96);
+    const SIZE max_client = ClientSizeForWindow(
+        {std::max<LONG>(1, work.right - work.left - 2 * margin),
+         std::max<LONG>(1, work.bottom - work.top - 2 * margin)});
+    const SIZE client =
+        FitToBounds(AspectSize(aspect, long_edge), max_client.cx, max_client.cy);
+    const SIZE window = WindowSizeForClient(client);
+    const LONG width = window.cx;
+    const LONG height = window.cy;
+    const LONG x = hwnd ? std::clamp(current.left, work.left, work.right - width)
+                        : work.right - width - margin;
+    const LONG y = hwnd ? std::clamp(current.top, work.top, work.bottom - height)
+                        : work.bottom - height - margin;
+    if (hwnd) {
+      if (!SetWindowPos(hwnd, nullptr, x, y, width, height,
+                        SWP_NOZORDER | SWP_NOACTIVATE)) {
+        return false;
+      }
+    } else if (!Create(L"ApexDrama", {x, y, x + width, y + height},
+                       WS_POPUP | WS_THICKFRAME, WS_EX_APPWINDOW | WS_EX_TOPMOST)) {
+      return false;
+    }
+    portrait_ = portrait;
+    return true;
+  }
+
+  bool ApplyOrientation(bool portrait, bool force = false) {
+    if (in_size_move_ || IsIconic(GetHandle())) {
+      pending_orientation_ = portrait;
+      return true;
+    }
+    pending_orientation_.reset();
+    return (!force && portrait == portrait_) || Place(portrait);
+  }
+
+  /// WM_SIZING: clamp the dragged rect to the video aspect, anchoring the
+  /// non-dragged edges and staying within the monitor work area.
+  void ClampSizingRect(UINT edge, RECT* rect) {
+    const HWND hwnd = GetHandle();
+    const UINT dpi = FlutterDesktopGetDpiForHWND(hwnd);
+    const double aspect = EffectiveAspect(aspect_ratio_, portrait_);
+    const SIZE min = MinSizeForAspect(aspect, dpi);
+    const SIZE min_window = WindowSizeForClient(min);
+
+    MONITORINFO info{};
+    info.cbSize = sizeof(info);
+    const bool has_work =
+        GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST),
+                       &info) != FALSE;
+    SIZE max_client = {LONG_MAX, LONG_MAX};
+    if (has_work) {
+      const LONG margin = MulDiv(kMiniMargin, dpi, 96);
+      const SIZE max_window = {
+          std::max<LONG>(min_window.cx,
+                         info.rcWork.right - info.rcWork.left - 2 * margin),
+          std::max<LONG>(min_window.cy,
+                         info.rcWork.bottom - info.rcWork.top - 2 * margin)};
+      max_client = ClientSizeForWindow(max_window);
+    }
+
+    const SIZE dragged = ClientSizeForWindow(
+        {rect->right - rect->left, rect->bottom - rect->top});
+    LONG width;
+    LONG height;
+    if (edge == WMSZ_TOP || edge == WMSZ_BOTTOM) {
+      height = std::clamp(dragged.cy, min.cy, max_client.cy);
+      width = std::clamp(static_cast<LONG>(std::lround(height * aspect)),
+                         min.cx, max_client.cx);
+      height = std::max<LONG>(
+          min.cy, static_cast<LONG>(std::lround(width / aspect)));
+    } else {
+      width = std::clamp(dragged.cx, min.cx, max_client.cx);
+      height = std::clamp(static_cast<LONG>(std::lround(width / aspect)),
+                          min.cy, max_client.cy);
+      width = std::max<LONG>(
+          min.cx, static_cast<LONG>(std::lround(height * aspect)));
+    }
+
+    const SIZE outer = WindowSizeForClient({width, height});
+    if (edge == WMSZ_LEFT || edge == WMSZ_TOPLEFT || edge == WMSZ_BOTTOMLEFT)
+      rect->left = rect->right - outer.cx;
+    else
+      rect->right = rect->left + outer.cx;
+    if (edge == WMSZ_TOP || edge == WMSZ_TOPLEFT || edge == WMSZ_TOPRIGHT)
+      rect->top = rect->bottom - outer.cy;
+    else
+      rect->bottom = rect->top + outer.cy;
+
+    if (has_work) {
+      const RECT& work = info.rcWork;
+      const LONG dx =
+          rect->right > work.right
+              ? work.right - rect->right
+              : (rect->left < work.left ? work.left - rect->left : 0);
+      const LONG dy =
+          rect->bottom > work.bottom
+              ? work.bottom - rect->bottom
+              : (rect->top < work.top ? work.top - rect->top : 0);
+      OffsetRect(rect, dx, dy);
+    }
+  }
+
+  Win32Window& main_window_;
+  flutter::FlutterEngine& engine_;
+  bool portrait_ = false;
+  bool in_size_move_ = false;
+  double aspect_ratio_ = 0.0;
+  std::optional<bool> pending_orientation_;
+  SIZE sizes_[2] = {AspectSize(16.0 / 9.0, kMiniLongEdge),
+                    AspectSize(9.0 / 16.0, kMiniLongEdge)};
+};
+
+FlutterWindow::FlutterWindow(const flutter::DartProject& project)
+    : project_(project) {}
+
+FlutterWindow::~FlutterWindow() {}
+
+bool FlutterWindow::OnCreate() {
+  if (!Win32Window::OnCreate()) {
+    return false;
+  }
+
+  RECT frame = GetClientArea();
+
+  // The size here must match the window dimensions to avoid unnecessary surface
+  // creation / destruction in the startup path.
+  flutter_controller_ = std::make_unique<flutter::FlutterViewController>(
+      frame.right - frame.left, frame.bottom - frame.top, project_);
+  // Ensure that basic setup of the controller was successful.
+  if (!flutter_controller_->engine() || !flutter_controller_->view()) {
+    return false;
+  }
+  RegisterPlugins(flutter_controller_->engine());
+  mini_player_ = std::make_unique<MiniPlayerWindow>(
+      *this, *flutter_controller_->engine());
+  flutter::MethodChannel<> mini_channel(
+      flutter_controller_->engine()->messenger(), "apexduanju/mini_player",
+      &flutter::StandardMethodCodec::GetInstance());
+  mini_channel.SetMethodCallHandler([this](const auto& call, auto result) {
+    bool ok;
+    if ((call.method_name() == "enter" || call.method_name() == "setOrientation") &&
+        call.arguments() &&
+        std::holds_alternative<bool>(*call.arguments())) {
+      const bool portrait = std::get<bool>(*call.arguments());
+      ok = call.method_name() == "enter" ? mini_player_->Enter(portrait)
+                                         : mini_player_->SetOrientation(portrait);
+    } else if (call.method_name() == "setAspectRatio" && call.arguments() &&
+               std::holds_alternative<double>(*call.arguments())) {
+      ok = mini_player_->SetAspectRatio(std::get<double>(*call.arguments()));
+    } else if (call.method_name() == "exit") {
+      ok = mini_player_->Exit();
+    } else if (call.method_name() == "drag" && mini_player_->GetHandle()) {
+      ReleaseCapture();
+      ok = PostMessage(mini_player_->GetHandle(), WM_SYSCOMMAND,
+                       SC_MOVE | HTCAPTION, 0) != 0;
+    } else {
+      result->NotImplemented();
+      return;
+    }
+    if (ok) {
+      result->Success();
+    } else {
+      result->Error("window", "Could not change mini player mode");
+    }
+  });
+  // Boss key (issue #159): Ctrl+Alt+B as a system-wide hotkey so it works
+  // while the window is hidden and while another app has focus. hide/show
+  // target whichever window is visible: in mini mode the Flutter view lives
+  // in the mini HWND and the main window is already hidden, so hiding the
+  // main window would leave the mini window on screen.
+  boss_channel_ = std::make_unique<flutter::MethodChannel<>>(
+      flutter_controller_->engine()->messenger(), "apexduanju/boss_key",
+      &flutter::StandardMethodCodec::GetInstance());
+  boss_channel_->SetMethodCallHandler([this](const auto& call, auto result) {
+    if (call.method_name() == "register") {
+      // Dart sends {keyId, control, alt, shift, meta} (the user-configurable
+      // combo, see boss_key_prefs.dart); map it to a Win32 VK + modifiers.
+      // Argument-less calls fall back to the default Ctrl+Alt+B.
+      int64_t key_id = 0x62;  // LogicalKeyboardKey.keyB
+      UINT modifiers = MOD_CONTROL | MOD_ALT;
+      if (call.arguments() &&
+          std::holds_alternative<flutter::EncodableMap>(*call.arguments())) {
+        const auto& args =
+            std::get<flutter::EncodableMap>(*call.arguments());
+        // NB: EncodableValue(std::string(...)) must be spelled out -- from a
+        // bare const char* the variant picks bool instead of string, the
+        // find() below then never matches and registration silently fails.
+        auto get_int = [&args](const char* name) -> int64_t {
+          auto it = args.find(flutter::EncodableValue(std::string(name)));
+          if (it == args.end()) return 0;
+          // StandardMessageCodec sends small ints as int32 -- accept both.
+          if (std::holds_alternative<int64_t>(it->second)) {
+            return std::get<int64_t>(it->second);
+          }
+          if (std::holds_alternative<int32_t>(it->second)) {
+            return std::get<int32_t>(it->second);
+          }
+          if (std::holds_alternative<double>(it->second)) {
+            return static_cast<int64_t>(std::get<double>(it->second));
+          }
+          return 0;
+        };
+        auto get_bool = [&args](const char* name) -> bool {
+          auto it = args.find(flutter::EncodableValue(std::string(name)));
+          return it != args.end() &&
+                 std::holds_alternative<bool>(it->second) &&
+                 std::get<bool>(it->second);
+        };
+        key_id = get_int("keyId");
+        modifiers = 0;
+        if (get_bool("control")) modifiers |= MOD_CONTROL;
+        if (get_bool("alt")) modifiers |= MOD_ALT;
+        if (get_bool("shift")) modifiers |= MOD_SHIFT;
+        if (get_bool("meta")) modifiers |= MOD_WIN;
+      }
+      UINT vk = 0;
+      if (key_id >= 0x61 && key_id <= 0x7A) {
+        vk = static_cast<UINT>(key_id - 0x20);  // a-z -> 'A'-'Z'
+      } else if (key_id >= 0x30 && key_id <= 0x39) {
+        vk = static_cast<UINT>(key_id);  // 0-9
+      } else if (key_id >= 0x100000801 && key_id <= 0x10000080C) {
+        vk = 0x70 + static_cast<UINT>(key_id - 0x100000801);  // F1-F12
+      }
+      if (boss_registered_) {
+        UnregisterHotKey(GetHandle(), kBossHotKeyId);
+        boss_registered_ = false;
+      }
+      boss_registered_ =
+          vk != 0 && RegisterHotKey(GetHandle(), kBossHotKeyId,
+                                    modifiers | MOD_NOREPEAT, vk) != FALSE;
+      result->Success(flutter::EncodableValue(boss_registered_));
+    } else if (call.method_name() == "unregister") {
+      if (boss_registered_) {
+        UnregisterHotKey(GetHandle(), kBossHotKeyId);
+        boss_registered_ = false;
+      }
+      result->Success();
+    } else if (call.method_name() == "hide" || call.method_name() == "show") {
+      HWND target = mini_player_ ? mini_player_->GetHandle() : nullptr;
+      if (!target) target = GetHandle();
+      if (call.method_name() == "hide") {
+        ShowWindow(target, SW_HIDE);
+      } else {
+        ShowWindow(target, SW_SHOW);
+        SetForegroundWindow(target);
+      }
+      result->Success();
+    } else {
+      result->NotImplemented();
+    }
+  });
+  if (!SetChildContent(flutter_controller_->view()->GetNativeWindow())) return false;
+  caption_pin_ = CreateCaptionPin(GetHandle());
+
+  flutter_controller_->engine()->SetNextFrameCallback([&]() {
+    this->Show();
+  });
+
+  // Flutter can complete the first frame before the "show window" callback is
+  // registered. The following call ensures a frame is pending to ensure the
+  // window is shown. It is a no-op if the first frame hasn't completed yet.
+  flutter_controller_->ForceRedraw();
+
+  return true;
+}
+
+void FlutterWindow::OnDestroy() {
+  if (boss_registered_) {
+    UnregisterHotKey(GetHandle(), kBossHotKeyId);
+    boss_registered_ = false;
+  }
+  boss_channel_.reset();
+  caption_pin_ = nullptr;
+  if (flutter_controller_) {
+    flutter_controller_ = nullptr;
+  }
+  mini_player_.reset();
+
+  Win32Window::OnDestroy();
+}
+
+LRESULT
+FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
+                              WPARAM const wparam,
+                              LPARAM const lparam) noexcept {
+  // Boss key global hotkey (issue #159): checked before the engine so the
+  // toggle reaches Dart even while the window is hidden / unfocused.
+  if (message == WM_HOTKEY && wparam == kBossHotKeyId && boss_channel_) {
+    boss_channel_->InvokeMethod("bossKeyPressed", nullptr);
+    return 0;
+  }
+  // Give Flutter, including plugins, an opportunity to handle window messages.
+  if (flutter_controller_) {
+    std::optional<LRESULT> result =
+        flutter_controller_->HandleTopLevelWindowProc(hwnd, message, wparam,
+                                                      lparam);
+    if (result) {
+      return *result;
+    }
+  }
+
+  switch (message) {
+    case WM_THEMECHANGED:
+    case WM_SETTINGCHANGE:
+    case WM_DWMCOLORIZATIONCOLORCHANGED:
+      if (caption_pin_) InvalidateRect(caption_pin_, nullptr, FALSE);
+      break;
+    case WM_FONTCHANGE:
+      flutter_controller_->engine()->ReloadSystemFonts();
+      break;
+  }
+
+  const LRESULT result = Win32Window::MessageHandler(hwnd, message, wparam, lparam);
+  if (message == WM_WINDOWPOSCHANGED && caption_pin_) {
+    UpdateCaptionPin(caption_pin_);
+  }
+  return result;
+}
