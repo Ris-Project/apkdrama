@@ -28,9 +28,10 @@ final GlobalKey<ScaffoldMessengerState> galleryMessengerKey =
 /// - File asli TETAP di folder unduhan milik app (butuh untuk menonton
 ///   offline dari halaman Unduhan, karena playback membaca file langsung).
 /// - SEBELUM disalin ke galeri, episode unduhan baru dirender ulang sekali
-///   dengan SEMUA watermark dibakar ke gambar ([WatermarkBurn], Media3
-///   Transformer): satu baris sejajar "Wartamax Episode `<n>` • RiswanTSM"
-///   tengah-atas. Overlay pemutar tidak ikut tersimpan di file, jadi tanpa
+///   dengan watermark dibakar ke gambar ([WatermarkBurn], Media3
+///   Transformer): satu baris "Episode `<n>` RiswanTSM" tebal bergaya, tepat
+///   di tengah-atas gambar video — posisi & format sama dengan overlay
+///   pemutar. Overlay pemutar tidak ikut tersimpan di file, jadi tanpa
 ///   langkah ini video di galeri tidak berwatermark. Gagal membakar (codec
 ///   tidak didukung, storage penuh) TIDAK menggagalkan ekspor — file asli
 ///   tetap dikirim ke galeri.
@@ -152,11 +153,11 @@ class GalleryExporter {
   /// return true bila ekspor baru saja berhasil.
   ///
   /// [burnWatermark] true (default) untuk episode unduhan baru: file dirender
-  /// ulang sekali dengan SEMUA watermark dibakar ke gambar sebelum masuk
-  /// galeri — satu baris sejajar "Wartamax Episode `<n>` • RiswanTSM"
-  /// tengah-atas (ikut [episodeNumber]). false untuk migrasi episode lama
-  /// (proses bakar berat dan tidak menandai ulang episode yang sudah ada di
-  /// galeri).
+  /// ulang sekali dengan watermark dibakar ke gambar sebelum masuk galeri —
+  /// satu baris "Episode `<n>` RiswanTSM" tebal bergaya, tepat di TENGAH
+  /// ATAS gambar video (posisi sama dengan overlay pemutar, ikut
+  /// [episodeNumber]). false untuk migrasi episode lama (proses bakar berat
+  /// dan tidak menandai ulang episode yang sudah ada di galeri).
   static Future<bool> exportDownloadedEpisode({
     required String filePath,
     required String dramaTitle,
@@ -166,10 +167,10 @@ class GalleryExporter {
     if (await isExported(filePath)) {
       return false;
     }
-    // Bakar SEMUA watermark ke file sementara sebagai SATU baris sejajar
-    // "Wartamax Episode N • RiswanTSM" tengah-atas; bila gagal (platform
-    // lain, codec, storage) galeri tetap menerima file asli — ekspor tidak
-    // pernah gagal hanya karena watermark.
+    // Bakar watermark ke file sementara sebagai SATU baris "Episode N
+    // RiswanTSM" tengah-atas; bila gagal (platform lain, codec, storage)
+    // galeri tetap menerima file asli — ekspor tidak pernah gagal hanya
+    // karena watermark.
     String pathToExport = filePath;
     File? burnedTemp;
     if (burnWatermark) {
@@ -178,8 +179,7 @@ class GalleryExporter {
         final bool burned = await WatermarkBurn.burn(
           filePath,
           temp.path,
-          text: WatermarkBurn.watermarkText,
-          topText: WatermarkBurn.episodeText(episodeNumber),
+          text: WatermarkBurn.watermarkLine(episodeNumber),
         );
         if (burned && await temp.exists() && await temp.length() > 0) {
           burnedTemp = temp;

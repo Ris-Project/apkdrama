@@ -33,27 +33,34 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Membakar (burn-in) watermark SEJAJAR satu baris di tengah-atas:
- * "Wartamax Episode N • RiswanTSM" (dulu dua teks terpisah di dua sudut,
- * sekarang dirapikan berdampingan sesuai permintaan pengguna) ke dalam
- * file video hasil unduhan.
+ * Membakar (burn-in) watermark SATU baris "Episode N RiswanTSM" — teks
+ * tebal bergaya (outline hitam + isi putih) — tepat di TENGAH ATAS gambar
+ * video hasil unduhan, posisi & format SAMA dengan overlay pemutar
+ * (permintaan pengguna: di atas pas tengah-tengah, rapih, sama di APK dan
+ * di galeri).
  *
  * Pemutar menampilkan watermark sebagai overlay Flutter — itu hanya lapisan
  * tampilan, TIDAK ikut tersimpan di file. Supaya video yang diunduh (yang
- * diekspor ke galeri) membawa SEMUA watermark, file MP4 dirender ulang
+ * diekspor ke galeri) membawa watermark yang sama, file MP4 dirender ulang
  * sekali dengan overlay gambar teks memakai AndroidX Media3 Transformer:
  * - hard-accelerated (MediaCodec encode/decode), tanpa FFmpeg sehingga APK
  *   hanya bertambah beberapa MB, bukan 100+ MB;
  * - audio ikut diteruskan (transcode AAC standar);
- * - satu bitmap berisi satu baris teks putih tebal + bayangan hitam,
- *   diposisikan tengah-atas dengan jarak tepi yang dihitung dari resolusi
- *   video, sehingga terlihat proporsional di semua kualitas.
+ * - satu bitmap berisi satu baris teks bergaya, diposisikan tengah-atas.
+ *
+ * PENTING — konvensi anchor Media3: `StaticOverlaySettings` memakai
+ * Normalised Device Coordinates, rentang -1..1 dengan y=1 itu ATAS
+ * (dokumentasi: "(1,1) top right corner", default (0,0) = tengah). Bug lama:
+ * anchor dikirim (0.5, 0) dalam anggapan 0..1 — artinya 75% ke kanan, di
+ * TENGAH vertikal frame, sehingga watermark melayang di tengah kanan
+ * (keluhan pengguna: "tidak rapih, harusnya di atas"). Anchor yang benar
+ * untuk tengah-atas: (0, 1) untuk background DAN overlay.
  *
  * Permintaan bakar yang datang saat masih ada export berjalan TIDAK lagi
  * ditolak (dulu langsung gagal sehingga video berikutnya kehilangan
- * watermark "Wartamax Episode N" — keluhan pengguna): sekarang dimasukkan
- * ke antrean FIFO dan diproses bergantian, jadi SETIAP video unduhan pasti
- * terbakar watermark lengkap sebelum masuk galeri.
+ * watermark — keluhan pengguna): sekarang dimasukkan ke antrean FIFO dan
+ * diproses bergantian, jadi SETIAP video unduhan pasti terbakar watermark
+ * sebelum masuk galeri.
  *
  * Hasil ditulis ke file output baru; Dart yang mengelola penggantian file
  * asli / pembersihan sisa ketika proses gagal, sehingga file asli tidak
@@ -83,7 +90,6 @@ object WatermarkBurner {
         val input: String,
         val output: String,
         val text: String,
-        val topText: String,
         val result: MethodChannel.Result,
     )
 
@@ -101,12 +107,13 @@ object WatermarkBurner {
     /**
      * Mulai membakar watermark: [input] dirender ulang menjadi [output].
      *
-     * Bila masih ada export berjalan, permintaan masuk antrean FIFO dan
-     * [result] dijawab begitu giliran tiba dan prosesnya selesai — tidak
-     * pernah ditolak, supaya watermark "Wartamax Episode N • RiswanTSM"
-     * selalu ikut di SEMUA video unduhan. Harus dipanggil di main thread
-     * (MethodChannel handler). [jobId] membedakan tiap panggilan (dipakai
-     * untuk progress dan cancel).
+     * [text] adalah SATU baris watermark (mis. "Episode 1 RiswanTSM") yang
+     * dirender di TENGAH ATAS frame; kosong → tidak ada watermark untuk
+     * dibakar (langsung `false`, pemanggil memakai file asli). Bila masih
+     * ada export berjalan, permintaan masuk antrean FIFO dan [result]
+     * dijawab begitu giliran tiba dan prosesnya selesai — tidak pernah
+     * ditolak. Harus dipanggil di main thread (MethodChannel handler).
+     * [jobId] membedakan tiap panggilan (dipakai untuk progress dan cancel).
      */
     fun burn(
         context: Context,
@@ -114,7 +121,6 @@ object WatermarkBurner {
         input: String,
         output: String,
         text: String,
-        topText: String,
         result: MethodChannel.Result,
     ) {
         val inputFile = File(input)
@@ -124,7 +130,12 @@ object WatermarkBurner {
             result.success(false)
             return
         }
-        val request = BurnRequest(context, jobId, input, output, text, topText, result)
+        if (text.isBlank()) {
+            Log.e(TAG, "burn batal: teks watermark kosong")
+            result.success(false)
+            return
+        }
+        val request = BurnRequest(context, jobId, input, output, text, result)
         if (activeJobId != null) {
             // Ada export berjalan: antre, jangan tolak. Result dijawab
             // setelah job ini benar-benar diproses sampai tuntas.
@@ -165,21 +176,19 @@ object WatermarkBurner {
             }
         }
         try {
-            // Satu baris watermark gabungan SEJAJAR (permintaan pengguna):
-            // "Wartamax Episode N • RiswanTSM" — bukan lagi dua teks di dua
-            // sudut. Kalau [topText] kosong, hanya [text] yang dirender
-            // (perilaku lama, kompatibel dengan pemanggil lama).
-            val line = if (request.topText.isNotBlank()) {
-                "${request.topText} • ${request.text}"
-            } else {
-                request.text
-            }
-            val bitmap = buildWatermarkBitmap(context, request.input, line, topCenter = true)
+            // Satu baris watermark "Episode N RiswanTSM" — teks bergaya,
+            // TENGAH ATAS frame.
+            //
+            // Anchor memakai NDC (-1..1, y=1 = ATAS — lihat doc kelas):
+            // background (0,1) = tengah-atas frame; overlay (0,1) = tengah-
+            // atas bitmap. Jadi tepi atas bitmap pas di tepi atas frame dan
+            // jarak dari tepi atas dikontrol oleh padY di dalam bitmap.
+            val bitmap = buildWatermarkBitmap(request.input, request.text)
             val overlay = BitmapOverlay.createStaticBitmapOverlay(
                 bitmap,
                 StaticOverlaySettings.Builder()
-                    .setBackgroundFrameAnchor(0.5f, 0f)
-                    .setOverlayFrameAnchor(0.5f, 0f)
+                    .setBackgroundFrameAnchor(0f, 1f)
+                    .setOverlayFrameAnchor(0f, 1f)
                     .build()
             )
             val bitrate = readBitrateBps(request.input)
@@ -308,41 +317,50 @@ object WatermarkBurner {
     }
 
     /**
-     * Bitmap watermark: teks putih tebal dengan bayangan hitam, transparan di
-     * luar teks. Ukuran teks ~4.5% sisi pendek video (jelas terbaca, sesuai
-     * permintaan "dibesarkan") supaya baris gabungan tidak menutupi judul di
-     * bagian atas; jarak tepi ikut dirender di dalam bitmap sehingga
-     * penempatan cukup dengan anchor tengah-atas.
+     * Bitmap watermark bergaya (senada dengan overlay pemutar): teks putih
+     * tebal dengan OUTLINE hitam + bayangan, transparan di luar teks.
+     * Ukuran teks ~5.5% sisi pendek video (jelas terbaca, sesuai permintaan
+     * "dibesarkan"); jarak tepi atas ikut dirender di dalam bitmap (padY)
+     * sehingga penempatan cukup dengan anchor tengah-atas NDC (0, 1).
      */
-    private fun buildWatermarkBitmap(
-        context: Context,
-        input: String,
-        text: String,
-        topCenter: Boolean = false,
-    ): Bitmap {
+    private fun buildWatermarkBitmap(input: String, text: String): Bitmap {
         val (shortSide, _) = readVideoSize(input)
-        val fontSize =
-            (shortSide * (if (topCenter) 0.045f else 0.055f)).coerceIn(30f, 140f)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val fontSize = (shortSide * 0.055f).coerceIn(26f, 150f)
+        // Font paling tebal di Android: sans-serif-black; bila tidak ada,
+        // sistem otomatis jatuh ke default (tanpa crash).
+        val typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             textSize = fontSize
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            typeface = typeface
             color = Color.WHITE
-            letterSpacing = 0.04f
+            letterSpacing = 0.06f
             setShadowLayer(
                 fontSize * 0.14f,
                 fontSize * 0.03f,
                 fontSize * 0.03f,
-                Color.argb(200, 0, 0, 0),
+                Color.argb(180, 0, 0, 0),
             )
         }
-        val metrics = paint.fontMetrics
+        val outline = Paint(fill).apply {
+            style = Paint.Style.STROKE
+            color = Color.argb(215, 0, 0, 0)
+            strokeWidth = fontSize * 0.14f
+            strokeJoin = Paint.Join.ROUND
+            strokeCap = Paint.Cap.ROUND
+            clearShadowLayer()
+        }
+        val metrics = fill.fontMetrics
         val padX = fontSize * 0.55f
-        val padY = fontSize * 0.32f
-        val width = (paint.measureText(text) + padX * 2).toInt().coerceAtLeast(1)
+        val padY = fontSize * 0.45f
+        val width = (fill.measureText(text) + padX * 2).toInt().coerceAtLeast(1)
         val height =
             (-metrics.ascent + metrics.descent + padY * 2).toInt().coerceAtLeast(1)
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        Canvas(bitmap).drawText(text, padX, padY - metrics.ascent, paint)
+        val canvas = Canvas(bitmap)
+        val baseline = padY - metrics.ascent
+        // Outline hitam dulu (di bawah), lalu isi putih di atasnya.
+        canvas.drawText(text, padX, baseline, outline)
+        canvas.drawText(text, padX, baseline, fill)
         return bitmap
     }
 

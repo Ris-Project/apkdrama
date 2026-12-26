@@ -3918,13 +3918,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     );
   }
 
-  /// Watermark gabungan SEJAJAR satu baris (permintaan pengguna: rapihkan
-  /// sejajar): "Wartamax Episode N • RiswanTSM" — dulu dua teks terpisah di
-  /// dua sudut (RiswanTSM kanan-bawah, Wartamax Episode tengah-atas), kini
-  /// satu baris rapi di TENGAH ATAS area video, teksnya mengikuti nomor
-  /// episode yang sedang diputar (contoh: "Wartamax Episode 1 • RiswanTSM").
-  /// Tampil di semua mode pemutar: potret, layar penuh, TV, maupun desktop;
-  /// IgnorePointer supaya tidak pernah mengganggu gestur pemutar.
+  /// Watermark "Episode N RiswanTSM" (permintaan pengguna): SATU baris rapi
+  /// tepat di TENGAH ATAS area video (di dalam bingkai gambar), mengikuti
+  /// nomor episode yang sedang diputar (contoh: "Episode 1 RiswanTSM").
+  /// Font tebal bergaya: outline hitam + isi putih w900 — tampilan SAMA
+  /// PERSIS dengan watermark yang dibakar ke video galeri. Di semua mode
+  /// pemutar: potret, layar penuh, TV, maupun desktop; IgnorePointer supaya
+  /// tidak pernah mengganggu gestur pemutar.
   Widget _buildWatermark() {
     return Positioned.fromRect(
       rect: danmakuVideoRect(
@@ -3937,30 +3937,59 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           alignment: Alignment.topCenter,
           child: Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: Text(
+            child: _watermarkStyledText(
               // Ikut episode aktif: berganti otomatis saat pindah episode
               // (semua jalur ganti episode mengubah _episode via setState).
-              WatermarkBurn.combinedLine(_episode),
-              style: const TextStyle(
-                fontSize: 17,
-                height: 1.1,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.7,
-                color: Colors.white,
-                shadows: <Shadow>[
-                  Shadow(blurRadius: 5, color: Colors.black54),
-                  Shadow(blurRadius: 10, color: Colors.black87),
-                  Shadow(
-                    blurRadius: 1,
-                    color: Colors.black,
-                    offset: Offset(1, 1),
-                  ),
-                ],
-              ),
+              WatermarkBurn.watermarkLine(_episode),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  /// Teks watermark bergaya: lapisan outline hitam (stroke) di bawah +
+  /// isi putih tebal w900 di atas, dengan bayangan lembut — terbaca jelas
+  /// di gambar terang maupun gelap, dan senada dengan hasil bakar galeri.
+  Widget _watermarkStyledText(String text) {
+    const TextStyle base = TextStyle(
+      fontSize: 18,
+      height: 1.15,
+      fontWeight: FontWeight.w900,
+      letterSpacing: 1.1,
+    );
+    return Stack(
+      children: <Widget>[
+        // Lapisan outline hitam (agar teks tetap tegas di gambar terang).
+        Text(
+          text,
+          style: base.copyWith(
+            foreground:
+                Paint()
+                  ..style = PaintingStyle.stroke
+                  ..strokeWidth = 3.2
+                  ..strokeCap = StrokeCap.round
+                  ..strokeJoin = StrokeJoin.round
+                  ..color = const Color(0xD9000000),
+          ),
+        ),
+        // Lapisan isi putih + bayangan lembut.
+        Text(
+          text,
+          style: base.copyWith(
+            color: Colors.white,
+            shadows: const <Shadow>[
+              Shadow(blurRadius: 6, color: Colors.black54),
+              Shadow(blurRadius: 12, color: Colors.black45),
+              Shadow(
+                blurRadius: 1,
+                color: Colors.black,
+                offset: Offset(1, 1),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -5208,9 +5237,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                   },
                             ),
                           ),
-                        // Watermark gabungan SEJAJAR "Wartamax Episode N •
-                        // RiswanTSM" tengah-atas: ikut episode aktif, semua
-                        // mode pemutar (permintaan pengguna: rapihkan sejajar).
+                        // Watermark "Episode N RiswanTSM" tengah-atas: ikut
+                        // episode aktif, semua mode pemutar, tampilan sama
+                        // persis dengan video hasil unduhan di galeri.
                         _buildWatermark(),
                       ] else
                         Positioned.fill(

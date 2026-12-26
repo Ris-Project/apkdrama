@@ -122,8 +122,8 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
-        // Bakar watermark SEJAJAR satu baris "Wartamax Episode N • RiswanTSM"
-        // ke video unduhan (Media3 Transformer). wmBurn: input→output dirender
+        // Bakar watermark SATU baris "Episode N RiswanTSM" di TENGAH ATAS
+        // video unduhan (Media3 Transformer). wmBurn: input→output dirender
         // ulang dengan overlay, selesai asinkron; permintaan saat ada export
         // berjalan masuk antrean, tidak ditolak. wmProgress: 0..1;
         // wmCancel: batalkan export yang sedang jalan / masih antre.
@@ -133,11 +133,10 @@ class MainActivity : FlutterActivity() {
                     "wmBurn" -> {
                         val input = call.argument<String>("input")
                         val output = call.argument<String>("output")
-                        val text = call.argument<String>("text") ?: "RiswanTSM"
-                        // Teks episode "Wartamax Episode N" (ikut episode yang
-                        // diunduh); digabung SEJAJAR dengan text jadi satu
-                        // baris tengah-atas. Kosong = hanya text yang dirender.
-                        val topText = call.argument<String>("topText") ?: ""
+                        // SATU baris watermark (mis. "Episode 1 RiswanTSM");
+                        // dirender native di TENGAH ATAS frame. Kosong =
+                        // dibatalkan (pemanggil memakai file asli).
+                        val text = call.argument<String>("text") ?: ""
                         val jobId = call.argument<String>("jobId") ?: output ?: ""
                         if (input.isNullOrEmpty() || output.isNullOrEmpty()) {
                             result.error("args", "input & output wajib ada", null)
@@ -148,7 +147,6 @@ class MainActivity : FlutterActivity() {
                                 input,
                                 output,
                                 text,
-                                topText,
                                 result,
                             )
                         }

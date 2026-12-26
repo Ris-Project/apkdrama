@@ -69,7 +69,10 @@ class DownloadQueueItem {
 
 enum DownloadQueueStatus { queued, running, completed, failed }
 
-/// 下载管理器：并发上限 2 的 FIFO 队列，进度经 [progressOf] 暴露。
+/// 下载管理器：并发上限 4 的 FIFO 队列，进度经 [progressOf] 暴露。
+///
+/// 并发 4（原 2）：一次「下载全部」时多集同时取回，不再排成一条线
+/// 顺序慢慢下（用户要求：unduhan otomatis terambil, jangan berurutan）。
 ///
 /// 不做断点续传：App 被杀后任务丢失，重下即可（.part 残留由
 /// DownloadStore 扫描时清理）。
@@ -92,7 +95,9 @@ class DownloadManager {
   /// 回来都要查它，取址/写 meta 阶段的取消靠它生效。
   final Set<String> _cancelledIds = <String>{};
   int _running = 0;
-  static const int _maxConcurrent = 2;
+
+  /// 并发上限：多集同时下载（自动并行，不逐个顺序）。
+  static const int _maxConcurrent = 4;
 
   ValueNotifier<double> progressOf(String episodeId) =>
       _progress.putIfAbsent(episodeId, () => ValueNotifier<double>(0));
@@ -221,8 +226,8 @@ class DownloadManager {
       // Watermark dibakar ke file sebelum ekspor galeri (render ulang,
       // beberapa detik sampai menit): beri tahu pengguna supaya menunggu.
       GalleryExporter.notifyGallerySaved(
-        'Menyiapkan watermark Wartamax Episode ${item.episodeNumber} '
-        '• RiswanTSM untuk video galeri...',
+        'Menyiapkan watermark Episode ${item.episodeNumber} RiswanTSM '
+        'untuk video galeri...',
       );
       // Ekspor ke galeri sistem (Movies/ApexDrama/...) di belakang: file
       // asli tetap di folder unduhan app agar bisa ditonton offline.
