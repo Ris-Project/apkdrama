@@ -62,7 +62,7 @@ class MockCatalogRepository implements CatalogRepository {
 
   @override
   Future<List<String>> suggest(String prefix) async {
-    return <String>['$prefix 短剧', '$prefix 完结', '$prefix 第一季'];
+    return <String>['$prefix Drama', '$prefix Tamat', '$prefix Musim 1'];
   }
 
   @override
@@ -159,8 +159,8 @@ class MockRankRepository implements RankRepository {
     RankTab(label: 'Peringkat Terpopuler', contentLabel: 'Semua', contentId: 'all', boardId: 'all_hot'),
     RankTab(label: 'Peringkat Drama Baru', contentLabel: 'Semua', contentId: 'all', boardId: 'all_new'),
     RankTab(label: 'Peringkat Tamat', contentLabel: 'Semua', contentId: 'all', boardId: 'all_done'),
-    RankTab(label: 'Peringkat Terpopuler', contentLabel: '真人剧', contentId: 'human', boardId: 'human_hot'),
-    RankTab(label: 'Peringkat Drama Baru', contentLabel: '真人剧', contentId: 'human', boardId: 'human_new'),
+    RankTab(label: 'Peringkat Terpopuler', contentLabel: 'Drama Nyata', contentId: 'human', boardId: 'human_hot'),
+    RankTab(label: 'Peringkat Drama Baru', contentLabel: 'Drama Nyata', contentId: 'human', boardId: 'human_new'),
     RankTab(label: 'Aktor', contentLabel: 'Aktor', contentId: 'actor'),
   ];
 
@@ -170,25 +170,25 @@ class MockRankRepository implements RankRepository {
   static const List<RankEntry> _actorEntries = <RankEntry>[
     RankEntry(
       rank: 1,
-      actor: '林晚星',
+      actor: 'Lin Wanxing',
       actorId: 'actor-1001',
       score: '7,0 jt populer',
-      intro: '《闪婚老公是财阀》',
+      intro: '"Suami Kilat Pewaris Konglomerat"',
       details: <String>['12 karya', 'Ditonton 890 rb / 2 mgg'],
     ),
     RankEntry(
       rank: 2,
-      actor: '周叙白',
+      actor: 'Zhou Xubai',
       actorId: 'actor-1002',
       score: '6,99 jt populer',
-      intro: '《重生之逆风翻盘》',
+      intro: '"Lahir Kembali: Comeback dari Nol"',
       details: <String>['11 karya'],
     ),
     RankEntry(
       rank: 3,
-      actor: '宋知遥',
+      actor: 'Song Zhiyao',
       score: '6,98 jt populer',
-      intro: '《不如热恋的我们》',
+      intro: '"Kita yang Dulu Bercinta"',
       details: <String>['10 karya', 'Ditonton 410 rb / 2 mgg'],
     ),
   ];

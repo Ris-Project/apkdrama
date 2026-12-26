@@ -38,6 +38,7 @@ import '../services/dlna/cast_controller.dart';
 import '../services/dlna/cast_queue.dart';
 import '../services/dlna/cast_media.dart';
 import '../services/dlna/dlna_device.dart';
+import '../services/tts/indonesian_tts.dart';
 import '../services/drama_share.dart';
 import '../services/translate/translate_service.dart';
 import '../providers/data_providers.dart';
@@ -425,9 +426,32 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   String _danmakuEpisodeId = '';
   bool _danmakuOn = danmakuEnabledNotifier.value;
 
+  /// Terjemahan Indonesia (satu per cue) untuk subtitle & sulih suara TTS.
+  /// Isi terisi setelah layanan terjemahan selesai; kosong saat menunggu.
+  List<DanmakuCue> _langCues = const <DanmakuCue>[];
+
+  /// Baris subtitle Indonesia yang sedang tampil; null = sembunyi.
+  final ValueNotifier<String?> _subtitleText = ValueNotifier<String?>(null);
+
+  /// Indeks cue terakhir yang dibacakan TTS (-1 belum ada).
+  int _spokenCueIndex = -1;
+
+  /// true saat TTS sedang membacakan satu baris.
+  bool _ttsSpeaking = false;
+
+  /// true saat volume video sedang diturunkan untuk memberi ruang TTS.
+  bool _ttsDucked = false;
+
   /// 弹幕层用的播放位置（随 position 流更新，层内部再做补间）。
   final ValueNotifier<Duration> _danmakuClock =
       ValueNotifier<Duration>(Duration.zero);
+
+  /// Jendela tampil satu baris subtitle Indonesia sejak cue muncul (ms).
+  static const int kSubtitleWindowMs = 3200;
+
+  /// Cue lebih tua dari ini dianggap basi (akibat seek ke depan) dan tidak
+  /// dibacakan TTS, supaya seek tidak memicu rentetan suara tertinggal.
+  static const int kTtsFreshWindowMs = 1500;
 
   /// 弹幕层用的播放状态：暂停时弹幕停住，避免脱离进度条继续滚动。
   final ValueNotifier<bool> _danmakuPlaying = ValueNotifier<bool>(false);
@@ -1236,6 +1260,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   void initState() {
     super.initState();
     _history = ref.read(historyProvider.notifier);
+    // Sulih suara: ikuti perubahan pref (matikan/nyalakan sisi pemutar) dan
+    // hangatkan mesin TTS lebih awal supaya ujaran pertama tidak terlewat.
+    indonesianTtsNotifier.addListener(_onIndonesianTtsPrefChanged);
+    if (indonesianTtsNotifier.value) {
+      unawaited(IndonesianTts.instance.warmup());
+    }
     _lifecycle = AppLifecycleListener(
       // 息屏 / 最小化：落盘失败只记日志，不能反过来打断应用生命周期回调。
       onHide: () {
@@ -1514,6 +1544,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _playingSub?.cancel();
     _cachedOpenErrorSub?.cancel();
     _videoParamsSub?.cancel();
+    indonesianTtsNotifier.removeListener(_onIndonesianTtsPrefChanged);
+    unawaited(IndonesianTts.instance.stop());
+    _subtitleText.dispose();
     _danmakuPlaying.dispose();
     _danmakuClock.dispose();
     _cancelFocusRetry();
@@ -1551,6 +1584,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _danmakuClock.value = player.state.position;
     _positionSub = player.stream.position.listen((Duration position) {
       _danmakuClock.value = position;
+      _updateLanguageOverlays(position);
       _maybeClearRecoveredError(player, position);
       _persistProgress();
       _maybeCaptureLastFrame(position);
@@ -1845,7 +1879,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           });
           setState(() {
             _loading = false;
-            _error = 'Enkoding video episode ini（bytevc2）belum didukung, coba lagi nanti';
+            _error = 'Enkoding video episode ini(bytevc2)belum didukung, coba lagi nanti';
             _errorPosition = player.state.position;
             _endAutoAdvanceTransition(revealControls: true);
           });
@@ -2419,7 +2453,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     } else {
       _sleepTimer.startCountdown(option.duration);
     }
-    debugPrint('[player] timer mati otomatis：${option.label}');
+    debugPrint('[player] timer mati otomatis: ${option.label}');
     _showPlayerSnackBar(sleepTimerFeedback(option));
   }
 
@@ -3100,7 +3134,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(content: Text('Ditambahkan ke unduhan: Episode $_episode, pantau progres di 「Unduhan Saya」')),
+        SnackBar(content: Text('Ditambahkan ke unduhan: Episode $_episode, pantau progres di"Unduhan Saya"')),
       );
   }
 
@@ -3178,9 +3212,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   /// Teks asli tampil dulu agar tidak menunda; terjemahan Bahasa Indonesia
   /// berjalan di belakang dan mengganti seluruh baris begitu siap (per teks
   /// tersimpan di cache disk, jadi episode berikutnya langsung instan).
+  ///
+  /// Hasil terjemahan juga diisi ke [_langCues] untuk subtitle Indonesia dan
+  /// sulih suara TTS — keduanya bekerja walau danmaku melayang dimatikan.
   Future<void> _loadDanmaku(String episodeId) async {
     final String seriesId = _seriesId;
     _danmakuEpisodeId = episodeId;
+    // Reset layer bahasa Indonesia: cue episode lama tidak boleh menempel.
+    _resetLanguageOverlays();
     if (mounted) {
       setState(() => _danmakuCues = const <DanmakuCue>[]);
     }
@@ -3190,7 +3229,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       return;
     }
     setState(() => _danmakuCues = cues);
-    if (!_danmakuOn || cues.isEmpty) {
+    if (cues.isEmpty) {
       return;
     }
     final List<String> translated = await TranslateService.instance
@@ -3202,12 +3241,126 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     if (!mounted || _danmakuEpisodeId != episodeId || translated.length != cues.length) {
       return;
     }
+    final List<DanmakuCue> langCues = <DanmakuCue>[
+      for (int i = 0; i < cues.length; i++)
+        DanmakuCue(text: translated[i], offsetMs: cues[i].offsetMs),
+    ];
     setState(() {
-      _danmakuCues = <DanmakuCue>[
-        for (int i = 0; i < cues.length; i++)
-          DanmakuCue(text: translated[i], offsetMs: cues[i].offsetMs),
-      ];
+      _langCues = langCues;
+      // Danmaku melayang hanya diganti versi Indonesia saat sedang menyala;
+      // kalau mati, tampilan tetap seperti sebelumnya (tanpa terjemahan).
+      if (_danmakuOn) {
+        _danmakuCues = langCues;
+      }
     });
+  }
+
+  /// Kosongkan subtitle & sulih suara: dipakai saat ganti episode / keluar.
+  void _resetLanguageOverlays() {
+    _langCues = const <DanmakuCue>[];
+    _spokenCueIndex = -1;
+    _ttsSpeaking = false;
+    _setTtsDuck(false);
+    _subtitleText.value = null;
+    unawaited(IndonesianTts.instance.stop());
+  }
+
+  /// Cari indeks cue terakhir dengan offset <= [position] (binary search).
+  /// Mengembalikan -1 bila posisi masih sebelum cue pertama.
+  int _findLangCueIndex(Duration position) {
+    int low = 0;
+    int high = _langCues.length - 1;
+    int found = -1;
+    while (low <= high) {
+      final int mid = (low + high) >> 1;
+      if (_langCues[mid].offsetMs <= position.inMilliseconds) {
+        found = mid;
+        low = mid + 1;
+      } else {
+        high = mid - 1;
+      }
+    }
+    return found;
+  }
+
+  /// Sinkronkan subtitle Indonesia & sulih suara TTS dengan posisi video.
+  /// Dipanggil dari listener position; harus murah (tanpa setState).
+  void _updateLanguageOverlays(Duration position) {
+    final bool subtitleOn = indonesianSubtitleNotifier.value;
+    final bool ttsOn = indonesianTtsNotifier.value;
+    if ((!subtitleOn && !ttsOn) || _langCues.isEmpty) {
+      if (_subtitleText.value != null) {
+        _subtitleText.value = null;
+      }
+      return;
+    }
+    final int index = _findLangCueIndex(position);
+    // Subtitle: tampilkan baris terakhir yang belum lepas jendela tampil.
+    if (subtitleOn && index >= 0) {
+      final DanmakuCue cue = _langCues[index];
+      final int shownMs = position.inMilliseconds - cue.offsetMs;
+      final String? next = shownMs >= 0 && shownMs <= kSubtitleWindowMs
+          ? cue.text
+          : null;
+      if (_subtitleText.value != next) {
+        _subtitleText.value = next;
+      }
+    } else if (_subtitleText.value != null) {
+      _subtitleText.value = null;
+    }
+    // TTS: hanya cue yang baru muncul dibacakan; cue basi hasil seek ke
+    // depan ditandai lewat tanpa suara agar tidak menumpuk tertinggal.
+    if (ttsOn && index >= 0 && !_ttsSpeaking && index != _spokenCueIndex) {
+      final DanmakuCue cue = _langCues[index];
+      final int shownMs = position.inMilliseconds - cue.offsetMs;
+      if (shownMs >= 0 && shownMs <= kTtsFreshWindowMs) {
+        _spokenCueIndex = index;
+        unawaited(_speakLangCue(cue.text));
+      } else if (index > _spokenCueIndex) {
+        _spokenCueIndex = index;
+      }
+    }
+  }
+
+  /// Bacakan satu baris terjemahan; volume video diturunkan selama bicara.
+  Future<void> _speakLangCue(String text) async {
+    if (_ttsSpeaking) {
+      return;
+    }
+    _ttsSpeaking = true;
+    _setTtsDuck(true);
+    try {
+      await IndonesianTts.instance.speak(text);
+    } finally {
+      _ttsSpeaking = false;
+      _setTtsDuck(false);
+    }
+  }
+
+  /// Ducking volume video (25% saat TTS bicara); pulih saat bicara selesai.
+  void _setTtsDuck(bool duck) {
+    if (duck == _ttsDucked) {
+      return;
+    }
+    _ttsDucked = duck;
+    final Player? player = _player;
+    if (player == null) {
+      return;
+    }
+    final double base = _muted ? 0 : _volume;
+    unawaited(player.setVolume((duck ? base * 0.25 : base) * 100));
+  }
+
+  /// Pref TTS berubah dari setelan: matikan/nyalakan sisi pemutar.
+  void _onIndonesianTtsPrefChanged() {
+    if (indonesianTtsNotifier.value) {
+      unawaited(IndonesianTts.instance.warmup());
+    } else {
+      _spokenCueIndex = -1;
+      _ttsSpeaking = false;
+      _setTtsDuck(false);
+      unawaited(IndonesianTts.instance.stop());
+    }
   }
 
   /// 弹幕开关：全局记忆，与倍速一样跨剧、跨会话保持。
@@ -3671,6 +3824,68 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                   },
             ),
           ),
+        // Subtitle Indonesia: baris terjemahan di dalam area video, tepat
+        // di atas tepi bawah. Selalu dipasang (builder bisa kosong) supaya
+        // toggling dari setelan tidak butuh setState pemutar.
+        Positioned.fromRect(
+          rect: danmakuVideoRect(
+            area: MediaQuery.sizeOf(context),
+            videoWidth: _videoWidth,
+            videoHeight: _videoHeight,
+          ),
+          child: ValueListenableBuilder<bool>(
+            valueListenable: indonesianSubtitleNotifier,
+            builder: (BuildContext context, bool on, _) {
+              if (!on) {
+                return const SizedBox.shrink();
+              }
+              return ValueListenableBuilder<String?>(
+                valueListenable: _subtitleText,
+                builder: (BuildContext context, String? text, _) {
+                  if (text == null || text.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  return Align(
+                    alignment: Alignment.bottomCenter,
+                    child: Padding(
+                      padding: const EdgeInsets.only(
+                        bottom: 14,
+                        left: 16,
+                        right: 16,
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.55),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        constraints: const BoxConstraints(maxWidth: 560),
+                        child: Text(
+                          text,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            height: 1.35,
+                            color: Colors.white,
+                            fontWeight: FontWeight.w500,
+                            shadows: <Shadow>[
+                              Shadow(blurRadius: 6, color: Colors.black),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ),
       ],
     );
   }

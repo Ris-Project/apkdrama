@@ -52,12 +52,12 @@ void main() {
   testWidgets('有历史时按最新在前展示，且排在猜你想搜之前', (
     WidgetTester tester,
   ) async {
-    searchHistory.value = <String>['总裁', '闪婚'];
+    searchHistory.value = <String>['CEO', 'Suami'];
     await pumpSearch(tester);
 
     expect(find.text('Riwayat Pencarian'), findsOneWidget);
-    expect(find.text('总裁'), findsOneWidget);
-    expect(find.text('闪婚'), findsOneWidget);
+    expect(find.text('CEO'), findsOneWidget);
+    expect(find.text('Suami'), findsOneWidget);
     // 纵向顺序：搜索历史标题在猜你想搜标题之上。
     final double historyY = tester.getTopLeft(find.text('Riwayat Pencarian')).dy;
     final double guessY = tester.getTopLeft(find.text('Tebakan pencarianmu')).dy;
@@ -65,11 +65,11 @@ void main() {
   });
 
   testWidgets('点历史词直接进入结果态', (WidgetTester tester) async {
-    // mock 搜索按标题包含匹配，「财阀」能命中「闪婚老公是财阀」。
-    searchHistory.value = <String>['财阀'];
+    // mock 搜索按标题包含匹配，「Konglomerat」命中「Suami Kilat Pewaris Konglomerat」。
+    searchHistory.value = <String>['Konglomerat'];
     await pumpSearch(tester);
 
-    await tester.tap(find.text('财阀'));
+    await tester.tap(find.text('Konglomerat'));
     // 先让点击后的那一帧建出 searchResultProvider，再推进 mock 的 300ms 延迟。
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
@@ -77,23 +77,23 @@ void main() {
 
     // 首页态（热搜榜）已被结果态替换，且历史词已记录进本地列表。
     expect(find.text('Trending'), findsNothing);
-    expect(find.textContaining('「财阀」'), findsWidgets);
-    expect(find.text('闪婚老公是财阀'), findsOneWidget);
+    expect(find.textContaining('"Konglomerat"'), findsWidgets);
+    expect(find.text('Suami Kilat Pewaris Konglomerat'), findsOneWidget);
   });
 
   testWidgets('长按历史词只删这一条', (WidgetTester tester) async {
-    searchHistory.value = <String>['总裁', '闪婚'];
+    searchHistory.value = <String>['CEO', 'Suami'];
     await pumpSearch(tester);
 
-    await tester.longPress(find.text('总裁'));
+    await tester.longPress(find.text('CEO'));
     await tester.pumpAndSettle();
 
-    expect(searchHistory.value, <String>['闪婚']);
-    expect(find.text('总裁'), findsNothing);
+    expect(searchHistory.value, <String>['Suami']);
+    expect(find.text('CEO'), findsNothing);
   });
 
   testWidgets('点清空后整段消失，且不误触任一 chip', (WidgetTester tester) async {
-    searchHistory.value = <String>['总裁', '闪婚'];
+    searchHistory.value = <String>['CEO', 'Suami'];
     await pumpSearch(tester);
 
     await tester.ensureVisible(find.text('Kosongkan'));
@@ -108,7 +108,7 @@ void main() {
   });
 
   testWidgets('软胶囊仍保留长按语义（回归）', (WidgetTester tester) async {
-    searchHistory.value = <String>['总裁'];
+    searchHistory.value = <String>['CEO'];
     await pumpSearch(tester);
 
     final SoftChip chip = tester.widget<SoftChip>(find.byType(SoftChip).first);

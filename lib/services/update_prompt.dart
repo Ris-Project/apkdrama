@@ -90,7 +90,7 @@ class UpdatePrompt {
       builder: (BuildContext dialogContext) => AlertDialog(
         title: Text(
           update!.isPrerelease
-              ? 'Versi baru ditemukan v${update.version}（pra-rilis）'
+              ? 'Versi baru ditemukan v${update.version}(pra-rilis)'
               : 'Versi baru ditemukan v${update.version}',
         ),
         content: ConstrainedBox(

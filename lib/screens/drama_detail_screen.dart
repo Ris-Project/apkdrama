@@ -929,7 +929,7 @@ class _EpisodeSectionState extends State<_EpisodeSection> {
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
-                'Pilih episode yang mau diunduh（tekan lama satu episode untuk langsung mengunduh）',
+                'Pilih episode yang mau diunduh(tekan lama satu episode untuk langsung mengunduh)',
                 style: TextStyle(
                   fontSize: 11.5,
                   color: palette.textTertiary,

@@ -564,9 +564,9 @@ void main() {
       expect(find.text('Trending'), findsOneWidget);
       // mock 热搜榜来自 mockFeatured：前三名标题必须渲染出来
       // （同时出现在猜你想搜 chip 里，因此是 findsWidgets）。
-      expect(find.text('闪婚老公是财阀'), findsWidgets);
-      expect(find.text('重生之逆风翻盘'), findsWidgets);
-      expect(find.text('穿越之王妃有点拽'), findsWidgets);
+      expect(find.text('Suami Kilat Pewaris Konglomerat'), findsWidgets);
+      expect(find.text('Lahir Kembali: Comeback dari Nol'), findsWidgets);
+      expect(find.text('Terlempar ke Kerajaan: Selir yang Berani'), findsWidgets);
     }
   });
 
@@ -580,7 +580,7 @@ void main() {
       dark: true,
     );
     expect(find.text('Trending'), findsOneWidget);
-    expect(find.text('闪婚老公是财阀'), findsWidgets);
+    expect(find.text('Suami Kilat Pewaris Konglomerat'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 
@@ -594,21 +594,21 @@ void main() {
       textScale: 1.3,
     );
     expect(find.text('Trending'), findsOneWidget);
-    expect(find.text('闪婚老公是财阀'), findsWidgets);
+    expect(find.text('Suami Kilat Pewaris Konglomerat'), findsWidgets);
   });
 
   testWidgets('search suggestions wait for the 350ms debounce', (
     WidgetTester tester,
   ) async {
     await pumpScreen(tester, const SearchScreen(), size: const Size(390, 844));
-    await tester.enterText(find.byType(TextField), '闪婚');
+    await tester.enterText(find.byType(TextField), 'Suami');
     // debounce 未到不请求联想词。
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('闪婚 短剧'), findsNothing);
+    expect(find.text('Suami Drama'), findsNothing);
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
-    expect(find.text('闪婚 短剧'), findsOneWidget);
-    expect(find.text('闪婚 完结'), findsOneWidget);
+    expect(find.text('Suami Drama'), findsOneWidget);
+    expect(find.text('Suami Tamat'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -616,13 +616,13 @@ void main() {
     WidgetTester tester,
   ) async {
     await pumpScreen(tester, const SearchScreen(), size: const Size(390, 844));
-    await tester.enterText(find.byType(TextField), '财阀');
+    await tester.enterText(find.byType(TextField), 'Konglomerat');
     await tester.tap(find.text('Cari'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     // mock 搜索按标题包含匹配：只有「闪婚老公是财阀」命中。
     expect(find.byType(DramaCard), findsOneWidget);
-    expect(find.text('闪婚老公是财阀'), findsOneWidget);
+    expect(find.text('Suami Kilat Pewaris Konglomerat'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -1137,7 +1137,7 @@ void main() {
     expect(find.text('Kostum · Drama Pilihan'), findsOneWidget);
     expect(find.text('Total 3 judul'), findsOneWidget);
     expect(find.byType(DramaCard), findsNWidgets(3));
-    expect(find.text('穿越之王妃有点拽'), findsOneWidget);
+    expect(find.text('Terlempar ke Kerajaan: Selir yang Berani'), findsOneWidget);
 
     // 点回每组第一项「全部」（value=''）→ 回全量列表，标题复位。
     await tester.tap(

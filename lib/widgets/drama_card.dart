@@ -49,9 +49,9 @@ class DramaCard extends StatelessWidget {
         : 'Total ${drama.episodes} episode';
     return Semantics(
       button: true,
-      label: '${drama.title}，${drama.metaLabel}'
-          '${drama.seasonCount > 1 ? '，共${drama.seasonCount}季' : ''}'
-          '${drama.rating > 0 ? '，评分${drama.ratingLabel}' : ''}',
+      label: '${drama.title}, ${drama.metaLabel}'
+          '${drama.seasonCount > 1 ? ', total ${drama.seasonCount} musim' : ''}'
+          '${drama.rating > 0 ? ', penilaian ${drama.ratingLabel}' : ''}',
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),

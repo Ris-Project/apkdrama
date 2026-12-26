@@ -79,7 +79,7 @@ class SdkCatalogRepository implements CatalogRepository {
   Future<DramaPage> discoverFeed(String channelLabel, {String cursor = ''}) {
     final String? channel = kDiscoverChannels[channelLabel];
     if (channel == null) {
-      throw UnsupportedError('Channel 「$channelLabel」 belum tersambung ke SDK');
+      throw UnsupportedError('Channel"$channelLabel" belum tersambung ke SDK');
     }
     return _guard<DramaPage>(NetOp.discover, (OpenhongguoClient client) async {
       final PagedResult<SeriesSummary> page = await client.discover(

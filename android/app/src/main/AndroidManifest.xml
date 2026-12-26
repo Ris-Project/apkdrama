@@ -6,6 +6,13 @@
          搜索的回包是单播，收发都不需要组播锁，所以只要联网权限。 -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Galeri unduhan di Android 9 ke bawah: tulis langsung ke folder
+         Movies publik lalu pindai MediaScanner. Android 10+ memakai
+         MediaStore tanpa izin ini. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+
     <!-- TV 兼容声明：手机 / 平板与电视共用同一个包，触屏与 Leanback 都按可选，
          否则电视会被判成不兼容、手机也会被电视商店排除。 -->
     <uses-feature

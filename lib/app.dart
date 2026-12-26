@@ -6,6 +6,7 @@ import 'app_state/appearance.dart';
 import 'app_state/route_observer.dart';
 import 'player/screen_rotation.dart';
 import 'screens/app_shell.dart';
+import 'services/gallery_export.dart';
 import 'theme/app_theme.dart';
 import 'widgets/focus_ring_overlay.dart';
 
@@ -22,6 +23,9 @@ class ApexApp extends StatelessWidget {
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         themeMode: mode,
+        // SnackBar "tersimpan ke galeri HP" dari lapisan layanan unduhan
+        // tanpa BuildContext: satu messenger global untuk seluruh app.
+        scaffoldMessengerKey: galleryMessengerKey,
         // 桌面默认不允许鼠标拖动列表（横向列表在 Windows 上因此完全
         // 滑不动，如详情页季选择行）；放开鼠标拖拽，移动端无感。
         scrollBehavior: const MaterialScrollBehavior().copyWith(

@@ -125,7 +125,7 @@ class DlnaControl implements CastTransport {
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw DlnaException(
-        _faultMessage(_decode(response)) ?? 'TV menolak operasi（$action）',
+        _faultMessage(_decode(response)) ?? 'TV menolak operasi($action)',
         statusCode: response.statusCode,
       );
     }

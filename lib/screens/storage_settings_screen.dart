@@ -109,7 +109,7 @@ class _StorageSettingsScreenState extends State<StorageSettingsScreen> {
     }
     setState(() {});
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Direktori unduhan diubah ke：$_shorten(dir)')),
+      SnackBar(content: Text('Direktori unduhan diubah ke: $_shorten(dir)')),
     );
   }
 
@@ -238,7 +238,7 @@ class _StorageSettingsScreenState extends State<StorageSettingsScreen> {
                             value: android || ios
                                 ? 'Direktori privat aplikasi'
                                 : (custom.isEmpty
-                                    ? 'Bawaan（direktori video）'
+                                    ? 'Bawaan(direktori video)'
                                     : _shorten(custom)),
                             showDivider: !android && !ios,
                             onTap: android || ios ? null : _pickDownloadDir,

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 import '../app_state/danmaku_prefs.dart';
@@ -137,6 +138,67 @@ class DanmakuOptionChip extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Baris sakelar untuk fitur Bahasa Indonesia (subtitle / sulih suara TTS):
+/// judul + penjelasan di kiri, Switch di kanan, warna mengikuti panel.
+class DanmakuLanguageSwitchRow extends StatelessWidget {
+  const DanmakuLanguageSwitchRow({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.valueListenable,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String subtitle;
+  final ValueListenable<bool> valueListenable;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: valueListenable,
+      builder: (BuildContext context, bool value, _) {
+        return Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: Colors.white.withValues(alpha: 0.55),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Switch(
+                value: value,
+                activeThumbColor: AppTokens.immersiveAccent,
+                onChanged: (bool next) => onChanged(next),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

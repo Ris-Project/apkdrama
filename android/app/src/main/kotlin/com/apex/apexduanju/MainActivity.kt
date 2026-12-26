@@ -6,19 +6,27 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.media.AudioAttributes
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
 import android.provider.Settings
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import android.view.inputmethod.InputMethodManager
+import android.os.Environment
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.renderer.FlutterRenderer
 import io.flutter.plugin.common.MethodChannel
 import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.File
+import java.util.Locale
 
 /**
  * 仅用于应用内更新：查询「安装未知应用」授权状态并跳转授权页。
@@ -31,7 +39,30 @@ class MainActivity : FlutterActivity() {
         const val CHANNEL = "apexduanju/install"
         const val DEVICE_CHANNEL = "apexduanju/device"
         const val GALLERY_CHANNEL = "apexduanju/gallery"
+        const val TTS_CHANNEL = "apexduanju/tts"
+        const val TTS_EVENT_CHANNEL = "apexduanju/tts_events"
+        const val LEGACY_STORAGE_REQUEST = 4701
     }
+
+    /** Mesin TTS Android untuk sulih suara Bahasa Indonesia (dibuat malas). */
+    private var tts: TextToSpeech? = null
+
+    /** true saat TTS siap dipakai (init sukses). */
+    private var ttsReady = false
+
+    /** Kanal balikan: memberi tahu Dart bahwa satu ujaran selesai / gagal. */
+    private var ttsEventChannel: MethodChannel? = null
+
+    /** Salinan yang menunggu izin penyimpanan lama selesai. */
+    private var pendingLegacySave: PendingLegacySave? = null
+
+    /** Parameter penyalinan galeri yang tertunda menunggu izin. */
+    private class PendingLegacySave(
+        val path: String,
+        val displayName: String,
+        val album: String,
+        val result: MethodChannel.Result,
+    )
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -68,8 +99,18 @@ class MainActivity : FlutterActivity() {
                         val album = call.argument<String>("album")
                         if (path.isNullOrEmpty() || displayName.isNullOrEmpty()) {
                             result.error("args", "path & displayName wajib ada", null)
-                        } else {
+                        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                             saveVideoToGallery(
+                                path,
+                                displayName,
+                                album ?: "ApexDrama",
+                                result,
+                            )
+                        } else {
+                            // Android 9 ke bawah: tulis ke folder Movies publik
+                            // + MediaScanner; izin WRITE_EXTERNAL_STORAGE diminta
+                            // di sini bila belum ada, salinan lanjut otomatis.
+                            saveVideoToGalleryLegacy(
                                 path,
                                 displayName,
                                 album ?: "ApexDrama",
@@ -80,6 +121,120 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        ttsEventChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            TTS_EVENT_CHANNEL,
+        )
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, TTS_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "warmup" -> {
+                        initTtsIfNeeded()
+                        result.success(ttsReady)
+                    }
+                    "isReady" -> {
+                        initTtsIfNeeded()
+                        result.success(ttsReady)
+                    }
+                    "speak" -> {
+                        val text = call.argument<String>("text")
+                        val utteranceId = call.argument<String>("utteranceId")
+                        if (text.isNullOrEmpty() || utteranceId.isNullOrEmpty()) {
+                            result.error("args", "text & utteranceId wajib ada", null)
+                        } else {
+                            result.success(speakIndonesian(text, utteranceId))
+                        }
+                    }
+                    "stop" -> {
+                        runCatching { tts?.stop() }
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    /**
+     * Buat mesin TTS sekali saja dan arahkan ke Bahasa Indonesia. Init TTS
+     * asinkron; sampai callback masuk, speak() mengembalikan false dan Dart
+     * cukup melewati ujaran itu (cue berikutnya mencoba lagi).
+     */
+    private fun initTtsIfNeeded() {
+        if (tts != null) {
+            return
+        }
+        tts = TextToSpeech(applicationContext) { status ->
+            ttsReady = status == TextToSpeech.SUCCESS
+            if (ttsReady) {
+                tts?.setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build(),
+                )
+                val result = tts?.setLanguage(Locale("id", "ID"))
+                if (
+                    result == TextToSpeech.LANG_MISSING_DATA ||
+                    result == TextToSpeech.LANG_NOT_SUPPORTED
+                ) {
+                    // Data suara Indonesia belum terpasang: pakai bahasa
+                    // default perangkat daripada gagal total.
+                    tts?.language = Locale.getDefault()
+                }
+                tts?.setOnUtteranceProgressListener(
+                    object : UtteranceProgressListener() {
+                        override fun onStart(utteranceId: String?) {}
+
+                        override fun onDone(utteranceId: String?) {
+                            if (utteranceId != null) {
+                                postTtsEvent("onDone", utteranceId)
+                            }
+                        }
+
+                        @Deprecated("Deprecated in Java")
+                        override fun onError(utteranceId: String?) {
+                            if (utteranceId != null) {
+                                postTtsEvent("onError", utteranceId)
+                            }
+                        }
+
+                        override fun onError(utteranceId: String?, errorCode: Int) {
+                            if (utteranceId != null) {
+                                postTtsEvent("onError", utteranceId)
+                            }
+                        }
+                    },
+                )
+            }
+            postTtsEvent("ready", ttsReady)
+        }
+    }
+
+    /** Ucapkan [text]; QUEUE_REPLACE supaya ujaran baru menggantikan yang lama. */
+    private fun speakIndonesian(text: String, utteranceId: String): Boolean {
+        initTtsIfNeeded()
+        if (!ttsReady) {
+            return false
+        }
+        val status = tts?.speak(text, TextToSpeech.QUEUE_REPLACE, null, utteranceId)
+        return status == TextToSpeech.SUCCESS
+    }
+
+    /** Kirim event TTS ke Dart (callback TTS bukan main thread, jadi dipost). */
+    private fun postTtsEvent(method: String, argument: Any) {
+        Handler(Looper.getMainLooper()).post {
+            ttsEventChannel?.invokeMethod(method, argument)
+        }
+    }
+
+    override fun onDestroy() {
+        runCatching {
+            tts?.stop()
+            tts?.shutdown()
+        }
+        tts = null
+        ttsReady = false
+        super.onDestroy()
     }
 
     /**
@@ -196,6 +351,121 @@ class MainActivity : FlutterActivity() {
             }
             Handler(Looper.getMainLooper()).post { result.success(ok) }
         }.start()
+    }
+
+    /**
+     * Hasil dialog izin penyimpanan lama: lanjutkan salinan yang menunggu.
+     */
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == LEGACY_STORAGE_REQUEST) {
+            val granted = grantResults.isNotEmpty() &&
+                grantResults[0] == PackageManager.PERMISSION_GRANTED
+            Log.i(TAG, "legacy storage granted=$granted")
+            val save = pendingLegacySave
+            pendingLegacySave = null
+            if (save != null) {
+                if (granted) {
+                    copyLegacyVideo(save.path, save.displayName, save.album, save.result)
+                } else {
+                    save.result.success(false)
+                }
+            }
+        }
+    }
+
+    /**
+     * Jalur Android 9 ke bawah: butuh izin penyimpanan lama. Bila belum
+     * diizinkan, minta dulu — setelah user menjawab, penyalinan dilanjutkan
+     * otomatis (balikan method call tetap diselesaikan sekali).
+     */
+    private fun saveVideoToGalleryLegacy(
+        path: String,
+        displayName: String,
+        album: String,
+        result: MethodChannel.Result,
+    ) {
+        if (!hasLegacyWritePermission()) {
+            // Jangan menumpuk dua dialog: selesaikan yang pertama dengan false.
+            pendingLegacySave?.result?.success(false)
+            pendingLegacySave = PendingLegacySave(path, displayName, album, result)
+            requestPermissions(
+                arrayOf(android.Manifest.permission.WRITE_EXTERNAL_STORAGE),
+                LEGACY_STORAGE_REQUEST,
+            )
+            return
+        }
+        copyLegacyVideo(path, displayName, album, result)
+    }
+
+    /**
+     * Izin WRITE_EXTERNAL_STORAGE hanya relevan untuk Android 9-; API 23+
+     * lewat checkSelfPermission, API 21-22 otomatis diberikan saat instalasi.
+     */
+    private fun hasLegacyWritePermission(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            return true
+        }
+        return checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
+            PackageManager.PERMISSION_GRANTED
+    }
+
+    /** Salin file ke folder Movies publik + pindai MediaScanner. */
+    private fun copyLegacyVideo(
+        path: String,
+        displayName: String,
+        album: String,
+        result: MethodChannel.Result,
+    ) {
+        Thread {
+            val ok = try {
+                val moviesDir =
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES)
+                val safeAlbum = album.replace(Regex("[/\\\\]"), "_")
+                val albumDir = File(moviesDir, "ApexDrama/$safeAlbum")
+                if (!albumDir.exists() && !albumDir.mkdirs()) {
+                    throw IllegalStateException("mkdirs gagal: ${albumDir.path}")
+                }
+                val outFile = uniqueLegacyFile(albumDir, displayName)
+                FileInputStream(path).use { input ->
+                    FileOutputStream(outFile).use { output -> input.copyTo(output) }
+                }
+                MediaScannerConnection.scanFile(
+                    applicationContext,
+                    arrayOf(outFile.absolutePath),
+                    arrayOf("video/mp4"),
+                    null,
+                )
+                true
+            } catch (error: Exception) {
+                Log.e(TAG, "saveVideoToGalleryLegacy gagal", error)
+                false
+            }
+            Handler(Looper.getMainLooper()).post { result.success(ok) }
+        }.start()
+    }
+
+    /**
+     * Nama unik di folder galeri: kalau sudah ada file sama, tambah akhiran
+     * " (1)", " (2)" dst. supaya episode berikutnya tidak menimpa.
+     */
+    private fun uniqueLegacyFile(dir: File, displayName: String): File {
+        var candidate = File(dir, displayName)
+        if (!candidate.exists()) {
+            return candidate
+        }
+        val base = displayName.removeSuffix(".mp4")
+        for (index in 1..999) {
+            candidate = File(dir, "$base ($index).mp4")
+            if (!candidate.exists()) {
+                return candidate
+            }
+        }
+        return File(dir, "$base-${System.currentTimeMillis()}.mp4")
     }
 
     /** 打开本应用的「安装未知应用」设置页；无法打开返回 false。 */

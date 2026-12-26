@@ -5,6 +5,7 @@ import '../models/drama.dart';
 import '../models/playback.dart';
 import '../models/series_detail.dart';
 import '../theme/detail_palette.dart';
+import '../utils/zh_ui.dart';
 import 'app_pill_button.dart';
 import 'auto_translate_text.dart';
 import 'poster_artwork.dart';
@@ -195,13 +196,13 @@ class _LeftInfoPanel extends StatelessWidget {
                   const SizedBox(height: 10),
                   if (drama.tags.isNotEmpty)
                     _metaLine(
-                      drama.tags.join(' · '),
+                      drama.tags.map(zhUi).join(' · '),
                       highlight: true,
                       palette: palette,
                     ),
                   _metaLine(
-                    '${drama.category} · total $totalCount episode'
-                    '${drama.kind.isNotEmpty ? ' · ${drama.kind}' : ''}',
+                    '${zhUi(drama.category)} · total $totalCount episode'
+                    '${drama.kind.isNotEmpty ? ' · ${zhUi(drama.kind)}' : ''}',
                     palette: palette,
                   ),
                 ],

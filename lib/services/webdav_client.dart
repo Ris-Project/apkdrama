@@ -254,7 +254,7 @@ class WebDavClient {
     Map<String, String>? headers,
   }) async {
     if (config.hasUnsupportedCredential) {
-      throw const WebDavException('Akun atau sandi mengandung karakter tidak dikenal, gunakan input Inggris / half-width（＠ full-width dikonversi otomatis）');
+      throw const WebDavException('Akun atau sandi mengandung karakter tidak dikenal, gunakan input Inggris / half-width(@ full-width dikonversi otomatis)');
     }
     final http.Request request = http.Request(method, uri);
     request.headers['Authorization'] = _authorizationHeader;
@@ -277,11 +277,11 @@ class WebDavClient {
     } on TimeoutException {
       throw const WebDavException('Koneksi habis waktu, periksa jaringan atau alamat server');
     } on SocketException catch (error) {
-      throw WebDavException('Tidak bisa menyambung ke server：${error.message}');
+      throw WebDavException('Tidak bisa menyambung ke server: ${error.message}');
     } on HandshakeException {
       throw const WebDavException('Verifikasi sertifikat HTTPS gagal, pastikan alamat server benar');
     } on http.ClientException catch (error) {
-      throw WebDavException('Permintaan jaringan gagal：${error.message}');
+      throw WebDavException('Permintaan jaringan gagal: ${error.message}');
     }
   }
 
@@ -296,7 +296,7 @@ class WebDavClient {
         return '';
       }
       final String clipped = text.length > 320 ? text.substring(0, 320) : text;
-      return '：$clipped';
+      return ': $clipped';
     } catch (_) {
       return '';
     }
@@ -319,7 +319,7 @@ class WebDavClient {
     switch (code) {
       case 401:
         throw const WebDavException(
-          'Akun atau sandi salah. Untuk Jianguoyun gunakan 「sandi aplikasi」, bukan sandi login web',
+          'Akun atau sandi salah. Untuk Jianguoyun gunakan"sandi aplikasi", bukan sandi login web',
           statusCode: 401,
         );
       case 403:
@@ -328,7 +328,7 @@ class WebDavClient {
         throw const WebDavException('Ruang cloud tidak cukup, file sinkronisasi tidak bisa diunggah', statusCode: 507);
       default:
         throw WebDavException(
-          '$action gagal（HTTP $code）'
+          '$action gagal(HTTP $code)'
           '${response.request?.url.path ?? ''}${_bodySnippet(response)}',
           statusCode: code,
         );

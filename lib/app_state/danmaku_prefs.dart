@@ -6,6 +6,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// 与倍速一样属于用户习惯，换剧、重启都沿用；模式参考 playback_prefs。
 final ValueNotifier<bool> danmakuEnabledNotifier = ValueNotifier<bool>(true);
 
+/// Teks terjemahan Indonesia di bawah layar (mode subtitle): global, ikut
+/// pola danmaku prefs. Default aktif karena seluruh aplikasi berbahasa
+/// Indonesia — teks terjemahan berjalan langsung tampil tanpa disetel.
+final ValueNotifier<bool> indonesianSubtitleNotifier = ValueNotifier<bool>(true);
+
+/// Sulih suara Indonesia (TTS): membacakan terjemahan saat video mencapai
+/// waktunya. Default mati supaya buka pertama tidak langsung bersuara;
+/// pengguna menyalakan lewat setelan danmaku di pemutar.
+final ValueNotifier<bool> indonesianTtsNotifier = ValueNotifier<bool>(false);
+
 /// 弹幕出现位置。
 enum DanmakuArea { scroll, top, bottom }
 
@@ -73,6 +83,8 @@ const String _kEnabledKey = 'danmaku.enabled.v1';
 const String _kFontSizeKey = 'danmaku.fontSize.v1';
 const String _kTravelMsKey = 'danmaku.travelMs.v1';
 const String _kAreaKey = 'danmaku.area.v1';
+const String _kSubtitleIndoKey = 'player.subtitleIndo.v1';
+const String _kTtsIndoKey = 'player.ttsIndo.v1';
 
 /// 启动时恢复开关与设置（runApp 前调用）。SharedPreferences 不可用时用默认值。
 Future<void> loadDanmakuPrefs() async {
@@ -80,9 +92,13 @@ Future<void> loadDanmakuPrefs() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     danmakuEnabledNotifier.value = prefs.getBool(_kEnabledKey) ?? true;
     danmakuSettingsNotifier.value = _readSettings(prefs);
+    indonesianSubtitleNotifier.value = prefs.getBool(_kSubtitleIndoKey) ?? true;
+    indonesianTtsNotifier.value = prefs.getBool(_kTtsIndoKey) ?? false;
   } catch (_) {
     danmakuEnabledNotifier.value = true;
     danmakuSettingsNotifier.value = const DanmakuSettings();
+    indonesianSubtitleNotifier.value = true;
+    indonesianTtsNotifier.value = false;
   }
 }
 
@@ -133,6 +149,28 @@ Future<void> saveDanmakuSettings(DanmakuSettings settings) async {
     await prefs.setDouble(_kFontSizeKey, settings.fontSize);
     await prefs.setInt(_kTravelMsKey, settings.travel.inMilliseconds);
     await prefs.setInt(_kAreaKey, settings.area.index);
+  } catch (_) {
+    // 落盘失败不影响本次播放。
+  }
+}
+
+/// 记住 subtitle Indonesia 开关；立即通知（值已先更新），失败只影响下次启动。
+Future<void> saveIndonesianSubtitle(bool enabled) async {
+  indonesianSubtitleNotifier.value = enabled;
+  try {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kSubtitleIndoKey, enabled);
+  } catch (_) {
+    // 落盘失败不影响本次播放。
+  }
+}
+
+/// 记住 sulih suara (TTS) 开关；开启/关闭时 pemutar 会 stop() 当前语音。
+Future<void> saveIndonesianTts(bool enabled) async {
+  indonesianTtsNotifier.value = enabled;
+  try {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kTtsIndoKey, enabled);
   } catch (_) {
     // 落盘失败不影响本次播放。
   }

@@ -4,7 +4,7 @@ import 'webdav_client.dart';
 
 /// 同步触发方式。
 enum SyncMode {
-  manual('Sinkron manual', 'Sinkron hanya saat kamu menekan ikon cloud atau 「Sinkron Sekarang」'),
+  manual('Sinkron manual', 'Sinkron hanya saat kamu menekan ikon cloud atau"Sinkron Sekarang"'),
   daily('Sinkron otomatis harian', 'Dicek saat aplikasi dibuka, sinkron otomatis sekali jika sudah 24 jam sejak sinkron terakhir'),
   onChange('Sinkron otomatis setelah ada perubahan', 'Sinkron otomatis setelah favorit, batal favorit, progres tontonan, atau hapus catatan');
 
@@ -26,7 +26,7 @@ enum SyncMode {
 
 /// 同步策略：决定本地与云端数据如何处理冲突。
 enum SyncStrategy {
-  merge('Sinkron gabung', 'Bandingkan satu per satu, drama yang sama menyimpan catatan terbaru, tanda hapus diteruskan dua arah（disarankan）'),
+  merge('Sinkron gabung', 'Bandingkan satu per satu, drama yang sama menyimpan catatan terbaru, tanda hapus diteruskan dua arah(disarankan)'),
   localOverwrite('Timpa cloud dengan data lokal', 'Ganti file cloud dengan favorit & riwayat tontonan lokal, catatan yang hanya ada di cloud akan hilang');
 
   const SyncStrategy(this.label, this.description);

@@ -164,8 +164,8 @@ class _UpdateChannelGuideState extends State<UpdateChannelGuide> {
                   ),
                 ),
                 const TextSpan(
-                  text: '：fitur baru & perbaikan langsung sampai kepadamu lebih awal dari versi stabil.'
-                      'Kalau lebih suka tenang, pilih 「Stabil」.',
+                  text: ': fitur baru & perbaikan langsung sampai kepadamu lebih awal dari versi stabil.'
+                      'Kalau lebih suka tenang, pilih"Stabil".',
                 ),
               ],
             ),

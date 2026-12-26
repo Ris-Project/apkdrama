@@ -95,11 +95,20 @@ class DownloadStore {
       if (!name.endsWith('.mp4')) {
         continue;
       }
+      final String episodeId = name.substring(0, name.length - 4);
       final int stat = (await entry.stat()).size;
-      episodes[name.substring(0, name.length - 4)] = DownloadedEpisode(
-        episodeId: name.substring(0, name.length - 4),
+      bool inGallery = false;
+      try {
+        final File marker = File('$dirPath${Platform.pathSeparator}$episodeId.mp4.gallery');
+        inGallery = await marker.exists();
+      } catch (_) {
+        // Penanda tak terbaca: anggap belum diekspor (mungkin diekspor lagi).
+      }
+      episodes[episodeId] = DownloadedEpisode(
+        episodeId: episodeId,
         sizeBytes: stat,
-        number: numbers[name.substring(0, name.length - 4)] ?? 0,
+        number: numbers[episodeId] ?? 0,
+        inGallery: inGallery,
       );
     }
     if (episodes.isEmpty) {
@@ -241,6 +250,7 @@ class DownloadedEpisode {
     required this.episodeId,
     required this.sizeBytes,
     this.number = 0,
+    this.inGallery = false,
   });
 
   final String episodeId;
@@ -248,6 +258,9 @@ class DownloadedEpisode {
 
   /// 集号（meta.json 记录）；0 表示旧数据没记，展示时退化为「未知集」。
   final int number;
+
+  /// true bila file sudah diekspor ke galeri sistem (ada penanda .gallery).
+  final bool inGallery;
 }
 
 @immutable

@@ -166,7 +166,7 @@ class _CoverImageState extends State<_CoverImage> {
       // 原解码失败但文件不是 HEIC（真损坏 / 非该格式）：维持渐变占位。
       // 排查时这行能区分「没走回退」与「回退解码失败」。
       if (kDebugMode) {
-        debugPrint('[heic-fallback] header file bukan HEIC, lewati dekode paket：'
+        debugPrint('[heic-fallback] header file bukan HEIC, lewati dekode paket: '
             '${file.path}');
       }
       return;
@@ -205,7 +205,7 @@ class _CoverImageState extends State<_CoverImage> {
         },
       );
     } catch (error) {
-      debugPrint('[heic-fallback] dekode paket gagal：$error');
+      debugPrint('[heic-fallback] dekode paket gagal: $error');
       // 失败维持原状：露出底层渐变占位，与原行为一致。
     }
   }

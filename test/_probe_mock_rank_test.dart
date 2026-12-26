@@ -31,7 +31,7 @@ void main() {
     expect(find.text('Peringkat Tamat'), findsOneWidget);
     // 一级内容分类存在。
     expect(find.text('Semua'), findsOneWidget);
-    expect(find.text('真人剧'), findsOneWidget);
+    expect(find.text('Drama Nyata'), findsOneWidget);
     expect(find.text('Aktor'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
 
@@ -39,13 +39,13 @@ void main() {
     await tester.tap(find.text('Aktor'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
-    expect(find.text('林晚星'), findsOneWidget);
-    expect(find.text('宋知遥'), findsOneWidget);
+    expect(find.text('Lin Wanxing'), findsOneWidget);
+    expect(find.text('Song Zhiyao'), findsOneWidget);
     expect(find.text('7,0 jt populer'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     // 切回真人剧：只有它自己的两个榜。
-    await tester.tap(find.text('真人剧'));
+    await tester.tap(find.text('Drama Nyata'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     expect(find.text('Peringkat Terpopuler'), findsOneWidget);

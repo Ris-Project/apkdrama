@@ -8,6 +8,7 @@ import '../models/drama.dart';
 import '../providers/download_providers.dart';
 import '../screens/player_screen.dart';
 import '../services/download/download_store.dart';
+import '../services/gallery_export.dart';
 import '../theme/app_colors.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/page_header.dart';
@@ -27,10 +28,35 @@ class DownloadsScreen extends ConsumerStatefulWidget {
 
 class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
   int _tabIndex = 0;
+  bool _gallerySyncStarted = false;
 
   void _goBrowse() {
     widget.onBrowse();
     Navigator.of(context).maybePop();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // Migrasi galeri sekali per sesi: ekspor episode yang terunduh SEBELUM
+    // fitur galeri ada (tanpa penanda .gallery). Hasil menyegarkan daftar;
+    // jumlah yang baru diekspor diberi tahu lewat snackbar global.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_gallerySyncStarted) {
+        return;
+      }
+      _gallerySyncStarted = true;
+      unawaited(
+        GalleryExporter.syncDownloadsToGallery().then((int exported) {
+          if (exported > 0 && mounted) {
+            ref.invalidate(downloadStoreProvider);
+            GalleryExporter.notifyGallerySaved(
+              '$exported episode tersimpan ke galeri HP (Movies/ApexDrama)',
+            );
+          }
+        }),
+      );
+    });
   }
 
   @override
@@ -297,9 +323,33 @@ class _EpisodeRow extends StatelessWidget {
       child: Row(
         children: <Widget>[
           Expanded(
-            child: Text(
-              episode.number > 0 ? 'Episode ${episode.number}' : 'Episode tidak dikenal',
-              style: const TextStyle(fontSize: 13.5),
+            child: Row(
+              children: <Widget>[
+                Flexible(
+                  child: Text(
+                    episode.number > 0
+                        ? 'Episode ${episode.number}'
+                        : 'Episode tidak dikenal',
+                    style: const TextStyle(fontSize: 13.5),
+                  ),
+                ),
+                if (episode.inGallery) ...<Widget>[
+                  const SizedBox(width: 8),
+                  Icon(
+                    Icons.photo_library_outlined,
+                    size: 14,
+                    color: colors.textSecondary,
+                  ),
+                  const SizedBox(width: 3),
+                  Text(
+                    'Di galeri',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
           Text(

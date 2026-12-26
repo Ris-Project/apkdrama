@@ -187,7 +187,7 @@ DynamicLibrary _openShim() {
       lastError = error;
     }
   }
-  throw HeicDecodeException('Gagal memuat heifshim（${candidates.join(', ')}）：'
+  throw HeicDecodeException('Gagal memuat heifshim(${candidates.join(', ')}): '
       '$lastError');
 }
 
@@ -218,7 +218,7 @@ HeicDecodeResult _decodeOnIsolate(String path) {
     final int width = outW.value;
     final int height = outH.value;
     if (width <= 0 || height <= 0 || width * height > _kMaxPixels) {
-      throw HeicDecodeException('Ukuran tidak wajar：${width}x$height');
+      throw HeicDecodeException('Ukuran tidak wajar: ${width}x$height');
     }
     final int rgbaLen = width * height * 4;
     dst = malloc<Uint8>(rgbaLen);

@@ -736,7 +736,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
                 child: EmptyState(
                   icon: Icons.search_off_rounded,
                   title: 'Belum ada saran kata',
-                  message: 'Ketuk 「Cari」 langsung untuk mencari 「$_suggestQuery」, atau ganti kata',
+                  message: 'Ketuk"Cari" langsung untuk mencari"$_suggestQuery", atau ganti kata',
                 ),
               ),
             ),
@@ -820,9 +820,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
           _committed,
         );
         final String summary = groups.hasSuggested
-            ? '「$_committed」 · cocok ${groups.matched.length} judul · '
+            ? '"$_committed" · cocok ${groups.matched.length} judul · '
                   'Rekomendasi untukmu ${groups.suggested.length} judul'
-            : '「$_committed」 · menemukan ${results.length} karya';
+            : '"$_committed" · menemukan ${results.length} karya';
         return <Widget>[
         SliverToBoxAdapter(
           child: Padding(
@@ -975,7 +975,7 @@ class _HotRow extends StatelessWidget {
         : colors.textTertiary;
     return Semantics(
       button: true,
-      label: 'Trending peringkat $rank，${candidate.text}',
+      label: 'Trending peringkat $rank, ${candidate.text}',
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),

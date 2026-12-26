@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../app_state/danmaku_prefs.dart';
@@ -104,6 +106,21 @@ class DanmakuSettingsPanel extends StatelessWidget {
                           ),
                         ),
                     ],
+                  ),
+                  const DanmakuSectionLabel('Bahasa Indonesia'),
+                  DanmakuLanguageSwitchRow(
+                    title: 'Teks terjemahan (subtitle)',
+                    subtitle: 'Tampilkan terjemahan Indonesia di bawah gambar',
+                    valueListenable: indonesianSubtitleNotifier,
+                    onChanged: (bool value) =>
+                        unawaited(saveIndonesianSubtitle(value)),
+                  ),
+                  DanmakuLanguageSwitchRow(
+                    title: 'Sulih suara Indonesia (TTS)',
+                    subtitle: 'Suara TTS membacakan terjemahan; volume video diturunkan sementara',
+                    valueListenable: indonesianTtsNotifier,
+                    onChanged: (bool value) =>
+                        unawaited(saveIndonesianTts(value)),
                   ),
                   const SizedBox(height: 10),
                   _Preview(settings: settings),

@@ -64,9 +64,9 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   }
 
   String _envBlock() {
-    return 'Versi aplikasi：$_versionLabel\n'
-        'Platform：${Platform.operatingSystem}\n'
-        'Versi sistem：${Platform.operatingSystemVersion}';
+    return 'Versi aplikasi: $_versionLabel\n'
+        'Platform: ${Platform.operatingSystem}\n'
+        'Versi sistem: ${Platform.operatingSystemVersion}';
   }
 
   Future<void> _openIssue({
@@ -106,13 +106,13 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
         promptBody:
             '### Deskripsi masalah\n'
             'Saat membuka beranda, data nyata gagal diambil dan otomatis beralih ke data demo.\n'
-            'Penyebab gagal（pesan aplikasi）：$reason\n\n'
+            'Penyebab gagal(pesan aplikasi): $reason\n\n'
             '### Langkah mereproduksi\n'
             '1. Buka beranda aplikasi\n'
-            '2. Perhatikan banner 「Data Demo」 di bagian atas\n\n'
+            '2. Perhatikan banner"Data Demo" di bagian atas\n\n'
             '### Kondisi jaringan\n'
             '```\n$network\n```\n\n'
-            '### Log diagnostik（tanpa data pribadi, cuplikan akhir）\n'
+            '### Log diagnostik(tanpa data pribadi, cuplikan akhir)\n'
             '```\n$excerpt\n```\n',
       );
     } catch (_) {
@@ -126,7 +126,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
 
   Future<void> _copyTemplate() async {
     final String template =
-        '【Deskripsi masalah / saran】\n\n【Langkah mereproduksi（jika masalah）】\n1. \n2. \n\n【Lingkungan】\n${_envBlock()}';
+        '[Deskripsi masalah / saran]\n\n[Langkah mereproduksi(jika masalah)]\n1. \n2. \n\n[Lingkungan]\n${_envBlock()}';
     await Clipboard.setData(ClipboardData(text: template));
     _snack('Template umpan balik & info lingkungan sudah disalin');
   }
@@ -271,8 +271,8 @@ class _FallbackFeedbackCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             'Penyebab gagal: $reason\nHalaman ini menampilkan data demo offline, bukan konten nyata.'
-            'Ketika melapor lewat tombol di bawah, log diagnostik tanpa data pribadi dan hasil probe jaringan（konektivitas DNS / HTTPS、'
-            'ada tidaknya variabel lingkungan proxy），membantu memastikan masalah di jaringan, proxy, atau server.',
+            'Ketika melapor lewat tombol di bawah, log diagnostik tanpa data pribadi dan hasil probe jaringan(konektivitas DNS / HTTPS, '
+            'ada tidaknya variabel lingkungan proxy), membantu memastikan masalah di jaringan, proxy, atau server.',
             style: TextStyle(
               fontSize: 12.5,
               height: 1.55,
@@ -282,7 +282,7 @@ class _FallbackFeedbackCard extends StatelessWidget {
           const SizedBox(height: 12),
           FilledButton(
             onPressed: submitting ? null : onSubmit,
-            child: Text(submitting ? 'Menyusun umpan balik…' : 'Laporkan masalah ini（GitHub Issue）'),
+            child: Text(submitting ? 'Menyusun umpan balik…' : 'Laporkan masalah ini (GitHub Issue)'),
           ),
         ],
       ),
@@ -317,7 +317,7 @@ class _FaqCard extends StatelessWidget {
           const SizedBox(height: 10),
           _item(colors, '1. Saat pemutaran patah-patah atau gagal memuat, coba ganti jaringan atau mulai ulang aplikasi, dan sertakan log diagnostik saat melapor.'),
           const SizedBox(height: 8),
-          _item(colors, '2. Sebelum ganti perangkat atau pasang ulang, cadangkan favorit & progres di 「Pengaturan → Sinkronisasi Cloud WebDAV」.'),
+          _item(colors, '2. Sebelum ganti perangkat atau pasang ulang, cadangkan favorit & progres di"Pengaturan → Sinkronisasi Cloud WebDAV".'),
           const SizedBox(height: 8),
           _item(colors, '3. Log diagnostik otomatis menghapus info pribadi, hanya menyimpan ringkasan peristiwa & lingkungan.'),
         ],

@@ -176,7 +176,7 @@ class _PrivacyNoticeCard extends StatelessWidget {
           const SizedBox(height: 10),
           _bullet(
             colors,
-            'Setelah 「Statistik penggunaan anonim」 aktif, hanya ID instalasi acak anonim, nomor versi aplikasi, platform OS, dan peristiwa dasar mulai/gagal yang dilaporkan, untuk memahami sebaran versi & mendiagnosis masalah.',
+            'Setelah"Statistik penggunaan anonim" aktif, hanya ID instalasi acak anonim, nomor versi aplikasi, platform OS, dan peristiwa dasar mulai/gagal yang dilaporkan, untuk memahami sebaran versi & mendiagnosis masalah.',
           ),
           const SizedBox(height: 8),
           _bullet(
@@ -186,7 +186,7 @@ class _PrivacyNoticeCard extends StatelessWidget {
           const SizedBox(height: 8),
           _bullet(
             colors,
-            'Semua riwayat & preferensi tontonan hanya tersimpan di perangkat（atau penyimpanan WebDAV yang kamu konfigurasi sendiri）; mematikan saklar di atas langsung menghentikan semua pelaporan statistik.',
+            'Semua riwayat & preferensi tontonan hanya tersimpan di perangkat(atau penyimpanan WebDAV yang kamu konfigurasi sendiri); mematikan saklar di atas langsung menghentikan semua pelaporan statistik.',
           ),
         ],
       ),

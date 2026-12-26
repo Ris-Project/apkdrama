@@ -91,7 +91,7 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
     _selectedEpisode = null;
     _bundle = null;
     _selectedStream = null;
-    _log('Total ${items.length} judul, terpilih 「${_selectedSeries?.title}」');
+    _log('Total ${items.length} judul, terpilih"${_selectedSeries?.title}"');
   }
 
   Future<void> _doSearch(String query) async {
@@ -103,7 +103,7 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
     _selectedEpisode = null;
     _bundle = null;
     _selectedStream = null;
-    _log('Total ${items.length} judul, terpilih 「${_selectedSeries?.title}」');
+    _log('Total ${items.length} judul, terpilih"${_selectedSeries?.title}"');
   }
 
   Future<void> _doEpisodes() async {
@@ -113,7 +113,7 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
     }
     _episodes = await ref.read(playbackRepositoryProvider).episodes(series.id);
     _selectedEpisode = _episodes.isNotEmpty ? _episodes.first : null;
-    _log('《${series.title}》total ${_episodes.length} episode, memilih episode ${_selectedEpisode?.number}');
+    _log('"${series.title}"total ${_episodes.length} episode, memilih episode ${_selectedEpisode?.number}');
   }
 
   Future<void> _doResolve() async {
@@ -126,13 +126,13 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
     _bundle = bundle;
     _selectedStream = bundle.preferred;
     _log('${bundle.streams.length} stream, '
-        'key=${bundle.hasKey ? '${bundle.contentKeyHex.substring(0, 8)}…' : '无'}，'
+        'key=${bundle.hasKey ? '${bundle.contentKeyHex.substring(0, 8)}…' : '无'}, '
         'Durasi ${bundle.durationSeconds}s');
     if (bundle.hasKey) {
       _log('FULL-KEY ${bundle.contentKeyHex}');
     }
     for (final StreamInfo s in bundle.streams) {
-      _log('  ${s.label}');
+      _log(' ${s.label}');
       _log('FULL-URL ${s.url}');
     }
   }
@@ -245,7 +245,7 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
       player,
       configuration: videoOutputConfiguration(mode),
     );
-    _log('VideoController siap（vo=${mode.name}）');
+    _log('VideoController siap(vo=${mode.name})');
 
     // 关键：先让 Video widget 挂载、Surface 就绪，再 open 媒体。
     // 否则 mpv 在 surface 为 NULL 时初始化 mediacodec 会失败。
@@ -262,7 +262,7 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
           'demuxer-lavf-o',
           'decryption_key=${bundle.contentKeyHex}',
         );
-        _log('decryption_key sudah diset（lapisan demux ffmpeg）');
+        _log('decryption_key sudah diset(lapisan demux ffmpeg)');
       } catch (error) {
         _log('Gagal set parameter dekripsi: $error');
       }
@@ -362,13 +362,13 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
                         ],
                       ),
                       const SizedBox(height: 9),
-                      _ActionButton(label: 'Jalankan satu ketuk（discover→episode→resolusi）', onTap: _busy ? null : _runChain),
+                      _ActionButton(label: 'Jalankan satu ketuk(discover→episode→resolusi)', onTap: _busy ? null : _runChain),
                     ],
                   ),
                 ),
                 if (_series.isNotEmpty)
                   _Section(
-                    title: '② Pilih drama（${_series.length}）',
+                    title: '② Pilih drama(${_series.length})',
                     child: Wrap(
                       spacing: 6,
                       runSpacing: 6,
@@ -389,7 +389,7 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
                   ),
                 if (_selectedSeries != null)
                   _Section(
-                    title: '③ Episode（${_episodes.length}）',
+                    title: '③ Episode(${_episodes.length})',
                     child: Wrap(
                       spacing: 6,
                       runSpacing: 6,
@@ -441,7 +441,7 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
                   ),
                 if (_selectedStream != null)
                   _Section(
-                    title: '⑤ Uji putar（media_kit）',
+                    title: '⑤ Uji putar(media_kit)',
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[

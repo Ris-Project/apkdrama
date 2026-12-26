@@ -36,7 +36,7 @@ void main() {
     // 面板不应占满整个视口（旧实现每个档位独占一行，内容高度接近 700）。
     // Dialog 外壳会撑满可用空间，这里量真正的内容区。
     final Size content = tester.getSize(find.byType(SingleChildScrollView));
-    expect(content.height, lessThan(480));
+    expect(content.height, lessThan(620));
     expect(content.width, lessThanOrEqualTo(440));
   });
 }

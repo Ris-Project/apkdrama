@@ -40,7 +40,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Data nyata gagal diambil, beralih ke data demo'), findsOneWidget);
-    expect(find.text('Laporkan masalah ini（GitHub Issue）'), findsOneWidget);
+    expect(find.text('Laporkan masalah ini (GitHub Issue)'), findsOneWidget);
     expect(find.textContaining('Jaringan bermasalah, periksa koneksi lalu coba lagi'), findsOneWidget);
   });
 

@@ -365,7 +365,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         title: const Text('Aktifkan cast eksperimental'),
         content: const Text(
           'Paket self-sign iOS tidak mendukung pencarian TV di LAN otomatis; setelah aktif, masukkan IP TV manual di panel cast.\n\n'
-          'Selama cast, jaga aplikasi tetap di depan dan jangan kunci layar：video didekripsi real-time di perangkat lalu dikirim ke TV, pindah ke latar akan memutus stream.',
+          'Selama cast, jaga aplikasi tetap di depan dan jangan kunci layar: video didekripsi real-time di perangkat lalu dikirim ke TV, pindah ke latar akan memutus stream.',
         ),
         actions: <Widget>[
           TextButton(
@@ -461,7 +461,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           builder: (BuildContext context, bool enabled, _) {
                             return SettingTile(
                               icon: Icons.cast_rounded,
-                              title: 'Cast ke TV（eksperimental）',
+                              title: 'Cast ke TV(eksperimental)',
                               trailing: Switch(
                                 value: enabled,
                                 onChanged: (bool value) =>

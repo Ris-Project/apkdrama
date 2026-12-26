@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
@@ -69,6 +70,21 @@ class DanmakuSettingsSheet extends StatelessWidget {
                   selected: settings.area,
                   onSelected: (DanmakuArea value) =>
                       applyDanmakuSettings(settings.copyWith(area: value)),
+                ),
+                const DanmakuSectionLabel('Bahasa Indonesia'),
+                DanmakuLanguageSwitchRow(
+                  title: 'Teks terjemahan (subtitle)',
+                  subtitle: 'Tampilkan terjemahan Indonesia di bawah gambar',
+                  valueListenable: indonesianSubtitleNotifier,
+                  onChanged: (bool value) =>
+                      unawaited(saveIndonesianSubtitle(value)),
+                ),
+                DanmakuLanguageSwitchRow(
+                  title: 'Sulih suara Indonesia (TTS)',
+                  subtitle: 'Suara TTS membacakan terjemahan; volume video diturunkan sementara',
+                  valueListenable: indonesianTtsNotifier,
+                  onChanged: (bool value) =>
+                      unawaited(saveIndonesianTts(value)),
                 ),
               ],
             ),

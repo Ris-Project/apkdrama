@@ -365,7 +365,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen>
                               focusNode: _passwordFocus,
                               onTap: _onFieldTap,
                               onKeyEvent: _handleTvConfirmKey,
-                              hint: 'Sandi aplikasi yang dibuat di 「Opsi Keamanan」 Jianguoyun',
+                              hint: 'Sandi aplikasi yang dibuat di"Opsi Keamanan" Jianguoyun',
                               obscure: _obscurePassword,
                               suffix: IconButton(
                                 tooltip: _obscurePassword ? 'Tampilkan sandi' : 'Sembunyikan sandi',
@@ -514,9 +514,9 @@ class _StatusCard extends StatelessWidget {
     if (state.message.isNotEmpty) {
       subtitle = state.message;
     } else if (state.settings.lastSyncAt != null) {
-      subtitle = 'Sinkron terakhir：${_formatSyncTime(state.settings.lastSyncAt!)}';
+      subtitle = 'Sinkron terakhir: ${_formatSyncTime(state.settings.lastSyncAt!)}';
     } else if (configured) {
-      subtitle = 'Ketuk 「Sinkron Sekarang」 untuk mengunggah favorit & riwayat tontonan ke cloud';
+      subtitle = 'Ketuk"Sinkron Sekarang" untuk mengunggah favorit & riwayat tontonan ke cloud';
     } else {
       subtitle = 'Isi info server di bawah; akun Jianguoyun langsung pakai sandi aplikasi';
     }
@@ -931,12 +931,12 @@ class _HelpSection extends StatelessWidget {
   static const List<(String, String)> _notes = <(String, String)>[
     (
       'Cara mendapat sandi aplikasi Jianguoyun',
-      'Di web: avatar kanan atas → 「Info Akun」 → 「Opsi Keamanan」 → 「Tambah Aplikasi」, buat sandi khusus. Alamat server tetap '
-          'https://dav.jianguoyun.com/dav/, akun isi email login（pakai @ half-width, ＠ full-width dikonversi otomatis）, sandi isi sandi aplikasi（bukan sandi login web）.',
+      'Di web: avatar kanan atas →"Info Akun" →"Opsi Keamanan" →"Tambah Aplikasi", buat sandi khusus. Alamat server tetap '
+          'https://dav.jianguoyun.com/dav/, akun isi email login(pakai @ half-width, @ full-width dikonversi otomatis), sandi isi sandi aplikasi(bukan sandi login web).',
     ),
     (
       'WebDAV Umum',
-      'Penyedia lain seperti Nextcloud, Synology, Alist juga bisa：isi alamat WebDAV & akunnya, folder remote otomatis dibuat bila belum ada.',
+      'Penyedia lain seperti Nextcloud, Synology, Alist juga bisa: isi alamat WebDAV & akunnya, folder remote otomatis dibuat bila belum ada.',
     ),
     (
       'Keamanan & Privasi',
@@ -944,12 +944,12 @@ class _HelpSection extends StatelessWidget {
     ),
     (
       'Gabung Multi-Perangkat',
-      'Drama yang sama otomatis mengambil catatan terbaru berdasar 「waktu tonton / favorit terakhir」; batal favorit & hapus catatan disinkron sebagai tanda hapus, tidak akan 「bangkit」 dari perangkat lama.'
-          'Memilih 「Timpa cloud dengan data lokal」 tidak menggabungkan, data perangkat langsung mengganti file cloud.',
+      'Drama yang sama otomatis mengambil catatan terbaru berdasar"waktu tonton / favorit terakhir"; batal favorit & hapus catatan disinkron sebagai tanda hapus, tidak akan"bangkit" dari perangkat lama.'
+          'Memilih"Timpa cloud dengan data lokal" tidak menggabungkan, data perangkat langsung mengganti file cloud.',
     ),
     (
       'Kuota gratis',
-      'Akun gratis Jianguoyun membatasi trafik unggah & jumlah permintaan. Progres tontonan terus diperbarui saat memutar; untuk sinkron sering pilih 「Sinkron otomatis harian」.',
+      'Akun gratis Jianguoyun membatasi trafik unggah & jumlah permintaan. Progres tontonan terus diperbarui saat memutar; untuk sinkron sering pilih"Sinkron otomatis harian".',
     ),
   ];
 

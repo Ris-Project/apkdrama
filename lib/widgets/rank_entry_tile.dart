@@ -30,7 +30,7 @@ class DramaRankTile extends StatelessWidget {
         'Peringkat ${entry.rank}',
         drama.title,
         if (entry.score.isNotEmpty) entry.score,
-      ].join('，'),
+      ].join(', '),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
@@ -147,7 +147,7 @@ class ActorRankTile extends StatelessWidget {
         if (entry.score.isNotEmpty) entry.score,
         ...details,
         if (entry.intro.isNotEmpty) entry.intro,
-      ].join('，'),
+      ].join(', '),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Row(

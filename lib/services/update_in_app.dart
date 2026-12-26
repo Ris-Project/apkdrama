@@ -77,7 +77,7 @@ class UpdateInApp {
             LinearProgressIndicator(value: value < 0 ? null : value),
             const SizedBox(height: 12),
             Text(
-              value < 0 ? 'Menyambung…（server tidak mengirim ukuran）' : '${(value * 100).toStringAsFixed(0)}%',
+              value < 0 ? 'Menyambung…(server tidak mengirim ukuran)' : '${(value * 100).toStringAsFixed(0)}%',
               style: const TextStyle(fontSize: 12),
             ),
           ],
@@ -127,7 +127,7 @@ class UpdateInApp {
       final bool opened = await ApkInstaller.openSettings();
       snack(
         opened
-            ? 'Izinkan dulu 「Instal aplikasi tidak dikenal」, kembali lalu ketuk pembaruan lagi untuk memasang paket yang sudah diunduh'
+            ? 'Izinkan dulu"Instal aplikasi tidak dikenal", kembali lalu ketuk pembaruan lagi untuk memasang paket yang sudah diunduh'
             : 'Izinkan aplikasi ini memasang aplikasi tidak dikenal di Pengaturan sistem, lalu coba lagi',
       );
       return;
@@ -137,7 +137,7 @@ class UpdateInApp {
     // （zip 资源管理器可定位，后续发安装器 exe 后即为直接运行安装）。
     final OpenResult result = await OpenFilex.open(path);
     if (result.type != ResultType.done) {
-      snack('Paket instalasi tidak bisa dibuka otomatis：${result.message}');
+      snack('Paket instalasi tidak bisa dibuka otomatis: ${result.message}');
     }
   }
 

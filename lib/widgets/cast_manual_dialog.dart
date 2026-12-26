@@ -46,7 +46,7 @@ class ManualDeviceDialogState extends State<ManualDeviceDialog> {
     }
     setState(() {
       _probing = false;
-      _error = 'Tidak menemukan perangkat cast di alamat ini. Periksa IP dan port（atau tempel alamat dokumen deskripsi lengkap）.';
+      _error = 'Tidak menemukan perangkat cast di alamat ini. Periksa IP dan port(atau tempel alamat dokumen deskripsi lengkap).';
     });
   }
 

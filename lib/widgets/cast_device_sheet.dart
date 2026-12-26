@@ -221,8 +221,8 @@ class _CastDeviceSheetState extends State<_CastDeviceSheet> {
     if (_devices.isEmpty) {
       return _message(
         widget.canDiscover
-            ? 'Tidak menemukan perangkat cast. Pastikan berada di Wi-Fi yang sama dengan TV dan DLNA / cast aktif, atau ketuk 「Tambah Manual」 di kanan atas untuk memasukkan IP TV.'
-            : 'Belum ada TV tersimpan. Ketuk 「Tambah Manual」 di kanan atas dan masukkan IP lokal TV untuk mulai cast.',
+            ? 'Tidak menemukan perangkat cast. Pastikan berada di Wi-Fi yang sama dengan TV dan DLNA / cast aktif, atau ketuk"Tambah Manual" di kanan atas untuk memasukkan IP TV.'
+            : 'Belum ada TV tersimpan. Ketuk"Tambah Manual" di kanan atas dan masukkan IP lokal TV untuk mulai cast.',
         AppTokens.immersiveTextTertiary,
         20,
       );

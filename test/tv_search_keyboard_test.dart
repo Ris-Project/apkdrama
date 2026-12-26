@@ -103,13 +103,13 @@ void main() {
     // 防抖 350ms 后联想落地（mock 回显前缀）。
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
-    expect(find.text('ab 短剧'), findsOneWidget);
+    expect(find.text('ab Drama'), findsOneWidget);
 
-    await tester.tap(find.text('ab 短剧'));
+    await tester.tap(find.text('ab Drama'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
-    expect(find.textContaining('「ab 短剧」'), findsWidgets);
+    expect(find.textContaining('"ab Drama"'), findsWidgets);
   });
 
   testWidgets('键盘搜索键只把焦点移到首条候选词不直接搜索', (
@@ -133,7 +133,7 @@ void main() {
       FocusManager.instance.primaryFocus?.debugLabel,
       'search.suggest.first',
     );
-    expect(find.textContaining('「ab 短剧」'), findsNothing);
+    expect(find.textContaining('"ab Drama"'), findsNothing);
   });
 
   testWidgets('非遥控模式进搜索页不调起系统键盘', (

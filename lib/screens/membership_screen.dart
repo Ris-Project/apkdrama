@@ -159,14 +159,14 @@ class _MembershipScreenState extends State<MembershipScreen> {
                               children: <TextSpan>[
                                 const TextSpan(text: 'Setuju sebelum membeli'),
                                 TextSpan(
-                                  text: '《Perjanjian Layanan Member》',
+                                  text: '"Perjanjian Layanan Member"',
                                   style: TextStyle(
                                     color: colors.goldText,
                                     decoration: TextDecoration.underline,
                                     decorationColor: colors.goldText,
                                   ),
                                 ),
-                                const TextSpan(text: '，perpanjangan otomatis setelah aktif, bisa dibatalkan kapan saja'),
+                                const TextSpan(text: ', perpanjangan otomatis setelah aktif, bisa dibatalkan kapan saja'),
                               ],
                             ),
                             textAlign: TextAlign.center,

@@ -208,14 +208,26 @@ class DownloadManager {
       }
       // Ekspor ke galeri sistem (Movies/ApexDrama/...) di belakang: file
       // asli tetap di folder unduhan app agar bisa ditonton offline.
-      unawaited(GalleryExporter.saveVideo(
-        filePath: DownloadStore.episodePath(root, item.dramaId, id),
-        album: 'ApexDrama/${_safeAlbumName(item.dramaTitle)}',
-        displayName: GalleryExporter.displayNameFor(
-          item.dramaTitle,
-          item.episodeNumber,
-        ),
-      ));
+      // Penanda .gallery mencegah ekspor ganda; sukses diberi tahu lewat
+      // snackbar global "tersimpan ke galeri HP".
+      final String episodeFilePath = DownloadStore.episodePath(
+        root,
+        item.dramaId,
+        id,
+      );
+      unawaited(
+        GalleryExporter.exportDownloadedEpisode(
+          filePath: episodeFilePath,
+          dramaTitle: item.dramaTitle,
+          episodeNumber: item.episodeNumber,
+        ).then((bool ok) {
+          if (ok) {
+            GalleryExporter.notifyGallerySaved(
+              'Episode ${item.episodeNumber} tersimpan ke galeri HP (Movies/ApexDrama)',
+            );
+          }
+        }),
+      );
       // 完成：条目移出「下载中」列表（进度见下载页已下载 tab）。
       _removeFromQueue(id);
       _ref.invalidate(downloadStoreProvider);
@@ -232,10 +244,6 @@ class DownloadManager {
       _pump();
     }
   }
-
-  /// Nama sub-album galeri: judul drama dibersihkan dari pemisah jalur.
-  static String _safeAlbumName(String title) =>
-      title.replaceAll(RegExp(r'[\\/]'), '_').trim();
 
   void _removeFromQueue(String episodeId) {
     queue.value = <DownloadQueueItem>[
