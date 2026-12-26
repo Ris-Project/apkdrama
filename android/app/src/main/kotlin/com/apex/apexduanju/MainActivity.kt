@@ -39,6 +39,7 @@ class MainActivity : FlutterActivity() {
         const val CHANNEL = "apexduanju/install"
         const val DEVICE_CHANNEL = "apexduanju/device"
         const val GALLERY_CHANNEL = "apexduanju/gallery"
+        const val WM_CHANNEL = "apexduanju/wm"
         const val TTS_CHANNEL = "apexduanju/tts"
         const val TTS_EVENT_CHANNEL = "apexduanju/tts_events"
         const val LEGACY_STORAGE_REQUEST = 4701
@@ -117,6 +118,42 @@ class MainActivity : FlutterActivity() {
                                 result,
                             )
                         }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        // Bakar watermark "RiswanTSM" ke video unduhan (Media3 Transformer).
+        // wmBurn: input→output dirender ulang dengan overlay, selesai asinkron.
+        // wmProgress: 0..1; wmCancel: batalkan export yang sedang jalan.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, WM_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "wmBurn" -> {
+                        val input = call.argument<String>("input")
+                        val output = call.argument<String>("output")
+                        val text = call.argument<String>("text") ?: "RiswanTSM"
+                        val jobId = call.argument<String>("jobId") ?: output ?: ""
+                        if (input.isNullOrEmpty() || output.isNullOrEmpty()) {
+                            result.error("args", "input & output wajib ada", null)
+                        } else {
+                            WatermarkBurner.burn(
+                                applicationContext,
+                                jobId,
+                                input,
+                                output,
+                                text,
+                                result,
+                            )
+                        }
+                    }
+                    "wmProgress" -> {
+                        val jobId = call.argument<String>("jobId") ?: ""
+                        result.success(WatermarkBurner.progressOf(jobId))
+                    }
+                    "wmCancel" -> {
+                        val jobId = call.argument<String>("jobId") ?: ""
+                        WatermarkBurner.cancel(jobId)
+                        result.success(null)
                     }
                     else -> result.notImplemented()
                 }
@@ -234,6 +271,10 @@ class MainActivity : FlutterActivity() {
         }
         tts = null
         ttsReady = false
+        // Export watermark yang masih jalan saat activity ditutup: batalkan
+        // agar tidak menulis file di belakang proses yang sekarat.
+        // (jobId tidak dilacak di sini — cancel semua via job aktif.)
+        runCatching { WatermarkBurner.cancelActiveJobs() }
         super.onDestroy()
     }
 

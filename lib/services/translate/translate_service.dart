@@ -84,19 +84,35 @@ class TranslateService {
     _active = (_active - 1).clamp(0, _maxConcurrent);
   }
 
-  /// Endpoint dapat ditimpa untuk pengujian.
+  /// Host layanan terjemahan, dicoba berurutan: host pertama yang sukses
+  /// dipakai. Google kadang memblokir/membatasi satu host (429 / jaringan
+  /// seluler tertentu); ketiganya melayani path & format respons yang sama.
+  static const List<String> _translateHosts = <String>[
+    'translate.googleapis.com',
+    'translate.google.com',
+    'clients5.google.com',
+  ];
+
+  /// Kandidat endpoint untuk [text]: satu per host, urutan tetap.
   @visibleForTesting
-  Uri endpointFor(String text) => Uri.https(
-        'translate.googleapis.com',
-        '/translate_a/single',
-        <String, String>{
-          'client': 'gtx',
-          'sl': 'auto',
-          'tl': 'id',
-          'dt': 't',
-          'q': text,
-        },
-      );
+  List<Uri> endpointCandidatesFor(String text) => <Uri>[
+        for (final String host in _translateHosts)
+          Uri.https(
+            host,
+            '/translate_a/single',
+            <String, String>{
+              'client': 'gtx',
+              'sl': 'auto',
+              'tl': 'id',
+              'dt': 't',
+              'q': text,
+            },
+          ),
+      ];
+
+  /// Endpoint utama (dipertahankan untuk pengujian).
+  @visibleForTesting
+  Uri endpointFor(String text) => endpointCandidatesFor(text).first;
 
   /// Terjemahkan satu teks. Selalu selesai (tidak melempar): gagal jaringan
   /// mengembalikan teks asli.
@@ -148,29 +164,52 @@ class TranslateService {
 
   Future<String?> _fetch(String source) async {
     await _ensureLoaded();
-    final http.Response response = await http
-        .get(endpointFor(source.length > _maxQueryChars
-            ? source.substring(0, _maxQueryChars)
-            : source))
-        .timeout(_timeout);
-    if (response.statusCode != 200) {
-      return null;
-    }
-    final dynamic body = jsonDecode(utf8.decode(response.bodyBytes));
-    final List<dynamic>? chunks = body is List && body.isNotEmpty
-        ? body.first as List<dynamic>?
-        : null;
-    if (chunks == null || chunks.isEmpty) {
-      return null;
-    }
-    final StringBuffer translated = StringBuffer();
-    for (final dynamic chunk in chunks) {
-      if (chunk is List && chunk.isNotEmpty && chunk.first is String) {
-        translated.write(chunk.first as String);
+    final String query = source.length > _maxQueryChars
+        ? source.substring(0, _maxQueryChars)
+        : source;
+    // Coba tiap host berurutan; host pertama yang menjawab menang. Semua
+    // host memakai path & format respons identik, parsing cukup sekali.
+    for (final Uri endpoint in endpointCandidatesFor(query)) {
+      try {
+        final http.Response response =
+            await http.get(endpoint).timeout(_timeout);
+        if (response.statusCode != 200) {
+          continue;
+        }
+        final String? text = _parseSingleResponse(response.bodyBytes);
+        if (text != null) {
+          return text;
+        }
+      } catch (_) {
+        // Host ini gagal (jaringan/limit): coba host berikutnya.
       }
     }
-    final String text = translated.toString().trim();
-    return text.isEmpty ? null : text;
+    return null;
+  }
+
+  /// Parse respons `/translate_a/single` (client=gtx): list bersarang,
+  /// chunk pertama tiap segmen menyusun hasil akhir. Null bila bentuknya
+  /// tidak dikenal / hasil kosong.
+  String? _parseSingleResponse(List<int> bodyBytes) {
+    try {
+      final dynamic body = jsonDecode(utf8.decode(bodyBytes));
+      final List<dynamic>? chunks = body is List && body.isNotEmpty
+          ? body.first as List<dynamic>?
+          : null;
+      if (chunks == null || chunks.isEmpty) {
+        return null;
+      }
+      final StringBuffer translated = StringBuffer();
+      for (final dynamic chunk in chunks) {
+        if (chunk is List && chunk.isNotEmpty && chunk.first is String) {
+          translated.write(chunk.first as String);
+        }
+      }
+      final String text = translated.toString().trim();
+      return text.isEmpty ? null : text;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Terjemahkan banyak teks sekaligus (judul hasil pencarian, danmaku…).

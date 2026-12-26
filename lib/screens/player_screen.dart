@@ -3931,18 +3931,25 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         child: Align(
           alignment: Alignment.bottomRight,
           child: Padding(
-            padding: EdgeInsets.only(right: 12, bottom: 10),
+            padding: EdgeInsets.only(right: 14, bottom: 12),
             child: Text(
               'RiswanTSM',
               style: TextStyle(
-                fontSize: 12.5,
+                // Besar & terbaca jelas (permintaan pengguna): tidak lagi
+                // kecil 12.5 — sekarang 17 dengan bayangan lebih tebal.
+                fontSize: 17,
                 height: 1.1,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.4,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.7,
                 color: Colors.white,
                 shadows: <Shadow>[
-                  Shadow(blurRadius: 4, color: Colors.black),
-                  Shadow(blurRadius: 8, color: Colors.black),
+                  Shadow(blurRadius: 5, color: Colors.black54),
+                  Shadow(blurRadius: 10, color: Colors.black87),
+                  Shadow(
+                    blurRadius: 1,
+                    color: Colors.black,
+                    offset: Offset(1, 1),
+                  ),
                 ],
               ),
             ),

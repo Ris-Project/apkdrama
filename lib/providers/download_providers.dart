@@ -218,6 +218,11 @@ class DownloadManager {
       GalleryExporter.notifyGallerySaved(
         'Unduhan selesai: ${item.dramaTitle} - Episode ${item.episodeNumber}',
       );
+      // Watermark dibakar ke file sebelum ekspor galeri (render ulang,
+      // beberapa detik sampai menit): beri tahu pengguna supaya menunggu.
+      GalleryExporter.notifyGallerySaved(
+        'Menyiapkan watermark RiswanTSM untuk video galeri...',
+      );
       // Ekspor ke galeri sistem (Movies/ApexDrama/...) di belakang: file
       // asli tetap di folder unduhan app agar bisa ditonton offline.
       // Penanda .gallery mencegah ekspor ganda; sukses diberi tahu lewat

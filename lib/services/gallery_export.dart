@@ -4,9 +4,11 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show debugPrint, kIsWeb, visibleForTesting;
 import 'package:flutter/material.dart' show GlobalKey, ScaffoldMessengerState, SnackBar, Text;
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../download/download_paths.dart';
 import 'download/download_store.dart';
+import 'download/watermark_burn.dart';
 
 /// Kunci messenger global: memungkinkan pemberitahuan "tersimpan di galeri"
 /// dari lapisan layanan (tanpa BuildContext). Dipasang di ApexApp.
@@ -25,6 +27,12 @@ final GlobalKey<ScaffoldMessengerState> galleryMessengerKey =
 /// Catatan desain:
 /// - File asli TETAP di folder unduhan milik app (butuh untuk menonton
 ///   offline dari halaman Unduhan, karena playback membaca file langsung).
+/// - SEBELUM disalin ke galeri, episode unduhan baru dirender ulang sekali
+///   dengan watermark "RiswanTSM" dibakar ke gambar ([WatermarkBurn],
+///   Media3 Transformer): overlay pemutar tidak ikut tersimpan di file,
+///   jadi tanpa langkah ini video di galeri tidak berwatermark. Gagal
+///   membakar (codec tidak didukung, storage penuh) TIDAK menggagalkan
+///   ekspor — file asli tetap dikirim ke galeri.
 /// - Gagal sesaat (storage penuh, uri hilang) tidak memengaruhi status
 ///   unduhan; percobaan episode berikutnya tetap berjalan.
 /// - Penanda `<episodeId>.mp4.gallery` di samping file dipakai agar
@@ -141,23 +149,73 @@ class GalleryExporter {
 
   /// Ekspor satu episode terunduh (dengan penanda anti-duplikat):
   /// return true bila ekspor baru saja berhasil.
+  ///
+  /// [burnWatermark] true (default) untuk episode unduhan baru: file dirender
+  /// ulang sekali dengan watermark "RiswanTSM" dibakar ke gambar sebelum
+  /// masuk galeri. false untuk migrasi episode lama (proses bakar berat dan
+  /// tidak menandai ulang episode yang sudah ada di galeri).
   static Future<bool> exportDownloadedEpisode({
     required String filePath,
     required String dramaTitle,
     required int episodeNumber,
+    bool burnWatermark = true,
   }) async {
     if (await isExported(filePath)) {
       return false;
     }
+    // Bakar watermark ke file sementara; bila gagal (platform lain, codec,
+    // storage) galeri tetap menerima file asli — ekspor tidak pernah gagal
+    // hanya karena watermark.
+    String pathToExport = filePath;
+    File? burnedTemp;
+    if (burnWatermark) {
+      try {
+        final File temp = await burnedTempFileFor(episodeNumber);
+        final bool burned = await WatermarkBurn.burn(
+          filePath,
+          temp.path,
+          text: WatermarkBurn.watermarkText,
+        );
+        if (burned && await temp.exists() && await temp.length() > 0) {
+          burnedTemp = temp;
+          pathToExport = temp.path;
+        }
+      } catch (_) {
+        // Apa pun gagal di sini: lanjut pakai file asli.
+        pathToExport = filePath;
+      }
+    }
     final bool ok = await saveVideo(
-      filePath: filePath,
+      filePath: pathToExport,
       album: 'ApexDrama/${safeAlbumName(dramaTitle)}',
       displayName: displayNameFor(dramaTitle, episodeNumber),
     );
+    if (burnedTemp != null) {
+      try {
+        await burnedTemp.delete();
+      } catch (_) {
+        // Sisa file sementara dibersihkan Android sendiri (cache dir).
+      }
+    }
     if (ok) {
       await _writeMarker(filePath);
     }
     return ok;
+  }
+
+  /// Penghitung unik untuk nama file sementara hasil bakar watermark.
+  static int _burnTempSeq = 0;
+
+  /// File sementara hasil bakar watermark, di cache dir (bukan folder
+  /// unduhan) supaya tidak pernah ikut terpindai sebagai episode.
+  @visibleForTesting
+  static Future<File> burnedTempFileFor(int episodeNumber) async {
+    final Directory base = await getTemporaryDirectory();
+    final int seq = _burnTempSeq++;
+    return File(
+      '${base.path}${Platform.pathSeparator}'
+      'wm_export_${DateTime.now().millisecondsSinceEpoch}_${seq}_ep$episodeNumber.mp4',
+    );
   }
 
   /// Migrasi: ekspor SEMUA episode terunduh yang belum tertandai ke galeri.
@@ -183,10 +241,14 @@ class GalleryExporter {
               episode.episodeId,
             );
             try {
+              // Migrasi lama TANPA membakar watermark: prosesnya berat
+              // (render ulang per episode) dan hanya episode unduhan baru
+              // yang dijanjikan berwatermark.
               final bool done = await exportDownloadedEpisode(
                 filePath: filePath,
                 dramaTitle: drama.title,
                 episodeNumber: episode.number,
+                burnWatermark: false,
               );
               if (done) {
                 exported++;

@@ -85,4 +85,9 @@ flutter {
 // memvalidasi kecocokan versi ini saat build release).
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    // Bakar watermark "RiswanTSM" ke video unduhan (WatermarkBurner.kt):
+    // Transformer merender ulang MP4 dengan overlay bitmap, hardware-
+    // accelerated via MediaCodec — tanpa FFmpeg, APK hanya bertambah kecil.
+    implementation("androidx.media3:media3-transformer:1.10.2")
+    implementation("androidx.media3:media3-effect:1.10.2")
 }

@@ -1,4 +1,8 @@
 {
+  "1.10.5": {
+    "date": "2026-12-26",
+    "notes": "## Pembaruan Ini\n\n- **Watermark RiswanTSM ikut tersimpan di video unduhan**: video yang diekspor ke galeri kini dirender ulang dengan watermark dibakar permanen ke gambar (kanan bawah, lebih besar) — bukan lagi overlay yang hanya terlihat di pemutar\n- **Salin judul kini berbahasa Indonesia**: menekan lama kartu drama / mengetuk judul / menyalin judul episode tidak lagi menghasilkan teks Mandarin; yang masuk clipboard otomatis versi Bahasa Indonesia\n- **Terjemahan otomatis lebih tahan gagal**: layanan terjemahan kini punya 3 server cadangan, supaya judul, deskripsi, dan subtitle Indonesia tetap muncul walau satu server dibatasi jaringan\n- **Watermark pemutar dibesarkan**: tulisan RiswanTSM di kanan bawah video lebih besar dan lebih jelas terbaca\n- **Instalasi menimpa (overwrite)**: favorit dan riwayat tontonan tidak terpengaruh"
+  },
   "1.10.4": {
     "date": "2026-12-26",
     "notes": "## Pembaruan Ini\n\n- **Watermark RiswanTSM kini selalu tampil**: sebelumnya watermark di kanan bawah video hanya muncul saat transisi geser di desktop; kini tampil terus-menerus di semua mode — potret, layar penuh, TV, dan desktop\n- **Dialog pembaruan penuh Bahasa Indonesia**: sumber pemeriksaan pembaruan diarahkan ke repo Ris-Project/apkdrama sehingga catatan rilis tidak lagi berbahasa Mandarin/Inggris; judul otomatis seperti \"What's Changed\" diterjemahkan menjadi \"Apa yang Berubah\"\n- **Catatan rilis di dalam aplikasi lebih bersih**: tautan, gambar, dan badge unduhan tetap dibuang agar catatan mudah dibaca\n- **Instalasi menimpa (overwrite)**: favorit dan riwayat tontonan tidak terpengaruh"

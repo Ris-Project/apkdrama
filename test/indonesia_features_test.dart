@@ -1,16 +1,19 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:apexduanju/data/local/feed_cache.dart';
 import 'package:apexduanju/models/drama.dart';
 import 'package:apexduanju/services/gallery_export.dart';
 import 'package:apexduanju/services/translate/translate_service.dart';
+import 'package:apexduanju/utils/copy_title.dart';
 import 'package:apexduanju/utils/zh_ui.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('episodeUi', () {
     test('第N集 dikonversi ke Episode N', () {
       expect(episodeUi('第01集'), 'Episode 01');
@@ -40,6 +43,111 @@ void main() {
       expect(hasChinese('Cinta · 76 episode'), isFalse);
       expect(hasChinese(''), isFalse);
       expect(hasChinese(null), isFalse);
+    });
+  });
+
+  group('endpoint kandidat terjemahan', () {
+    test('tiga host cadangan, utama googleapis', () {
+      final TranslateService service = TranslateService.forTesting(
+        (String text) async => null,
+      );
+      final List<Uri> candidates = service.endpointCandidatesFor('你好');
+      expect(candidates.length, 3);
+      expect(candidates[0].host, 'translate.googleapis.com');
+      expect(candidates[1].host, 'translate.google.com');
+      expect(candidates[2].host, 'clients5.google.com');
+      for (final Uri uri in candidates) {
+        expect(uri.path, '/translate_a/single');
+        expect(uri.queryParameters['tl'], 'id');
+        expect(uri.queryParameters['sl'], 'auto');
+        expect(uri.queryParameters['q'], '你好');
+      }
+    });
+  });
+
+  group('copyTitle', () {
+    late TranslateService original;
+
+    setUp(() {
+      original = TranslateService.instance;
+    });
+
+    tearDown(() {
+      TranslateService.instance = original;
+    });
+
+    test('judul China diterjemahkan dulu sebelum masuk clipboard', () async {
+      TranslateService.instance = TranslateService.forTesting(
+        (String text) async => 'ID[$text]',
+      );
+      String? clipboard;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+        const OptionalMethodChannel('flutter/platform', JSONMethodCodec()),
+        (MethodCall call) async {
+          if (call.method == 'Clipboard.setData') {
+            clipboard = (call.arguments as Map<dynamic, dynamic>)['text']
+                as String?;
+          }
+          return null;
+        },
+      );
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(const OptionalMethodChannel('flutter/platform', JSONMethodCodec()), null);
+      });
+      await copyTitle('惹谁都别惹世子夫人');
+      expect(clipboard, 'ID[惹谁都别惹世子夫人]');
+      // Bersihkan timer debounce tulis cache disk agar test tidak menggantung.
+      await TranslateService.instance.flush();
+    });
+
+    test('judul Latin disalin apa adanya (tanpa jaringan)', () async {
+      TranslateService.instance = TranslateService.forTesting(
+        (String text) async => 'ID[$text]',
+      );
+      String? clipboard;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+        const OptionalMethodChannel('flutter/platform', JSONMethodCodec()),
+        (MethodCall call) async {
+          if (call.method == 'Clipboard.setData') {
+            clipboard = (call.arguments as Map<dynamic, dynamic>)['text']
+                as String?;
+          }
+          return null;
+        },
+      );
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(const OptionalMethodChannel('flutter/platform', JSONMethodCodec()), null);
+      });
+      await copyTitle('Drama Romantis');
+      expect(clipboard, 'Drama Romantis');
+      // Bersihkan timer debounce tulis cache disk agar test tidak menggantung.
+      await TranslateService.instance.flush();
+    });
+
+    test('judul kosong tidak menyentuh clipboard', () async {
+      TranslateService.instance = TranslateService.forTesting(
+        (String text) async => 'ID[$text]',
+      );
+      bool touched = false;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+        const OptionalMethodChannel('flutter/platform', JSONMethodCodec()),
+        (MethodCall call) async {
+          touched = true;
+          return null;
+        },
+      );
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(const OptionalMethodChannel('flutter/platform', JSONMethodCodec()), null);
+      });
+      await copyTitle('   ');
+      expect(touched, isFalse);
+      await TranslateService.instance.flush();
     });
   });
 
