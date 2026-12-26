@@ -327,11 +327,12 @@ object WatermarkBurner {
         val (shortSide, _) = readVideoSize(input)
         val fontSize = (shortSide * 0.055f).coerceIn(26f, 150f)
         // Font paling tebal di Android: sans-serif-black; bila tidak ada,
-        // sistem otomatis jatuh ke default (tanpa crash).
-        val typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
+        // sistem otomatis jatuh ke default (tanpa crash). Nama lokal sengaja
+        // bukan "typeface" supaya tidak menabrak properti Paint di apply.
+        val blackTypeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
         val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             textSize = fontSize
-            typeface = typeface
+            typeface = blackTypeface
             color = Color.WHITE
             letterSpacing = 0.06f
             setShadowLayer(
