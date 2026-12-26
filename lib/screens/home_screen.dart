@@ -663,7 +663,7 @@ class _HeroPage extends StatelessWidget {
                 children: <Widget>[
                   if (drama.rating > 0) ...<Widget>[
                     Text(
-                      '${drama.ratingLabel}',
+                      drama.ratingLabel,
                       style: const TextStyle(
                         fontSize: 11.5,
                         height: 1.2,
