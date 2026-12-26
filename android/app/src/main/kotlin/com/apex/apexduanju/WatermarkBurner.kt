@@ -75,12 +75,27 @@ object WatermarkBurner {
     private const val MAX_BITRATE_BPS = 12_000_000
     private const val DEFAULT_BITRATE_BPS = 4_500_000
 
+    /**
+     * Pengawas macet: jumlah poll (interval 300 ms) tanpa kenaikan progres
+     * sebelum job aktif dianggap macet dan dibatalkan. 400 × 300 ms = ±2
+     * menit TANPA progres — encoder benar-benar hang, bukan render normal
+     * (render 20-45 menit umumnya selesai 1-3 menit dengan progres jalan
+     * terus). Dihitung per poll, bukan jam dinding, supaya proses yang
+     * dibekukan Android di latar (cached app freezing) TIDAK salah dianggap
+     * macet: saat beku poller tidak berjalan, hitungan tidak naik.
+     */
+    private const val STALL_POLLS = 400
+
     private class BurnJob(
         val transformer: Transformer,
         val output: File,
         val result: MethodChannel.Result,
         @Volatile var progress: Double = 0.0,
         @Volatile var finished: Boolean = false,
+        /** Jumlah poll berturut-turut tanpa kenaikan progres. */
+        @Volatile var stallPolls: Int = 0,
+        /** Nilai progres pada poll terakhir (dasar deteksi kemajuan). */
+        @Volatile var lastReportedProgress: Double = -1.0,
     )
 
     /** Permintaan bakar yang menunggu giliran di antrean. */
@@ -308,7 +323,29 @@ object WatermarkBurner {
                 } catch (_: Exception) {
                     // getProgress hanya dibaca untuk UI; biarkan 0 bila gagal.
                 }
+                // Pengawas macet: progres yang tidak naik ±2 menit berarti
+                // encoder hang (dulu: job macet menahan antrean dan ekspor
+                // galeri episode berikutnya bergantung tanpa batas waktu —
+                // galeri tampak kosong padahal notifikasi unduhan sudah
+                // menyala). Dibatalkan → Dart memakai file asli, antrean
+                // lanjut, video tetap masuk galeri.
                 if (!job.finished) {
+                    val moved = job.progress > job.lastReportedProgress
+                    if (moved) {
+                        job.lastReportedProgress = job.progress
+                        job.stallPolls = 0
+                    } else {
+                        job.stallPolls++
+                        if (job.stallPolls > STALL_POLLS) {
+                            Log.e(
+                                TAG,
+                                "burn macet (${job.output.name}): tanpa progres " +
+                                    "${(STALL_POLLS * 300) / 1000} detik → dibatalkan",
+                            )
+                            cancel(jobId)
+                            return@postDelayed
+                        }
+                    }
                     scheduleProgress(jobId)
                 }
             },

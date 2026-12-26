@@ -231,8 +231,9 @@ class DownloadManager {
       );
       // Ekspor ke galeri sistem (Movies/ApexDrama/...) di belakang: file
       // asli tetap di folder unduhan app agar bisa ditonton offline.
-      // Penanda .gallery mencegah ekspor ganda; sukses diberi tahu lewat
-      // snackbar global "tersimpan ke galeri HP".
+      // Penanda .gallery mencegah ekspor ganda; hasilnya (sukses ATAU gagal)
+      // diberi tahu lewat snackbar + notifikasi sistem — dulu kegagalan
+      // senyap sehingga galeri tampak kosong tanpa penjelasan.
       final String episodeFilePath = DownloadStore.episodePath(
         root,
         item.dramaId,
@@ -247,6 +248,23 @@ class DownloadManager {
           if (ok) {
             GalleryExporter.notifyGallerySaved(
               'Episode ${item.episodeNumber} tersimpan ke galeri HP (Movies/ApexDrama)',
+            );
+            unawaited(
+              DownloadNotifier.showGallerySaved(
+                dramaTitle: item.dramaTitle,
+                episodeNumber: item.episodeNumber,
+              ),
+            );
+          } else {
+            GalleryExporter.notifyGallerySaved(
+              'Episode ${item.episodeNumber} gagal masuk galeri — '
+              'buka aplikasi lagi untuk mencoba ulang',
+            );
+            unawaited(
+              DownloadNotifier.showGalleryFailed(
+                dramaTitle: item.dramaTitle,
+                episodeNumber: item.episodeNumber,
+              ),
             );
           }
         }),

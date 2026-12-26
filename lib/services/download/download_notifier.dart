@@ -49,6 +49,12 @@ class DownloadNotifier {
   }
 
   /// Tampilkan notifikasi "unduhan selesai". Selalu selesai tanpa melempar.
+  ///
+  /// Teks sengaja menjelaskan bahwa video BELUM langsung ada di galeri:
+  /// watermark dibakar dulu (detik–menit, bisa antre di belakang unduhan
+  /// lain) dan ekspor galeri terjadi SETELAH itu. Dulu teksnya hanya
+  /// "sudah terunduh" sehingga pengguna langsung mengecek galeri, mendapati
+  /// kosong, dan mengira unduhannya gagal (keluhan pengguna).
   static Future<void> showCompleted({
     required String dramaTitle,
     required int episodeNumber,
@@ -71,11 +77,80 @@ class DownloadNotifier {
       await _plugin.show(
         _notificationId++,
         'Unduhan selesai',
-        '$dramaTitle - Episode $episodeNumber sudah terunduh',
+        '$dramaTitle - Episode $episodeNumber terunduh. Watermark sedang '
+            'diproses — video muncul di galeri setelahnya, tunggu 1-5 menit.',
         NotificationDetails(android: androidDetails),
       );
     } catch (error) {
       debugPrint('DownloadNotifier showCompleted gagal: $error');
+    }
+  }
+
+  /// Notifikasi sistem "video sudah masuk galeri": bukti nyata file ada di
+  /// Movies/ApexDrama. Dipanggil setelah ekspor galeri sukses.
+  static Future<void> showGallerySaved({
+    required String dramaTitle,
+    required int episodeNumber,
+  }) async {
+    if (!supported) {
+      return;
+    }
+    try {
+      await _ensureInit();
+      final AndroidNotificationDetails androidDetails =
+          AndroidNotificationDetails(
+        _channelId,
+        _channelName,
+        channelDescription: _channelDescription,
+        importance: Importance.high,
+        priority: Priority.high,
+        category: AndroidNotificationCategory.status,
+        showWhen: true,
+      );
+      await _plugin.show(
+        _notificationId++,
+        'Tersimpan di galeri',
+        '$dramaTitle - Episode $episodeNumber ada di galeri '
+            '(Movies/ApexDrama) dengan watermark Episode $episodeNumber '
+            'RiswanTSM.',
+        NotificationDetails(android: androidDetails),
+      );
+    } catch (error) {
+      debugPrint('DownloadNotifier showGallerySaved gagal: $error');
+    }
+  }
+
+  /// Notifikasi sistem kegagalan ekspor galeri — dulu kegagalan ini senyap
+  /// (hanya log) sehingga pengguna menyangka video hilang. Unduhan tetap
+  /// ada di aplikasi dan dicoba ulang otomatis saat aplikasi dibuka lagi.
+  static Future<void> showGalleryFailed({
+    required String dramaTitle,
+    required int episodeNumber,
+  }) async {
+    if (!supported) {
+      return;
+    }
+    try {
+      await _ensureInit();
+      final AndroidNotificationDetails androidDetails =
+          AndroidNotificationDetails(
+        _channelId,
+        _channelName,
+        channelDescription: _channelDescription,
+        importance: Importance.high,
+        priority: Priority.high,
+        category: AndroidNotificationCategory.error,
+        showWhen: true,
+      );
+      await _plugin.show(
+        _notificationId++,
+        'Gagal simpan ke galeri',
+        '$dramaTitle - Episode $episodeNumber belum bisa masuk galeri. '
+            'Buka aplikasi lagi untuk mencoba ulang — unduhan tetap ada.',
+        NotificationDetails(android: androidDetails),
+      );
+    } catch (error) {
+      debugPrint('DownloadNotifier showGalleryFailed gagal: $error');
     }
   }
 
