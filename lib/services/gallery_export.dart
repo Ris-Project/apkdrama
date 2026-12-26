@@ -149,6 +149,17 @@ class GalleryExporter {
     }
   }
 
+  /// File yang sedang diproses ekspor (bakar watermark + simpan galeri).
+  ///
+  /// Penjaga race antara DUA jalur ekspor: unduhan baru (bakar watermark,
+  /// berlangsung detik–menit di antrean native) dan sinkronisasi migrasi di
+  /// halaman Unduhan. Dulu: selama bakar masih berjalan file belum
+  /// ditandai, lalu sinkronisasi memindai file itu dan langsung mengekspor
+  /// file ASLI TANPA watermark + menulis penanda — hasilnya video galeri
+  /// tanpa "Episode N RiswanTSM" (keluhan pengguna). Kini file yang sedang
+  /// diproses tidak akan diambil alih jalur lain.
+  static final Set<String> _inFlight = <String>{};
+
   /// Ekspor satu episode terunduh (dengan penanda anti-duplikat):
   /// return true bila ekspor baru saja berhasil.
   ///
@@ -156,13 +167,41 @@ class GalleryExporter {
   /// ulang sekali dengan watermark dibakar ke gambar sebelum masuk galeri —
   /// satu baris "Episode `<n>` RiswanTSM" tebal bergaya, tepat di TENGAH
   /// ATAS gambar video (posisi sama dengan overlay pemutar, ikut
-  /// [episodeNumber]). false untuk migrasi episode lama (proses bakar berat
-  /// dan tidak menandai ulang episode yang sudah ada di galeri).
+  /// [episodeNumber]). false hanya bila pemanggil sengaja mau file asli.
+  ///
+  /// Bila [filePath] sedang diproses jalur lain (lihat [_inFlight]),
+  /// langsung false — ekspor ganda/duplikat tidak pernah terjadi.
   static Future<bool> exportDownloadedEpisode({
     required String filePath,
     required String dramaTitle,
     required int episodeNumber,
     bool burnWatermark = true,
+  }) async {
+    if (_inFlight.contains(filePath)) {
+      // Jalur lain (unduhan baru / sinkronisasi) sedang memproses file ini:
+      // biarkan jalur itu yang mengekspor, jangan gandakan.
+      return false;
+    }
+    _inFlight.add(filePath);
+    try {
+      return await _exportDownloadedEpisodeLocked(
+        filePath: filePath,
+        dramaTitle: dramaTitle,
+        episodeNumber: episodeNumber,
+        burnWatermark: burnWatermark,
+      );
+    } finally {
+      _inFlight.remove(filePath);
+    }
+  }
+
+  /// Isi [exportDownloadedEpisode] — dipanggil dengan penjaga [_inFlight]
+  /// sudah terpasang untuk [filePath].
+  static Future<bool> _exportDownloadedEpisodeLocked({
+    required String filePath,
+    required String dramaTitle,
+    required int episodeNumber,
+    required bool burnWatermark,
   }) async {
     if (await isExported(filePath)) {
       return false;
@@ -246,14 +285,15 @@ class GalleryExporter {
               episode.episodeId,
             );
             try {
-              // Migrasi lama TANPA membakar watermark: prosesnya berat
-              // (render ulang per episode) dan hanya episode unduhan baru
-              // yang dijanjikan berwatermark.
+              // Jalur migrasi pun MEMBAKAR watermark: semua video di galeri
+              // wajib membawa "Episode N RiswanTSM" (keluhan pengguna saat
+              // ada video galeri tanpa watermark). Berat (render ulang per
+              // episode) tapi hanya sekali per episode — setelah ditandai
+              // tidak diulang; antrean bakar native memproses bergantian.
               final bool done = await exportDownloadedEpisode(
                 filePath: filePath,
                 dramaTitle: drama.title,
                 episodeNumber: episode.number,
-                burnWatermark: false,
               );
               if (done) {
                 exported++;
