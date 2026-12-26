@@ -33,8 +33,10 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Membakar (burn-in) watermark "RiswanTSM" (kanan-bawah) dan "Wartamax
- * Episode N" (tengah-atas) ke dalam file video hasil unduhan.
+ * Membakar (burn-in) watermark SEJAJAR satu baris di tengah-atas:
+ * "Wartamax Episode N • RiswanTSM" (dulu dua teks terpisah di dua sudut,
+ * sekarang dirapikan berdampingan sesuai permintaan pengguna) ke dalam
+ * file video hasil unduhan.
  *
  * Pemutar menampilkan watermark sebagai overlay Flutter — itu hanya lapisan
  * tampilan, TIDAK ikut tersimpan di file. Supaya video yang diunduh (yang
@@ -43,11 +45,15 @@ import java.util.concurrent.ConcurrentHashMap
  * - hard-accelerated (MediaCodec encode/decode), tanpa FFmpeg sehingga APK
  *   hanya bertambah beberapa MB, bukan 100+ MB;
  * - audio ikut diteruskan (transcode AAC standar);
- * - "RiswanTSM" dirender sebagai bitmap teks putih tebal + bayangan hitam,
- *   diposisikan kanan-bawah; "Wartamax Episode N" (bila [topText] tidak
- *   kosong) diposisikan tengah-atas — keduanya dengan jarak tepi yang
- *   dihitung dari resolusi video, sehingga terlihat proporsional di semua
- *   kualitas.
+ * - satu bitmap berisi satu baris teks putih tebal + bayangan hitam,
+ *   diposisikan tengah-atas dengan jarak tepi yang dihitung dari resolusi
+ *   video, sehingga terlihat proporsional di semua kualitas.
+ *
+ * Permintaan bakar yang datang saat masih ada export berjalan TIDAK lagi
+ * ditolak (dulu langsung gagal sehingga video berikutnya kehilangan
+ * watermark "Wartamax Episode N" — keluhan pengguna): sekarang dimasukkan
+ * ke antrean FIFO dan diproses bergantian, jadi SETIAP video unduhan pasti
+ * terbakar watermark lengkap sebelum masuk galeri.
  *
  * Hasil ditulis ke file output baru; Dart yang mengelola penggantian file
  * asli / pembersihan sisa ketika proses gagal, sehingga file asli tidak
@@ -56,9 +62,6 @@ import java.util.concurrent.ConcurrentHashMap
 @OptIn(UnstableApi::class)
 object WatermarkBurner {
     private const val TAG = "ApexWatermarkBurner"
-
-    /** Jumlah export yang boleh jalan bersamaan (batasi pemakaian encoder HW). */
-    private const val MAX_CONCURRENT = 1
 
     /** Bitrate output: mengikuti bitrate input, dipatok di rentang aman. */
     private const val MIN_BITRATE_BPS = 2_000_000
@@ -73,16 +76,37 @@ object WatermarkBurner {
         @Volatile var finished: Boolean = false,
     )
 
+    /** Permintaan bakar yang menunggu giliran di antrean. */
+    private class BurnRequest(
+        val context: Context,
+        val jobId: String,
+        val input: String,
+        val output: String,
+        val text: String,
+        val topText: String,
+        val result: MethodChannel.Result,
+    )
+
     private val jobs = ConcurrentHashMap<String, BurnJob>()
+
+    /** Antrean FIFO permintaan bakar; diisi bila ada export sedang berjalan. */
+    private val queue = ArrayDeque<BurnRequest>()
+
+    /** jobId export yang sedang berjalan; null = tidak ada. */
+    @Volatile
+    private var activeJobId: String? = null
+
     private val handler = Handler(Looper.getMainLooper())
 
     /**
      * Mulai membakar watermark: [input] dirender ulang menjadi [output].
      *
-     * Harus dipanggil di main thread (MethodChannel handler). Selesai tanpa
-     * melempar: [result] dijawab `true` bila sukses atau `false` bila
-     * gagal — Dart memakai file asli bila false. [jobId] membedakan tiap
-     * panggilan (dipakai untuk progress dan cancel).
+     * Bila masih ada export berjalan, permintaan masuk antrean FIFO dan
+     * [result] dijawab begitu giliran tiba dan prosesnya selesai — tidak
+     * pernah ditolak, supaya watermark "Wartamax Episode N • RiswanTSM"
+     * selalu ikut di SEMUA video unduhan. Harus dipanggil di main thread
+     * (MethodChannel handler). [jobId] membedakan tiap panggilan (dipakai
+     * untuk progress dan cancel).
      */
     fun burn(
         context: Context,
@@ -100,18 +124,31 @@ object WatermarkBurner {
             result.success(false)
             return
         }
-        if (runningCount() >= MAX_CONCURRENT) {
-            Log.e(TAG, "burn batal: sudah ada export berjalan")
-            result.success(false)
+        val request = BurnRequest(context, jobId, input, output, text, topText, result)
+        if (activeJobId != null) {
+            // Ada export berjalan: antre, jangan tolak. Result dijawab
+            // setelah job ini benar-benar diproses sampai tuntas.
+            queue.addLast(request)
+            Log.i(TAG, "burn antre (${queue.size} menunggu): ${outputFile.name}")
             return
         }
+        startJob(request)
+    }
+
+    /** Jalankan [request] sekarang (pemanggil memastikan tidak ada job aktif). */
+    private fun startJob(request: BurnRequest) {
+        activeJobId = request.jobId
+        val context = request.context
+        val inputFile = File(request.input)
+        val outputFile = File(request.output)
         val listener = object : Transformer.Listener {
             override fun onCompleted(composition: Composition, exportResult: ExportResult) {
-                val job = jobs.remove(jobId) ?: return
+                val job = jobs.remove(request.jobId) ?: return
                 job.finished = true
                 job.progress = 1.0
                 Log.i(TAG, "burn selesai: ${job.output.name}")
                 job.result.success(true)
+                finishActiveAndStartNext()
             }
 
             override fun onError(
@@ -119,40 +156,33 @@ object WatermarkBurner {
                 exportResult: ExportResult,
                 exportException: ExportException,
             ) {
-                val job = jobs.remove(jobId) ?: return
+                val job = jobs.remove(request.jobId) ?: return
                 job.finished = true
                 Log.e(TAG, "burn gagal: ${job.output.name}", exportException)
                 runCatching { job.output.delete() }
                 job.result.success(false)
+                finishActiveAndStartNext()
             }
         }
         try {
-            // Siapkan bitmap watermark dari resolusi video agar ukuran relatif
-            // tetap proporsional di semua kualitas (720p / 1080p / ...).
-            // Dua overlay: "RiswanTSM" kanan-bawah + "Wartamax Episode N"
-            // tengah-atas (ikut episode yang diunduh, bila topText ada).
-            val bitmap = buildWatermarkBitmap(context, input, text)
-            val overlays = mutableListOf<TextureOverlay>(
-                BitmapOverlay.createStaticBitmapOverlay(
-                    bitmap,
-                    StaticOverlaySettings.Builder()
-                        .setBackgroundFrameAnchor(1f, 1f)
-                        .setOverlayFrameAnchor(1f, 1f)
-                        .build()
-                )
-            )
-            if (topText.isNotBlank()) {
-                overlays.add(
-                    BitmapOverlay.createStaticBitmapOverlay(
-                        buildWatermarkBitmap(context, input, topText, topCenter = true),
-                        StaticOverlaySettings.Builder()
-                            .setBackgroundFrameAnchor(0.5f, 0f)
-                            .setOverlayFrameAnchor(0.5f, 0f)
-                            .build()
-                    )
-                )
+            // Satu baris watermark gabungan SEJAJAR (permintaan pengguna):
+            // "Wartamax Episode N • RiswanTSM" — bukan lagi dua teks di dua
+            // sudut. Kalau [topText] kosong, hanya [text] yang dirender
+            // (perilaku lama, kompatibel dengan pemanggil lama).
+            val line = if (request.topText.isNotBlank()) {
+                "${request.topText} • ${request.text}"
+            } else {
+                request.text
             }
-            val bitrate = readBitrateBps(input)
+            val bitmap = buildWatermarkBitmap(context, request.input, line, topCenter = true)
+            val overlay = BitmapOverlay.createStaticBitmapOverlay(
+                bitmap,
+                StaticOverlaySettings.Builder()
+                    .setBackgroundFrameAnchor(0.5f, 0f)
+                    .setOverlayFrameAnchor(0.5f, 0f)
+                    .build()
+            )
+            val bitrate = readBitrateBps(request.input)
             val outputDir = outputFile.parentFile
             if (outputDir != null && !outputDir.exists()) {
                 outputDir.mkdirs()
@@ -182,47 +212,79 @@ object WatermarkBurner {
                     Effects(
                         /* audioProcessors= */ emptyList(),
                         /* videoEffects= */ listOf(
-                            OverlayEffect(overlays)
+                            OverlayEffect(listOf<TextureOverlay>(overlay))
                         ),
                     )
                 )
                 .build()
-            val job = BurnJob(transformer, outputFile, result)
-            jobs[jobId] = job
-            transformer.start(edited, output)
-            scheduleProgress(jobId)
+            val job = BurnJob(transformer, outputFile, request.result)
+            jobs[request.jobId] = job
+            transformer.start(edited, request.output)
+            scheduleProgress(request.jobId)
         } catch (error: Exception) {
             Log.e(TAG, "burn gagal sebelum mulai", error)
-            jobs.remove(jobId)
+            jobs.remove(request.jobId)
             runCatching { outputFile.delete() }
-            result.success(false)
+            request.result.success(false)
+            finishActiveAndStartNext()
         }
     }
 
-    /** Progress 0..1 untuk [jobId]; 1.0 bila job sudah tidak ada (selesai). */
+    /** Lepas status job aktif lalu lanjut ke antrean berikutnya (jika ada). */
+    private fun finishActiveAndStartNext() {
+        activeJobId = null
+        val next = queue.removeFirstOrNull() ?: return
+        handler.post { startJob(next) }
+    }
+
+    /**
+     * Progress 0..1 untuk [jobId]: 1.0 bila job sudah selesai, 0.0 bila
+     * masih menunggu di antrean (belum diproses).
+     */
     fun progressOf(jobId: String): Double {
+        if (queue.any { it.jobId == jobId }) {
+            return 0.0
+        }
         val job = jobs[jobId] ?: return 1.0
         return job.progress
     }
 
-    /** Batalkan export [jobId]; hasil dibuang dan file sisa dihapus. */
+    /**
+     * Batalkan export [jobId]: hasil dibuang dan file sisa dihapus. Bisa
+     * membatalkan job yang sedang berjalan maupun yang masih antre.
+     */
     fun cancel(jobId: String) {
+        val queued = queue.firstOrNull { it.jobId == jobId }
+        if (queued != null) {
+            queue.remove(queued)
+            runCatching { File(queued.output).delete() }
+            queued.result.success(false)
+            return
+        }
+        if (activeJobId != jobId) {
+            return
+        }
         val job = jobs.remove(jobId) ?: return
         job.finished = true
         runCatching { job.transformer.cancel() }
         runCatching { job.output.delete() }
         job.result.success(false)
+        finishActiveAndStartNext()
     }
 
-    /** Batalkan SEMUA export berjalan (dipanggil saat activity ditutup). */
+    /**
+     * Batalkan SEMUA export (berjalan + antrean) — dipanggil saat activity
+     * ditutup.
+     */
     fun cancelActiveJobs() {
-        for (jobId in jobs.keys.toList()) {
-            cancel(jobId)
+        while (queue.isNotEmpty()) {
+            val queued = queue.removeFirst()
+            runCatching { File(queued.output).delete() }
+            queued.result.success(false)
         }
+        val active = activeJobId ?: return
+        cancel(active)
     }
-
-    private fun runningCount(): Int =
-        jobs.values.count { !it.finished }
 
     private fun scheduleProgress(jobId: String) {
         handler.postDelayed(
@@ -247,11 +309,10 @@ object WatermarkBurner {
 
     /**
      * Bitmap watermark: teks putih tebal dengan bayangan hitam, transparan di
-     * luar teks. Ukuran teks ~5.5% sisi pendek video (jelas terbaca, sesuai
-     * permintaan "dibesarkan"); varian [topCenter] memakai ~4.5% supaya
-     * tidak menutupi judul di bagian atas; jarak tepi ikut dirender di
-     * dalam bitmap sehingga penempatan cukup dengan anchor (kanan-bawah
-     * atau tengah-atas).
+     * luar teks. Ukuran teks ~4.5% sisi pendek video (jelas terbaca, sesuai
+     * permintaan "dibesarkan") supaya baris gabungan tidak menutupi judul di
+     * bagian atas; jarak tepi ikut dirender di dalam bitmap sehingga
+     * penempatan cukup dengan anchor tengah-atas.
      */
     private fun buildWatermarkBitmap(
         context: Context,

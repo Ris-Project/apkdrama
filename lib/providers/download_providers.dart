@@ -222,7 +222,7 @@ class DownloadManager {
       // beberapa detik sampai menit): beri tahu pengguna supaya menunggu.
       GalleryExporter.notifyGallerySaved(
         'Menyiapkan watermark Wartamax Episode ${item.episodeNumber} '
-        '+ RiswanTSM untuk video galeri...',
+        '• RiswanTSM untuk video galeri...',
       );
       // Ekspor ke galeri sistem (Movies/ApexDrama/...) di belakang: file
       // asli tetap di folder unduhan app agar bisa ditonton offline.

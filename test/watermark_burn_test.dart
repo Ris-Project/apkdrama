@@ -28,6 +28,16 @@ void main() {
       expect(WatermarkBurn.episodeText(12), 'Wartamax Episode 12');
     });
 
+    test('baris gabungan sejajar: Wartamax Episode N • RiswanTSM', () {
+      // Permintaan pengguna: RiswanTSM & Episode dirapatkan SEJAJAR jadi
+      // satu baris, bukan dua teks di dua sudut berbeda.
+      expect(WatermarkBurn.combinedLine(1), 'Wartamax Episode 1 • RiswanTSM');
+      expect(WatermarkBurn.combinedLine(25), 'Wartamax Episode 25 • RiswanTSM');
+      // Baris gabungan memuat episodeText & watermarkText apa adanya.
+      expect(WatermarkBurn.combinedLine(7), contains(WatermarkBurn.episodeText(7)));
+      expect(WatermarkBurn.combinedLine(7), contains(WatermarkBurn.watermarkText));
+    });
+
     test('platform non-Android langsung false tanpa menyentuh channel', () async {
       // androidPlatformOverride null → host test (Linux) bukan Android.
       final List<String> called = <String>[];

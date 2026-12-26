@@ -29,7 +29,7 @@ final GlobalKey<ScaffoldMessengerState> galleryMessengerKey =
 ///   offline dari halaman Unduhan, karena playback membaca file langsung).
 /// - SEBELUM disalin ke galeri, episode unduhan baru dirender ulang sekali
 ///   dengan SEMUA watermark dibakar ke gambar ([WatermarkBurn], Media3
-///   Transformer): "RiswanTSM" kanan-bawah + "Wartamax Episode `<n>`"
+///   Transformer): satu baris sejajar "Wartamax Episode `<n>` • RiswanTSM"
 ///   tengah-atas. Overlay pemutar tidak ikut tersimpan di file, jadi tanpa
 ///   langkah ini video di galeri tidak berwatermark. Gagal membakar (codec
 ///   tidak didukung, storage penuh) TIDAK menggagalkan ekspor — file asli
@@ -153,9 +153,10 @@ class GalleryExporter {
   ///
   /// [burnWatermark] true (default) untuk episode unduhan baru: file dirender
   /// ulang sekali dengan SEMUA watermark dibakar ke gambar sebelum masuk
-  /// galeri — "RiswanTSM" kanan-bawah + "Wartamax Episode `<n>`" tengah-atas
-  /// (ikut [episodeNumber]). false untuk migrasi episode lama (proses bakar
-  /// berat dan tidak menandai ulang episode yang sudah ada di galeri).
+  /// galeri — satu baris sejajar "Wartamax Episode `<n>` • RiswanTSM"
+  /// tengah-atas (ikut [episodeNumber]). false untuk migrasi episode lama
+  /// (proses bakar berat dan tidak menandai ulang episode yang sudah ada di
+  /// galeri).
   static Future<bool> exportDownloadedEpisode({
     required String filePath,
     required String dramaTitle,
@@ -165,10 +166,10 @@ class GalleryExporter {
     if (await isExported(filePath)) {
       return false;
     }
-    // Bakar SEMUA watermark ke file sementara (RiswanTSM kanan-bawah +
-    // Wartamax Episode N tengah-atas); bila gagal (platform lain, codec,
-    // storage) galeri tetap menerima file asli — ekspor tidak pernah gagal
-    // hanya karena watermark.
+    // Bakar SEMUA watermark ke file sementara sebagai SATU baris sejajar
+    // "Wartamax Episode N • RiswanTSM" tengah-atas; bila gagal (platform
+    // lain, codec, storage) galeri tetap menerima file asli — ekspor tidak
+    // pernah gagal hanya karena watermark.
     String pathToExport = filePath;
     File? burnedTemp;
     if (burnWatermark) {

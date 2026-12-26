@@ -3913,63 +3913,19 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             },
           ),
         ),
-        _buildVideoWatermark(),
-        _buildWartamaxWatermark(),
+        _buildWatermark(),
       ],
     );
   }
 
-  /// Watermark brand "RiswanTSM": WAJIB selalu tampil di kanan bawah
-  /// area video (di dalam bingkai gambar, bukan menutupi kontrol), di
-  /// semua mode pemutar: potret, layar penuh, TV, maupun desktop.
-  /// Dipasang di jalur render utama DAN di layer transisi swipe desktop;
+  /// Watermark gabungan SEJAJAR satu baris (permintaan pengguna: rapihkan
+  /// sejajar): "Wartamax Episode N • RiswanTSM" — dulu dua teks terpisah di
+  /// dua sudut (RiswanTSM kanan-bawah, Wartamax Episode tengah-atas), kini
+  /// satu baris rapi di TENGAH ATAS area video, teksnya mengikuti nomor
+  /// episode yang sedang diputar (contoh: "Wartamax Episode 1 • RiswanTSM").
+  /// Tampil di semua mode pemutar: potret, layar penuh, TV, maupun desktop;
   /// IgnorePointer supaya tidak pernah mengganggu gestur pemutar.
-  Widget _buildVideoWatermark() {
-    return Positioned.fromRect(
-      rect: danmakuVideoRect(
-        area: MediaQuery.sizeOf(context),
-        videoWidth: _videoWidth,
-        videoHeight: _videoHeight,
-      ),
-      child: const IgnorePointer(
-        child: Align(
-          alignment: Alignment.bottomRight,
-          child: Padding(
-            padding: EdgeInsets.only(right: 14, bottom: 12),
-            child: Text(
-              'RiswanTSM',
-              style: TextStyle(
-                // Besar & terbaca jelas (permintaan pengguna): tidak lagi
-                // kecil 12.5 — sekarang 17 dengan bayangan lebih tebal.
-                fontSize: 17,
-                height: 1.1,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.7,
-                color: Colors.white,
-                shadows: <Shadow>[
-                  Shadow(blurRadius: 5, color: Colors.black54),
-                  Shadow(blurRadius: 10, color: Colors.black87),
-                  Shadow(
-                    blurRadius: 1,
-                    color: Colors.black,
-                    offset: Offset(1, 1),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Watermark "Wartamax Episode N" (permintaan pengguna): WAJIB selalu
-  /// tampil di TENGAH ATAS area video, teksnya mengikuti nomor episode
-  /// yang sedang diputar (contoh: "Wartamax Episode 1"). Berdampingan
-  /// dengan watermark RiswanTSM kanan-bawah di semua mode pemutar:
-  /// potret, layar penuh, TV, maupun desktop; IgnorePointer supaya tidak
-  /// pernah mengganggu gestur pemutar.
-  Widget _buildWartamaxWatermark() {
+  Widget _buildWatermark() {
     return Positioned.fromRect(
       rect: danmakuVideoRect(
         area: MediaQuery.sizeOf(context),
@@ -3984,7 +3940,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             child: Text(
               // Ikut episode aktif: berganti otomatis saat pindah episode
               // (semua jalur ganti episode mengubah _episode via setState).
-              WatermarkBurn.episodeText(_episode),
+              WatermarkBurn.combinedLine(_episode),
               style: const TextStyle(
                 fontSize: 17,
                 height: 1.1,
@@ -5252,14 +5208,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                   },
                             ),
                           ),
-                        // Watermark RiswanTSM di jalur render utama: selalu
-                        // tampil di potret / layar penuh / TV / desktop,
-                        // bukan hanya saat transisi swipe desktop.
-                        _buildVideoWatermark(),
-                        // Watermark "Wartamax Episode N" tengah-atas: ikut
-                        // episode aktif, semua mode pemutar (permintaan
-                        // pengguna, berdampingan dengan RiswanTSM).
-                        _buildWartamaxWatermark(),
+                        // Watermark gabungan SEJAJAR "Wartamax Episode N •
+                        // RiswanTSM" tengah-atas: ikut episode aktif, semua
+                        // mode pemutar (permintaan pengguna: rapihkan sejajar).
+                        _buildWatermark(),
                       ] else
                         Positioned.fill(
                           child: Transform.translate(

@@ -4,15 +4,19 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter/services.dart';
 
-/// Bakar watermark "RiswanTSM" (kanan-bawah) dan "Wartamax Episode N"
+/// Bakar watermark SEJAJAR satu baris "Wartamax Episode N • RiswanTSM"
 /// (tengah-atas, ikut nomor episode) ke dalam file video (Android, Media3
 /// Transformer di sisi native — lihat android/.../WatermarkBurner.kt).
 ///
 /// Overlay watermark pemutar hanya lapisan tampilan: TIDAK ikut tersimpan
 /// di file. Supaya video unduhan (yang diekspor ke galeri) juga membawa
-/// SEMUA watermark, file dirender ulang sekali dengan dua overlay teks:
-/// RiswanTSM di kanan-bawah dan Wartamax Episode N di tengah-atas.
-/// Bila [topText] kosong hanya overlay kanan-bawah yang dirender.
+/// SEMUA watermark, file dirender ulang sekali dengan satu baris teks
+/// gabungan di tengah-atas (dulu dua teks terpisah di dua sudut, sekarang
+/// dirapikan berdampingan sesuai permintaan pengguna).
+///
+/// Permintaan bakar saat masih ada render berjalan TIDAK lagi ditolak di
+/// sisi native — masuk antrean — sehingga "Wartamax Episode N" TIDAK PERNAH
+/// hilang sambil ada Wartamax lain yang sedang diproses.
 ///
 /// Jalur gagal tidak pernah melempar: bila platform bukan Android, plugin
 /// belum terpasang, atau encoding bermasalah — semuanya mengembalikan
@@ -23,11 +27,11 @@ class WatermarkBurn {
 
   static const MethodChannel _channel = MethodChannel('apexduanju/wm');
 
-  /// Teks watermark brand yang dibakar ke video unduhan (sama dengan
-  /// overlay pemutar kanan-bawah).
+  /// Teks watermark brand yang dibakar ke video unduhan (bagian akhir
+  /// baris gabungan, sejajar dengan Wartamax Episode N).
   static const String watermarkText = 'RiswanTSM';
 
-  /// Brand watermark kedua yang selalu ikut di tengah-atas, berpasangan
+  /// Brand watermark yang selalu ikut di tengah-atas, berpasangan
   /// dengan nomor episode (permintaan pengguna: "Wartamax Episode 1").
   static const String wartamaxBrand = 'Wartamax';
 
@@ -37,6 +41,13 @@ class WatermarkBurn {
   static String episodeText(int episodeNumber) =>
       '$wartamaxBrand Episode $episodeNumber';
 
+  /// Satu baris watermark gabungan SEJAJAR (permintaan pengguna: rapihkan
+  /// sejajar): `Wartamax Episode <n> • RiswanTSM`. Dipakai overlay pemutar;
+  /// sisi native menggabungkan `episodeText(n) + watermarkText` menjadi
+  /// baris yang sama persis saat membakar unduhan.
+  static String combinedLine(int episodeNumber) =>
+      '${episodeText(episodeNumber)} • $watermarkText';
+
   /// Pengujian: memaksa perilaku platform. Null = ikut [Platform.isAndroid]
   /// sungguhan; true/false menimpanya (host test bukan Android).
   @visibleForTesting
@@ -44,9 +55,10 @@ class WatermarkBurn {
 
   /// Bakar watermark: [input] dirender ulang menjadi [output].
   ///
-  /// [text] dirender kanan-bawah; [topText] (bila tidak kosong) dirender
-  /// tengah-atas — dipakai untuk `Wartamax Episode N` mengikuti episode
-  /// yang diunduh.
+  /// Bila [topText] tidak kosong, native menggabungkan [topText] dan [text]
+  /// menjadi SATU baris sejajar di tengah-atas (`topText • text`) — dipakai
+  /// untuk `Wartamax Episode N • RiswanTSM` mengikuti episode yang diunduh.
+  /// [topText] kosong → hanya [text] yang dirender (perilaku lama).
   ///
   /// Mengembalikan true bila [output] siap dipakai. [onProgress] memberi
   /// nilai 0.0–1.0 selama render berjalan (poll tiap 400 ms; boleh null).

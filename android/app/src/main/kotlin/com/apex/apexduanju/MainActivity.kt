@@ -122,9 +122,11 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
-        // Bakar watermark "RiswanTSM" ke video unduhan (Media3 Transformer).
-        // wmBurn: input→output dirender ulang dengan overlay, selesai asinkron.
-        // wmProgress: 0..1; wmCancel: batalkan export yang sedang jalan.
+        // Bakar watermark SEJAJAR satu baris "Wartamax Episode N • RiswanTSM"
+        // ke video unduhan (Media3 Transformer). wmBurn: input→output dirender
+        // ulang dengan overlay, selesai asinkron; permintaan saat ada export
+        // berjalan masuk antrean, tidak ditolak. wmProgress: 0..1;
+        // wmCancel: batalkan export yang sedang jalan / masih antre.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, WM_CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -132,8 +134,9 @@ class MainActivity : FlutterActivity() {
                         val input = call.argument<String>("input")
                         val output = call.argument<String>("output")
                         val text = call.argument<String>("text") ?: "RiswanTSM"
-                        // Watermark kedua tengah-atas "Wartamax Episode N"
-                        // (ikut episode yang diunduh); kosong = dilewati.
+                        // Teks episode "Wartamax Episode N" (ikut episode yang
+                        // diunduh); digabung SEJAJAR dengan text jadi satu
+                        // baris tengah-atas. Kosong = hanya text yang dirender.
                         val topText = call.argument<String>("topText") ?: ""
                         val jobId = call.argument<String>("jobId") ?: output ?: ""
                         if (input.isNullOrEmpty() || output.isNullOrEmpty()) {

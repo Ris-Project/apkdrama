@@ -843,6 +843,40 @@ class _EpisodeSectionState extends State<_EpisodeSection> {
       ..showSnackBar(SnackBar(content: Text('Ditambahkan ke unduhan: Episode ${episode.number}')));
   }
 
+  /// Unduh SEMUA episode sekaligus (satu klik langsung membawa semua):
+  /// semua episode yang bisa diputar langsung masuk antrean unduhan,
+  /// tanpa perlu memilih satu per satu lewat mode unduh massal.
+  void _downloadAllEpisodes(BuildContext context) {
+    final List<EpisodeInfo>? episodes = widget.episodes;
+    if (episodes == null || episodes.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Info episode belum siap, coba lagi nanti')),
+      );
+      return;
+    }
+    final DownloadManager manager =
+        ProviderScope.containerOf(context).read(downloadManagerProvider);
+    int queued = 0;
+    for (final EpisodeInfo episode in episodes) {
+      if (!episode.playable) {
+        continue;
+      }
+      manager.enqueue(widget.drama, episode);
+      queued++;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            queued > 0
+                ? 'Semua $queued episode ditambahkan ke unduhan — satu kali unduh langsung kebawa semuanya'
+                : 'Tidak ada episode yang bisa diunduh',
+          ),
+        ),
+      );
+  }
+
   /// 批量下载勾选的集：按集号找到 EpisodeInfo 逐个入队。
   void _downloadSelectedEpisodes(BuildContext context) {
     final List<EpisodeInfo>? episodes = widget.episodes;
@@ -912,6 +946,15 @@ class _EpisodeSectionState extends State<_EpisodeSection> {
           Row(
             children: <Widget>[
               const Spacer(),
+              TextButton.icon(
+                onPressed: () => _downloadAllEpisodes(context),
+                icon: const Icon(Icons.download_for_offline_rounded, size: 16),
+                label: const Text(
+                  'Unduh Semua',
+                  style: TextStyle(fontSize: 12),
+                ),
+              ),
+              const SizedBox(width: 4),
               TextButton.icon(
                 onPressed: () => setState(() {
                   _downloadSelectMode = !_downloadSelectMode;
