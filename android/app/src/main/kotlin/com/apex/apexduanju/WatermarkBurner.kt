@@ -33,18 +33,21 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Membakar (burn-in) watermark "RiswanTSM" ke dalam file video hasil unduhan.
+ * Membakar (burn-in) watermark "RiswanTSM" (kanan-bawah) dan "Wartamax
+ * Episode N" (tengah-atas) ke dalam file video hasil unduhan.
  *
  * Pemutar menampilkan watermark sebagai overlay Flutter — itu hanya lapisan
  * tampilan, TIDAK ikut tersimpan di file. Supaya video yang diunduh (yang
- * diekspor ke galeri) juga membawa watermark, file MP4 dirender ulang sekali
- * dengan overlay gambar teks memakai AndroidX Media3 Transformer:
+ * diekspor ke galeri) membawa SEMUA watermark, file MP4 dirender ulang
+ * sekali dengan overlay gambar teks memakai AndroidX Media3 Transformer:
  * - hard-accelerated (MediaCodec encode/decode), tanpa FFmpeg sehingga APK
  *   hanya bertambah beberapa MB, bukan 100+ MB;
  * - audio ikut diteruskan (transcode AAC standar);
- * - watermark dirender sebagai bitmap teks putih tebal + bayangan hitam,
- *   diposisikan kanan-bawah dengan jarak tepi yang dihitung dari resolusi
- *   video, sehingga terlihat proporsional di semua kualitas.
+ * - "RiswanTSM" dirender sebagai bitmap teks putih tebal + bayangan hitam,
+ *   diposisikan kanan-bawah; "Wartamax Episode N" (bila [topText] tidak
+ *   kosong) diposisikan tengah-atas — keduanya dengan jarak tepi yang
+ *   dihitung dari resolusi video, sehingga terlihat proporsional di semua
+ *   kualitas.
  *
  * Hasil ditulis ke file output baru; Dart yang mengelola penggantian file
  * asli / pembersihan sisa ketika proses gagal, sehingga file asli tidak
@@ -87,6 +90,7 @@ object WatermarkBurner {
         input: String,
         output: String,
         text: String,
+        topText: String,
         result: MethodChannel.Result,
     ) {
         val inputFile = File(input)
@@ -125,7 +129,29 @@ object WatermarkBurner {
         try {
             // Siapkan bitmap watermark dari resolusi video agar ukuran relatif
             // tetap proporsional di semua kualitas (720p / 1080p / ...).
+            // Dua overlay: "RiswanTSM" kanan-bawah + "Wartamax Episode N"
+            // tengah-atas (ikut episode yang diunduh, bila topText ada).
             val bitmap = buildWatermarkBitmap(context, input, text)
+            val overlays = mutableListOf<TextureOverlay>(
+                BitmapOverlay.createStaticBitmapOverlay(
+                    bitmap,
+                    StaticOverlaySettings.Builder()
+                        .setBackgroundFrameAnchor(1f, 1f)
+                        .setOverlayFrameAnchor(1f, 1f)
+                        .build()
+                )
+            )
+            if (topText.isNotBlank()) {
+                overlays.add(
+                    BitmapOverlay.createStaticBitmapOverlay(
+                        buildWatermarkBitmap(context, input, topText, topCenter = true),
+                        StaticOverlaySettings.Builder()
+                            .setBackgroundFrameAnchor(0.5f, 0f)
+                            .setOverlayFrameAnchor(0.5f, 0f)
+                            .build()
+                    )
+                )
+            }
             val bitrate = readBitrateBps(input)
             val outputDir = outputFile.parentFile
             if (outputDir != null && !outputDir.exists()) {
@@ -156,17 +182,7 @@ object WatermarkBurner {
                     Effects(
                         /* audioProcessors= */ emptyList(),
                         /* videoEffects= */ listOf(
-                            OverlayEffect(
-                                listOf<TextureOverlay>(
-                                    BitmapOverlay.createStaticBitmapOverlay(
-                                        bitmap,
-                                        StaticOverlaySettings.Builder()
-                                            .setBackgroundFrameAnchor(1f, 1f)
-                                            .setOverlayFrameAnchor(1f, 1f)
-                                            .build()
-                                    )
-                                )
-                            )
+                            OverlayEffect(overlays)
                         ),
                     )
                 )
@@ -232,17 +248,20 @@ object WatermarkBurner {
     /**
      * Bitmap watermark: teks putih tebal dengan bayangan hitam, transparan di
      * luar teks. Ukuran teks ~5.5% sisi pendek video (jelas terbaca, sesuai
-     * permintaan "dibesarkan"); jarak tepi ikut dirender di dalam bitmap
-     * sehingga penempatan cukup dengan anchor kanan-bawah.
+     * permintaan "dibesarkan"); varian [topCenter] memakai ~4.5% supaya
+     * tidak menutupi judul di bagian atas; jarak tepi ikut dirender di
+     * dalam bitmap sehingga penempatan cukup dengan anchor (kanan-bawah
+     * atau tengah-atas).
      */
     private fun buildWatermarkBitmap(
         context: Context,
         input: String,
         text: String,
+        topCenter: Boolean = false,
     ): Bitmap {
         val (shortSide, _) = readVideoSize(input)
         val fontSize =
-            (shortSide * 0.055f).coerceIn(34f, 140f)
+            (shortSide * (if (topCenter) 0.045f else 0.055f)).coerceIn(30f, 140f)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             textSize = fontSize
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)

@@ -28,11 +28,12 @@ final GlobalKey<ScaffoldMessengerState> galleryMessengerKey =
 /// - File asli TETAP di folder unduhan milik app (butuh untuk menonton
 ///   offline dari halaman Unduhan, karena playback membaca file langsung).
 /// - SEBELUM disalin ke galeri, episode unduhan baru dirender ulang sekali
-///   dengan watermark "RiswanTSM" dibakar ke gambar ([WatermarkBurn],
-///   Media3 Transformer): overlay pemutar tidak ikut tersimpan di file,
-///   jadi tanpa langkah ini video di galeri tidak berwatermark. Gagal
-///   membakar (codec tidak didukung, storage penuh) TIDAK menggagalkan
-///   ekspor — file asli tetap dikirim ke galeri.
+///   dengan SEMUA watermark dibakar ke gambar ([WatermarkBurn], Media3
+///   Transformer): "RiswanTSM" kanan-bawah + "Wartamax Episode <n>"
+///   tengah-atas. Overlay pemutar tidak ikut tersimpan di file, jadi tanpa
+///   langkah ini video di galeri tidak berwatermark. Gagal membakar (codec
+///   tidak didukung, storage penuh) TIDAK menggagalkan ekspor — file asli
+///   tetap dikirim ke galeri.
 /// - Gagal sesaat (storage penuh, uri hilang) tidak memengaruhi status
 ///   unduhan; percobaan episode berikutnya tetap berjalan.
 /// - Penanda `<episodeId>.mp4.gallery` di samping file dipakai agar
@@ -151,9 +152,10 @@ class GalleryExporter {
   /// return true bila ekspor baru saja berhasil.
   ///
   /// [burnWatermark] true (default) untuk episode unduhan baru: file dirender
-  /// ulang sekali dengan watermark "RiswanTSM" dibakar ke gambar sebelum
-  /// masuk galeri. false untuk migrasi episode lama (proses bakar berat dan
-  /// tidak menandai ulang episode yang sudah ada di galeri).
+  /// ulang sekali dengan SEMUA watermark dibakar ke gambar sebelum masuk
+  /// galeri — "RiswanTSM" kanan-bawah + "Wartamax Episode <n>" tengah-atas
+  /// (ikut [episodeNumber]). false untuk migrasi episode lama (proses bakar
+  /// berat dan tidak menandai ulang episode yang sudah ada di galeri).
   static Future<bool> exportDownloadedEpisode({
     required String filePath,
     required String dramaTitle,
@@ -163,7 +165,8 @@ class GalleryExporter {
     if (await isExported(filePath)) {
       return false;
     }
-    // Bakar watermark ke file sementara; bila gagal (platform lain, codec,
+    // Bakar SEMUA watermark ke file sementara (RiswanTSM kanan-bawah +
+    // Wartamax Episode N tengah-atas); bila gagal (platform lain, codec,
     // storage) galeri tetap menerima file asli — ekspor tidak pernah gagal
     // hanya karena watermark.
     String pathToExport = filePath;
@@ -175,6 +178,7 @@ class GalleryExporter {
           filePath,
           temp.path,
           text: WatermarkBurn.watermarkText,
+          topText: WatermarkBurn.episodeText(episodeNumber),
         );
         if (burned && await temp.exists() && await temp.length() > 0) {
           burnedTemp = temp;

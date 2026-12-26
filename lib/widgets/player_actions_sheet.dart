@@ -27,6 +27,7 @@ Future<void> showPlayerActionsSheet(
   VoidCallback? onDownload,
   bool showPortraitControls = false,
   String? dramaTitle,
+  int? episodeNumber,
   String? episodeTitle,
 }) {
   return showModalBottomSheet<void>(
@@ -47,6 +48,7 @@ Future<void> showPlayerActionsSheet(
       onDownload: onDownload,
       showPortraitControls: showPortraitControls,
       dramaTitle: dramaTitle,
+      episodeNumber: episodeNumber,
       episodeTitle: episodeTitle,
     ),
   );
@@ -68,6 +70,7 @@ class PlayerActionsSheet extends StatefulWidget {
     this.onDownload,
     this.showPortraitControls = false,
     this.dramaTitle,
+    this.episodeNumber,
     this.episodeTitle,
   });
 
@@ -90,7 +93,10 @@ class PlayerActionsSheet extends StatefulWidget {
   final bool showPortraitControls;
 
   /// "Salin judul" global: ketuk baris = judul langsung masuk clipboard.
+  /// [episodeNumber] terisi (dari pemutar) → salinan judul drama otomatis
+  /// menyertakan episode yang sedang diputar: `Judul - Episode N`.
   final String? dramaTitle;
+  final int? episodeNumber;
   final String? episodeTitle;
 
   @override
@@ -230,9 +236,16 @@ class _PlayerActionsSheetState extends State<PlayerActionsSheet> {
             if (widget.dramaTitle != null && widget.dramaTitle!.isNotEmpty)
               _SheetRow(
                 icon: Icons.copy_rounded,
-                label: 'Salin judul drama',
+                label: widget.episodeNumber == null
+                    ? 'Salin judul drama'
+                    : 'Salin judul drama + episode',
                 onTap: () => _dismissThen(
-                  () => copyTitle(widget.dramaTitle!),
+                  () => copyTitle(
+                    widget.episodeNumber == null
+                        ? widget.dramaTitle!
+                        : '${widget.dramaTitle} - '
+                            'Episode ${widget.episodeNumber}',
+                  ),
                 ),
               ),
             if (widget.episodeTitle != null && widget.episodeTitle!.isNotEmpty)

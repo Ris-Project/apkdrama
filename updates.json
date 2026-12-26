@@ -1,4 +1,8 @@
 {
+  "1.10.6": {
+    "date": "2026-12-26",
+    "notes": "## Pembaruan Ini\n\n- **Watermark Wartamax Episode di tengah atas**: saat menonton, tulisan \"Wartamax Episode 1\" (mengikuti nomor episode yang sedang diputar) selalu tampil di tengah atas area video, berdampingan dengan watermark RiswanTSM di kanan bawah\n- **Semua watermark ikut terunduh**: video yang diunduh dan diekspor ke galeri kini dirender ulang dengan KEDUA watermark dibakar permanen ke gambar — \"Wartamax Episode N\" di tengah atas + \"RiswanTSM\" di kanan bawah, jadi tampilan galeri sama seperti di pemutar\n- **Salin judul ikut membawa episode**: \"Salin judul drama + episode\" di pemutar kini menyalin \"Judul - Episode N\" (mengikuti episode yang sedang ditonton), bukan hanya judul dramanya saja\n- **Instalasi menimpa (overwrite)**: favorit dan riwayat tontonan tidak terpengaruh"
+  },
   "1.10.5": {
     "date": "2026-12-26",
     "notes": "## Pembaruan Ini\n\n- **Watermark RiswanTSM ikut tersimpan di video unduhan**: video yang diekspor ke galeri kini dirender ulang dengan watermark dibakar permanen ke gambar (kanan bawah, lebih besar) — bukan lagi overlay yang hanya terlihat di pemutar\n- **Salin judul kini berbahasa Indonesia**: menekan lama kartu drama / mengetuk judul / menyalin judul episode tidak lagi menghasilkan teks Mandarin; yang masuk clipboard otomatis versi Bahasa Indonesia\n- **Terjemahan otomatis lebih tahan gagal**: layanan terjemahan kini punya 3 server cadangan, supaya judul, deskripsi, dan subtitle Indonesia tetap muncul walau satu server dibatasi jaringan\n- **Watermark pemutar dibesarkan**: tulisan RiswanTSM di kanan bawah video lebih besar dan lebih jelas terbaca\n- **Instalasi menimpa (overwrite)**: favorit dan riwayat tontonan tidak terpengaruh"

@@ -4,12 +4,15 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter/services.dart';
 
-/// Bakar watermark "RiswanTSM" ke dalam file video (Android, Media3
+/// Bakar watermark "RiswanTSM" (kanan-bawah) dan "Wartamax Episode N"
+/// (tengah-atas, ikut nomor episode) ke dalam file video (Android, Media3
 /// Transformer di sisi native — lihat android/.../WatermarkBurner.kt).
 ///
 /// Overlay watermark pemutar hanya lapisan tampilan: TIDAK ikut tersimpan
 /// di file. Supaya video unduhan (yang diekspor ke galeri) juga membawa
-/// watermark, file dirender ulang sekali dengan overlay teks kanan-bawah.
+/// SEMUA watermark, file dirender ulang sekali dengan dua overlay teks:
+/// RiswanTSM di kanan-bawah dan Wartamax Episode N di tengah-atas.
+/// Bila [topText] kosong hanya overlay kanan-bawah yang dirender.
 ///
 /// Jalur gagal tidak pernah melempar: bila platform bukan Android, plugin
 /// belum terpasang, atau encoding bermasalah — semuanya mengembalikan
@@ -20,9 +23,19 @@ class WatermarkBurn {
 
   static const MethodChannel _channel = MethodChannel('apexduanju/wm');
 
-  /// Teks watermark yang dibakar ke video unduhan (sama dengan overlay
-  /// pemutar).
+  /// Teks watermark brand yang dibakar ke video unduhan (sama dengan
+  /// overlay pemutar kanan-bawah).
   static const String watermarkText = 'RiswanTSM';
+
+  /// Brand watermark kedua yang selalu ikut di tengah-atas, berpasangan
+  /// dengan nomor episode (permintaan pengguna: "Wartamax Episode 1").
+  static const String wartamaxBrand = 'Wartamax';
+
+  /// Teks watermark tengah-atas untuk episode [episodeNumber]:
+  /// `Wartamax Episode <n>` — format sama dipakai overlay pemutar dan
+  /// bakar unduhan supaya tampilan konsisten.
+  static String episodeText(int episodeNumber) =>
+      '$wartamaxBrand Episode $episodeNumber';
 
   /// Pengujian: memaksa perilaku platform. Null = ikut [Platform.isAndroid]
   /// sungguhan; true/false menimpanya (host test bukan Android).
@@ -31,12 +44,17 @@ class WatermarkBurn {
 
   /// Bakar watermark: [input] dirender ulang menjadi [output].
   ///
+  /// [text] dirender kanan-bawah; [topText] (bila tidak kosong) dirender
+  /// tengah-atas — dipakai untuk `Wartamax Episode N` mengikuti episode
+  /// yang diunduh.
+  ///
   /// Mengembalikan true bila [output] siap dipakai. [onProgress] memberi
   /// nilai 0.0–1.0 selama render berjalan (poll tiap 400 ms; boleh null).
   static Future<bool> burn(
     String input,
     String output, {
     String text = watermarkText,
+    String topText = '',
     void Function(double progress)? onProgress,
   }) async {
     final bool android = androidPlatformOverride ?? (!kIsWeb && Platform.isAndroid);
@@ -56,6 +74,7 @@ class WatermarkBurn {
             'input': input,
             'output': output,
             'text': text,
+            'topText': topText,
           }) ??
           false;
       if (ok && onProgress != null) {

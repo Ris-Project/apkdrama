@@ -19,6 +19,15 @@ void main() {
       expect(WatermarkBurn.watermarkText, 'RiswanTSM');
     });
 
+    test('brand tengah-atas adalah Wartamax', () {
+      expect(WatermarkBurn.wartamaxBrand, 'Wartamax');
+    });
+
+    test('teks episode mengikuti nomor episode', () {
+      expect(WatermarkBurn.episodeText(1), 'Wartamax Episode 1');
+      expect(WatermarkBurn.episodeText(12), 'Wartamax Episode 12');
+    });
+
     test('platform non-Android langsung false tanpa menyentuh channel', () async {
       // androidPlatformOverride null → host test (Linux) bukan Android.
       final List<String> called = <String>[];
@@ -46,7 +55,29 @@ void main() {
       expect(sent.single.arguments['input'], '/in.mp4');
       expect(sent.single.arguments['output'], '/out.mp4');
       expect(sent.single.arguments['text'], 'RiswanTSM');
+      // Tanpa topText: argumen tengah-atas kosong (tidak dirender native).
+      expect(sent.single.arguments['topText'], '');
       expect(sent.single.arguments['jobId'], '/out.mp4');
+    });
+
+    test('topText ikut dikirim via channel', () async {
+      WatermarkBurn.androidPlatformOverride = true;
+      List<MethodCall>? calls;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (MethodCall call) async {
+        (calls ??= <MethodCall>[]).add(call);
+        return call.method == 'wmBurn';
+      });
+      final bool ok = await WatermarkBurn.burn(
+        '/in.mp4',
+        '/out.mp4',
+        topText: WatermarkBurn.episodeText(3),
+      );
+      expect(ok, isTrue);
+      final List<MethodCall> sent = calls ?? <MethodCall>[];
+      expect(sent.single.method, 'wmBurn');
+      expect(sent.single.arguments['text'], 'RiswanTSM');
+      expect(sent.single.arguments['topText'], 'Wartamax Episode 3');
     });
 
     test('channel menjawab false → burn gagal tanpa melempar', () async {

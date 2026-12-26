@@ -34,6 +34,7 @@ import '../download/download_paths.dart';
 
 import '../providers/download_providers.dart';
 import '../services/download/download_store.dart';
+import '../services/download/watermark_burn.dart';
 import '../services/dlna/cast_controller.dart';
 import '../services/dlna/cast_queue.dart';
 import '../services/dlna/cast_media.dart';
@@ -3079,7 +3080,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       downloadDone: done,
       onDownload: done ? null : () => _downloadCurrentEpisode(),
       // "Salin judul" global: sekali ketuk langsung masuk clipboard.
+      // Judul drama ikut membawa episode aktif: "Judul - Episode N".
       dramaTitle: _activeDrama.title,
+      episodeNumber: _episode,
       episodeTitle: _copyEpisodeTitle(),
       // 「竖屏控制栏」只在手机竖屏生效（issue #161），横屏打开弹层不展示。
       showPortraitControls: _isMobilePlatform && !_isWideLayout,
@@ -3911,6 +3914,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           ),
         ),
         _buildVideoWatermark(),
+        _buildWartamaxWatermark(),
       ],
     );
   }
@@ -3937,6 +3941,51 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               style: TextStyle(
                 // Besar & terbaca jelas (permintaan pengguna): tidak lagi
                 // kecil 12.5 — sekarang 17 dengan bayangan lebih tebal.
+                fontSize: 17,
+                height: 1.1,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.7,
+                color: Colors.white,
+                shadows: <Shadow>[
+                  Shadow(blurRadius: 5, color: Colors.black54),
+                  Shadow(blurRadius: 10, color: Colors.black87),
+                  Shadow(
+                    blurRadius: 1,
+                    color: Colors.black,
+                    offset: Offset(1, 1),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Watermark "Wartamax Episode N" (permintaan pengguna): WAJIB selalu
+  /// tampil di TENGAH ATAS area video, teksnya mengikuti nomor episode
+  /// yang sedang diputar (contoh: "Wartamax Episode 1"). Berdampingan
+  /// dengan watermark RiswanTSM kanan-bawah di semua mode pemutar:
+  /// potret, layar penuh, TV, maupun desktop; IgnorePointer supaya tidak
+  /// pernah mengganggu gestur pemutar.
+  Widget _buildWartamaxWatermark() {
+    return Positioned.fromRect(
+      rect: danmakuVideoRect(
+        area: MediaQuery.sizeOf(context),
+        videoWidth: _videoWidth,
+        videoHeight: _videoHeight,
+      ),
+      child: IgnorePointer(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+              // Ikut episode aktif: berganti otomatis saat pindah episode
+              // (semua jalur ganti episode mengubah _episode via setState).
+              WatermarkBurn.episodeText(_episode),
+              style: const TextStyle(
                 fontSize: 17,
                 height: 1.1,
                 fontWeight: FontWeight.w800,
@@ -5207,6 +5256,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                         // tampil di potret / layar penuh / TV / desktop,
                         // bukan hanya saat transisi swipe desktop.
                         _buildVideoWatermark(),
+                        // Watermark "Wartamax Episode N" tengah-atas: ikut
+                        // episode aktif, semua mode pemutar (permintaan
+                        // pengguna, berdampingan dengan RiswanTSM).
+                        _buildWartamaxWatermark(),
                       ] else
                         Positioned.fill(
                           child: Transform.translate(

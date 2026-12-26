@@ -132,6 +132,9 @@ class MainActivity : FlutterActivity() {
                         val input = call.argument<String>("input")
                         val output = call.argument<String>("output")
                         val text = call.argument<String>("text") ?: "RiswanTSM"
+                        // Watermark kedua tengah-atas "Wartamax Episode N"
+                        // (ikut episode yang diunduh); kosong = dilewati.
+                        val topText = call.argument<String>("topText") ?: ""
                         val jobId = call.argument<String>("jobId") ?: output ?: ""
                         if (input.isNullOrEmpty() || output.isNullOrEmpty()) {
                             result.error("args", "input & output wajib ada", null)
@@ -142,6 +145,7 @@ class MainActivity : FlutterActivity() {
                                 input,
                                 output,
                                 text,
+                                topText,
                                 result,
                             )
                         }
