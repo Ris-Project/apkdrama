@@ -69,10 +69,10 @@ class DownloadNotifier {
         showWhen: true,
       );
       await _plugin.show(
-        id: _notificationId++,
-        title: 'Unduhan selesai',
-        body: '$dramaTitle - Episode $episodeNumber sudah terunduh',
-        notificationDetails: NotificationDetails(android: androidDetails),
+        _notificationId++,
+        'Unduhan selesai',
+        '$dramaTitle - Episode $episodeNumber sudah terunduh',
+        NotificationDetails(android: androidDetails),
       );
     } catch (error) {
       debugPrint('DownloadNotifier showCompleted gagal: $error');
@@ -87,9 +87,10 @@ class DownloadNotifier {
     }
     const AndroidInitializationSettings androidInit =
         AndroidInitializationSettings('@mipmap/ic_launcher');
-    await _plugin.initialize(
-      settings: const InitializationSettings(android: androidInit),
+    const InitializationSettings settings = InitializationSettings(
+      android: androidInit,
     );
+    await _plugin.initialize(settings);
     // Pastikan channel sudah ada sebelum notifikasi pertama dikirim.
     final AndroidFlutterLocalNotificationsPlugin? android =
         _plugin.resolvePlatformSpecificImplementation<
