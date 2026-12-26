@@ -29,7 +29,7 @@ final GlobalKey<ScaffoldMessengerState> galleryMessengerKey =
 ///   offline dari halaman Unduhan, karena playback membaca file langsung).
 /// - SEBELUM disalin ke galeri, episode unduhan baru dirender ulang sekali
 ///   dengan SEMUA watermark dibakar ke gambar ([WatermarkBurn], Media3
-///   Transformer): "RiswanTSM" kanan-bawah + "Wartamax Episode <n>"
+///   Transformer): "RiswanTSM" kanan-bawah + "Wartamax Episode `<n>`"
 ///   tengah-atas. Overlay pemutar tidak ikut tersimpan di file, jadi tanpa
 ///   langkah ini video di galeri tidak berwatermark. Gagal membakar (codec
 ///   tidak didukung, storage penuh) TIDAK menggagalkan ekspor — file asli
@@ -153,7 +153,7 @@ class GalleryExporter {
   ///
   /// [burnWatermark] true (default) untuk episode unduhan baru: file dirender
   /// ulang sekali dengan SEMUA watermark dibakar ke gambar sebelum masuk
-  /// galeri — "RiswanTSM" kanan-bawah + "Wartamax Episode <n>" tengah-atas
+  /// galeri — "RiswanTSM" kanan-bawah + "Wartamax Episode `<n>`" tengah-atas
   /// (ikut [episodeNumber]). false untuk migrasi episode lama (proses bakar
   /// berat dan tidak menandai ulang episode yang sudah ada di galeri).
   static Future<bool> exportDownloadedEpisode({
