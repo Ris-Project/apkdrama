@@ -39,11 +39,13 @@ import '../services/dlna/cast_queue.dart';
 import '../services/dlna/cast_media.dart';
 import '../services/dlna/dlna_device.dart';
 import '../services/drama_share.dart';
+import '../services/translate/translate_service.dart';
 import '../providers/data_providers.dart';
 import '../providers/watch_providers.dart';
 import '../theme/app_colors.dart';
 import '../widgets/cast_control_sheet.dart';
 import '../widgets/cast_device_sheet.dart';
+import '../widgets/auto_translate_text.dart';
 import '../widgets/danmaku_layer.dart';
 import '../widgets/danmaku_settings.dart';
 import '../widgets/player_actions_sheet.dart';
@@ -3172,6 +3174,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   }
 
   /// 拉取这一集的弹幕；失败或切集后返回的旧结果直接丢弃。
+  ///
+  /// Teks asli tampil dulu agar tidak menunda; terjemahan Bahasa Indonesia
+  /// berjalan di belakang dan mengganti seluruh baris begitu siap (per teks
+  /// tersimpan di cache disk, jadi episode berikutnya langsung instan).
   Future<void> _loadDanmaku(String episodeId) async {
     final String seriesId = _seriesId;
     _danmakuEpisodeId = episodeId;
@@ -3184,6 +3190,24 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       return;
     }
     setState(() => _danmakuCues = cues);
+    if (!_danmakuOn || cues.isEmpty) {
+      return;
+    }
+    final List<String> translated = await TranslateService.instance
+        .translateAll(
+          <String>[for (final DanmakuCue cue in cues) cue.text],
+          concurrency: 6,
+          maxItems: 120,
+        );
+    if (!mounted || _danmakuEpisodeId != episodeId || translated.length != cues.length) {
+      return;
+    }
+    setState(() {
+      _danmakuCues = <DanmakuCue>[
+        for (int i = 0; i < cues.length; i++)
+          DanmakuCue(text: translated[i], offsetMs: cues[i].offsetMs),
+      ];
+    });
   }
 
   /// 弹幕开关：全局记忆，与倍速一样跨剧、跨会话保持。
@@ -5488,7 +5512,7 @@ class _PlayerTopBar extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Text(
+                AutoTranslateText(
                   drama.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

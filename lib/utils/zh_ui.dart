@@ -9,6 +9,87 @@ String zhUi(String? raw) {
   return _zhLabels[value] ?? value;
 }
 
+/// Konversi angka dalam label China (campuran Arab / lebar penuh / angka
+/// China) menjadi integer. Mengembalikan null bila tidak bisa diparse.
+/// Mendukung bentuk majemuk: 十一=11, 二十=20, 二十二=22.
+int? _parseZhNumber(String raw) {
+  final int? arabic = int.tryParse(raw);
+  if (arabic != null) {
+    return arabic;
+  }
+  const Map<String, int> digits = <String, int>{
+    '一': 1, '二': 2, '两': 2, '三': 3, '四': 4,
+    '五': 5, '六': 6, '七': 7, '八': 8, '九': 9,
+  };
+  const Map<String, int> units = <String, int>{'十': 10, '百': 100};
+  int total = 0;
+  int current = 0;
+  bool any = false;
+  for (final int code in raw.runes) {
+    final String ch = String.fromCharCode(code);
+    // Angka Arab lebar penuh ０-９ dipipihkan ke ASCII.
+    final bool isFullwidth = code >= 0xFF10 && code <= 0xFF19;
+    final int? digit = isFullwidth
+        ? code - 0xFF10
+        : digits[ch];
+    if (digit != null) {
+      current = current * 10 + digit;
+      any = true;
+    } else if (units[ch] != null) {
+      total += (current == 0 ? 1 : current) * units[ch]!;
+      current = 0;
+      any = true;
+    } else {
+      return null;
+    }
+  }
+  return any ? total + current : null;
+}
+
+/// Konversi label episode / musim dari server tanpa jaringan:
+/// `第01集` → `Episode 01`, `第2季` → `Musim 2`, `第二十二集` → `Episode 22`.
+/// Pola lain tetap apa adanya (judul bebas seperti `预告` diterjemahkan
+/// lewat layanan terjemahan).
+String episodeUi(String? raw) {
+  final String value = (raw ?? '').trim();
+  if (!value.contains('第')) {
+    return value;
+  }
+  final String step1 = _replaceZhLabel(
+    value,
+    RegExp(r'第\s*([0-9０-９一二两三四五六七八九十百]+)\s*(集|话|期)'),
+    'Episode',
+  );
+  return _replaceZhLabel(
+    step1,
+    RegExp(r'第\s*([0-9０-９一二两三四五六七八九十百]+)\s*季'),
+    'Musim',
+  );
+}
+
+/// Ganti semua pola [pattern] pada [input] dengan `[prefix] [angka]`.
+/// Angka Arab (termasuk lebar penuh) dipertahankan apa adanya supaya
+/// `第01集` tetap `Episode 01` (nol di depan tidak hilang); angka China
+/// dikonversi ke Arab; pola yang gagal diparse dibiarkan apa adanya.
+String _replaceZhLabel(String input, RegExp pattern, String prefix) {
+  return input.replaceAllMapped(pattern, (Match m) {
+    final String rawNumber = m.group(1)!;
+    final bool allDigits = rawNumber.runes.every(
+      (int code) =>
+          (code >= 0x30 && code <= 0x39) || (code >= 0xFF10 && code <= 0xFF19),
+    );
+    if (allDigits) {
+      final String ascii = String.fromCharCodes(<int>[
+        for (final int code in rawNumber.runes)
+          code >= 0xFF10 && code <= 0xFF19 ? code - 0xFF10 + 0x30 : code,
+      ]);
+      return '$prefix $ascii';
+    }
+    final int? number = _parseZhNumber(rawNumber);
+    return number == null ? m.group(0)! : '$prefix $number';
+  });
+}
+
 const Map<String, String> _zhLabels = <String, String>{
   '全部': 'Semua',
   '真人剧': 'Drama Nyata',

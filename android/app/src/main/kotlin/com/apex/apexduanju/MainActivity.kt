@@ -1,12 +1,16 @@
 package com.apex.apexduanju
 
 import android.app.UiModeManager
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Log
 import android.view.inputmethod.InputMethodManager
@@ -14,6 +18,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.renderer.FlutterRenderer
 import io.flutter.plugin.common.MethodChannel
+import java.io.FileInputStream
 
 /**
  * 仅用于应用内更新：查询「安装未知应用」授权状态并跳转授权页。
@@ -25,6 +30,7 @@ class MainActivity : FlutterActivity() {
         const val TAG = "ApexMainActivity"
         const val CHANNEL = "apexduanju/install"
         const val DEVICE_CHANNEL = "apexduanju/device"
+        const val GALLERY_CHANNEL = "apexduanju/gallery"
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -49,6 +55,27 @@ class MainActivity : FlutterActivity() {
                             call.argument<Boolean>("enabled") == true,
                         )
                         result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, GALLERY_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "saveVideo" -> {
+                        val path = call.argument<String>("path")
+                        val displayName = call.argument<String>("displayName")
+                        val album = call.argument<String>("album")
+                        if (path.isNullOrEmpty() || displayName.isNullOrEmpty()) {
+                            result.error("args", "path & displayName wajib ada", null)
+                        } else {
+                            saveVideoToGallery(
+                                path,
+                                displayName,
+                                album ?: "ApexDrama",
+                                result,
+                            )
+                        }
                     }
                     else -> result.notImplemented()
                 }
@@ -113,6 +140,63 @@ class MainActivity : FlutterActivity() {
     private fun canRequestPackageInstalls(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
             packageManager.canRequestPackageInstalls()
+
+    /**
+     * Salin file video lokal ke galeri sistem lewat MediaStore
+     * (koleksi Movies, Android 10+). Tanpa izin tambahan: item media
+     * dimiliki aplikasi penulisnya. Berjalan di thread belakang agar
+     * penyalinan file besar tidak memblokir UI thread.
+     */
+    private fun saveVideoToGallery(
+        path: String,
+        displayName: String,
+        album: String,
+        result: MethodChannel.Result,
+    ) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            // Android 9 ke bawah perlu WRITE_EXTERNAL_STORAGE: lewati saja.
+            result.success(false)
+            return
+        }
+        Thread {
+            var pendingUri: Uri? = null
+            val ok = try {
+                val resolver = contentResolver
+                val safeAlbum = album.replace(Regex("[/\\\\]"), "_")
+                val values = ContentValues().apply {
+                    put(MediaStore.Video.Media.DISPLAY_NAME, displayName)
+                    put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+                    put(
+                        MediaStore.Video.Media.RELATIVE_PATH,
+                        "Movies/$safeAlbum",
+                    )
+                    put(MediaStore.Video.Media.IS_PENDING, 1)
+                }
+                val collection = MediaStore.Video.Media
+                    .getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+                val uri: Uri = resolver.insert(collection, values)
+                    ?: throw IllegalStateException("insert MediaStore gagal")
+                pendingUri = uri
+                resolver.openOutputStream(uri)?.use { out ->
+                    FileInputStream(path).use { input -> input.copyTo(out) }
+                } ?: throw IllegalStateException("output stream null")
+                values.clear()
+                values.put(MediaStore.Video.Media.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+                pendingUri = null
+                true
+            } catch (error: Exception) {
+                Log.e(TAG, "saveVideoToGallery gagal", error)
+                false
+            }
+            // Gagal di tengah jalan: buang entri pending supaya galeri tidak
+            // menampilkan video rusak berukuran 0 byte.
+            if (!ok) {
+                pendingUri?.let { runCatching { contentResolver.delete(it, null, null) } }
+            }
+            Handler(Looper.getMainLooper()).post { result.success(ok) }
+        }.start()
+    }
 
     /** 打开本应用的「安装未知应用」设置页；无法打开返回 false。 */
     private fun openInstallSettings(): Boolean {

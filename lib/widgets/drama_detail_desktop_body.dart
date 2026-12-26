@@ -6,6 +6,7 @@ import '../models/playback.dart';
 import '../models/series_detail.dart';
 import '../theme/detail_palette.dart';
 import 'app_pill_button.dart';
+import 'auto_translate_text.dart';
 import 'poster_artwork.dart';
 
 /// 桌面端 / 宽屏详情页双栏主体（宽度 >= 840px 时启用）。
@@ -180,7 +181,7 @@ class _LeftInfoPanel extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(
+                  AutoTranslateText(
                     drama.title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -246,7 +247,7 @@ class _LeftInfoPanel extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
+                AutoTranslateText(
                   drama.description,
                   maxLines: synopsisExpanded ? null : 4,
                   overflow: synopsisExpanded

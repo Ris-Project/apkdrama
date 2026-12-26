@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/local/feed_cache.dart';
 import '../data/local/watch_store.dart';
 import '../data/repository/mock_repositories.dart';
 import '../data/repository/repositories.dart';
@@ -176,11 +177,35 @@ final seriesDetailProvider =
 });
 
 /// 上新日历（date 为 YYYYMMDD，空取今日）。
+///
+/// Sama seperti feed beranda: halaman tanggal yang sama di-cache disk
+/// (baris「Pembaruan Terbaru」langsung tampil saat buka app), pembaruan
+/// data berjalan di belakang; gagal jaringan memakai cache sebelum gagal.
 final newReleasesProvider = FutureProvider.family<List<Drama>, String>(
-  (Ref ref, String date) {
-    return ref
-        .watch(catalogRepositoryProvider)
-        .newReleases(date: date.isEmpty ? null : date);
+  (Ref ref, String date) async {
+    final CatalogRepository repo = ref.watch(catalogRepositoryProvider);
+    const String cacheKey = 'releases'; // tanggal hari ini selalu "terbaru"
+    try {
+      final List<Drama> items =
+          await repo.newReleases(date: date.isEmpty ? null : date);
+      if (items.isNotEmpty && date.isEmpty) {
+        unawaited(FeedCache.instance.write(
+          cacheKey,
+          items: items,
+          cursor: '',
+          hasMore: false,
+        ));
+      }
+      return items;
+    } catch (_) {
+      if (date.isEmpty) {
+        final FeedEntry? cached = await FeedCache.instance.read(cacheKey);
+        if (cached != null) {
+          return cached.items;
+        }
+      }
+      rethrow;
+    }
   },
 );
 
@@ -231,6 +256,9 @@ class HomeFeed {
   final String fallbackReason;
 }
 
+/// Cache key feed per channel (halaman pertama saja).
+String _homeFeedCacheKey(String channelLabel) => 'feed:$channelLabel';
+
 final homeFeedProvider = FutureProvider.family<HomeFeed, HomeFeedKey>(
   (Ref ref, HomeFeedKey key) async {
     final CatalogRepository repo = ref.watch(catalogRepositoryProvider);
@@ -239,21 +267,68 @@ final homeFeedProvider = FutureProvider.family<HomeFeed, HomeFeedKey>(
         await repo.discoverFeed(key.channelLabel, cursor: key.cursor),
       );
     }
+    // Halaman pertama: kalau ada cache disk, langsung tampilkan (buka app
+    // tidak lagi menunggu skeleton abu-abu), data terbaru diambil diam-diam
+    // di belakang dan disimpan untuk buka berikutnya.
+    final bool firstPage = key.cursor.isEmpty;
+    if (firstPage) {
+      final FeedEntry? cached = await FeedCache.instance
+          .read(_homeFeedCacheKey(key.channelLabel));
+      if (cached != null) {
+        _refreshHomeFeedCacheInBackground(repo, key.channelLabel);
+        return HomeFeed(
+          items: cached.items,
+          cursor: cached.cursor,
+          hasMore: cached.hasMore,
+        );
+      }
+    }
     try {
       final DramaPage page = await repo.discoverFeed(
         key.channelLabel,
         cursor: key.cursor,
       );
       if (page.items.isNotEmpty) {
+        if (firstPage) {
+          unawaited(FeedCache.instance.write(
+            _homeFeedCacheKey(key.channelLabel),
+            items: page.items,
+            cursor: page.cursor,
+            hasMore: page.hasMore,
+          ));
+        }
         return _toFeed(page);
       }
       // 服务端应答正常但列表为空也可能与门禁有关，一并留痕。
+      // Ada cache? Tampilkan dulu, jangan langsung jatuh ke demo data.
+      if (firstPage) {
+        final FeedEntry? cached = await FeedCache.instance
+            .read(_homeFeedCacheKey(key.channelLabel));
+        if (cached != null) {
+          return HomeFeed(
+            items: cached.items,
+            cursor: cached.cursor,
+            hasMore: cached.hasMore,
+          );
+        }
+      }
       return await _fallback(
         key.channelLabel,
         'Channel ini belum punya konten',
         kind: NetErrorKind.empty,
       );
     } on ApiException catch (error) {
+      if (firstPage) {
+        final FeedEntry? cached = await FeedCache.instance
+            .read(_homeFeedCacheKey(key.channelLabel));
+        if (cached != null) {
+          return HomeFeed(
+            items: cached.items,
+            cursor: cached.cursor,
+            hasMore: cached.hasMore,
+          );
+        }
+      }
       return await _fallback(
         key.channelLabel,
         error.userMessage,
@@ -265,6 +340,28 @@ final homeFeedProvider = FutureProvider.family<HomeFeed, HomeFeedKey>(
     }
   },
 );
+
+/// Ambil ulang feed halaman pertama di belakang dan simpan ke cache disk.
+/// Tidak menyentuh provider (UI tidak berkedip); hasilnya terlihat saat
+/// app dibuka berikutnya. Gagal diabaikan: cache lama tetap dipakai.
+Future<void> _refreshHomeFeedCacheInBackground(
+  CatalogRepository repo,
+  String channelLabel,
+) async {
+  try {
+    final DramaPage page = await repo.discoverFeed(channelLabel);
+    if (page.items.isNotEmpty) {
+      await FeedCache.instance.write(
+        _homeFeedCacheKey(channelLabel),
+        items: page.items,
+        cursor: page.cursor,
+        hasMore: page.hasMore,
+      );
+    }
+  } catch (_) {
+    // Jaringan gagal: cache lama tetap valid.
+  }
+}
 
 HomeFeed _toFeed(DramaPage page) => HomeFeed(
   items: page.items,

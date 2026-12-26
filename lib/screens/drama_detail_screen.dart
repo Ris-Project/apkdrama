@@ -17,6 +17,7 @@ import '../services/drama_share.dart';
 import '../theme/detail_palette.dart';
 import '../utils/zh_ui.dart';
 import '../widgets/app_pill_button.dart';
+import '../widgets/auto_translate_text.dart';
 import '../widgets/drama_detail_desktop_body.dart';
 import '../widgets/page_layout.dart';
 import '../widgets/poster_artwork.dart';
@@ -298,7 +299,7 @@ class _DramaDetailScreenState extends ConsumerState<DramaDetailScreen> {
                             ] else ...<Widget>[
                               _DetailHead(drama: drama),
                               const SizedBox(height: 16),
-                              Text(
+                              AutoTranslateText(
                                 drama.description,
                                 maxLines: 3,
                                 overflow: TextOverflow.ellipsis,
@@ -650,7 +651,7 @@ class _DetailHead extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Text(
+              AutoTranslateText(
                 drama.title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -1226,7 +1227,7 @@ class _RelatedCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 7),
-            Text(
+            AutoTranslateText(
               drama.title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,

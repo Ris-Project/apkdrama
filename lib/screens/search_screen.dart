@@ -18,6 +18,7 @@ import '../theme/app_colors.dart';
 import '../widgets/ambient_glow.dart';
 import '../widgets/app_icon_button.dart';
 import '../widgets/app_pill_button.dart';
+import '../widgets/auto_translate_text.dart';
 import '../widgets/drama_card.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/page_layout.dart';
@@ -999,7 +1000,7 @@ class _HotRow extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
+                child: AutoTranslateText(
                   candidate.text,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

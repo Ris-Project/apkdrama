@@ -4,6 +4,7 @@ import '../models/drama.dart';
 import '../theme/app_colors.dart';
 import '../utils/season_badge.dart';
 import '../utils/zh_ui.dart';
+import 'auto_translate_text.dart';
 import 'poster_artwork.dart';
 
 class DramaCard extends StatelessWidget {
@@ -100,7 +101,7 @@ class DramaCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 7),
-            Text(
+            AutoTranslateText(
               drama.title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,

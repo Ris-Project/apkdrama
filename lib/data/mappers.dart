@@ -3,6 +3,7 @@ import 'package:openhongguo/openhongguo.dart';
 
 import '../models/drama.dart';
 import '../models/playback.dart';
+import '../utils/zh_ui.dart';
 
 /// SDK 模型 → App 域模型的映射。SDK 类型不允许越过这一层。
 
@@ -142,14 +143,17 @@ String? publishBadge(String raw) {
   return '${two(time.month)}-${two(time.day)}';
 }
 
-/// Episode（SDK 分集）→ EpisodeInfo。
+/// Episode（SDK 分集）→ EpisodeInfo。Judul bawaan server（第N集）langsung
+/// dikonversi lokal ke `Episode N` tanpa jaringan.
 EpisodeInfo episodeInfoFrom(Episode episode) {
   final String fallback = 'Episode ${episode.number}';
   return EpisodeInfo(
     id: episode.id,
     seriesId: episode.seriesId,
     number: episode.number,
-    title: episode.title.isEmpty ? fallback : episode.title,
+    title: episode.title.isEmpty
+        ? fallback
+        : episodeUi(episode.title),
     playable: episode.playable,
   );
 }

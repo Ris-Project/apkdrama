@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/catalog.dart';
 import '../models/drama.dart';
 import '../theme/app_colors.dart';
+import 'auto_translate_text.dart';
 import 'poster_artwork.dart';
 import 'rank_tile_parts.dart';
 
@@ -64,7 +65,7 @@ class DramaRankTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Text(
+                    AutoTranslateText(
                       drama.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

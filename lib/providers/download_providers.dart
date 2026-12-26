@@ -15,6 +15,7 @@ import '../services/download/download_ids.dart';
 import '../services/download/download_media.dart';
 import '../services/download/download_store.dart';
 import '../services/download/download_task.dart';
+import '../services/gallery_export.dart';
 import 'data_providers.dart';
 
 /// 已下载索引（磁盘扫描）；下载完成后 invalidate 刷新。
@@ -205,6 +206,16 @@ class DownloadManager {
       } finally {
         _tasks.remove(id);
       }
+      // Ekspor ke galeri sistem (Movies/ApexDrama/...) di belakang: file
+      // asli tetap di folder unduhan app agar bisa ditonton offline.
+      unawaited(GalleryExporter.saveVideo(
+        filePath: DownloadStore.episodePath(root, item.dramaId, id),
+        album: 'ApexDrama/${_safeAlbumName(item.dramaTitle)}',
+        displayName: GalleryExporter.displayNameFor(
+          item.dramaTitle,
+          item.episodeNumber,
+        ),
+      ));
       // 完成：条目移出「下载中」列表（进度见下载页已下载 tab）。
       _removeFromQueue(id);
       _ref.invalidate(downloadStoreProvider);
@@ -221,6 +232,10 @@ class DownloadManager {
       _pump();
     }
   }
+
+  /// Nama sub-album galeri: judul drama dibersihkan dari pemisah jalur.
+  static String _safeAlbumName(String title) =>
+      title.replaceAll(RegExp(r'[\\/]'), '_').trim();
 
   void _removeFromQueue(String episodeId) {
     queue.value = <DownloadQueueItem>[
