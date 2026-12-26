@@ -41,7 +41,7 @@ class UpdatePrompt {
     } on UpdateException catch (e) {
       error = e.message;
     } catch (_) {
-      error = '网络异常，请稍后重试';
+      error = 'Jaringan bermasalah, coba lagi nanti';
     }
     if (!context.mounted) {
       return;
@@ -54,13 +54,13 @@ class UpdatePrompt {
 
     if (error != null) {
       if (!silent) {
-        snack('检查失败：$error');
+        snack('Pemeriksaan gagal: $error');
       }
       return;
     }
     if (update == null) {
       if (!silent) {
-        snack('当前已是最新版本');
+        snack('Versi sudah yang terbaru');
       }
       return;
     }
@@ -90,28 +90,28 @@ class UpdatePrompt {
       builder: (BuildContext dialogContext) => AlertDialog(
         title: Text(
           update!.isPrerelease
-              ? '发现新版本 v${update.version}（预发布）'
-              : '发现新版本 v${update.version}',
+              ? 'Versi baru ditemukan v${update.version}（pra-rilis）'
+              : 'Versi baru ditemukan v${update.version}',
         ),
         content: ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 320),
           child: SingleChildScrollView(
             child: SimpleMarkdown(
-              notes.isEmpty ? '性能优化与问题修复。' : notes,
+              notes.isEmpty ? 'Optimalisasi performa dan perbaikan masalah.' : notes,
             ),
           ),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('稍后'),
+            child: const Text('Nanti'),
           ),
           TextButton(
             onPressed: () {
               Navigator.of(dialogContext).pop();
               UpdateInApp.openWeb(update!.downloadUrl);
             },
-            child: const Text('网页下载'),
+            child: const Text('Unduh via web'),
           ),
           if (inAppDownload)
             FilledButton(
@@ -119,7 +119,7 @@ class UpdatePrompt {
                 Navigator.of(dialogContext).pop();
                 UpdateInApp.start(context, update!, snack);
               },
-              child: const Text('直连下载'),
+              child: const Text('Unduh langsung'),
             ),
           if (sideloadUrl != null)
             FilledButton(
@@ -134,8 +134,8 @@ class UpdatePrompt {
               },
               child: Text(
                 sideloadScheme == 'sidestore'
-                    ? '用 SideStore 安装'
-                    : '用 AltStore 安装',
+                    ? 'Instal via SideStore'
+                    : 'Instal via AltStore',
               ),
             ),
         ],
@@ -235,7 +235,7 @@ class UpdatePrompt {
     if (!context.mounted || opened) {
       return;
     }
-    snack('打开侧载工具失败，已为你打开网页下载');
+    snack('Alat sideload gagal dibuka, halaman unduhan web dibuka');
     UpdateInApp.openWeb(downloadUrl);
   }
 }

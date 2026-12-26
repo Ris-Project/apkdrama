@@ -5,36 +5,36 @@ import 'package:apexduanju/utils/season_badge.dart';
 void main() {
   group('seasonBadgeFromTitle', () {
     test('识别中文数字季号', () {
-      expect(seasonBadgeFromTitle('天官赐福 第二季'), '第2季');
-      expect(seasonBadgeFromTitle('凡人修仙传第十二季'), '第12季');
-      expect(seasonBadgeFromTitle('仙逆 第十季'), '第10季');
-      expect(seasonBadgeFromTitle('剧名 第 3 季'), '第3季');
-      expect(seasonBadgeFromTitle('某剧【第4季】'), '第4季');
-      expect(seasonBadgeFromTitle('全角数字 第２季'), '第2季');
+      expect(seasonBadgeFromTitle('天官赐福 第二季'), 'Musim 2');
+      expect(seasonBadgeFromTitle('凡人修仙传第十二季'), 'Musim 12');
+      expect(seasonBadgeFromTitle('仙逆 第十季'), 'Musim 10');
+      expect(seasonBadgeFromTitle('剧名 第 3 季'), 'Musim 3');
+      expect(seasonBadgeFromTitle('某剧【第4季】'), 'Musim 4');
+      expect(seasonBadgeFromTitle('全角数字 第２季'), 'Musim 2');
     });
 
     test('识别阿拉伯数字季号', () {
-      expect(seasonBadgeFromTitle('某某 第2季'), '第2季');
-      expect(seasonBadgeFromTitle('某某 第21季'), '第21季');
+      expect(seasonBadgeFromTitle('某某 第2季'), 'Musim 2');
+      expect(seasonBadgeFromTitle('某某 第21季'), 'Musim 21');
     });
 
     test('识别英文季号', () {
-      expect(seasonBadgeFromTitle('Show Season 2'), '第2季');
-      expect(seasonBadgeFromTitle('show SEASON3'), '第3季');
-      expect(seasonBadgeFromTitle('Show 2nd Season'), '第2季');
+      expect(seasonBadgeFromTitle('Show Season 2'), 'Musim 2');
+      expect(seasonBadgeFromTitle('show SEASON3'), 'Musim 3');
+      expect(seasonBadgeFromTitle('Show 2nd Season'), 'Musim 2');
     });
 
     test('识别 S+数字（前面不能是字母）', () {
-      expect(seasonBadgeFromTitle('漫剧S2'), '第2季');
-      expect(seasonBadgeFromTitle('漫剧 S12'), '第12季');
+      expect(seasonBadgeFromTitle('漫剧S2'), 'Musim 2');
+      expect(seasonBadgeFromTitle('漫剧 S12'), 'Musim 12');
     });
 
     test('识别末尾无「第」字的季号', () {
-      expect(seasonBadgeFromTitle('全球高考三季'), '第3季');
-      expect(seasonBadgeFromTitle('某剧四季'), '第4季');
-      expect(seasonBadgeFromTitle('某剧一季'), '第1季');
-      expect(seasonBadgeFromTitle('某剧 12季'), '第12季');
-      expect(seasonBadgeFromTitle('某剧十一季'), '第11季');
+      expect(seasonBadgeFromTitle('全球高考三季'), 'Musim 3');
+      expect(seasonBadgeFromTitle('某剧四季'), 'Musim 4');
+      expect(seasonBadgeFromTitle('某剧一季'), 'Musim 1');
+      expect(seasonBadgeFromTitle('某剧 12季'), 'Musim 12');
+      expect(seasonBadgeFromTitle('某剧十一季'), 'Musim 11');
     });
 
     test('避免误报', () {

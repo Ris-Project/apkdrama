@@ -535,7 +535,7 @@ void main() {
     );
   });
 
-  group('预发布通道', () {
+  group('Saluran Pra-rilis', () {
     Map<String, dynamic> release(
       String tag, {
       bool prerelease = false,

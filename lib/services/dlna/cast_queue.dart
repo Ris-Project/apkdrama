@@ -53,10 +53,10 @@ String describeCastError(Object error) => switch (error) {
   StateError() => error.message,
   DlnaException() => error.message,
   CastUpstreamException() => error.message,
-  Mp4StructureError() => '这个视频的加密方式暂不支持投屏（${error.message}）',
-  SocketException() => '无法连接视频服务器或电视，请检查网络',
-  TimeoutException() => '连接超时，请确认设备在同一 Wi-Fi',
-  _ => '投屏失败，请检查本机与电视是否在同一 Wi-Fi',
+  Mp4StructureError() => 'Enkripsi video ini belum didukung untuk cast（${error.message}）',
+  SocketException() => 'Tidak bisa menyambung ke server video atau TV, periksa jaringan',
+  TimeoutException() => 'Koneksi habis waktu, pastikan perangkat di Wi-Fi yang sama',
+  _ => 'Cast gagal, pastikan perangkat dan TV berada di Wi-Fi yang sama',
 };
 
 /// 默认的控制端实现：对设备发 SOAP。

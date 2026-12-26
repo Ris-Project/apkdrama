@@ -46,9 +46,9 @@ extension on CastProxyServer {
     final int status = response.statusCode;
     await response.listen((_) {}).cancel();
     if (status == HttpStatus.forbidden) {
-      throw const CastUpstreamException('视频地址已过期，请结束投屏后重新开始');
+      throw const CastUpstreamException('Alamat video kedaluwarsa, akhiri cast lalu mulai ulang');
     }
-    throw CastUpstreamException('视频服务器返回了 HTTP $status');
+    throw CastUpstreamException('Server video mengembalikan HTTP $status');
   }
 
 
@@ -61,5 +61,5 @@ extension on CastProxyServer {
 
   static String _describeFailure(Object? failure) => failure is CastUpstreamException
       ? failure.message
-      : '无法连接视频服务器：$failure';
+      : 'Tidak bisa menyambung ke server video: $failure';
 }

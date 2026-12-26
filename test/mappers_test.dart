@@ -15,7 +15,7 @@ void main() {
     });
 
     test('无法解析时原样返回', () {
-      expect(publishBadge('未知'), '未知');
+      expect(publishBadge('Tidak diketahui'), 'Tidak diketahui');
     });
   });
 }

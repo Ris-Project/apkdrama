@@ -37,13 +37,13 @@ Future<void> _pumpHome(WidgetTester tester) async {
 }
 
 Future<void> _tapShuffle(WidgetTester tester) async {
-  await tester.tap(find.text('换一换'));
+  await tester.tap(find.text('Ganti'));
   await tester.pump(const Duration(milliseconds: 500));
   await tester.pumpAndSettle();
 }
 
 void main() {
-  testWidgets('点击「换一换」后换成另一批内容', (WidgetTester tester) async {
+  testWidgets('点击「Ganti」后换成另一批内容', (WidgetTester tester) async {
     await _pumpHome(tester);
     final Set<String> before = _gridOrder(tester).toSet();
     expect(before.length, greaterThan(1));
@@ -55,7 +55,7 @@ void main() {
     expect(after.intersection(before).length, lessThan(before.length));
   });
 
-  testWidgets('连续点击「换一换」每次都换一批', (WidgetTester tester) async {
+  testWidgets('连续点击「Ganti」每次都换一批', (WidgetTester tester) async {
     await _pumpHome(tester);
     Set<String> previous = _gridOrder(tester).toSet();
 
@@ -71,10 +71,10 @@ void main() {
     }
   });
 
-  testWidgets('切换频道后「换一换」仍然生效', (WidgetTester tester) async {
+  testWidgets('切换频道后「Ganti」仍然生效', (WidgetTester tester) async {
     await _pumpHome(tester);
 
-    await tester.tap(find.text('短剧'));
+    await tester.tap(find.text('Drama'));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
     final Set<String> before = _gridOrder(tester).toSet();

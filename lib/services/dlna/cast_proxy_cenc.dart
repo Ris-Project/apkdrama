@@ -37,7 +37,7 @@ extension on CastProxyServer {
     // 而回源侧只认 206；全量本来就是要整份，直接按普通请求拿。
     final bool whole = range.start == 0 && range.end == layout.total - 1;
     final HttpClientResponse response = _client == null
-        ? throw const CastUpstreamException('投屏已结束')
+        ? throw const CastUpstreamException('Cast berakhir')
         : await _openUpstream(
             _client!,
             _userAgent,

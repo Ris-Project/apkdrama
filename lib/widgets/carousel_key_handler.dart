@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 ///
 /// 只在自己持有焦点时接管 ←/→：焦点在轮播里的卡片上时，按键会先冒泡到这里，
 /// 不判断 `hasPrimaryFocus` 就会把卡片上的左右键吞掉并翻页——用户表现为
-/// "方向键一按，页面跑了"。
+/// "Tombol arah ditekan, halaman ikut bergeser"。
 ///
 /// 独立成公开组件是为了能在桌面测试宿主上直接验证这段键盘处理：
 /// 首页轮播只在移动端渲染（`HomeScreen` 按 `dart:io` 的 Platform 判平台），

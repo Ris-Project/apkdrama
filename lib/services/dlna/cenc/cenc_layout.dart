@@ -29,7 +29,7 @@ class CencLayout {
   /// [total] 是文件总长度，[key] 是 16 字节内容密钥。
   factory CencLayout.parse(Uint8List moov, int start, int total, List<int> key) {
     if (key.length != 16) {
-      throw const Mp4StructureError('视频解密密钥无效');
+      throw const Mp4StructureError('Kunci dekripsi video tidak valid');
     }
     final List<Mp4Box> top = mp4Boxes(moov, 0, moov.length);
     if (top.length != 1 || top.first.type != 'moov') {
@@ -162,7 +162,7 @@ class CencLayout {
     }
     final String scheme = fourcc(moov, schm.body + 4);
     if (scheme != 'cenc') {
-      throw Mp4StructureError('视频用了暂不支持的加密方式 $scheme');
+      throw Mp4StructureError('Video memakai skema enkripsi yang belum didukung $scheme');
     }
     final Mp4Box? tenc = mp4Child(moov, schi, 'tenc');
     if (tenc == null || tenc.end - tenc.body < 24) {

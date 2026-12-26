@@ -181,19 +181,19 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen>
     if (uri == null ||
         !(uri.isScheme('http') || uri.isScheme('https')) ||
         uri.host.isEmpty) {
-      _toast('服务器地址需以 http:// 或 https:// 开头');
+      _toast('Alamat server harus diawali http:// atau https://');
       return false;
     }
     if (_usernameController.text.trim().isEmpty) {
-      _toast('请填写 WebDAV 账号');
+      _toast('Isi akun WebDAV');
       return false;
     }
     if (_passwordController.text.isEmpty) {
-      _toast('请填写 WebDAV 应用密码');
+      _toast('Isi sandi aplikasi WebDAV');
       return false;
     }
     if (_draftConfig.hasUnsupportedCredential) {
-      _toast('账号或密码含有无法识别的字符，请改用英文 / 半角输入');
+      _toast('Akun atau sandi mengandung karakter tidak dikenal, gunakan input Inggris / half-width');
       return false;
     }
     return true;
@@ -207,7 +207,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen>
         .read(webDavSyncProvider.notifier)
         .updateConfig(_draftConfig, autoSync: autoSync);
     if (showToast) {
-      _toast('配置已保存');
+      _toast('Konfigurasi tersimpan');
     }
     return true;
   }
@@ -221,11 +221,11 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen>
       await ref
           .read(webDavSyncProvider.notifier)
           .testConnection(_draftConfig);
-      _toast('连接成功');
+      _toast('Koneksi berhasil');
     } on WebDavException catch (error) {
       _toast(error.message);
     } catch (error) {
-      _toast('连接失败：$error');
+      _toast('Koneksi gagal: $error');
     } finally {
       if (mounted) {
         setState(() => _testing = false);
@@ -254,19 +254,19 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen>
           await showDialog<bool>(
             context: context,
             builder: (BuildContext dialogContext) => AlertDialog(
-              title: const Text('以本地为准覆盖云端？'),
+              title: const Text('Timpa cloud dengan data lokal?'),
               content: const Text(
-                '下次同步会用本机的收藏与观看记录替换云端文件，'
-                '云端独有的记录会丢失，且无法撤销。',
+                'Sinkron berikutnya akan mengganti file cloud dengan favorit & riwayat tontonan perangkat ini, '
+                'catatan yang hanya ada di cloud akan hilang dan tidak bisa dibatalkan.',
               ),
               actions: <Widget>[
                 TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(false),
-                  child: const Text('取消'),
+                  child: const Text('Batal'),
                 ),
                 TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(true),
-                  child: const Text('确认覆盖'),
+                  child: const Text('Konfirmasi Timpa'),
                 ),
               ],
             ),
@@ -308,7 +308,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen>
       body: AmbientGlow(
         child: Column(
           children: <Widget>[
-            const PageHeader(title: 'WebDAV 云同步'),
+            const PageHeader(title: 'Sinkronisasi Cloud WebDAV'),
             Expanded(
               child: !_initialized || syncState == null
                   ? const Center(child: CircularProgressIndicator())
@@ -327,7 +327,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen>
                           testing: _testing,
                         ),
                         const SizedBox(height: 20),
-                        const _SectionCaption('服务器设置'),
+                        const _SectionCaption('Setelan Server'),
                         _SectionCard(
                           children: <Widget>[
                             // 明文 HTTP 的风险提示随输入即时变化。
@@ -338,7 +338,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen>
                                 TextEditingValue _,
                                 Widget? _,
                               ) => _FieldRow(
-                                label: '服务器地址',
+                                label: 'Alamat Server',
                                 controller: _serverController,
                                 focusNode: _serverFocus,
                                 onTap: _onFieldTap,
@@ -351,24 +351,24 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen>
                               ),
                             ),
                             _FieldRow(
-                              label: '账号',
+                              label: 'Akun',
                               controller: _usernameController,
                               focusNode: _usernameFocus,
                               onTap: _onFieldTap,
                               onKeyEvent: _handleTvConfirmKey,
-                              hint: '坚果云登录邮箱',
+                              hint: 'Email Login Jianguoyun',
                               keyboardType: TextInputType.emailAddress,
                             ),
                             _FieldRow(
-                              label: '应用密码',
+                              label: 'Sandi Aplikasi',
                               controller: _passwordController,
                               focusNode: _passwordFocus,
                               onTap: _onFieldTap,
                               onKeyEvent: _handleTvConfirmKey,
-                              hint: '坚果云「安全选项」中生成的应用密码',
+                              hint: 'Sandi aplikasi yang dibuat di 「Opsi Keamanan」 Jianguoyun',
                               obscure: _obscurePassword,
                               suffix: IconButton(
-                                tooltip: _obscurePassword ? '显示密码' : '隐藏密码',
+                                tooltip: _obscurePassword ? 'Tampilkan sandi' : 'Sembunyikan sandi',
                                 onPressed: () => setState(
                                   () => _obscurePassword = !_obscurePassword,
                                 ),
@@ -387,7 +387,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen>
                               ),
                             ),
                             _FieldRow(
-                              label: '远程文件夹',
+                              label: 'Folder Remote',
                               controller: _dirController,
                               focusNode: _dirFocus,
                               onTap: _onFieldTap,
@@ -399,7 +399,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen>
                         ),
                         const SizedBox(height: 12),
                         AppPillButton(
-                          label: '保存配置',
+                          label: 'Simpan Konfigurasi',
                           icon: Icons.save_outlined,
                           expand: true,
                           height: 44,
@@ -408,7 +408,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen>
                           onPressed: () => _saveConfig(),
                         ),
                         const SizedBox(height: 22),
-                        const _SectionCaption('同步方式'),
+                        const _SectionCaption('Cara Sinkronisasi'),
                         _SectionCard(
                           children: <Widget>[
                             for (int i = 0; i < SyncMode.values.length; i++)
@@ -427,7 +427,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen>
                           ],
                         ),
                         const SizedBox(height: 22),
-                        const _SectionCaption('同步策略'),
+                        const _SectionCaption('Strategi Sinkronisasi'),
                         _SectionCard(
                           children: <Widget>[
                             for (int i = 0; i < SyncStrategy.values.length; i++)
@@ -445,7 +445,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen>
                           ],
                         ),
                         const SizedBox(height: 22),
-                        const _SectionCaption('同步内容'),
+                        const _SectionCaption('Isi Sinkronisasi'),
                         const _ScopeCard(),
                         const SizedBox(height: 24),
                         const _HelpSection(),
@@ -499,26 +499,26 @@ class _StatusCard extends StatelessWidget {
 
     final String title;
     if (syncing) {
-      title = '正在同步…';
+      title = 'Menyinkronkan…';
     } else if (!configured) {
-      title = '尚未连接云盘';
+      title = 'Belum tersambung ke cloud';
     } else if (state.messageIsError) {
-      title = '同步失败';
+      title = 'Sinkronisasi gagal';
     } else if (state.settings.lastSyncAt != null) {
-      title = '云同步已就绪';
+      title = 'Sinkronisasi cloud siap';
     } else {
-      title = '已配置，等待首次同步';
+      title = 'Terkonfigurasi, menunggu sinkron pertama';
     }
 
     final String subtitle;
     if (state.message.isNotEmpty) {
       subtitle = state.message;
     } else if (state.settings.lastSyncAt != null) {
-      subtitle = '上次同步：${_formatSyncTime(state.settings.lastSyncAt!)}';
+      subtitle = 'Sinkron terakhir：${_formatSyncTime(state.settings.lastSyncAt!)}';
     } else if (configured) {
-      subtitle = '点「立即同步」把本机收藏与观看记录上传到云端';
+      subtitle = 'Ketuk 「Sinkron Sekarang」 untuk mengunggah favorit & riwayat tontonan ke cloud';
     } else {
-      subtitle = '填写下方服务器信息，坚果云账号可直接使用应用密码';
+      subtitle = 'Isi info server di bawah; akun Jianguoyun langsung pakai sandi aplikasi';
     }
 
     return Container(
@@ -586,7 +586,7 @@ class _StatusCard extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: AppPillButton(
-                  label: syncing ? '同步中…' : '立即同步',
+                  label: syncing ? 'Menyinkronkan…' : 'Sinkron Sekarang',
                   icon: Icons.cloud_sync_rounded,
                   expand: true,
                   height: 42,
@@ -596,7 +596,7 @@ class _StatusCard extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               AppPillButton(
-                label: testing ? '测试中…' : '测试连接',
+                label: testing ? 'Menguji…' : 'Uji koneksi',
                 tone: AppButtonTone.tonal,
                 height: 42,
                 radius: 12,
@@ -877,9 +877,9 @@ class _ScopeCard extends StatelessWidget {
 
   static const List<(IconData, String, String)> _items =
       <(IconData, String, String)>[
-        (Icons.star_outline_rounded, '收藏列表', '收藏 / 取消收藏双向同步'),
-        (Icons.history_rounded, '观看记录', '看到第几集、播放到哪一秒'),
-        (Icons.delete_outline_rounded, '删除记录', '删除墓碑传播到其他设备'),
+        (Icons.star_outline_rounded, 'Daftar Favorit', 'Favorit / batal favorit tersinkron dua arah'),
+        (Icons.history_rounded, 'Riwayat Tontonan', 'Sampai episode berapa & detik ke berapa'),
+        (Icons.delete_outline_rounded, 'Hapus Catatan', 'Tanda hapus diteruskan ke perangkat lain'),
       ];
 
   @override
@@ -930,26 +930,26 @@ class _HelpSection extends StatelessWidget {
 
   static const List<(String, String)> _notes = <(String, String)>[
     (
-      '坚果云获取应用密码',
-      '网页端右上角头像 →「账户信息」→「安全选项」→「添加应用」，生成专用密码。服务器地址保持 '
-          'https://dav.jianguoyun.com/dav/，账号填登录邮箱（用半角 @，全角 ＠ 会自动转换），密码填应用密码（不是网页登录密码）。',
+      'Cara mendapat sandi aplikasi Jianguoyun',
+      'Di web: avatar kanan atas → 「Info Akun」 → 「Opsi Keamanan」 → 「Tambah Aplikasi」, buat sandi khusus. Alamat server tetap '
+          'https://dav.jianguoyun.com/dav/, akun isi email login（pakai @ half-width, ＠ full-width dikonversi otomatis）, sandi isi sandi aplikasi（bukan sandi login web）.',
     ),
     (
-      '通用 WebDAV',
-      'Nextcloud、群晖、Alist 等服务商也可以使用：填写其 WebDAV 地址与账号即可，远程文件夹不存在时会自动创建。',
+      'WebDAV Umum',
+      'Penyedia lain seperti Nextcloud, Synology, Alist juga bisa：isi alamat WebDAV & akunnya, folder remote otomatis dibuat bila belum ada.',
     ),
     (
-      '安全与隐私',
-      '账号与应用密码只保存在本机；云端只存放一个 watch-sync.json，内容为剧名、集数与播放进度，不含任何账号信息。',
+      'Keamanan & Privasi',
+      'Akun & sandi aplikasi hanya tersimpan di perangkat; cloud hanya menyimpan satu watch-sync.json berisi judul drama, jumlah episode & progres pemutaran, tanpa info akun apa pun.',
     ),
     (
-      '多设备合并',
-      '同一部剧按「最近观看 / 收藏时间」自动取较新的一份；取消收藏与删除记录会以删除标记同步，不会被旧设备「复活」。'
-          '选择「以本地为准覆盖云端」时不合并，直接用本机数据替换云端文件。',
+      'Gabung Multi-Perangkat',
+      'Drama yang sama otomatis mengambil catatan terbaru berdasar 「waktu tonton / favorit terakhir」; batal favorit & hapus catatan disinkron sebagai tanda hapus, tidak akan 「bangkit」 dari perangkat lama.'
+          'Memilih 「Timpa cloud dengan data lokal」 tidak menggabungkan, data perangkat langsung mengganti file cloud.',
     ),
     (
-      '免费额度',
-      '坚果云免费账号对上传流量与请求次数有限制。观看进度会随播放持续更新，频繁同步建议选择「每天自动同步」。',
+      'Kuota gratis',
+      'Akun gratis Jianguoyun membatasi trafik unggah & jumlah permintaan. Progres tontonan terus diperbarui saat memutar; untuk sinkron sering pilih 「Sinkron otomatis harian」.',
     ),
   ];
 
@@ -959,7 +959,7 @@ class _HelpSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        const _SectionCaption('说明'),
+        const _SectionCaption('Keterangan'),
         for (final (String title, String body) note in _notes)
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
@@ -996,17 +996,17 @@ String _formatSyncTime(DateTime time) {
   final DateTime now = DateTime.now();
   final Duration diff = now.difference(time);
   if (diff.inSeconds < 60) {
-    return '刚刚';
+    return 'Baru saja';
   }
   if (diff.inMinutes < 60) {
-    return '${diff.inMinutes} 分钟前';
+    return '${diff.inMinutes} menit lalu';
   }
   if (diff.inHours < 24) {
-    return '${diff.inHours} 小时前';
+    return '${diff.inHours} jam lalu';
   }
   String two(int value) => value.toString().padLeft(2, '0');
   if (diff.inDays < 7) {
-    return '${diff.inDays} 天前 · ${two(time.hour)}:${two(time.minute)}';
+    return '${diff.inDays} hari lalu · ${two(time.hour)}:${two(time.minute)}';
   }
   return '${time.year}/${two(time.month)}/${two(time.day)} '
       '${two(time.hour)}:${two(time.minute)}';

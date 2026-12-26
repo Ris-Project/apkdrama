@@ -42,31 +42,31 @@ class AppBottomNav extends StatelessWidget {
   /// 移动端不展示 3、4（仍可从首页入口 push 进入）。
   static const List<AppNavEntry> entries = <AppNavEntry>[
     AppNavEntry(
-      label: '首页',
+      label: 'Beranda',
       icon: Icons.home_outlined,
       selectedIcon: Icons.home_rounded,
       tab: 0,
     ),
     AppNavEntry(
-      label: '分类',
+      label: 'Kategori',
       icon: Icons.grid_view_outlined,
       selectedIcon: Icons.grid_view_rounded,
       tab: 1,
     ),
     AppNavEntry(
-      label: '看剧',
+      label: 'Nonton',
       icon: Icons.play_circle_outline_rounded,
       selectedIcon: Icons.play_circle_rounded,
       tab: 2,
     ),
     AppNavEntry(
-      label: '追剧',
+      label: 'Mengikuti',
       icon: Icons.favorite_border_rounded,
       selectedIcon: Icons.favorite_rounded,
       tab: 5,
     ),
     AppNavEntry(
-      label: '我的',
+      label: 'Saya',
       icon: Icons.person_outline_rounded,
       selectedIcon: Icons.person_rounded,
       tab: 6,

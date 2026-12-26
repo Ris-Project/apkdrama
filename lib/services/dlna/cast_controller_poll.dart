@@ -152,7 +152,7 @@ extension on CastController {
     } catch (_) {
       // 偶发失败（设备忙、网络抖动）不算断开；连续失败才提示。
       if (live() && ++_failures == 3) {
-        _errorMessage = '与电视失去联系，请确认它还开着且在同一 Wi-Fi';
+        _errorMessage = 'Koneksi ke TV terputus, pastikan TV menyala dan berada di Wi-Fi yang sama';
         _notify();
       }
       return;

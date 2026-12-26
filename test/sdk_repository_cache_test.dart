@@ -752,7 +752,7 @@ void main() {
       expect(client.seasonsCalls, 1);
     });
 
-    test('返回 0 季：冷却期内不重探，冷却到期后重新探测', () async {
+    test('Kembali 0 季：冷却期内不重探，冷却到期后重新探测', () async {
       client.seasonsCountForAll = 0;
       final SdkCatalogRepository r = SdkCatalogRepository(
         service: _FakeService(client),

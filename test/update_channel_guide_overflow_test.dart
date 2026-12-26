@@ -41,9 +41,9 @@ void main() {
     expect(postpone, findsOneWidget);
     final Rect rect = tester.getRect(postpone);
     expect(rect.bottom, lessThanOrEqualTo(540));
-    expect(find.text('之后可随时在 设置 → 更新通道 里切换'), findsOneWidget);
+    expect(find.text('Kapan pun bisa diganti di Pengaturan → Saluran Pembaruan'), findsOneWidget);
     final Rect hintRect = tester.getRect(
-      find.text('之后可随时在 设置 → 更新通道 里切换'),
+      find.text('Kapan pun bisa diganti di Pengaturan → Saluran Pembaruan'),
     );
     expect(hintRect.bottom, lessThanOrEqualTo(540));
   });

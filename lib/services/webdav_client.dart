@@ -164,7 +164,7 @@ class WebDavClient {
     if (response.statusCode == 404 || response.statusCode == 409) {
       return (content: null, etag: null);
     }
-    _ensureOk(response, action: '读取云端同步文件');
+    _ensureOk(response, action: 'Baca file sinkronisasi cloud');
     final String? etag = response.headers[HttpHeaders.etagHeader]?.trim();
     return (
       content: utf8.decode(response.bodyBytes),
@@ -201,7 +201,7 @@ class WebDavClient {
       await ensureDirectory();
       response = await _put(body, conditions);
     }
-    _ensureOk(response, action: '上传同步文件');
+    _ensureOk(response, action: 'Unggah file sinkronisasi');
   }
 
   Future<http.Response> _put(List<int> body, Map<String, String> conditions) {
@@ -224,9 +224,9 @@ class WebDavClient {
       return;
     }
     if (response.statusCode == 409) {
-      throw const WebDavException('远程目录的上级目录不存在，请检查服务器地址或目录层级');
+      throw const WebDavException('Direktori induk remote tidak ada, periksa alamat server atau tingkat direktori');
     }
-    _ensureOk(response, action: '创建远程目录');
+    _ensureOk(response, action: 'Buat direktori remote');
   }
 
   /// 连接测试：PROPFIND 目录。407/404 说明鉴权已通过但目录待创建，也算通。
@@ -242,7 +242,7 @@ class WebDavClient {
     _ensureOk(
       response,
       allowStatusCodes: const <int>{200, 301, 302},
-      action: '测试连接',
+      action: 'Uji koneksi',
     );
   }
 
@@ -254,7 +254,7 @@ class WebDavClient {
     Map<String, String>? headers,
   }) async {
     if (config.hasUnsupportedCredential) {
-      throw const WebDavException('账号或密码含有无法识别的字符，请改用英文 / 半角输入（全角 ＠ 已自动转换）');
+      throw const WebDavException('Akun atau sandi mengandung karakter tidak dikenal, gunakan input Inggris / half-width（＠ full-width dikonversi otomatis）');
     }
     final http.Request request = http.Request(method, uri);
     request.headers['Authorization'] = _authorizationHeader;
@@ -275,13 +275,13 @@ class WebDavClient {
           .timeout(timeout);
       return response;
     } on TimeoutException {
-      throw const WebDavException('连接超时，请检查网络或服务器地址');
+      throw const WebDavException('Koneksi habis waktu, periksa jaringan atau alamat server');
     } on SocketException catch (error) {
-      throw WebDavException('无法连接服务器：${error.message}');
+      throw WebDavException('Tidak bisa menyambung ke server：${error.message}');
     } on HandshakeException {
-      throw const WebDavException('HTTPS 证书校验失败，请确认服务器地址正确');
+      throw const WebDavException('Verifikasi sertifikat HTTPS gagal, pastikan alamat server benar');
     } on http.ClientException catch (error) {
-      throw WebDavException('网络请求失败：${error.message}');
+      throw WebDavException('Permintaan jaringan gagal：${error.message}');
     }
   }
 
@@ -305,7 +305,7 @@ class WebDavClient {
   void _ensureOk(
     http.Response response, {
     Set<int> allowStatusCodes = const <int>{200, 201, 204},
-    String action = 'WebDAV 请求',
+    String action = 'Permintaan WebDAV',
   }) {
     final int code = response.statusCode;
     if (allowStatusCodes.contains(code)) {
@@ -319,16 +319,16 @@ class WebDavClient {
     switch (code) {
       case 401:
         throw const WebDavException(
-          '账号或密码不正确。坚果云请使用「应用密码」，不是网页登录密码',
+          'Akun atau sandi salah. Untuk Jianguoyun gunakan 「sandi aplikasi」, bukan sandi login web',
           statusCode: 401,
         );
       case 403:
-        throw const WebDavException('服务器拒绝访问，请检查账号权限或远程目录', statusCode: 403);
+        throw const WebDavException('Server menolak akses, periksa izin akun atau direktori remote', statusCode: 403);
       case 507:
-        throw const WebDavException('云盘空间不足，无法上传同步文件', statusCode: 507);
+        throw const WebDavException('Ruang cloud tidak cukup, file sinkronisasi tidak bisa diunggah', statusCode: 507);
       default:
         throw WebDavException(
-          '$action失败（HTTP $code）'
+          '$action gagal（HTTP $code）'
           '${response.request?.url.path ?? ''}${_bodySnippet(response)}',
           statusCode: code,
         );

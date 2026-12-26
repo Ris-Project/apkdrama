@@ -57,7 +57,7 @@ void main() {
     });
 
     test('纯文字说明原样返回', () {
-      const String raw = '## 本次更新\n\n- **修复**：播放\n- 优化选集';
+      const String raw = '## 本次更新\n\n- **修复**：Putar\n- 优化选集';
       expect(UpdateNotes.sanitize(raw), raw);
     });
 

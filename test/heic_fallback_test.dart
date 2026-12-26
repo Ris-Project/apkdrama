@@ -84,7 +84,7 @@ void main() {
       );
     });
 
-    test('纯 MP4（isom/mp42，无 HEIF 品牌）不命中', () {
+    test('纯 MP4（isom/mp42，Tidak ada HEIF 品牌）不命中', () {
       expect(
         looksLikeHeic(_ftypBox(major: 'isom', compat: ['mp42'])),
         isFalse,

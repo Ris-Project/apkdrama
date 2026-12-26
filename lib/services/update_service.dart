@@ -182,7 +182,7 @@ class UpdateService {
       if (error is UpdateException) {
         rethrow;
       }
-      throw const UpdateException('网络异常，请稍后重试');
+      throw const UpdateException('Jaringan bermasalah, coba lagi nanti');
     }
   }
 
@@ -227,7 +227,7 @@ class UpdateService {
         throw UpdateException(_rateLimitMessage(response));
       }
       if (response.statusCode != HttpStatus.ok) {
-        throw UpdateException('服务返回 ${response.statusCode}');
+        throw UpdateException('Server mengembalikan ${response.statusCode}');
       }
       final String body = await response
           .transform(utf8.decoder)
@@ -292,7 +292,7 @@ class UpdateService {
         throw UpdateException(_rateLimitMessage(response));
       }
       if (response.statusCode != HttpStatus.ok) {
-        throw UpdateException('服务返回 ${response.statusCode}');
+        throw UpdateException('Server mengembalikan ${response.statusCode}');
       }
       final String body = await response
           .transform(utf8.decoder)
@@ -300,7 +300,7 @@ class UpdateService {
           .timeout(_apiTimeout);
       final Object? decoded = jsonDecode(body);
       if (decoded is! List) {
-        throw const UpdateException('服务返回数据格式异常');
+        throw const UpdateException('Format data server tidak wajar');
       }
 
       // 纯数字版本号（tag 去 v 前缀）才参与比较。
@@ -327,7 +327,7 @@ class UpdateService {
       if (best == null || bestVersion == null) {
         // 列表为空或没有可比较条目：抛错让 check() 走稳定清单兜底，
         // 与「API 不可达时回落清单」保持同一语义。
-        throw const UpdateException('列表中没有可比较的版本');
+        throw const UpdateException('Tidak ada versi yang bisa dibandingkan di daftar');
       }
       final bool newer = UpdateManifest.isNewerVersion(
         bestVersion,
@@ -509,14 +509,14 @@ class UpdateService {
     final String? resetHeader = response.headers.value('x-ratelimit-reset');
     final int resetSeconds = int.tryParse(resetHeader ?? '') ?? 0;
     if (resetSeconds <= 0) {
-      return 'GitHub 接口请求过于频繁，请稍后再试';
+      return 'Permintaan API GitHub terlalu sering, coba lagi nanti';
     }
     final int now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     final int waitMinutes = ((resetSeconds - now) / 60).ceil();
     if (waitMinutes <= 0) {
-      return 'GitHub 接口请求过于频繁，请重试';
+      return 'Permintaan API GitHub terlalu sering, silakan coba lagi';
     }
-    return 'GitHub 接口限流，请 $waitMinutes 分钟后再试';
+    return 'API GitHub dibatasi, coba lagi dalam $waitMinutes menit';
   }
 
   /// 读缓存：命中窗口内且确实有更新时返回 [UpdateInfo]。

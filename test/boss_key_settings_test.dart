@@ -23,16 +23,16 @@ Future<void> _runDesktopSettingsTest(WidgetTester tester) async {
   );
   await tester.pumpAndSettle();
 
-  expect(find.text('老板键'), findsWidgets);
-  await tester.ensureVisible(_switchFor('老板键'));
+  expect(find.text('Tombol Boss'), findsWidgets);
+  await tester.ensureVisible(_switchFor('Tombol Boss'));
   await tester.pumpAndSettle();
-  await tester.tap(_switchFor('老板键'));
+  await tester.tap(_switchFor('Tombol Boss'));
   await tester.pumpAndSettle();
   expect(bossKeyEnabledNotifier.value, isFalse);
 
-  await tester.ensureVisible(_switchFor('隐藏时自动暂停'));
+  await tester.ensureVisible(_switchFor('Jeda otomatis saat disembunyikan'));
   await tester.pumpAndSettle();
-  await tester.tap(_switchFor('隐藏时自动暂停'));
+  await tester.tap(_switchFor('Jeda otomatis saat disembunyikan'));
   await tester.pumpAndSettle();
   expect(bossAutoStopNotifier.value, isFalse);
 
@@ -82,11 +82,11 @@ void main() {
       // 默认组合展示在组合键行。
       expect(find.text('Ctrl+Alt+B'), findsOneWidget);
 
-      await tester.ensureVisible(find.text('组合键'));
+      await tester.ensureVisible(find.text('Kombinasi tombol'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('组合键'));
+      await tester.tap(find.text('Kombinasi tombol'));
       await tester.pumpAndSettle();
-      expect(find.text('设置老板键组合'), findsOneWidget);
+      expect(find.text('Atur Kombinasi Tombol Boss'), findsOneWidget);
 
       await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
       await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
@@ -94,7 +94,7 @@ void main() {
       await tester.pump();
       expect(find.text('Ctrl+Alt+K'), findsWidgets);
 
-      await tester.tap(find.text('使用此组合'));
+      await tester.tap(find.text('Pakai Kombinasi Ini'));
       await tester.pumpAndSettle();
       await tester.sendKeyUpEvent(LogicalKeyboardKey.keyK);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
@@ -117,7 +117,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('老板键'), findsNothing);
-    expect(find.text('隐藏时自动暂停'), findsNothing);
+    expect(find.text('Tombol Boss'), findsNothing);
+    expect(find.text('Jeda otomatis saat disembunyikan'), findsNothing);
   });
 }

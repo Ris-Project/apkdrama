@@ -225,7 +225,7 @@ void main() {
 
     final List<DanmakuCue> cues = List<DanmakuCue>.generate(
       20,
-      (int i) => DanmakuCue(text: '弹幕 $i', offsetMs: 0),
+      (int i) => DanmakuCue(text: 'Danmaku $i', offsetMs: 0),
     );
     await tester.pumpWidget(
       MaterialApp(

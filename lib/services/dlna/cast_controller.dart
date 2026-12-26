@@ -144,7 +144,7 @@ class CastController extends ChangeNotifier {
         return;
       }
       if (media == null) {
-        throw StateError('这一集没有可以投屏的视频流');
+        throw StateError('Episode ini tidak punya stream video yang bisa di-cast');
       }
       if (_duration == Duration.zero) {
         _duration = media.duration;

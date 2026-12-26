@@ -51,12 +51,12 @@ void main() {
   testWidgets('面板打开后重复点入口不会叠出第二层', (WidgetTester tester) async {
     await pumpPlayer(tester);
 
-    await tester.tap(find.byTooltip('选集'));
+    await tester.tap(find.byTooltip('Pilih Episode'));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
 
     // 连点不会把面板叠起来：第二次点击落在遮罩上（关闭），入口也不会被穿透。
-    await tester.tap(find.byTooltip('选集'), warnIfMissed: false);
+    await tester.tap(find.byTooltip('Pilih Episode'), warnIfMissed: false);
     await tester.pump();
     expect(find.byType(BottomSheet), findsOneWidget);
   });
@@ -64,18 +64,18 @@ void main() {
   testWidgets('点击后面板立即打开，分集到了再补上', (WidgetTester tester) async {
     await pumpPlayer(tester);
 
-    await tester.tap(find.byTooltip('选集'));
+    await tester.tap(find.byTooltip('Pilih Episode'));
     await tester.pump();
 
     // 不等任何请求：面板已经可见，先给出加载提示。
     expect(find.byType(BottomSheet), findsOneWidget);
-    expect(find.text('正在加载分集…'), findsOneWidget);
+    expect(find.text('Memuat episode…'), findsOneWidget);
 
     // 分集回来后同一个面板里补上，不需要关掉重开。
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
-    expect(find.text('正在加载分集…'), findsNothing);
+    expect(find.text('Memuat episode…'), findsNothing);
     expect(find.byType(GridView), findsOneWidget);
   });
 }

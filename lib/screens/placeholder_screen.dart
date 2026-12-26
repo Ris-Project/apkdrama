@@ -9,7 +9,7 @@ void openPlaceholder(
   BuildContext context, {
   required String title,
   required IconData icon,
-  String message = '该功能将在后续版本开放',
+  String message = 'Fitur ini akan hadir di versi berikutnya',
 }) {
   Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -75,7 +75,7 @@ class PlaceholderScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 24),
                       AppPillButton(
-                        label: '返回',
+                        label: 'Kembali',
                         onPressed: () => Navigator.of(context).maybePop(),
                         tone: AppButtonTone.tonal,
                         height: 40,

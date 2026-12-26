@@ -2,6 +2,7 @@ import 'package:openhongguo/openhongguo.dart';
 
 import '../models/catalog.dart';
 import '../models/drama.dart';
+import '../utils/zh_ui.dart';
 import 'mappers.dart';
 
 /// SDK 榜单 → App 榜单页。
@@ -22,7 +23,7 @@ RankPage rankPageFromRanking(ShortRanking ranking) {
   for (final RankContent content in ranking.contents) {
     final bool contentSelected =
         echoContent ? content.id == ranking.content : content.selected;
-    final String contentLabel = _labelOf(content.name, fallback: '全部');
+    final String contentLabel = zhUi(_labelOf(content.name, fallback: 'Semua'));
     if (content.boards.isEmpty) {
       tabs.add(
         RankTab(
@@ -43,7 +44,7 @@ RankPage rankPageFromRanking(ShortRanking ranking) {
           : board.selected;
       tabs.add(
         RankTab(
-          label: _labelOf(board.name, fallback: contentLabel),
+          label: zhUi(_labelOf(board.name, fallback: contentLabel)),
           contentLabel: contentLabel,
           contentId: content.id,
           boardId: board.id,

@@ -15,7 +15,7 @@ WatchSnapshot _entry(
 }) {
   return WatchSnapshot(
     seriesId: id,
-    title: '剧$id',
+    title: 'Drama$id',
     category: '都市',
     kind: '短剧',
     episodes: 80,

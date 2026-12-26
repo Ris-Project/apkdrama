@@ -9,6 +9,7 @@ import '../data/mock_data.dart';
 import '../models/drama.dart';
 import '../providers/data_providers.dart';
 import '../theme/app_colors.dart';
+import '../utils/zh_ui.dart';
 import '../widgets/ambient_glow.dart';
 import '../widgets/app_icon_button.dart';
 import '../widgets/carousel_key_handler.dart';
@@ -41,7 +42,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  static const List<String> _tabs = <String>['推荐', '漫剧', '短剧', '电影'];
+  static const List<String> _tabs = <String>['Rekomendasi', 'Drama Animasi', 'Drama', 'Film'];
 
   /// 桌面（Windows / macOS / Linux）走宽窗布局：隐藏首页轮播、海报限高 380。
   /// 移动端保留轮播并按原始比例撑高。
@@ -202,8 +203,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: Padding(
                 padding: EdgeInsets.fromLTRB(horizontal, 24, horizontal, 12),
                 child: SectionHeader(
-                  title: '为你推荐',
-                  trailing: '换一换',
+                  title: 'Rekomendasi Untukmu',
+                  trailing: 'Ganti',
                   trailingIcon: Icons.refresh_rounded,
                   onTrailingTap: _shuffleFeed,
                 ),
@@ -253,8 +254,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: Padding(
                 padding: EdgeInsets.fromLTRB(horizontal, 26, horizontal, 12),
                 child: SectionHeader(
-                  title: '最近更新',
-                  trailing: '查看更多',
+                  title: 'Pembaruan Terbaru',
+                  trailing: 'Lihat Lainnya',
                   onTrailingTap: _openUpdates,
                 ),
               ),
@@ -305,7 +306,7 @@ class _FallbackBanner extends StatelessWidget {
               const SizedBox(width: 7),
               Expanded(
                 child: Text(
-                  '演示数据 · $reason',
+                  'Data Demo · $reason',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -322,7 +323,7 @@ class _FallbackBanner extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: Text(
-                    '反馈',
+                    'Umpan Balik',
                     style: TextStyle(
                       fontSize: 11,
                       height: 1.25,
@@ -334,7 +335,7 @@ class _FallbackBanner extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                '点按重试',
+                'Ketuk untuk coba lagi',
                 style: TextStyle(
                   fontSize: 11,
                   height: 1.25,
@@ -430,7 +431,7 @@ class _HomeTopBar extends StatelessWidget {
         const SizedBox(width: 4),
         AppIconButton(
           icon: Icons.emoji_events_outlined,
-          tooltip: '榜单',
+          tooltip: 'Peringkat',
           onPressed: onRank,
           size: 38,
           iconSize: 21,
@@ -438,7 +439,7 @@ class _HomeTopBar extends StatelessWidget {
         ),
         AppIconButton(
           icon: Icons.search_rounded,
-          tooltip: '搜索',
+          tooltip: 'Cari',
           onPressed: onSearch,
           size: 38,
           iconSize: 22,
@@ -662,7 +663,7 @@ class _HeroPage extends StatelessWidget {
                 children: <Widget>[
                   if (drama.rating > 0) ...<Widget>[
                     Text(
-                      '${drama.ratingLabel}分',
+                      '${drama.ratingLabel}',
                       style: const TextStyle(
                         fontSize: 11.5,
                         height: 1.2,
@@ -674,7 +675,7 @@ class _HeroPage extends StatelessWidget {
                   ],
                   if (drama.viewers.isNotEmpty) ...<Widget>[
                     Text(
-                      '${drama.viewers}在追',
+                      '${drama.viewers} pengikut',
                       style: TextStyle(
                         fontSize: 11.5,
                         height: 1.2,
@@ -686,7 +687,7 @@ class _HeroPage extends StatelessWidget {
                   // 上游集数缺失（0）时隐藏，避免「全0集」。
                   if (drama.episodes > 0)
                     Text(
-                      '全${drama.episodes}集',
+                      'Total ${drama.episodes} episode',
                       style: TextStyle(
                         fontSize: 11.5,
                         height: 1.2,
@@ -760,7 +761,7 @@ class _UpdateCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
-                            '全${drama.episodes}集',
+                            'Total ${drama.episodes} episode',
                             style: TextStyle(
                               fontSize: 8.5,
                               height: 1.1,
@@ -787,7 +788,7 @@ class _UpdateCard extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              '${drama.category} · ${drama.ratingLabel}分',
+              '${zhUi(drama.category)} · ${drama.ratingLabel}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(

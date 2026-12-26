@@ -88,7 +88,7 @@ void main() {
 
     await tester.tap(hint);
     await settle(tester);
-    expect(find.byTooltip('退出全屏'), findsWidgets);
+    expect(find.byTooltip('Keluar Layar Penuh'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 

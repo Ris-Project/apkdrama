@@ -21,7 +21,7 @@ void main() {
     );
     expect(
       AppBottomNav.entries.map((AppNavEntry e) => e.label),
-      <String>['首页', '分类', '看剧', '追剧', '我的'],
+      <String>['Beranda', 'Kategori', 'Nonton', 'Mengikuti', 'Saya'],
     );
     expect(AppSideNav.entries.map((AppNavEntry e) => e.tab), <int>[
       0,
@@ -34,7 +34,7 @@ void main() {
     ]);
     expect(
       AppSideNav.entries.map((AppNavEntry e) => e.label),
-      <String>['首页', '分类', '看剧', '榜单', '最近更新', '追剧', '我的'],
+      <String>['Beranda', 'Kategori', 'Nonton', 'Peringkat', 'Pembaruan Terbaru', 'Mengikuti', 'Saya'],
     );
   });
 
@@ -65,17 +65,17 @@ void main() {
     expect(tester.takeException(), isNull);
   }
 
-  testWidgets('宽窗：侧边栏有榜单/最近更新，点选切页且无返回箭头', (
+  testWidgets('宽窗：侧边栏有榜单/Pembaruan Terbaru，点选切页且无返回箭头', (
     WidgetTester tester,
   ) async {
     await pumpApp(tester, const Size(1400, 900));
 
-    expect(find.text('榜单'), findsWidgets);
-    expect(find.text('最近更新'), findsWidgets);
+    expect(find.text('Peringkat'), findsWidgets);
+    expect(find.text('Pembaruan Terbaru'), findsWidgets);
     expect(find.byType(AppSideNav), findsOneWidget);
     expect(find.byType(AppBottomNav), findsNothing);
 
-    await tester.tap(find.text('榜单').first);
+    await tester.tap(find.text('Peringkat').first);
     await tester.pumpAndSettle();
     expect(find.byType(RankScreen), findsOneWidget);
     expect(
@@ -84,7 +84,7 @@ void main() {
       reason: '一级页签不应显示返回按钮',
     );
 
-    await tester.tap(find.text('最近更新').first);
+    await tester.tap(find.text('Pembaruan Terbaru').first);
     await tester.pumpAndSettle();
     expect(find.byType(RecentUpdatesScreen), findsOneWidget);
     expect(find.byIcon(Icons.arrow_back_ios_new_rounded), findsNothing);
@@ -92,17 +92,17 @@ void main() {
     await drain(tester);
   });
 
-  testWidgets('窄窗：底部导航无榜单/最近更新，追剧仍可达', (
+  testWidgets('窄窗：底部导航无榜单/Pembaruan Terbaru，追剧仍可达', (
     WidgetTester tester,
   ) async {
     await pumpApp(tester, const Size(390, 844));
 
     expect(find.byType(AppBottomNav), findsOneWidget);
     expect(find.byType(AppSideNav), findsNothing);
-    expect(find.text('榜单'), findsNothing);
-    expect(find.text('最近更新'), findsWidgets, reason: '首页区块标题是有的');
+    expect(find.text('Peringkat'), findsNothing);
+    expect(find.text('Pembaruan Terbaru'), findsWidgets, reason: '首页区块标题是有的');
 
-    await tester.tap(find.text('追剧'));
+    await tester.tap(find.text('Mengikuti'));
     await tester.pumpAndSettle();
     expect(find.byType(FollowingScreen), findsOneWidget);
 
@@ -120,8 +120,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byIcon(Icons.keyboard_double_arrow_right_rounded), findsOneWidget);
-    expect(find.text('榜单'), findsNothing, reason: '收起态不显示条目标签');
-    expect(find.byTooltip('榜单'), findsWidgets, reason: '标签改走 Tooltip（含首页顶栏原有 Tooltip）');
+    expect(find.text('Peringkat'), findsNothing, reason: '收起态不显示条目标签');
+    expect(find.byTooltip('Peringkat'), findsWidgets, reason: '标签改走 Tooltip（含首页顶栏原有 Tooltip）');
     // 收起态宽度收窄：侧边栏整体宽度明显小于展开态。
     final AppSideNav nav = tester.widget<AppSideNav>(find.byType(AppSideNav));
     expect(nav.collapsed, isTrue);
@@ -129,7 +129,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.keyboard_double_arrow_right_rounded));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
-    expect(find.text('榜单'), findsWidgets);
+    expect(find.text('Peringkat'), findsWidgets);
 
     await drain(tester);
   });

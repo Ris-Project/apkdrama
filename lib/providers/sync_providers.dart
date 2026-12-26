@@ -62,7 +62,7 @@ enum SyncPhase { idle, syncing }
 ///   不做限流会把 WebDAV 请求额度打满）。
 class WebDavSyncController extends AsyncNotifier<WebDavSyncState> {
   static bool get isSupported => defaultTargetPlatform != TargetPlatform.linux;
-  static const String unavailableMessage = '敬请期待';
+  static const String unavailableMessage = 'Segera hadir';
 
   WatchStore? _store;
   WebDavSyncSettings? _settings;
@@ -154,21 +154,21 @@ class WebDavSyncController extends AsyncNotifier<WebDavSyncState> {
       return unavailableMessage;
     }
     if (_running) {
-      return '正在同步，请稍候…';
+      return 'Menyinkronkan, tunggu sebentar…';
     }
     final WebDavSyncSettings? settings = _settings;
     final WatchStore? store = _store;
     if (settings == null || store == null) {
-      return '同步尚未就绪，请稍后再试';
+      return 'Sinkronisasi belum siap, coba lagi nanti';
     }
     if (!settings.config.isConfigured) {
-      const String message = '请先在设置中填写服务器地址、账号和应用密码';
+      const String message = 'Isi dulu alamat server, akun, dan sandi aplikasi di Pengaturan';
       _emit(message: message, messageIsError: true);
       return message;
     }
 
     _running = true;
-    _emit(phase: SyncPhase.syncing, message: '正在同步…', messageIsError: false);
+    _emit(phase: SyncPhase.syncing, message: 'Menyinkronkan…', messageIsError: false);
     try {
       final WatchSyncService service = WatchSyncService(
         config: settings.config,
@@ -197,7 +197,7 @@ class WebDavSyncController extends AsyncNotifier<WebDavSyncState> {
     } on WatchSyncFormatException catch (error) {
       return _fail(settings, error.message, error);
     } catch (error) {
-      return _fail(settings, '同步失败：$error', error);
+      return _fail(settings, 'Sinkronisasi gagal: $error', error);
     } finally {
       _running = false;
       if (_pending && !_disposed) {
@@ -234,9 +234,9 @@ class WebDavSyncController extends AsyncNotifier<WebDavSyncState> {
 
   String _resultMessage(WatchSyncResult result) {
     final String base =
-        '同步完成 · 收藏 ${result.favoriteCount} 部 · 观看记录 ${result.historyCount} 条';
+        'Sinkronisasi selesai · ${result.favoriteCount} favorit · ${result.historyCount} riwayat tontonan';
     if (result.pulledRecords > 0) {
-      return '$base · 拉取 ${result.pulledRecords} 条';
+      return '$base · menarik ${result.pulledRecords} data';
     }
     return base;
   }

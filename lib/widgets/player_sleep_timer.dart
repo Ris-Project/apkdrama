@@ -7,12 +7,12 @@ import 'player_sheet_header.dart';
 
 /// 定时面板里的可选项。
 enum SleepTimerOption {
-  off('不开启'),
-  minutes15('15分钟', Duration(minutes: 15)),
-  minutes30('30分钟', Duration(minutes: 30)),
-  minutes60('60分钟', Duration(minutes: 60)),
-  minutes90('90分钟', Duration(minutes: 90)),
-  episodeEnd('播完本集');
+  off('Mati'),
+  minutes15('15 mnt', Duration(minutes: 15)),
+  minutes30('30 mnt', Duration(minutes: 30)),
+  minutes60('60 mnt', Duration(minutes: 60)),
+  minutes90('90 mnt', Duration(minutes: 90)),
+  episodeEnd('Setelah Episode Ini');
 
   const SleepTimerOption(this.label, [this.duration = Duration.zero]);
 
@@ -60,12 +60,12 @@ String formatCountdown(Duration remaining) {
 /// 选中后的确认提示。
 String sleepTimerFeedback(SleepTimerOption option) {
   if (option == SleepTimerOption.episodeEnd) {
-    return '本集播完后自动关闭';
+    return 'Mati otomatis setelah episode ini selesai';
   }
   if (option == SleepTimerOption.off) {
-    return '已取消定时关闭';
+    return 'Timer mati otomatis dibatalkan';
   }
-  return '将在 ${option.duration.inMinutes} 分钟后自动关闭';
+  return 'Akan mati otomatis dalam ${option.duration.inMinutes} menit';
 }
 
 /// 定时关闭面板：与倍速面板同款的三列选项网格，点选后 pop 回 [SleepTimerOption]。
@@ -85,7 +85,7 @@ class SleepTimerSheet extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            const PlayerSheetHeader(title: '定时关闭', subtitle: '到点停止播放并退出'),
+            const PlayerSheetHeader(title: 'Timer Mati Otomatis', subtitle: 'Saat waktu habis, hentikan pemutaran dan keluar'),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
               child: GridView.builder(
@@ -174,11 +174,11 @@ class SleepTimerEntry extends StatelessWidget {
         final bool armed = state != null;
         final String? label = sleepTimerEntryLabel(state);
         return Tooltip(
-          message: '定时关闭',
+          message: 'Timer Mati Otomatis',
           child: Semantics(
             button: true,
             // 未开启时入口只有一个图标，读屏软件靠这个名字认出它。
-            label: '定时关闭',
+            label: 'Timer Mati Otomatis',
             child: MediaQuery.withClampedTextScaling(
               maxScaleFactor: _maxTextScale,
               child: Material(

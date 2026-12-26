@@ -16,7 +16,7 @@ class Mp4Box {
 
 /// 结构无法识别：文件不是预期的非分段 CENC MP4。
 class Mp4StructureError implements Exception {
-  const Mp4StructureError([this.message = '加密视频的文件结构无法识别']);
+  const Mp4StructureError([this.message = 'Struktur file video terenkripsi tidak dikenali']);
 
   final String message;
 

@@ -62,10 +62,10 @@ class _StorageSettingsScreenState extends State<StorageSettingsScreen> {
       OpenhongguoService.clearSignerFallback();
       await OpenhongguoService.resetClient();
       message = RuntimeConfig.signerUrl.value.isEmpty
-          ? '配置已刷新，仍使用内置签名'
-          : '配置已刷新，签名服务已启用';
+          ? 'Konfigurasi disegarkan, tetap memakai tanda tangan bawaan'
+          : 'Konfigurasi disegarkan, layanan tanda tangan aktif';
     } catch (error) {
-      message = '刷新失败，请检查网络后重试';
+      message = 'Menyegarkan gagal, periksa jaringan lalu coba lagi';
     }
     if (!mounted) {
       return;
@@ -82,9 +82,9 @@ class _StorageSettingsScreenState extends State<StorageSettingsScreen> {
     String message;
     try {
       await CoverCache.instance.clear();
-      message = '封面缓存已清理';
+      message = 'Cache sampul sudah dibersihkan';
     } catch (error) {
-      message = '清理失败，请稍后重试';
+      message = 'Pembersihan gagal, coba lagi nanti';
     }
     if (!mounted) {
       return;
@@ -96,7 +96,7 @@ class _StorageSettingsScreenState extends State<StorageSettingsScreen> {
 
   Future<void> _pickDownloadDir() async {
     final Uri? dirUri = await FilePicker.pickDirectory(
-      dialogTitle: '选择下载目录',
+      dialogTitle: 'Pilih Direktori Unduhan',
     );
     if (dirUri == null || !mounted) {
       return;
@@ -109,7 +109,7 @@ class _StorageSettingsScreenState extends State<StorageSettingsScreen> {
     }
     setState(() {});
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('下载目录已改为：$_shorten(dir)')),
+      SnackBar(content: Text('Direktori unduhan diubah ke：$_shorten(dir)')),
     );
   }
 
@@ -120,7 +120,7 @@ class _StorageSettingsScreenState extends State<StorageSettingsScreen> {
     }
     setState(() {});
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('已恢复默认下载目录')),
+      const SnackBar(content: Text('Direktori unduhan bawaan dipulihkan')),
     );
   }
 
@@ -149,13 +149,13 @@ class _StorageSettingsScreenState extends State<StorageSettingsScreen> {
   static String _channelText(PlaybackChannel channel) {
     switch (channel) {
       case PlaybackChannel.auto:
-        return '自动';
+        return 'Otomatis';
       case PlaybackChannel.v5:
         return 'V5';
       case PlaybackChannel.videoTab:
-        return '备用通道';
+        return 'Saluran Cadangan';
       case PlaybackChannel.legacy:
-        return '旧接口';
+        return 'API lama';
     }
   }
 
@@ -167,12 +167,12 @@ class _StorageSettingsScreenState extends State<StorageSettingsScreen> {
       body: AmbientGlow(
         child: Column(
           children: <Widget>[
-            const PageHeader(title: '存储与缓存'),
+            const PageHeader(title: 'Penyimpanan & Cache'),
             Expanded(
               child: ListView(
                 padding: EdgeInsets.fromLTRB(horizontal, 10, horizontal, 28),
                 children: <Widget>[
-                  const SettingsSectionTitle(text: '播放线路'),
+                  const SettingsSectionTitle(text: 'Jalur Pemutaran'),
                   SettingsGroup(
                     children: <Widget>[
                       ValueListenableBuilder<PlaybackChannel>(
@@ -185,7 +185,7 @@ class _StorageSettingsScreenState extends State<StorageSettingsScreen> {
                             ) =>
                                 SettingTile(
                                   icon: Icons.alt_route_rounded,
-                                  title: '当前取址通道',
+                                  title: 'Saluran alamat saat ini',
                                   value: _channelText(channel),
                                 ),
                       ),
@@ -199,30 +199,30 @@ class _StorageSettingsScreenState extends State<StorageSettingsScreen> {
                             ) =>
                                 SettingTile(
                                   icon: Icons.verified_user_outlined,
-                                  title: '签名服务',
+                                  title: 'Layanan Tanda Tangan',
                                   value: OpenhongguoService.signerFallbackActive
-                                      ? '已回退内置'
-                                      : (url.isEmpty ? '内置' : '已启用'),
+                                      ? 'Kembali ke bawaan'
+                                      : (url.isEmpty ? 'Bawaan' : 'Aktif'),
                                   showDivider: false,
                                 ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
-                  const SettingsSectionTitle(text: '刷新配置'),
+                  const SettingsSectionTitle(text: 'Segarkan Konfigurasi'),
                   SettingsGroup(
                     children: <Widget>[
                       SettingTile(
                         icon: Icons.refresh_rounded,
-                        title: '刷新运行时配置',
-                        value: _refreshing ? '刷新中…' : null,
+                        title: 'Segarkan Konfigurasi Runtime',
+                        value: _refreshing ? 'Menyegarkan…' : null,
                         showDivider: false,
                         onTap: _refreshing ? null : _refreshRuntimeConfig,
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
-                  const SettingsSectionTitle(text: '下载'),
+                  const SettingsSectionTitle(text: 'Unduhan'),
                   SettingsGroup(
                     children: <Widget>[
                       ValueListenableBuilder<String>(
@@ -234,11 +234,11 @@ class _StorageSettingsScreenState extends State<StorageSettingsScreen> {
                               defaultTargetPlatform == TargetPlatform.iOS;
                           return SettingTile(
                             icon: Icons.folder_outlined,
-                            title: '下载目录',
+                            title: 'Direktori Unduhan',
                             value: android || ios
-                                ? '应用私有目录'
+                                ? 'Direktori privat aplikasi'
                                 : (custom.isEmpty
-                                    ? '默认（视频目录）'
+                                    ? 'Bawaan（direktori video）'
                                     : _shorten(custom)),
                             showDivider: !android && !ios,
                             onTap: android || ios ? null : _pickDownloadDir,
@@ -257,7 +257,7 @@ class _StorageSettingsScreenState extends State<StorageSettingsScreen> {
                           }
                           return SettingTile(
                             icon: Icons.restart_alt_rounded,
-                            title: '恢复默认目录',
+                            title: 'Pulihkan Direktori Bawaan',
                             showDivider: false,
                             onTap: _resetDownloadDir,
                           );
@@ -266,13 +266,13 @@ class _StorageSettingsScreenState extends State<StorageSettingsScreen> {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  const SettingsSectionTitle(text: '磁盘缓存'),
+                  const SettingsSectionTitle(text: 'Cache Disk'),
                   SettingsGroup(
                     children: <Widget>[
                       SettingTile(
                         icon: Icons.image_outlined,
-                        title: '清理封面缓存',
-                        value: _clearingCovers ? '清理中…' : _sizeText(_coverBytes),
+                        title: 'Bersihkan Cache Sampul',
+                        value: _clearingCovers ? 'Membersihkan…' : _sizeText(_coverBytes),
                         showDivider: false,
                         onTap: _clearingCovers ? null : _clearCoverCache,
                       ),
@@ -281,8 +281,8 @@ class _StorageSettingsScreenState extends State<StorageSettingsScreen> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
                     child: Text(
-                      '观看记录、收藏、播放偏好不在这里清理；'
-                      '播放地址与剧集列表的缓存只在内存里，重启应用即清空。',
+                      'Riwayat tontonan, favorit, preferensi pemutaran tidak dibersihkan di sini; '
+                      'Cache alamat pemutar & daftar drama hanya di memori, mulai ulang aplikasi akan mengosongkannya.',
                       style: TextStyle(
                         fontSize: 12,
                         height: 1.5,

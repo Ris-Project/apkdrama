@@ -67,7 +67,7 @@ Future<bool> openPlayer(
   String? localEpisodeId,
 }) async {
   // 预约中 / 未开播的剧集没有分集，分集接口会返回空结果，SDK 会把它当成
-  // 「匿名设备受限」报错（实测多季剧的新一季显示"全0集"）。在这里直接拦住。
+  // 「匿名设备受限」报错（实测多季剧的新一季显示"Total 0 episode"）。在这里直接拦住。
   // 看剧流已经实际播放过第一集，可使用 assumePlayable 跳过该兜底。
   // 带 localEpisodeId 的离线播放不查分集接口，跳过该兜底。
   if (!assumePlayable &&
@@ -75,7 +75,7 @@ Future<bool> openPlayer(
       drama.episodes <= 0) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('该剧暂未开播，敬请期待')));
+      ..showSnackBar(const SnackBar(content: Text('Drama ini belum tayang, segera hadir')));
     return false;
   }
   final bool? closedBySleepTimer = await Navigator.of(context).push<bool>(
@@ -368,7 +368,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   /// 控制栏里的「播放/暂停」按钮。
   ///
   /// 遥控器场景下控制栏一出现就把焦点放在它上面：一来有可见的焦点描边，
-  /// 二来方向键能在控制栏内部走位、OK 直接点按，不用再靠"猜"当前在哪。
+  /// 二来方向键能在控制栏内部走位、OK 直接点按，不用再靠"Tebak"当前在哪。
   final FocusNode _playButtonFocus =
       FocusNode(debugLabel: 'player.playPause');
   bool _muted = false;
@@ -774,8 +774,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
 
   /// 真正的桌面端。
   ///
-  /// 不能用 `!_isMobilePlatform` 当作"桌面"：电视也是 Android，但屏幕最短边
-  /// ≥600，会掉进"像桌面"的分支——于是第二路预加载播放器（texture 软解）
+  /// 不能用 `!_isMobilePlatform` 当作"Desktop"：电视也是 Android，但屏幕最短边
+  /// ≥600，会掉进"Seperti desktop"的分支——于是第二路预加载播放器（texture 软解）
   /// 和片尾截图这些桌面专属逻辑全在电视上跑起来。前者直接导致两路播放器
   /// 同时出声、CPU 翻倍；后者在 mediacodec_embed 下必然失败，还会每帧重试。
   bool get _isDesktopPlatform =>
@@ -1136,7 +1136,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _lastFrame = frame.image;
     } catch (error) {
       // Android 的 mediacodec_embed 或某些流不支持截图：静默退回黑帧。
-      debugPrint('[player] 片尾截图失败: $error');
+      debugPrint('[player] tangkapan layar akhir episode gagal: $error');
     } finally {
       _capturingFrame = false;
     }
@@ -1245,7 +1245,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         try {
           await _persistProgress(force: true);
         } catch (error) {
-          debugPrint('[player] 退出前进度落盘失败: $error');
+          debugPrint('[player] gagal menyimpan progres sebelum keluar: $error');
         }
         return ui.AppExitResponse.exit;
       },
@@ -1263,7 +1263,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _boot();
     } catch (error) {
       _loading = false;
-      _error = '播放器初始化失败';
+      _error = 'Pemutar gagal diinisialisasi';
       _errorPosition = _player?.state.position;
     }
   }
@@ -1385,7 +1385,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
     final Duration resume = player.state.position;
     final bool wasPlaying = player.state.playing;
-    debugPrint('[player] mediacodec 启动失败，退回软解码渲染');
+    debugPrint('[player] mediacodec gagal dimulai, kembali ke dekode perangkat lunak');
     try {
       await _completedSub?.cancel();
       _completedSub = null;
@@ -1426,7 +1426,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = '播放器初始化失败';
+          _error = 'Pemutar gagal diinisialisasi';
           _errorPosition = _player?.state.position;
         });
       }
@@ -1645,7 +1645,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   void _persistProgressSafe() {
     unawaited(
       _persistProgress(force: true).catchError((Object error) {
-        debugPrint('[player] 进度落盘失败: $error');
+        debugPrint('[player] gagal menyimpan progres: $error');
       }),
     );
   }
@@ -1790,7 +1790,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       }
       episode ??= episodes.isNotEmpty ? episodes.first : null;
       if (episode == null) {
-        throw StateError('没有可用分集');
+        throw StateError('Tidak ada episode tersedia');
       }
       _episode = episode.number;
       _resolvedEpisodeId = episode.id;
@@ -1830,7 +1830,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           ? warmedHead?.playableUri
           : null;
       if (chosen.url.isEmpty) {
-        throw StateError('没有可用播放地址');
+        throw StateError('Tidak ada alamat pemutar tersedia');
       }
       // issue #8：全部清晰度都是 bytevc2 时 mpv 无法解码（画面黑屏但
       // 弹幕正常）。重解析与换设备的重试已收进仓库的 resolveForPlayback，
@@ -1843,7 +1843,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           });
           setState(() {
             _loading = false;
-            _error = '该集视频编码（bytevc2）暂不支持播放，请稍后重试';
+            _error = 'Enkoding video episode ini（bytevc2）belum didukung, coba lagi nanti';
             _errorPosition = player.state.position;
             _endAutoAdvanceTransition(revealControls: true);
           });
@@ -1880,7 +1880,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       if (!isLocalFile) {
         StreamSubscription<String>? sub;
         sub = player.stream.error.listen((String message) {
-          debugPrint('[player] 开流失败: $message');
+          debugPrint('[player] gagal membuka stream: $message');
           unawaited(sub?.cancel());
           if (identical(_cachedOpenErrorSub, sub)) {
             _cachedOpenErrorSub = null;
@@ -1931,7 +1931,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       // play:false —— 不能让 open 自己起播。
       //
       // open 默认会立刻开始播放：断点续播时先从头响了不到一秒，再 seek 到
-      // 上次位置重新开始，听感就是"同一集播了两遍"。改成开流后静音待命，
+      // 上次位置重新开始，听感就是"Episode yang sama diputar dua kali"。改成开流后静音待命，
       // 等续播位置 seek 到位再统一起播。
       try {
         await player.open(
@@ -1975,7 +1975,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       }
       // seek / 倍速设置等待期间可能已经切集，旧请求不能再改变新流的播停态。
       if (superseded()) return;
-      // 位置就位之后才决定播还是停，避免"先播一瞬再跳"。
+      // 位置就位之后才决定播还是停，避免"Putar sejenak lalu lompat"。
       if (playWhenReady) {
         await player.play();
       } else {
@@ -2006,7 +2006,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         unawaited(_prefetchNext());
       }
     } on ApiException catch (error) {
-      debugPrint('[player] 解析失败 ${error.code}: ${error.message}');
+      debugPrint('[player] gagal resolusi ${error.code}: ${error.message}');
       if (superseded()) {
         return; // 旧启动的失败不能覆盖新启动的结果。
       }
@@ -2056,7 +2056,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         });
         setState(() {
           _loading = false;
-          _error = '播放失败，请重试';
+          _error = 'Pemutaran gagal, silakan coba lagi';
           _errorPosition = player.state.position;
           _endAutoAdvanceTransition(revealControls: true);
         });
@@ -2084,7 +2084,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             episodeId: episodeId,
             streams: <StreamInfo>[
               StreamInfo(
-                definition: '已下载',
+                definition: 'Terunduh',
                 url: Uri.file(path).toString(),
                 backupUrl: '',
               ),
@@ -2132,7 +2132,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
     return bundle.decodablePreferred ??
         bundle.preferred ??
-        const StreamInfo(definition: '未知', url: '', backupUrl: '');
+        const StreamInfo(definition: 'Tidak diketahui', url: '', backupUrl: '');
   }
 
   /// 清晰度切换：mediacodec_embed 下在旧 Player 上复用 Surface 直接
@@ -2178,7 +2178,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         if (mounted) {
           setState(() {
             _loading = false;
-            _error = '播放器初始化失败';
+            _error = 'Pemutar gagal diinisialisasi';
             _errorPosition = _player?.state.position;
           });
         }
@@ -2229,7 +2229,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         if (mounted) {
           setState(() {
             _loading = false;
-            _error = '播放失败，请稍后重试';
+            _error = 'Pemutaran gagal, coba lagi nanti';
             _errorPosition = _player?.state.position;
           });
           _endAutoAdvanceTransition(revealControls: true);
@@ -2270,7 +2270,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         ..hideCurrentSnackBar()
         ..showSnackBar(
           const SnackBar(
-            content: Text('清晰度切换失败，请重新解析'),
+            content: Text('Ganti kualitas gagal, resolusi ulang'),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -2279,7 +2279,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = '播放器初始化失败';
+          _error = 'Pemutar gagal diinisialisasi';
           _errorPosition = _player?.state.position;
         });
       }
@@ -2321,7 +2321,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       final current = seasons.where((s) => s.seriesId == _seriesId).firstOrNull;
       if (current == null) {
         // 单季剧、或 seriesId 与季列表对不上：没有可续播的下一季。
-        debugPrint('[player] 季末续播跳过：当前季不在季列表里($_seriesId)');
+        debugPrint('[player] lanjutan akhir musim dilewati: musim saat ini tidak ada di daftar($_seriesId)');
         return;
       }
       final next = seasons.where((s) => s.index == current.index + 1).firstOrNull;
@@ -2331,7 +2331,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       }
     } catch (error) {
       // 续播失败只能放弃本次：片尾已经停住，用户仍可手动选集切季。
-      debugPrint('[player] 季末续播失败: $error');
+      debugPrint('[player] lanjutan akhir musim gagal: $error');
     } finally {
       _lookingForNextSeason = false;
     }
@@ -2353,7 +2353,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       if (!mounted || !_autoAdvanceTransition) {
         return;
       }
-      debugPrint('[player] 连播过渡超时，恢复控制层');
+      debugPrint('[player] transisi autoplay habis waktu, pulihkan lapisan kontrol');
       setState(() {
         _endAutoAdvanceTransition(revealControls: true);
       });
@@ -2417,7 +2417,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     } else {
       _sleepTimer.startCountdown(option.duration);
     }
-    debugPrint('[player] 定时关闭：${option.label}');
+    debugPrint('[player] timer mati otomatis：${option.label}');
     _showPlayerSnackBar(sleepTimerFeedback(option));
   }
 
@@ -2447,7 +2447,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       return;
     }
     _sleepTimerClosing = true;
-    debugPrint('[player] 定时关闭到点：停止播放并退出');
+    debugPrint('[player] timer mati otomatis: hentikan pemutaran dan keluar');
     // 先解除定时：到点后不再处于任何模式，入口随之恢复成未开启的样子。
     _sleepTimer.cancel();
     // 作废还在路上的启动（例如刚触发的自动连播）：退场的 180ms 里本页仍
@@ -2458,7 +2458,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     unawaited(_stopPlayback());
     // 用户刚好自己按了返回（路由已在退场）时不再提示，也不再多 pop 一次。
     if (_popPlayerRoute()) {
-      _showPlayerSnackBar('定时关闭，已停止播放');
+      _showPlayerSnackBar('Timer mati otomatis, pemutaran dihentikan');
     }
   }
 
@@ -3037,7 +3037,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       qualityLabel: _currentStream?.definition ?? '',
       onQuality: _showQualitySheet,
       onDanmakuSettings: () => showDanmakuSettings(context),
-      downloadLabel: label.isEmpty ? '下载本集' : label,
+      downloadLabel: label.isEmpty ? 'Unduh Episode Ini' : label,
       downloadDone: done,
       onDownload: done ? null : () => _downloadCurrentEpisode(),
       // 「竖屏控制栏」只在手机竖屏生效（issue #161），横屏打开弹层不展示。
@@ -3062,14 +3062,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     final DownloadSnapshot? snapshot =
         ref.read(downloadStoreProvider).value;
     if (snapshot != null && snapshot.hasEpisode(_seriesId, episodeId)) {
-      return ('已下载', true);
+      return ('Terunduh', true);
     }
     final DownloadManager manager = ref.read(downloadManagerProvider);
     if (manager.isQueuedOrRunning(episodeId)) {
       final double progress = manager.progressOf(episodeId).value;
       return progress > 0
-          ? ('下载中 ${(progress * 100).toStringAsFixed(0)}%', true)
-          : ('排队下载中', true);
+          ? ('Mengunduh ${(progress * 100).toStringAsFixed(0)}%', true)
+          : ('Mengantre unduhan', true);
     }
     return ('', false);
   }
@@ -3079,7 +3079,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     final String episodeId = _currentEpisodeId;
     if (episodeId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('这一集还没准备好，稍后再试')),
+        const SnackBar(content: Text('Episode ini belum siap, coba lagi nanti')),
       );
       return;
     }
@@ -3098,7 +3098,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(content: Text('已加入下载：第$_episode 集，可在「我的下载」查看进度')),
+        SnackBar(content: Text('Ditambahkan ke unduhan: Episode $_episode, pantau progres di 「Unduhan Saya」')),
       );
   }
 
@@ -3202,7 +3202,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(content: Text('该季暂未开播，敬请期待')),
+          const SnackBar(content: Text('Musim ini belum tayang, segera hadir')),
         );
       return;
     }
@@ -3259,7 +3259,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   }
 
   /// 倍速在右侧按钮上的短标签：1.0 显示「倍速」，其余显示如「1.5x」。
-  String get _speedLabel => _rate == 1.0 ? '倍速' : '${_compactRate(_rate)}x';
+  String get _speedLabel => _rate == 1.0 ? 'Kecepatan' : '${_compactRate(_rate)}x';
 
   static String _compactRate(double rate) {
     if (rate == rate.roundToDouble()) {
@@ -3330,9 +3330,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
 
   /// 控制栏显隐时同步焦点：出现就把焦点放到「播放/暂停」，消失就交还页面。
   ///
-  /// 遥控器上这是唯一能解释"现在按 OK 会作用到哪"的线索，配合全局焦点描边
+  /// 遥控器上这是唯一能解释"Tekan OK sekarang memengaruhi apa"的线索，配合全局焦点描边
   /// 用户才看得见自己站在哪个按钮上。
-  // 初始为 false：首帧控制栏就是可见的，用 true 会判定"没变化"从而
+  // 初始为 false：首帧控制栏就是可见的，用 true 会判定"Tidak berubah"从而
   // 一次都不请求焦点，遥控器进来时焦点就停在整页的 Focus 上。
   bool _syncedControlsVisible = false;
 
@@ -3697,7 +3697,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _prefetchedEpisode = next;
     } catch (error) {
       // 预解析失败不打扰正片：切集时 _boot 会重新解析。
-      debugPrint('[player] 预解析失败 第$next集: $error');
+      debugPrint('[player] praresolusi gagal episode $next: $error');
     } finally {
       _prefetching = false;
       if (_prefetchQueued) {
@@ -3914,7 +3914,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             probe?.note('player_preload_timeout', <String, Object>{
               'elapsed_s': deadline.elapsed.inSeconds,
             });
-            throw TimeoutException('片头缓冲超时');
+            throw TimeoutException('Bufor awal episode habis waktu');
           }
           await Future<void>.delayed(const Duration(milliseconds: 100));
         }
@@ -3935,7 +3935,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             probe?.note('player_preload_timeout', <String, Object>{
               'elapsed_s': deadline.elapsed.inSeconds,
             });
-            throw TimeoutException('片头首帧超时');
+            throw TimeoutException('Frame pertama awal episode habis waktu');
           }
           await Future<void>.delayed(const Duration(milliseconds: 100));
         }
@@ -3968,7 +3968,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       probe?.note('player_preload_fail', <String, Object>{
         'failure': PlayerOpenFailure.exception,
       });
-      debugPrint('[player] 下一集预加载失败: $error');
+      debugPrint('[player] pramuat episode berikutnya gagal: $error');
     } finally {
       if (player != null) {
         try {
@@ -4142,7 +4142,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     await Future<void>.delayed(const Duration(milliseconds: 700));
     if (!stillCurrent() || !playingWithProgress()) return;
     if (!await sampleBlack() || !stillCurrent()) return;
-    debugPrint('[player] 提升后纹理帧全黑，回退 embed 链路');
+    debugPrint('[player] frame tekstur gelap total setelah upgrade, kembali ke jalur embed');
     _texturePreloadDisabled = true;
     _disposePreload();
     _probe?.note('player_texture_black_fallback', <String, Object>{
@@ -4221,7 +4221,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = '播放器初始化失败';
+          _error = 'Pemutar gagal diinisialisasi';
           _errorPosition = _player?.state.position;
         });
       }
@@ -4338,7 +4338,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           right: 4,
           child: _GlassSquareButton(
             icon: Icons.open_in_full_rounded,
-            tooltip: '返回播放窗口',
+            tooltip: 'Kembali ke jendela pemutar',
             onPressed: _toggleMiniPlayer,
           ),
         ),
@@ -4354,13 +4354,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                 children: <Widget>[
                   _GlassSquareButton(
                     icon: Icons.replay_10_rounded,
-                    tooltip: '后退 10 秒',
+                    tooltip: 'Mundur 10 detik',
                     onPressed: () => _seekBy(const Duration(seconds: -10)),
                   ),
                   ValueListenableBuilder<bool>(
                     valueListenable: _danmakuPlaying,
                     builder: (context, playing, _) => IconButton(
-                      tooltip: playing ? '暂停' : '播放',
+                      tooltip: playing ? 'Jeda' : 'Putar',
                       focusNode: _playButtonFocus,
                       icon: Icon(
                         playing
@@ -4374,7 +4374,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                   ),
                   _GlassSquareButton(
                     icon: Icons.forward_10_rounded,
-                    tooltip: '前进 10 秒',
+                    tooltip: 'Maju 10 detik',
                     onPressed: () => _seekBy(const Duration(seconds: 10)),
                   ),
                 ],
@@ -4520,13 +4520,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         icon: shown >= (_player?.state.position ?? Duration.zero)
             ? Icons.fast_forward_rounded
             : Icons.fast_rewind_rounded,
-        label: '松手跳转',
+        label: 'Lepas untuk lompat',
         time: time,
       );
     }
     return (
       icon: Icons.fast_forward_rounded,
-      label: '${_compactRate(_activeHoldRate)}x 播放中',
+      label: 'Berputar ${_compactRate(_activeHoldRate)}x',
       time: time,
     );
   }
@@ -4571,7 +4571,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     final Widget? miniPlayerButton = canEnterMiniPlayer
         ? _GlassSquareButton(
             icon: Icons.picture_in_picture_alt_rounded,
-            tooltip: '打开小窗',
+            tooltip: 'Buka jendela kecil',
             onPressed: _toggleMiniPlayer,
           )
         : null;
@@ -4580,7 +4580,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         _bossKeySupported && bossKeyEnabledNotifier.value && !_miniPlayer
         ? _GlassSquareButton(
             icon: Icons.visibility_off_rounded,
-            tooltip: '老板键 (${bossKeyComboNotifier.value.label})',
+            tooltip: 'Tombol Boss (${bossKeyComboNotifier.value.label})',
             onPressed: () => unawaited(_toggleBossKey()),
           )
         : null;
@@ -4811,7 +4811,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                       // 选集面板点击全部失效），因此必须包一层 IgnorePointer，
                       // 把所有手势交还给上层的 Flutter 手势层。
                       // 只要已经开过流就保留视频层：否则一次失败的启动会把
-                      // 正在播放的画面换成封面，表现为"有声音、没画面还在报错"。
+                      // 正在播放的画面换成封面，表现为"Ada suara tapi tanpa gambar dan terus error"。
                       // 静止态完全保持改动前的树：Video/弹幕直接作为 Stack
                       // 子节点。Android mediacodec_embed 的 Video 是原生
                       // PlatformView，放进 Positioned/Transform/嵌套 Stack
@@ -4946,7 +4946,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                           ),
                         ),
                       // 连播过渡期间不显示加载圈：片尾到下一集起播之间只该
-                      // 保留画面，不该出现"正在加载一集"的观感。
+                      // 保留画面，不该出现"Memuat satu episode"的观感。
                       if (_loading && !_autoAdvanceTransition)
                         const _CenteredStatus(loading: true),
                       if (_error != null)
@@ -5007,7 +5007,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                           : () => _downloadCurrentEpisode(),
                                       downloadDone: _downloadDoneNow,
                                       downloadTooltip: _downloadLabelNow.isEmpty
-                                          ? '下载本集'
+                                          ? 'Unduh Episode Ini'
                                           : _downloadLabelNow,
                                     ),
                                   ),
@@ -5025,14 +5025,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                           children: [
                                             _GlassSquareButton(
                                               icon: Icons.lock_open_rounded,
-                                              tooltip: '锁定控制层',
+                                              tooltip: 'Kunci Lapisan Kontrol',
                                               onPressed: _toggleLock,
                                             ),
                                             if (_isWindowsPlatform)
                                               IconButton(
                                                 tooltip: windowsPreloadEnabled
-                                                    ? '关闭下一集预缓存'
-                                                    : '开启下一集预缓存',
+                                                    ? 'Matikan pracas episode berikutnya'
+                                                    : 'Aktifkan pracas episode berikutnya',
                                                 isSelected: windowsPreloadEnabled,
                                                 icon: const Icon(Icons.cloud_off_outlined),
                                                 selectedIcon: const Icon(Icons.cloud_download_outlined),
@@ -5125,13 +5125,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                                   _GlassSquareButton(
                                                     icon: Icons
                                                         .high_quality_rounded,
-                                                    tooltip: '清晰度',
+                                                    tooltip: 'Kualitas',
                                                     onPressed:
                                                         _showQualitySheet,
                                                   ),
                                                   _GlassSquareButton(
                                                     icon: Icons.list_rounded,
-                                                    tooltip: '选集',
+                                                    tooltip: 'Pilih Episode',
                                                     onPressed: _showEpisodes,
                                                   ),
                                                 ],
@@ -5146,8 +5146,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                                               .fullscreen_rounded,
                                                     tooltip:
                                                         _fullscreenIndicator
-                                                        ? '退出全屏'
-                                                        : '全屏',
+                                                        ? 'Keluar Layar Penuh'
+                                                        : 'Layar Penuh',
                                                     onPressed:
                                                         _toggleFullscreen,
                                                   ),
@@ -5256,7 +5256,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                               padding: const EdgeInsets.only(left: 8, top: 52),
                               child: _GlassSquareButton(
                                 icon: Icons.lock_rounded,
-                                tooltip: '解除锁定',
+                                tooltip: 'Buka Kunci',
                                 onPressed: _toggleLock,
                               ),
                             ),
@@ -5402,7 +5402,7 @@ class _CenteredStatus extends StatelessWidget {
                         vertical: 9,
                       ),
                       child: Text(
-                        '重试',
+                        'Coba Lagi',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -5434,7 +5434,7 @@ class _PlayerTopBar extends StatelessWidget {
     this.casting = false,
     this.onDownload,
     this.downloadDone = false,
-    this.downloadTooltip = '下载本集',
+    this.downloadTooltip = 'Unduh Episode Ini',
   });
 
   final Drama drama;
@@ -5466,14 +5466,14 @@ class _PlayerTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String subtitle = qualityLabel.isEmpty
-        ? '第$episodeNumber集'
-        : '第$episodeNumber集 · $qualityLabel';
+        ? 'Episode $episodeNumber'
+        : 'Episode $episodeNumber · $qualityLabel';
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 2, 6, 0),
       child: Row(
         children: <Widget>[
           IconButton(
-            tooltip: '返回',
+            tooltip: 'Kembali',
             onPressed: () => Navigator.of(context).maybePop(),
             icon: const Icon(
               Icons.arrow_back_ios_new_rounded,
@@ -5518,7 +5518,7 @@ class _PlayerTopBar extends StatelessWidget {
               icon: casting
                   ? Icons.cast_connected_rounded
                   : Icons.cast_rounded,
-              tooltip: casting ? '正在投屏' : '投屏',
+              tooltip: casting ? 'Sedang cast' : 'Cast',
               onPressed: onCast!,
             ),
           // 桌面端顶栏放下载按钮（移动端顶栏挤，下载收进播放设置弹层）。
@@ -5539,7 +5539,7 @@ class _PlayerTopBar extends StatelessWidget {
               icon: isFullscreen
                   ? Icons.fullscreen_exit_rounded
                   : Icons.fullscreen_rounded,
-              tooltip: isFullscreen ? '退出全屏' : '全屏',
+              tooltip: isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh',
               onPressed: onToggleFullscreen ?? () {},
             ),
           ],
@@ -5877,7 +5877,7 @@ class _PlaybackProgress extends StatelessWidget {
                         ),
                         Expanded(
                           child: Semantics(
-                            label: '播放进度 ${(fraction * 100).round()}%',
+                            label: 'Progres ${(fraction * 100).round()}%',
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
@@ -5920,7 +5920,7 @@ class _PlaybackProgress extends StatelessWidget {
                         if (!compact) ...<Widget>[
                           _GlassSquareButton(
                             icon: Icons.skip_previous_rounded,
-                            tooltip: '上一集',
+                            tooltip: 'Episode Sebelumnya',
                             onPressed: onPrevious,
                           ),
                           StreamBuilder<bool>(
@@ -5935,9 +5935,9 @@ class _PlaybackProgress extends StatelessWidget {
                                       snapshot.data ?? false;
                                   return Semantics(
                                     button: true,
-                                    label: playing ? '暂停' : '播放',
+                                    label: playing ? 'Jeda' : 'Putar',
                                     child: IconButton(
-                                      tooltip: playing ? '暂停' : '播放',
+                                      tooltip: playing ? 'Jeda' : 'Putar',
                                       focusNode: playFocusNode,
                                       onPressed: onTogglePlay,
                                       icon: Icon(
@@ -5959,7 +5959,7 @@ class _PlaybackProgress extends StatelessWidget {
                           ),
                           _GlassSquareButton(
                             icon: Icons.skip_next_rounded,
-                            tooltip: '下一集',
+                            tooltip: 'Episode Berikutnya',
                             onPressed: onNext,
                           ),
                           const SizedBox(width: 6),
@@ -5967,7 +5967,7 @@ class _PlaybackProgress extends StatelessWidget {
                             icon: muted
                                 ? Icons.volume_off_rounded
                                 : Icons.volume_up_rounded,
-                            tooltip: muted ? '取消静音' : '静音',
+                            tooltip: muted ? 'Suarakan' : 'Bisukan',
                             onPressed: onToggleMute,
                           ),
                           Expanded(
@@ -6011,12 +6011,12 @@ class _PlaybackProgress extends StatelessWidget {
                           ),
                           _GlassSquareButton(
                             icon: Icons.high_quality_rounded,
-                            tooltip: '清晰度',
+                            tooltip: 'Kualitas',
                             onPressed: onShowQuality,
                           ),
                           _GlassSquareButton(
                             icon: Icons.list_rounded,
-                            tooltip: '选集',
+                            tooltip: 'Pilih Episode',
                             onPressed: onOpenEpisodes,
                           ),
                           ?rotateButton,
@@ -6026,7 +6026,7 @@ class _PlaybackProgress extends StatelessWidget {
                             icon: isFullscreen
                                 ? Icons.fullscreen_exit_rounded
                                 : Icons.fullscreen_rounded,
-                            tooltip: isFullscreen ? '退出全屏' : '全屏',
+                            tooltip: isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh',
                             onPressed: onToggleFullscreen,
                           ),
                         ],
@@ -6054,7 +6054,7 @@ class _PortraitFullscreenHint extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: '全屏播放',
+      label: 'Putar Layar Penuh',
       child: Material(
         color: const Color(0x73000000),
         borderRadius: BorderRadius.circular(14),
@@ -6078,7 +6078,7 @@ class _PortraitFullscreenHint extends StatelessWidget {
                 ),
                 SizedBox(width: 4),
                 Text(
-                  '全屏',
+                  'Layar Penuh',
                   style: TextStyle(
                     fontSize: 12.5,
                     height: 1.2,
@@ -6111,13 +6111,13 @@ class _CompactEpisodeBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String count = total > 0 ? '共 $total 集' : '';
+    final String count = total > 0 ? 'Total $total episode' : '';
     final String subtitle = count.isEmpty
-        ? '第 $episodeNumber 集'
-        : '第 $episodeNumber 集 · $count';
+        ? 'Episode $episodeNumber'
+        : 'Episode $episodeNumber · $count';
     return Semantics(
       button: true,
-      label: '选集，当前$subtitle',
+      label: 'Pilih episode. $subtitle',
       child: Material(
         color: const Color(0x8C141418),
         borderRadius: BorderRadius.circular(14),
@@ -6140,7 +6140,7 @@ class _CompactEpisodeBar extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 const Text(
-                  '选集',
+                  'Pilih Episode',
                   style: TextStyle(
                     fontSize: 13.5,
                     height: 1.2,
@@ -6356,22 +6356,22 @@ class _ActionRail extends StatelessWidget {
             icon: danmakuOn
                 ? Icons.subtitles_rounded
                 : Icons.subtitles_off_rounded,
-            label: danmakuOn ? '弹幕开' : '弹幕关',
+            label: danmakuOn ? 'Danmaku Nyala' : 'Danmaku Mati',
             onTap: onToggleDanmaku,
             iconSize: iconSize,
           ),
           const SizedBox(height: 10),
           _RailAction(
             icon: Icons.tune_rounded,
-            label: '设置',
-            tooltip: '播放设置',
+            label: 'Pengaturan',
+            tooltip: 'Setelan Pemutaran',
             onTap: onMore,
             iconSize: iconSize,
           ),
           const SizedBox(height: 18),
           _RailAction(
             icon: favorited ? Icons.star_rounded : Icons.star_border_rounded,
-            label: favorited ? '已收藏' : '收藏',
+            label: favorited ? 'Terfavorit' : 'Favorit',
             onTap: onFavorite,
             iconColor: favorited ? const Color(0xFFFFC94D) : null,
             iconSize: iconSize,
@@ -6381,27 +6381,27 @@ class _ActionRail extends StatelessWidget {
             icon: danmakuOn
                 ? Icons.subtitles_rounded
                 : Icons.subtitles_off_rounded,
-            label: danmakuOn ? '弹幕开' : '弹幕关',
+            label: danmakuOn ? 'Danmaku Nyala' : 'Danmaku Mati',
             onTap: onToggleDanmaku,
           ),
           const SizedBox(height: 10),
           // 开关旁边紧邻设置入口：桌面端开浮动面板。
           _RailAction(
             icon: Icons.tune_rounded,
-            label: '弹幕设置',
+            label: 'Setelan Danmaku',
             onTap: onDanmakuSettings,
           ),
           const SizedBox(height: 18),
           _RailAction(
             icon: favorited ? Icons.star_rounded : Icons.star_border_rounded,
-            label: favorited ? '已收藏' : '收藏',
+            label: favorited ? 'Terfavorit' : 'Favorit',
             onTap: onFavorite,
             iconColor: favorited ? const Color(0xFFFFC94D) : null,
           ),
           const SizedBox(height: 20),
           _RailAction(
             icon: Icons.forward_rounded,
-            label: '分享',
+            label: 'Bagikan',
             onTap: onShare,
           ),
         ],
@@ -6522,7 +6522,7 @@ class _NextEpisodePanel extends StatelessWidget {
             Row(
               children: <Widget>[
                 const Text(
-                  '下一集',
+                  'Episode Berikutnya',
                   style: TextStyle(
                     fontSize: 15,
                     height: 1.2,
@@ -6532,7 +6532,7 @@ class _NextEpisodePanel extends StatelessWidget {
                 ),
                 const Spacer(),
                 Text(
-                  '自动播放',
+                  'Putar otomatis',
                   style: TextStyle(
                     fontSize: 10.5,
                     height: 1.2,
@@ -6570,7 +6570,7 @@ class _NextEpisodePanel extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
                             Text(
-                              '第$nextEpisode集',
+                              'Episode $nextEpisode',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -6624,7 +6624,7 @@ class _AutoPlaySwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       toggled: value,
-      label: '自动播放',
+      label: 'Putar otomatis',
       child: GestureDetector(
         onTap: onToggle,
         behavior: HitTestBehavior.opaque,
@@ -6660,7 +6660,7 @@ class _AutoPlaySwitch extends StatelessWidget {
 
 /// 选集面板：季 chips + 分集网格。
 ///
-/// 点季只切换"当前要选哪一季的分集列表"，不立即换播放画面；
+/// 点季只切换"Daftar episode musim mana yang sedang dipilih"，不立即换播放画面；
 /// 选中某一集后才把「季 + 集」一起交给播放页，避免误点季就跳走。
 class _EpisodeSheet extends StatefulWidget {
   const _EpisodeSheet({
@@ -6737,7 +6737,7 @@ class _EpisodeSheetState extends State<_EpisodeSheet> {
     setState(() {
       _seriesId = season.seriesId;
       _episodes = const <EpisodeInfo>[];
-      _error = empty ? '该季暂未开播，敬请期待' : null;
+      _error = empty ? 'Musim ini belum tayang, segera hadir' : null;
       _loading = !empty;
     });
     if (empty) {
@@ -6757,7 +6757,7 @@ class _EpisodeSheetState extends State<_EpisodeSheet> {
       setState(() {
         _episodes = list;
         _loading = false;
-        _error = list.isEmpty ? '该季暂未开播，敬请期待' : null;
+        _error = list.isEmpty ? 'Musim ini belum tayang, segera hadir' : null;
         // 数据到位后布局会变，下一帧再定位当前集。
         _scrollToCurrentPending = true;
       });
@@ -6808,10 +6808,10 @@ class _EpisodeSheetState extends State<_EpisodeSheet> {
     final double maxHeight = MediaQuery.sizeOf(context).height * 0.62;
     final bool sameSeason = _seriesId == widget.currentSeriesId;
     final String subtitle = _loading
-        ? '加载中'
+        ? 'Memuat'
         : _episodes.isEmpty
-        ? '暂无分集'
-        : '共${_episodes.length}集';
+        ? 'Belum ada episode'
+        : 'Total ${_episodes.length} episode';
     return SafeArea(
       top: false,
       child: ConstrainedBox(
@@ -6819,7 +6819,7 @@ class _EpisodeSheetState extends State<_EpisodeSheet> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            PlayerSheetHeader(title: '选集', subtitle: subtitle),
+            PlayerSheetHeader(title: 'Pilih Episode', subtitle: subtitle),
             if (_seasons.length > 1)
               SizedBox(
                 height: 40,
@@ -6846,7 +6846,7 @@ class _EpisodeSheetState extends State<_EpisodeSheet> {
                           child: Center(
                             child: Text(
                               season.index > 0
-                                  ? '第${season.index}季'
+                                  ? 'Musim ${season.index}'
                                   : season.title,
                               style: TextStyle(
                                 fontSize: 12.5,
@@ -6875,13 +6875,13 @@ class _EpisodeSheetState extends State<_EpisodeSheet> {
 
   Widget _buildBody(BuildContext context, bool sameSeason) {
     if (_loading) {
-      return _hint('正在加载分集…');
+      return _hint('Memuat episode…');
     }
     if (_error != null) {
       return _hint(_error!);
     }
     if (_episodes.isEmpty) {
-      return _hint('分集还在加载，请稍候…');
+      return _hint('Episode masih dimuat, tunggu sebentar…');
     }
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints box) {
@@ -6991,15 +6991,15 @@ class _QualitySheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             PlayerSheetHeader(
-              title: '清晰度',
-              subtitle: ordered.isEmpty ? '解析中' : '共${ordered.length}档',
+              title: 'Kualitas',
+              subtitle: ordered.isEmpty ? 'Meresolusi' : 'Total ${ordered.length} kualitas',
             ),
             Flexible(
               child: ordered.isEmpty
                   ? Padding(
                       padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
                       child: Text(
-                        '播放地址还在解析，请稍候…',
+                        'Alamat pemutar masih diresolusi, tunggu sebentar…',
                         style: TextStyle(
                           fontSize: 12.5,
                           color: Colors.white.withValues(alpha: 0.52),
@@ -7090,7 +7090,7 @@ class _SpeedSheet extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            const PlayerSheetHeader(title: '倍速播放', subtitle: '立即生效'),
+            const PlayerSheetHeader(title: 'Putar dengan kecepatan', subtitle: 'Berlaku seketika'),
             Flexible(
               child: GridView.builder(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
@@ -7149,7 +7149,7 @@ class _EpisodePick {
 }
 
 
-/// 让横向 Slider 不再"抓住"遥控器焦点。
+/// 让横向 Slider 不再"Tertahan"遥控器焦点。
 ///
 /// Slider 自己响应 ←/→ 调值是对的，但焦点落在它上面之后 ↑/↓ 也被吞掉，
 /// 遥控器就再也移不出去。这里给 Slider 挂一个自带 [FocusNode.onKeyEvent]

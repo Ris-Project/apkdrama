@@ -49,7 +49,7 @@ class _AboutScreenState extends State<AboutScreen> {
       body: AmbientGlow(
         child: Column(
           children: <Widget>[
-            const PageHeader(title: '关于我们'),
+            const PageHeader(title: 'Tentang Kami'),
             Expanded(
               child: ListView(
                 padding: EdgeInsets.fromLTRB(horizontal, 10, horizontal, 28),
@@ -61,14 +61,14 @@ class _AboutScreenState extends State<AboutScreen> {
                     children: <Widget>[
                       SettingTile(
                         icon: Icons.code_rounded,
-                        title: '开源仓库',
+                        title: 'Repositori Open Source',
                         value: projectRepoShort,
                         iconSize: 20,
                         onTap: () => openInBrowser(context, projectRepoUrl),
                       ),
                       SettingTile(
                         icon: Icons.language_rounded,
-                        title: '应用官网',
+                        title: 'Situs Resmi Aplikasi',
                         value: projectWebsiteShort,
                         iconSize: 20,
                         onTap: () =>
@@ -76,7 +76,7 @@ class _AboutScreenState extends State<AboutScreen> {
                       ),
                       SettingTile(
                         icon: Icons.person_outline_rounded,
-                        title: '作者',
+                        title: 'Penulis',
                         value: projectAuthorName,
                         iconSize: 20,
                         onTap: () =>
@@ -84,7 +84,7 @@ class _AboutScreenState extends State<AboutScreen> {
                       ),
                       SettingTile(
                         icon: Icons.star_outline_rounded,
-                        title: '给 open-apex-drama 点 Star',
+                        title: 'Beri Star untuk $projectRepoName',
                         value: 'GitHub',
                         showDivider: false,
                         iconSize: 20,
@@ -95,18 +95,18 @@ class _AboutScreenState extends State<AboutScreen> {
                   const SizedBox(height: 22),
                   AppPillButton(
                     icon: Icons.star_rounded,
-                    label: '去 GitHub 点个 Star，支持持续更新',
+                    label: 'Beri Star di GitHub untuk mendukung pembaruan berkelanjutan',
                     tone: AppButtonTone.gold,
                     expand: true,
                     onPressed: () => openInBrowser(context, projectRepoUrl),
                   ),
                   const SizedBox(height: 24),
                   Text(
-                    'ApexDrama 是一款基于开源 SDK 的第三方短剧客户端：'
-                    '非官方、免登录，追剧 / 收藏 / 历史与个人资料等数据'
-                    '全部保存在你的设备上，不依赖任何后端账号体系。'
-                    '项目在 GitHub 开源，喜欢的话去给 '
-                    '$projectRepoName 点个 Star 吧！',
+                    'ApexDrama adalah klien drama pihak ketiga berbasis SDK open source:'
+                    'Tidak resmi & tanpa login; data drama / favorit / riwayat / profil'
+                    'semua tersimpan di perangkatmu, tanpa sistem akun backend.'
+                    'Proyek ini open source di GitHub, kalau suka beri '
+                    'beri Star di $projectRepoName!',
                     style: TextStyle(
                       fontSize: 12,
                       height: 1.7,
@@ -115,9 +115,9 @@ class _AboutScreenState extends State<AboutScreen> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    '免责声明：本项目基于非官方接口，仅供学习研究，'
-                    '禁止商业用途与大规模采集。接口与内容版权归原平台'
-                    '所有，使用风险自负。',
+                    'Disclaimer: proyek ini memakai API tidak resmi, hanya untuk belajar & riset,'
+                    'Larang penggunaan komersial & pengambilan data masif. Hak cipta API dan konten'
+                    'milik platform asli, risiko penggunaan ditanggung sendiri.',
                     style: TextStyle(
                       fontSize: 10.5,
                       height: 1.6,

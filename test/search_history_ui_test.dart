@@ -45,8 +45,8 @@ void main() {
   testWidgets('历史为空时整段不渲染', (WidgetTester tester) async {
     await pumpSearch(tester);
 
-    expect(find.text('搜索历史'), findsNothing);
-    expect(find.text('猜你想搜'), findsOneWidget);
+    expect(find.text('Riwayat Pencarian'), findsNothing);
+    expect(find.text('Tebakan pencarianmu'), findsOneWidget);
   });
 
   testWidgets('有历史时按最新在前展示，且排在猜你想搜之前', (
@@ -55,12 +55,12 @@ void main() {
     searchHistory.value = <String>['总裁', '闪婚'];
     await pumpSearch(tester);
 
-    expect(find.text('搜索历史'), findsOneWidget);
+    expect(find.text('Riwayat Pencarian'), findsOneWidget);
     expect(find.text('总裁'), findsOneWidget);
     expect(find.text('闪婚'), findsOneWidget);
     // 纵向顺序：搜索历史标题在猜你想搜标题之上。
-    final double historyY = tester.getTopLeft(find.text('搜索历史')).dy;
-    final double guessY = tester.getTopLeft(find.text('猜你想搜')).dy;
+    final double historyY = tester.getTopLeft(find.text('Riwayat Pencarian')).dy;
+    final double guessY = tester.getTopLeft(find.text('Tebakan pencarianmu')).dy;
     expect(historyY, lessThan(guessY));
   });
 
@@ -76,7 +76,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // 首页态（热搜榜）已被结果态替换，且历史词已记录进本地列表。
-    expect(find.text('热搜榜'), findsNothing);
+    expect(find.text('Trending'), findsNothing);
     expect(find.textContaining('「财阀」'), findsWidgets);
     expect(find.text('闪婚老公是财阀'), findsOneWidget);
   });
@@ -96,13 +96,13 @@ void main() {
     searchHistory.value = <String>['总裁', '闪婚'];
     await pumpSearch(tester);
 
-    await tester.tap(find.text('清空'));
+    await tester.tap(find.text('Kosongkan'));
     await tester.pumpAndSettle();
 
     expect(searchHistory.value, isEmpty);
-    expect(find.text('搜索历史'), findsNothing);
+    expect(find.text('Riwayat Pencarian'), findsNothing);
     // 仍在首页态：清空不是搜索动作。
-    expect(find.text('热搜榜'), findsOneWidget);
+    expect(find.text('Trending'), findsOneWidget);
   });
 
   testWidgets('软胶囊仍保留长按语义（回归）', (WidgetTester tester) async {

@@ -58,8 +58,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
   /// 上一次输入法是否弹起。
   ///
   /// 遥控器/键盘场景下，输入法收起后输入框仍持有焦点，方向键会被它吃掉，
-  /// 导致推荐列表、联想项都选不中。这里监听窗口 insets：输入法从"弹起"
-  /// 变回"收起"时主动 unfocus，把方向键交还给页面。
+  /// 导致推荐列表、联想项都选不中。这里监听窗口 insets：输入法从"Terangkat"
+  /// 变回"Tutup"时主动 unfocus，把方向键交还给页面。
   bool _imeVisible = false;
 
   /// 输入框草稿（每次按键都更新）。
@@ -277,9 +277,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
     final Drama drama = Drama(
       id: candidate.seriesId,
       title: candidate.text,
-      kind: '短剧',
-      category: '短剧',
-      tags: const <String>['短剧'],
+      kind: 'Drama',
+      category: 'Drama',
+      tags: const <String>['Drama'],
       episodes: candidate.episodeCount,
       rating: 0,
       viewers: '',
@@ -398,7 +398,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
                         children: <Widget>[
                           AppIconButton(
                             icon: Icons.arrow_back_ios_new_rounded,
-                            tooltip: '返回',
+                            tooltip: 'Kembali',
                             onPressed: () =>
                                 Navigator.of(context).maybePop(),
                             size: 38,
@@ -407,7 +407,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            '搜索',
+                            'Cari',
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
@@ -452,7 +452,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
         children: <Widget>[
           AppIconButton(
             icon: Icons.arrow_back_ios_new_rounded,
-            tooltip: '返回',
+            tooltip: 'Kembali',
             onPressed: () => Navigator.of(context).maybePop(),
             size: 38,
             iconSize: 20,
@@ -490,7 +490,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
                 decoration: InputDecoration(
                   isDense: true,
                   border: InputBorder.none,
-                  hintText: '搜短剧、剧名',
+                  hintText: 'Cari drama / judul',
                   hintStyle: TextStyle(
                     fontSize: 13,
                     height: 1.25,
@@ -500,7 +500,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
                   suffixIcon: _draft.isEmpty
                       ? null
                       : IconButton(
-                          tooltip: '清空',
+                          tooltip: 'Kosongkan',
                           onPressed: _clear,
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints.tightFor(
@@ -522,7 +522,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
           ),
           const SizedBox(width: 8),
           AppPillButton(
-            label: '搜索',
+            label: 'Cari',
             onPressed: () => _submit(_controller.text),
             height: 38,
             horizontalPadding: 15,
@@ -550,8 +550,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
       error: (Object error, StackTrace stackTrace) => <Widget>[
         _errorSliver(
           icon: Icons.wifi_off_rounded,
-          title: '热搜加载失败',
-          message: '网络似乎开小差了，稍后再试试',
+          title: 'Gagal memuat trending',
+          message: 'Sepertinya jaringan sedang rewel, coba lagi nanti',
           onRetry: () => ref.invalidate(searchHomeProvider),
         ),
       ],
@@ -559,17 +559,17 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
         if (home.guesses.isEmpty && home.hotBoard.isEmpty)
           _errorSliver(
             icon: Icons.local_fire_department_rounded,
-            title: '暂无热搜数据',
-            message: '休息一下，稍后再来看看大家在追什么',
+            title: 'Belum ada data trending',
+            message: 'Istirahat sebentar, kembali lagi nanti untuk lihat apa yang sedang ditonton',
             onRetry: () => ref.invalidate(searchHomeProvider),
-            retryLabel: '刷新',
+            retryLabel: 'Segarkan',
           )
         else ...<Widget>[
           if (home.guesses.isNotEmpty) ...<Widget>[
             SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.fromLTRB(horizontal, 12, horizontal, 0),
-                child: const SectionHeader(title: '猜你想搜'),
+                child: const SectionHeader(title: 'Tebakan pencarianmu'),
               ),
             ),
             SliverToBoxAdapter(
@@ -597,7 +597,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.fromLTRB(horizontal, 20, horizontal, 0),
-              child: const SectionHeader(title: '热搜榜'),
+              child: const SectionHeader(title: 'Trending'),
             ),
           ),
           if (home.hotBoard.isEmpty)
@@ -606,8 +606,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
                 padding: const EdgeInsets.only(top: 18),
                 child: EmptyState(
                   icon: Icons.local_fire_department_rounded,
-                  title: '热搜榜暂时空空如也',
-                  message: '稍后再来看看大家在追什么',
+                  title: 'Trending sedang kosong',
+                  message: 'Kembali lagi nanti untuk lihat apa yang ramai',
                 ),
               ),
             )
@@ -653,8 +653,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: horizontal),
                     child: SectionHeader(
-                      title: '搜索历史',
-                      trailing: '清空',
+                      title: 'Riwayat Pencarian',
+                      trailing: 'Kosongkan',
                       trailingIcon: Icons.delete_outline_rounded,
                       onTrailingTap: () => unawaited(clearSearchHistory()),
                       showChevron: false,
@@ -721,8 +721,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
       error: (Object error, StackTrace stackTrace) => <Widget>[
         _errorSliver(
           icon: Icons.wifi_off_rounded,
-          title: '联想词加载失败',
-          message: '网络似乎开小差了，稍后再试试',
+          title: 'Gagal memuat saran kata',
+          message: 'Sepertinya jaringan sedang rewel, coba lagi nanti',
           onRetry: () => ref.invalidate(suggestProvider(_suggestQuery)),
         ),
       ],
@@ -734,8 +734,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
                 padding: const EdgeInsets.only(top: 18),
                 child: EmptyState(
                   icon: Icons.search_off_rounded,
-                  title: '暂无联想词',
-                  message: '直接点「搜索」找「$_suggestQuery」，或换个说法试试',
+                  title: 'Belum ada saran kata',
+                  message: 'Ketuk 「Cari」 langsung untuk mencari 「$_suggestQuery」, atau ganti kata',
                 ),
               ),
             ),
@@ -800,8 +800,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
       error: (Object error, StackTrace stackTrace) => <Widget>[
         _errorSliver(
           icon: Icons.wifi_off_rounded,
-          title: '搜索失败',
-          message: '网络似乎开小差了，稍后再试试',
+          title: 'Pencarian gagal',
+          message: 'Sepertinya jaringan sedang rewel, coba lagi nanti',
           onRetry: () => ref.invalidate(searchResultProvider(_committed)),
         ),
       ],
@@ -819,9 +819,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
           _committed,
         );
         final String summary = groups.hasSuggested
-            ? '「$_committed」 · 命中 ${groups.matched.length} 部 · '
-                  '猜你喜欢 ${groups.suggested.length} 部'
-            : '「$_committed」 · 找到 ${results.length} 部作品';
+            ? '「$_committed」 · cocok ${groups.matched.length} judul · '
+                  'Rekomendasi untukmu ${groups.suggested.length} judul'
+            : '「$_committed」 · menemukan ${results.length} karya';
         return <Widget>[
         SliverToBoxAdapter(
           child: Padding(
@@ -844,9 +844,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
               padding: const EdgeInsets.only(top: 14),
               child: EmptyState(
                 icon: Icons.search_off_rounded,
-                title: '没有找到相关短剧',
-                message: '换个关键词试试，或回到热搜榜看看大家在追什么',
-                actionLabel: '回到热搜榜',
+                title: 'Tidak menemukan drama terkait',
+                message: 'Coba kata kunci lain, atau kembali ke Trending untuk lihat apa yang ramai',
+                actionLabel: 'Kembali ke Trending',
                 onAction: _clear,
               ),
             ),
@@ -868,7 +868,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
                   horizontal,
                   0,
                 ),
-                child: const SectionHeader(title: '猜你喜欢'),
+                child: const SectionHeader(title: 'Rekomendasi untukmu'),
               ),
             ),
             _resultGrid(
@@ -885,7 +885,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
               padding: EdgeInsets.fromLTRB(horizontal, 14, horizontal, 6),
               child: Center(
                 child: AppPillButton(
-                  label: _loadingMore ? '加载中…' : '加载更多',
+                  label: _loadingMore ? 'Memuat…' : 'Muat lagi',
                   onPressed: _loadingMore
                       ? null
                       : () => _loadMore(_committed, page),
@@ -934,7 +934,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
     required String title,
     required String message,
     required VoidCallback onRetry,
-    String retryLabel = '点按重试',
+    String retryLabel = 'Ketuk untuk coba lagi',
   }) {
     return SliverToBoxAdapter(
       child: Padding(
@@ -974,7 +974,7 @@ class _HotRow extends StatelessWidget {
         : colors.textTertiary;
     return Semantics(
       button: true,
-      label: '热搜第$rank名，${candidate.text}',
+      label: 'Trending peringkat $rank，${candidate.text}',
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
@@ -1060,7 +1060,7 @@ class _SuggestRow extends StatelessWidget {
     final AppColors colors = context.colors;
     return Semantics(
       button: true,
-      label: '搜索$word',
+      label: 'Cari $word',
       child: InkWell(
         onTap: onTap,
         focusNode: focusNode,

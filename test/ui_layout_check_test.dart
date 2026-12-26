@@ -150,10 +150,10 @@ void main() {
       const RecentUpdatesScreen(),
       size: const Size(390, 844),
     );
-    expect(find.text('今天'), findsOneWidget);
+    expect(find.text('Hari Ini'), findsOneWidget);
     expect(find.byType(DramaCard), findsWidgets);
 
-    await tester.tap(find.text('明天'));
+    await tester.tap(find.text('Besok'));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -168,7 +168,7 @@ void main() {
       const Scaffold(body: HomeScreen()),
       size: const Size(390, 844),
     );
-    final Finder more = find.text('查看更多');
+    final Finder more = find.text('Lihat Lainnya');
     await tester.dragUntilVisible(
       more,
       find.byType(CustomScrollView),
@@ -190,11 +190,11 @@ void main() {
       DramaDetailScreen(drama: mockHero),
       size: const Size(390, 844),
     );
-    await tester.tap(find.text('详情'));
+    await tester.tap(find.text('Detail'));
     await tester.pumpAndSettle();
-    expect(find.text('分类'), findsOneWidget);
-    expect(find.text('状态'), findsOneWidget);
-    expect(find.text('全集已上线'), findsOneWidget);
+    expect(find.text('Kategori'), findsOneWidget);
+    expect(find.text('Status'), findsOneWidget);
+    expect(find.text('Semua episode sudah rilis'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -210,9 +210,9 @@ void main() {
 
     expect(find.text('20'), findsOneWidget);
     expect(find.text('21'), findsNothing);
-    expect(find.textContaining('展开全部'), findsOneWidget);
+    expect(find.textContaining('Buka semua'), findsOneWidget);
 
-    await tester.tap(find.textContaining('展开全部'));
+    await tester.tap(find.textContaining('Buka semua'));
     await tester.pumpAndSettle();
     expect(find.text('21'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -226,12 +226,12 @@ void main() {
     for (final bool dark in <bool>[false, true]) {
       await pumpScreen(tester, const SettingsScreen(), size: size, dark: dark);
 
-      final Finder backButton = find.byTooltip('返回');
+      final Finder backButton = find.byTooltip('Kembali');
       expect(backButton, findsOneWidget);
       final double backDx = tester.getTopLeft(backButton).dx;
       expect(backDx, lessThan(20), reason: 'back icon must hug the left edge');
 
-      final double titleCenterDx = tester.getCenter(find.text('设置')).dx;
+      final double titleCenterDx = tester.getCenter(find.text('Pengaturan')).dx;
       expect(
         (titleCenterDx - size.width / 2).abs(),
         lessThan(4),
@@ -439,17 +439,17 @@ void main() {
 
       // mock 环境聚合数据不带多季信息：季行不显示，页面主体照常渲染。
       expect(find.byKey(const Key('detail-season-row')), findsNothing);
-      expect(find.text('选集'), findsOneWidget);
-      expect(find.text('立即播放'), findsOneWidget);
+      expect(find.text('Pilih Episode'), findsOneWidget);
+      expect(find.text('Putar Sekarang'), findsOneWidget);
       // 聚合数据就绪后，相关推荐区渲染 seriesDetail 返回的列表。
-      expect(find.text('相关推荐'), findsOneWidget);
+      expect(find.text('Rekomendasi Terkait'), findsOneWidget);
       expect(find.text(mockDramas[1].title), findsOneWidget);
       expect(find.text(mockDramas[2].title), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets('detail uses server recommendation title instead of 相关推荐', (
+  testWidgets('detail uses server recommendation title instead of Rekomendasi Terkait', (
     WidgetTester tester,
   ) async {
     final SeriesDetailData comic = SeriesDetailData(
@@ -465,8 +465,8 @@ void main() {
       catalogRepository: _RecommendCatalog(comic),
     );
 
-    expect(find.text('更多漫剧'), findsOneWidget);
-    expect(find.text('相关推荐'), findsNothing);
+    expect(find.text('Lainnya · Drama Animasi'), findsOneWidget);
+    expect(find.text('Rekomendasi Terkait'), findsNothing);
     expect(find.text(mockDramas[1].title), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -486,8 +486,8 @@ void main() {
       catalogRepository: _RecommendCatalog(empty),
     );
 
-    expect(find.text('相关推荐'), findsNothing);
-    expect(find.text('查看更多'), findsNothing);
+    expect(find.text('Rekomendasi Terkait'), findsNothing);
+    expect(find.text('Lihat Lainnya'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -560,8 +560,8 @@ void main() {
   ) async {
     for (final Size size in sizes) {
       await pumpScreen(tester, const SearchScreen(), size: size);
-      expect(find.text('猜你想搜'), findsOneWidget);
-      expect(find.text('热搜榜'), findsOneWidget);
+      expect(find.text('Tebakan pencarianmu'), findsOneWidget);
+      expect(find.text('Trending'), findsOneWidget);
       // mock 热搜榜来自 mockFeatured：前三名标题必须渲染出来
       // （同时出现在猜你想搜 chip 里，因此是 findsWidgets）。
       expect(find.text('闪婚老公是财阀'), findsWidgets);
@@ -579,7 +579,7 @@ void main() {
       size: const Size(390, 844),
       dark: true,
     );
-    expect(find.text('热搜榜'), findsOneWidget);
+    expect(find.text('Trending'), findsOneWidget);
     expect(find.text('闪婚老公是财阀'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
@@ -593,7 +593,7 @@ void main() {
       size: const Size(320, 640),
       textScale: 1.3,
     );
-    expect(find.text('热搜榜'), findsOneWidget);
+    expect(find.text('Trending'), findsOneWidget);
     expect(find.text('闪婚老公是财阀'), findsWidgets);
   });
 
@@ -617,7 +617,7 @@ void main() {
   ) async {
     await pumpScreen(tester, const SearchScreen(), size: const Size(390, 844));
     await tester.enterText(find.byType(TextField), '财阀');
-    await tester.tap(find.text('搜索'));
+    await tester.tap(find.text('Cari'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     // mock 搜索按标题包含匹配：只有「闪婚老公是财阀」命中。
@@ -636,9 +636,9 @@ void main() {
         size: size,
       );
       // 筛选面板来自 filterPanelProvider：mock 返回「题材」一组 12 个选项。
-      expect(find.text('题材'), findsOneWidget);
+      expect(find.text('Genre'), findsOneWidget);
       expect(
-        find.descendant(of: find.byType(SoftChip), matching: find.text('都市')),
+        find.descendant(of: find.byType(SoftChip), matching: find.text('Urban')),
         findsOneWidget,
       );
       // 「全部」态：全量真实短剧网格（空 selections = 不筛选）。
@@ -657,8 +657,8 @@ void main() {
     );
 
     // mock 12 部按 6 条/页分页：首页应有「加载更多」与「已显示 6 部」。
-    expect(find.text('已显示 6 部'), findsOneWidget);
-    final Finder loadMore = find.text('加载更多');
+    expect(find.text('Menampilkan 6 judul'), findsOneWidget);
+    final Finder loadMore = find.text('Muat lagi');
     expect(loadMore, findsOneWidget);
 
     await tester.tap(loadMore);
@@ -668,7 +668,7 @@ void main() {
     // 第二页追加后拿全 12 部，「加载更多」消失、计数复位为「共 N 部」。
     // SliverGrid 懒加载只构建可见卡片，这里以计数与按钮消失为准。
     expect(loadMore, findsNothing);
-    expect(find.text('共 12 部'), findsOneWidget);
+    expect(find.text('Total 12 judul'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -682,20 +682,20 @@ void main() {
     );
 
     // 「全部」先加载第二页（共 12 部）。
-    await tester.tap(find.text('加载更多'));
+    await tester.tap(find.text('Muat lagi'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
-    expect(find.text('共 12 部'), findsOneWidget);
+    expect(find.text('Total 12 judul'), findsOneWidget);
 
     // 切到「古装」筛选：追加页作废，只展示该题材首页（3 部）。
     await tester.tap(
-      find.descendant(of: find.byType(SoftChip), matching: find.text('古装')),
+      find.descendant(of: find.byType(SoftChip), matching: find.text('Kostum')),
     );
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
-    expect(find.text('古装 · 精选短剧'), findsOneWidget);
-    expect(find.text('共 3 部'), findsOneWidget);
+    expect(find.text('Kostum · Drama Pilihan'), findsOneWidget);
+    expect(find.text('Total 3 judul'), findsOneWidget);
     expect(find.byType(DramaCard), findsNWidgets(3));
     expect(tester.takeException(), isNull);
   });
@@ -725,10 +725,10 @@ void main() {
 
       // 未进全屏时按钮必须是「全屏」：图标要跟窗口全屏标志走，
       // 不能跟横屏布局走。
-      expect(find.byTooltip('全屏'), findsWidgets);
-      expect(find.byTooltip('退出全屏'), findsNothing);
+      expect(find.byTooltip('Layar Penuh'), findsWidgets);
+      expect(find.byTooltip('Keluar Layar Penuh'), findsNothing);
 
-      await tester.tap(find.byTooltip('全屏').first);
+      await tester.tap(find.byTooltip('Layar Penuh').first);
       await tester.pump();
       // 进全屏：先藏标题栏再设全屏。
       expect(
@@ -746,7 +746,7 @@ void main() {
       expect(enterTitleArgs['windowButtonVisibility'], isFalse);
 
       calls.clear();
-      await tester.tap(find.byTooltip('退出全屏').first);
+      await tester.tap(find.byTooltip('Keluar Layar Penuh').first);
       await tester.pump();
       // 退全屏：先出全屏再恢复标题栏。
       expect(
@@ -855,18 +855,18 @@ void main() {
     );
     final State<StatefulWidget> player = tester.state(find.byType(PlayerScreen));
     expect(backend.opens, 1);
-    expect(find.byTooltip('打开小窗'), findsNothing);
+    expect(find.byTooltip('Buka jendela kecil'), findsNothing);
 
     backend.setVideoSize(1280, 720, rotate: 90);
     await tester.pumpAndSettle();
 
     Future<void> enter(Size size) async {
-      await tester.tap(find.byTooltip('打开小窗'));
+      await tester.tap(find.byTooltip('Buka jendela kecil'));
       await tester.pump();
       tester.view.physicalSize = size;
       await tester.pump();
-      expect(find.byTooltip('选集'), findsNothing);
-      expect(find.byTooltip('返回播放窗口'), findsOneWidget);
+      expect(find.byTooltip('Pilih Episode'), findsNothing);
+      expect(find.byTooltip('Kembali ke jendela pemutar'), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
 
@@ -882,24 +882,24 @@ void main() {
     backend.setPlaying(true);
     await tester.pump();
     await tester.pump(const Duration(seconds: 4));
-    expect(find.byTooltip('返回播放窗口').hitTestable(), findsNothing);
+    expect(find.byTooltip('Kembali ke jendela pemutar').hitTestable(), findsNothing);
     backend.failOpen = true;
     await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
     await tester.pump();
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(find.byTooltip('后退 10 秒'), findsNothing);
-    expect(find.byTooltip('返回播放窗口').hitTestable(), findsOneWidget);
+    expect(find.byTooltip('Mundur 10 detik'), findsNothing);
+    expect(find.byTooltip('Kembali ke jendela pemutar').hitTestable(), findsOneWidget);
     await tester.pumpAndSettle();
-    expect(find.text('播放失败，请重试'), findsOneWidget);
-    expect(find.byTooltip('后退 10 秒'), findsNothing);
+    expect(find.text('Pemutaran gagal, silakan coba lagi'), findsOneWidget);
+    expect(find.byTooltip('Mundur 10 detik'), findsNothing);
     backend.setPlaying(false);
     backend.failOpen = false;
-    await tester.tap(find.text('重试'));
+    await tester.tap(find.text('Coba Lagi'));
     await tester.pumpAndSettle();
     // 切集复用了相邻集预解析结果：开流失败会丢弃缓存自动重试一次，再失败
     // 才落到错误态，所以比不带预取时多一次 open。
     expect(backend.opens, 4);
-    expect(find.byTooltip('后退 10 秒'), findsOneWidget);
+    expect(find.byTooltip('Mundur 10 detik'), findsOneWidget);
     expect(calls.where((call) => call.method == 'setOrientation'), isEmpty);
     backend.setVideoSize(720, 1280, rotate: 270);
     await tester.pump();
@@ -914,12 +914,12 @@ void main() {
     );
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
-    expect(find.byTooltip('打开小窗'), findsOneWidget);
+    expect(find.byTooltip('Buka jendela kecil'), findsOneWidget);
     backend.setVideoSize(720, 1280, rotate: 270);
     await tester.pumpAndSettle();
     await enter(const Size(216, 384));
     expect(calls.last.arguments, isFalse);
-    await tester.tap(find.byTooltip('返回播放窗口'));
+    await tester.tap(find.byTooltip('Kembali ke jendela pemutar'));
     await tester.pump();
     expect(tester.state(find.byType(PlayerScreen)), same(player));
     backend.setVideoSize(720, 1280);
@@ -967,7 +967,7 @@ void main() {
     // 等下一集预解析的延时任务落地，否则测试结束时会报 pending timer。
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('打开小窗'), findsNothing);
+    expect(find.byTooltip('Buka jendela kecil'), findsNothing);
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
@@ -995,9 +995,9 @@ void main() {
     backend.setVideoSize(1280, 720);
     await tester.pumpAndSettle();
     // macOS 与 Windows 共用同一套入口判据与小窗布局，只是原生实现不同。
-    expect(find.byTooltip('打开小窗'), findsOneWidget);
+    expect(find.byTooltip('Buka jendela kecil'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('打开小窗'));
+    await tester.tap(find.byTooltip('Buka jendela kecil'));
     await tester.pump();
     tester.view.physicalSize = const Size(384, 216);
     await tester.pump();
@@ -1006,7 +1006,7 @@ void main() {
       1280 / 720,
     );
     expect(calls.where((call) => call.method == 'enter').single.arguments, isFalse);
-    expect(find.byTooltip('返回播放窗口'), findsOneWidget);
+    expect(find.byTooltip('Kembali ke jendela pemutar'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.dragFrom(const Offset(14, 65), const Offset(40, 10));
@@ -1031,7 +1031,7 @@ void main() {
     // 控制层自动隐藏避开了这一点）。
     tester.view.physicalSize = const Size(800, 600);
     await tester.pump();
-    expect(find.byTooltip('打开小窗'), findsOneWidget);
+    expect(find.byTooltip('Buka jendela kecil'), findsOneWidget);
     expect(calls.last.method, 'exit');
     // 开播后会在后台预解析下一集（mock 有 400ms 延迟），收尾把计时器走完，
     // 否则测试结束时会报「A Timer is still pending」。
@@ -1064,15 +1064,15 @@ void main() {
     );
     backend.setVideoSize(1280, 720);
     await tester.pumpAndSettle();
-    expect(find.byTooltip('打开小窗'), findsOneWidget);
+    expect(find.byTooltip('Buka jendela kecil'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('打开小窗'));
+    await tester.tap(find.byTooltip('Buka jendela kecil'));
     await tester.pumpAndSettle();
     // 原生拒绝后回滚：仍是主窗口形态，入口还能再点一次。
-    expect(find.byTooltip('打开小窗'), findsOneWidget);
-    expect(find.byTooltip('返回播放窗口'), findsNothing);
+    expect(find.byTooltip('Buka jendela kecil'), findsOneWidget);
+    expect(find.byTooltip('Kembali ke jendela pemutar'), findsNothing);
 
-    await tester.tap(find.byTooltip('打开小窗'));
+    await tester.tap(find.byTooltip('Buka jendela kecil'));
     await tester.pumpAndSettle();
     expect(enterCalls, 2);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
@@ -1098,7 +1098,7 @@ void main() {
     backend.setDuration(const Duration(seconds: 100));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('打开小窗'));
+    await tester.tap(find.byTooltip('Buka jendela kecil'));
     await tester.pump();
     tester.view.physicalSize = const Size(384, 216);
     await tester.pump();
@@ -1125,27 +1125,27 @@ void main() {
 
     // 「全部」态：全量剧集网格（mock filter 无筛选返回 12 部）。
     expect(find.byType(DramaCard), findsWidgets);
-    expect(find.text('全部短剧'), findsOneWidget);
+    expect(find.text('Semua Drama'), findsOneWidget);
 
     // 点「古装」chip → watch filterResultProvider('genre=古装')。
     await tester.tap(
-      find.descendant(of: find.byType(SoftChip), matching: find.text('古装')),
+      find.descendant(of: find.byType(SoftChip), matching: find.text('Kostum')),
     );
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
-    expect(find.text('古装 · 精选短剧'), findsOneWidget);
-    expect(find.text('共 3 部'), findsOneWidget);
+    expect(find.text('Kostum · Drama Pilihan'), findsOneWidget);
+    expect(find.text('Total 3 judul'), findsOneWidget);
     expect(find.byType(DramaCard), findsNWidgets(3));
     expect(find.text('穿越之王妃有点拽'), findsOneWidget);
 
     // 点回每组第一项「全部」（value=''）→ 回全量列表，标题复位。
     await tester.tap(
-      find.descendant(of: find.byType(SoftChip), matching: find.text('全部')),
+      find.descendant(of: find.byType(SoftChip), matching: find.text('Semua')),
     );
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
-    expect(find.text('全部短剧'), findsOneWidget);
+    expect(find.text('Semua Drama'), findsOneWidget);
     expect(find.byType(DramaCard), findsWidgets);
   });
 
@@ -1159,12 +1159,12 @@ void main() {
     );
 
     await tester.tap(
-      find.descendant(of: find.byType(SoftChip), matching: find.text('古装')),
+      find.descendant(of: find.byType(SoftChip), matching: find.text('Kostum')),
     );
     await tester.pump(const Duration(milliseconds: 120));
     // 「年代」在横滑列表靠后，先滚动到可见再点选。
     await tester.scrollUntilVisible(
-      find.descendant(of: find.byType(SoftChip), matching: find.text('年代')),
+      find.descendant(of: find.byType(SoftChip), matching: find.text('Era')),
       60,
       scrollable: find
           .descendant(
@@ -1175,14 +1175,14 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(
-      find.descendant(of: find.byType(SoftChip), matching: find.text('年代')),
+      find.descendant(of: find.byType(SoftChip), matching: find.text('Era')),
     );
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
     // 组内单选：后选的「年代」替换「古装」，不做并集（mock 里年代仅 1 部）。
-    expect(find.text('年代 · 精选短剧'), findsOneWidget);
-    expect(find.text('共 1 部'), findsOneWidget);
+    expect(find.text('Era · Drama Pilihan'), findsOneWidget);
+    expect(find.text('Total 1 judul'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -1197,17 +1197,17 @@ void main() {
 
     // mock 数据里没有 category=现言 的剧：结果为空 → EmptyState。
     await tester.tap(
-      find.descendant(of: find.byType(SoftChip), matching: find.text('现言')),
+      find.descendant(of: find.byType(SoftChip), matching: find.text('Roman Modern')),
     );
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
-    expect(find.text('该题材正在筹备中'), findsOneWidget);
+    expect(find.text('Genre ini sedang disiapkan'), findsOneWidget);
     expect(find.byType(DramaCard), findsNothing);
     // 「看全部」清空筛选回全量列表。
-    await tester.tap(find.text('看全部'));
+    await tester.tap(find.text('Lihat Semua'));
     await tester.pumpAndSettle();
-    expect(find.text('全部短剧'), findsOneWidget);
+    expect(find.text('Semua Drama'), findsOneWidget);
     expect(find.byType(DramaCard), findsWidgets);
   });
 
@@ -1217,9 +1217,9 @@ void main() {
     for (final Size size in sizes) {
       await pumpScreen(tester, const Scaffold(body: RankScreen()), size: size);
       // Tab 与条目均来自 rankPageProvider（MockRankRepository）。
-      expect(find.text('热播榜'), findsOneWidget);
-      expect(find.text('新剧榜'), findsOneWidget);
-      expect(find.text('完结榜'), findsOneWidget);
+      expect(find.text('Peringkat Terpopuler'), findsOneWidget);
+      expect(find.text('Peringkat Drama Baru'), findsOneWidget);
+      expect(find.text('Peringkat Tamat'), findsOneWidget);
       expect(find.text('1'), findsOneWidget);
     }
   });
@@ -1233,7 +1233,7 @@ void main() {
       size: const Size(320, 640),
       textScale: 1.3,
     );
-    expect(find.text('热播榜'), findsOneWidget);
+    expect(find.text('Peringkat Terpopuler'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -1247,8 +1247,8 @@ void main() {
       size: const Size(390, 844),
     );
 
-    expect(find.textContaining('看全集'), findsWidgets);
-    expect(find.text('推荐'), findsOneWidget);
+    expect(find.textContaining('Lihat Semua Episode'), findsWidgets);
+    expect(find.text('Rekomendasi'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -1260,18 +1260,18 @@ void main() {
       const Scaffold(body: RankScreen()),
       size: const Size(390, 844),
     );
-    expect(find.text('热播榜'), findsOneWidget);
-    expect(find.text('新剧榜'), findsOneWidget);
-    expect(find.text('完结榜'), findsOneWidget);
+    expect(find.text('Peringkat Terpopuler'), findsOneWidget);
+    expect(find.text('Peringkat Drama Baru'), findsOneWidget);
+    expect(find.text('Peringkat Tamat'), findsOneWidget);
 
     // 点 Tab 换 rankPageProvider([contentId, boardId]) 的数据源。
-    await tester.tap(find.text('新剧榜'));
+    await tester.tap(find.text('Peringkat Drama Baru'));
     await tester.pumpAndSettle();
-    expect(find.text('热播榜'), findsOneWidget);
+    expect(find.text('Peringkat Terpopuler'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.text('完结榜'));
+    await tester.tap(find.text('Peringkat Tamat'));
     await tester.pumpAndSettle();
     expect(find.text('1'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -1286,18 +1286,18 @@ void main() {
       PlayerScreen(drama: mockHero),
       size: const Size(390, 844),
     );
-    await tester.tap(find.byTooltip('播放设置'));
+    await tester.tap(find.byTooltip('Setelan Pemutaran'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('清晰度'));
+    await tester.tap(find.text('Kualitas'));
     await tester.pumpAndSettle();
-    expect(find.text('清晰度'), findsOneWidget);
+    expect(find.text('Kualitas'), findsOneWidget);
     // 纯 UI 环境下 bundle 未解析，面板呈现解析中空态而不是崩溃。
-    expect(find.text('播放地址还在解析，请稍候…'), findsOneWidget);
+    expect(find.text('Alamat pemutar masih diresolusi, tunggu sebentar…'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.byTooltip('关闭'));
+    await tester.tap(find.byTooltip('Tutup'));
     await tester.pumpAndSettle();
-    expect(find.text('清晰度'), findsNothing);
+    expect(find.text('Kualitas'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -1311,9 +1311,9 @@ void main() {
     );
     // 纯 UI 环境下 Player 未就绪，右侧操作栏与底部兜底控制行会同时渲染
     // 倍速入口（Windows 因走桌面布局只渲染一处）。两者打开同一面板，取第一个。
-    await tester.tap(find.text('倍速').first);
+    await tester.tap(find.text('Kecepatan').first);
     await tester.pumpAndSettle();
-    expect(find.text('倍速播放'), findsOneWidget);
+    expect(find.text('Putar dengan kecepatan'), findsOneWidget);
     expect(find.text('0.5x'), findsOneWidget);
     expect(find.text('2.0x'), findsOneWidget);
     expect(find.text('4.0x'), findsOneWidget);
@@ -1323,7 +1323,7 @@ void main() {
     await tester.tap(find.text('5.0x'));
     await tester.pumpAndSettle();
     expect(find.text('5x'), findsWidgets);
-    expect(find.text('倍速'), findsNothing);
+    expect(find.text('Kecepatan'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -1436,13 +1436,13 @@ void main() {
       PlayerScreen(drama: mockHero),
       size: const Size(390, 844),
     );
-    expect(find.text('第1集'), findsOneWidget);
+    expect(find.text('Episode 1'), findsOneWidget);
 
     await tester.drag(find.byType(PlayerScreen), const Offset(0, -400));
     await tester.pump(const Duration(milliseconds: 320));
     await tester.pumpAndSettle();
 
-    expect(find.text('第2集'), findsOneWidget);
+    expect(find.text('Episode 2'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -1461,7 +1461,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
-    expect(find.text('第2集'), findsOneWidget);
+    expect(find.text('Episode 2'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -1474,8 +1474,8 @@ void main() {
       size: const Size(390, 844),
     );
 
-    expect(find.text('下一集'), findsNothing);
-    expect(find.byTooltip('播放设置'), findsOneWidget);
+    expect(find.text('Episode Berikutnya'), findsNothing);
+    expect(find.byTooltip('Setelan Pemutaran'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -1488,13 +1488,13 @@ void main() {
       size: const Size(390, 844),
     );
 
-    await tester.tap(find.byTooltip('播放设置'));
+    await tester.tap(find.byTooltip('Setelan Pemutaran'));
     await tester.pumpAndSettle();
 
-    expect(find.text('清晰度'), findsOneWidget);
-    expect(find.text('弹幕设置'), findsOneWidget);
-    expect(find.text('自动播放'), findsOneWidget);
-    expect(find.text('音量'), findsOneWidget);
+    expect(find.text('Kualitas'), findsOneWidget);
+    expect(find.text('Setelan Danmaku'), findsOneWidget);
+    expect(find.text('Putar otomatis'), findsOneWidget);
+    expect(find.text('Volume'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -1509,8 +1509,8 @@ void main() {
         size: const Size(800, 1000),
       );
 
-      expect(find.text('下一集'), findsOneWidget);
-      expect(find.byTooltip('播放设置'), findsNothing);
+      expect(find.text('Episode Berikutnya'), findsOneWidget);
+      expect(find.byTooltip('Setelan Pemutaran'), findsNothing);
       expect(tester.takeException(), isNull);
     } finally {
       debugDefaultTargetPlatformOverride = null;
@@ -1536,14 +1536,14 @@ void main() {
     );
     expect(find.text('存储剧甲'), findsOneWidget);
     expect(find.text('存储剧乙'), findsOneWidget);
-    expect(find.text('已观看至 3 集 / 共 80 集'), findsOneWidget);
-    expect(find.text('已看 45%'), findsOneWidget);
-    expect(find.text('已看 30%'), findsOneWidget);
+    expect(find.text('Sampai episode 3 dari 80 episode'), findsOneWidget);
+    expect(find.text('Ditonton 45%'), findsOneWidget);
+    expect(find.text('Ditonton 30%'), findsOneWidget);
     final double topA = tester.getTopLeft(find.text('存储剧甲')).dy;
     final double topB = tester.getTopLeft(find.text('存储剧乙')).dy;
     expect(topA, lessThan(topB), reason: 'continue list is time-desc');
     // 收藏横滑 rail 来自同一 store 的收藏列表。
-    expect(find.text('我的收藏'), findsOneWidget);
+    expect(find.text('Favorit Saya'), findsOneWidget);
     expect(find.text('收藏剧丙'), findsOneWidget);
 
     // 历史：计数 + 时间倒序。
@@ -1552,10 +1552,10 @@ void main() {
       following(FollowingTab.history),
       size: const Size(390, 844),
     );
-    expect(find.text('共 2 条观看记录'), findsOneWidget);
+    expect(find.text('Total 2 riwayat tontonan'), findsOneWidget);
     expect(find.text('存储剧甲'), findsOneWidget);
     expect(find.text('存储剧乙'), findsOneWidget);
-    expect(find.text('看到第 3 集 / 共 80 集'), findsOneWidget);
+    expect(find.text('Sampai episode 3 dari 80 episode'), findsOneWidget);
     final double historyTopA = tester.getTopLeft(find.text('存储剧甲')).dy;
     final double historyTopB = tester.getTopLeft(find.text('存储剧乙')).dy;
     expect(historyTopA, lessThan(historyTopB), reason: 'history is time-desc');
@@ -1568,7 +1568,7 @@ void main() {
     );
     expect(find.byType(DramaCard), findsOneWidget);
     expect(find.text('收藏剧丙'), findsOneWidget);
-    expect(find.text('全52集'), findsOneWidget);
+    expect(find.text('Total 52 episode'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -1581,20 +1581,20 @@ void main() {
       following(FollowingTab.history),
       size: const Size(390, 844),
     );
-    expect(find.text('共 2 条观看记录'), findsOneWidget);
+    expect(find.text('Total 2 riwayat tontonan'), findsOneWidget);
 
     // 单条删除：删掉最新的甲，乙仍在。
-    await tester.tap(find.byTooltip('删除记录').first);
+    await tester.tap(find.byTooltip('Hapus Catatan').first);
     await tester.pumpAndSettle();
-    expect(find.text('共 1 条观看记录'), findsOneWidget);
+    expect(find.text('Total 1 riwayat tontonan'), findsOneWidget);
     expect(find.text('存储剧甲'), findsNothing);
     expect(find.text('存储剧乙'), findsOneWidget);
 
     // 清空：现有按钮接线 clearHistory，列表被空态替换。
-    await tester.tap(find.text('清空'));
+    await tester.tap(find.text('Kosongkan'));
     await tester.pumpAndSettle();
-    expect(find.text('还没有观看记录'), findsOneWidget);
-    expect(find.text('共 1 条观看记录'), findsNothing);
+    expect(find.text('Belum ada riwayat tontonan'), findsOneWidget);
+    expect(find.text('Total 1 riwayat tontonan'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -1607,13 +1607,13 @@ void main() {
       DramaDetailScreen(drama: mockHero),
       size: const Size(390, 844),
     );
-    expect(find.byTooltip('收藏'), findsOneWidget);
-    expect(find.byTooltip('取消收藏'), findsNothing);
+    expect(find.byTooltip('Favorit'), findsOneWidget);
+    expect(find.byTooltip('Hapus Favorit'), findsNothing);
 
     // toggle 写入 store 并落盘（mock prefs），图标随状态切换。
-    await tester.tap(find.byTooltip('收藏'));
+    await tester.tap(find.byTooltip('Favorit'));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('取消收藏'), findsOneWidget);
+    expect(find.byTooltip('Hapus Favorit'), findsOneWidget);
 
     // 新的 ProviderScope 重新读 store：追剧收藏页出现该剧。
     await pumpScreen(
@@ -1630,17 +1630,17 @@ void main() {
       DramaDetailScreen(drama: mockHero),
       size: const Size(390, 844),
     );
-    expect(find.byTooltip('取消收藏'), findsOneWidget);
-    await tester.tap(find.byTooltip('取消收藏'));
+    expect(find.byTooltip('Hapus Favorit'), findsOneWidget);
+    await tester.tap(find.byTooltip('Hapus Favorit'));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('收藏'), findsOneWidget);
+    expect(find.byTooltip('Favorit'), findsOneWidget);
 
     await pumpScreen(
       tester,
       following(FollowingTab.favorites),
       size: const Size(390, 844),
     );
-    expect(find.text('还没有收藏的短剧'), findsOneWidget);
+    expect(find.text('Belum ada drama favorit'), findsOneWidget);
     expect(find.byType(DramaCard), findsNothing);
     expect(tester.takeException(), isNull);
   });

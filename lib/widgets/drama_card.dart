@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/drama.dart';
 import '../theme/app_colors.dart';
 import '../utils/season_badge.dart';
+import '../utils/zh_ui.dart';
 import 'poster_artwork.dart';
 
 class DramaCard extends StatelessWidget {
@@ -27,8 +28,8 @@ class DramaCard extends StatelessWidget {
     final AppColors colors = context.colors;
     // 真实数据可能没有评分（rating<=0）与在追数（viewers 为空），此时隐藏。
     final String metaLine = drama.rating > 0
-        ? '${drama.ratingLabel}分 · ${drama.category}'
-        : drama.category;
+        ? '${drama.ratingLabel} · ${zhUi(drama.category)}'
+        : zhUi(drama.category);
     // 季号角标只在开启且确属多季合集时识别：单季剧没有季号可言，
     // 不跑正则，也避免把「全3季」这类总季数误当季号。多季判定优先用
     // 精确季数；只有详情标记（isMultiSeason）时也能识别季号——
@@ -43,8 +44,8 @@ class DramaCard extends StatelessWidget {
     // 左下角要拿到真实总季数才合并成「共X季N集」；只有多季标记、
     // 未知季数时维持「全N集」，不显示含糊的季数。
     final String episodeBadge = multiSeason
-        ? '共${drama.seasonCount}季${drama.episodes}集'
-        : '全${drama.episodes}集';
+        ? '${drama.seasonCount} musim · ${drama.episodes} episode'
+        : 'Total ${drama.episodes} episode';
     return Semantics(
       button: true,
       label: '${drama.title}，${drama.metaLabel}'

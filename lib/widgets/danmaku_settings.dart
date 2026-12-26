@@ -47,15 +47,15 @@ class DanmakuSettingsSheet extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                const _SheetTitle(title: '弹幕设置', subtitle: '点选立即生效'),
-                const DanmakuSectionLabel('字号'),
+                const _SheetTitle(title: 'Setelan Danmaku', subtitle: 'Berlaku seketika saat dipilih'),
+                const DanmakuSectionLabel('Ukuran huruf'),
                 _Segmented<double>(
                   choices: kMobileDanmakuSizes,
                   selected: settings.fontSize,
                   onSelected: (double value) =>
                       applyDanmakuSettings(settings.copyWith(fontSize: value)),
                 ),
-                const DanmakuSectionLabel('速度'),
+                const DanmakuSectionLabel('Kecepatan'),
                 _Segmented<int>(
                   choices: kMobileDanmakuSpeeds,
                   selected: settings.travel.inMilliseconds,
@@ -63,7 +63,7 @@ class DanmakuSettingsSheet extends StatelessWidget {
                     settings.copyWith(travel: Duration(milliseconds: value)),
                   ),
                 ),
-                const DanmakuSectionLabel('出现位置'),
+                const DanmakuSectionLabel('Posisi tampil'),
                 _Segmented<DanmakuArea>(
                   choices: kDanmakuAreas,
                   selected: settings.area,

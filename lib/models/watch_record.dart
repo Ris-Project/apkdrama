@@ -18,9 +18,9 @@ class WatchRecord {
   /// Episode the user stopped at.
   final int lastEpisode;
 
-  String get progressLabel => '看到 ${(progress * 100).round()}%';
+  String get progressLabel => 'Ditonton ${(progress * 100).round()}%';
 
-  String get episodeLabel => '看到第 $lastEpisode 集 / 共 ${drama.episodes} 集';
+  String get episodeLabel => 'Sampai episode $lastEpisode dari ${drama.episodes} episode';
 
   String get percentLabel => '${(progress * 100).round()}%';
 }

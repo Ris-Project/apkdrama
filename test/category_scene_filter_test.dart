@@ -126,14 +126,14 @@ void main() {
     await _pumpCategory(tester, repo);
 
     // 展开全部筛选行，先选 default 面板里的「冒险」(cate_9163)。
-    await tester.tap(find.text('展开全部筛选'));
+    await tester.tap(find.text('Buka semua filter'));
     await tester.pumpAndSettle();
     await tester.tap(_chip('冒险'));
     await tester.pumpAndSettle();
     expect(repo.filters.last['category_dim_theme'], <String>['cate_9163']);
 
     // 切到漫剧：面板必须按 comic_series 重新拉，旧 scene 的主题要清掉。
-    await tester.tap(_chip('漫剧'));
+    await tester.tap(_chip('Drama Animasi'));
     await tester.pumpAndSettle();
     expect(repo.panelGenres, contains('comic_series'));
     expect(repo.filters.last, <String, List<String>>{
@@ -149,7 +149,7 @@ void main() {
     });
 
     // 组内单选：改选「动作」只替换主题，不会和「冒险」求并集。
-    await tester.tap(_chip('动作'));
+    await tester.tap(_chip('Aksi'));
     await tester.pumpAndSettle();
     expect(repo.filters.last, <String, List<String>>{
       'genre': <String>['comic_series'],
@@ -207,8 +207,8 @@ void main() {
         ),
       ),
     );
-    expect(find.text('内容已下架或暂不可用'), findsOneWidget);
-    expect(find.text('网络异常，请检查网络后重试'), findsNothing);
+    expect(find.text('Konten sudah dihapus atau belum tersedia'), findsOneWidget);
+    expect(find.text('Jaringan bermasalah, periksa koneksi lalu coba lagi'), findsNothing);
   });
 
   testWidgets('网络错误仍提示检查网络', (WidgetTester tester) async {
@@ -222,6 +222,6 @@ void main() {
         ),
       ),
     );
-    expect(find.text('网络异常，请检查网络后重试'), findsOneWidget);
+    expect(find.text('Jaringan bermasalah, periksa koneksi lalu coba lagi'), findsOneWidget);
   });
 }

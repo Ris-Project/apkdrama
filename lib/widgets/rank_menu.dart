@@ -33,7 +33,7 @@ class RankMenu {
         groups.add(
           RankContentGroup(
             contentId: tab.contentId,
-            label: tab.contentLabel.isEmpty ? '全部' : tab.contentLabel,
+            label: tab.contentLabel.isEmpty ? 'Semua' : tab.contentLabel,
           )..boards.add(tab),
         );
       }

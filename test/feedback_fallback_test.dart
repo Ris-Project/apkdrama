@@ -34,14 +34,14 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
-        home: const FeedbackScreen(fallbackReason: '网络异常，请检查网络后重试'),
+        home: const FeedbackScreen(fallbackReason: 'Jaringan bermasalah, periksa koneksi lalu coba lagi'),
       ),
     );
     await tester.pump();
 
-    expect(find.text('真实数据拉取失败，已回退演示数据'), findsOneWidget);
-    expect(find.text('反馈此问题（GitHub Issue）'), findsOneWidget);
-    expect(find.textContaining('网络异常，请检查网络后重试'), findsOneWidget);
+    expect(find.text('Data nyata gagal diambil, beralih ke data demo'), findsOneWidget);
+    expect(find.text('Laporkan masalah ini（GitHub Issue）'), findsOneWidget);
+    expect(find.textContaining('Jaringan bermasalah, periksa koneksi lalu coba lagi'), findsOneWidget);
   });
 
   testWidgets('普通入口打开反馈页不显示回退卡片', (WidgetTester tester) async {
@@ -50,6 +50,6 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('真实数据拉取失败，已回退演示数据'), findsNothing);
+    expect(find.text('Data nyata gagal diambil, beralih ke data demo'), findsNothing);
   });
 }

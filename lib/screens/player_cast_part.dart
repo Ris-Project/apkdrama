@@ -135,7 +135,7 @@ extension _PlayerScreenCast on _PlayerScreenState {
             ),
           )
           .catchError((Object error) {
-            debugPrint('[cast] 进度落盘失败: $error');
+            debugPrint('[cast] gagal menyimpan progres: $error');
           }),
     );
   }

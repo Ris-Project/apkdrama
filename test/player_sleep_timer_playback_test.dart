@@ -96,7 +96,7 @@ void main() {
   }
 
   Future<void> pick(WidgetTester tester, String option) async {
-    await tester.tap(find.byTooltip('定时关闭'));
+    await tester.tap(find.byTooltip('Timer Mati Otomatis'));
     await tester.pumpAndSettle();
     await tester.tap(find.text(option));
     await tester.pump();
@@ -128,7 +128,7 @@ void main() {
       (WidgetTester tester) async {
         final Future<bool> result = await openFullPlayer(tester);
         final FakePlatformPlayer player = created.single;
-        await pick(tester, '播完本集');
+        await pick(tester, 'Setelah Episode Ini');
         player.calls.clear();
 
         player.emitEpisodeEnd();
@@ -139,7 +139,7 @@ void main() {
         expect(player.disposed, isFalse);
         expect(find.byType(PlayerScreen), findsOneWidget);
         // 到点即解除定时：退场期间顶栏入口不再显示「播完本集」。
-        expect(find.text('播完本集'), findsNothing);
+        expect(find.text('Setelah Episode Ini'), findsNothing);
 
         await tester.pumpAndSettle();
         expect(
@@ -171,7 +171,7 @@ void main() {
           reason: '应打开下一集',
         );
         expect(player.disposed, isFalse);
-        expect(find.textContaining('第2集'), findsWidgets);
+        expect(find.textContaining('Episode 2'), findsWidgets);
         expect(find.byType(PlayerScreen), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
@@ -182,7 +182,7 @@ void main() {
       (WidgetTester tester) async {
         final Future<bool> result = await openFullPlayer(tester);
         final FakePlatformPlayer player = created.single;
-        await pick(tester, '15分钟');
+        await pick(tester, '15 mnt');
         player.tickPosition(const Duration(seconds: 77));
         await tester.pump();
         player.calls.clear();
@@ -213,12 +213,12 @@ void main() {
       (WidgetTester tester) async {
         final Future<bool> result = await openFullPlayer(tester);
         final FakePlatformPlayer player = created.single;
-        await tester.tap(find.byTooltip('定时关闭'));
+        await tester.tap(find.byTooltip('Timer Mati Otomatis'));
         await tester.pumpAndSettle();
 
         // 定时从点选那一刻开始计时，之后每 1000ms 一次 tick（相位已知），
         // 才能把「到点」精确安排在下一集开流前的退场窗口里。
-        await tester.tap(find.text('15分钟'));
+        await tester.tap(find.text('15 mnt'));
         await tester.pump();
         clock.advance(
           const Duration(minutes: 14, seconds: 59, milliseconds: 500),
@@ -253,9 +253,9 @@ void main() {
       (WidgetTester tester) async {
         final Future<bool> result = await openFullPlayer(tester);
         final FakePlatformPlayer player = created.single;
-        await pick(tester, '播完本集');
+        await pick(tester, 'Setelah Episode Ini');
 
-        await tester.tap(find.byTooltip('返回'));
+        await tester.tap(find.byTooltip('Kembali'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
         expect(find.byType(PlayerScreen), findsOneWidget);
@@ -282,7 +282,7 @@ void main() {
     }
 
     Future<void> openFullFromFeed(WidgetTester tester) async {
-      await tester.tap(find.text('看全集'));
+      await tester.tap(find.text('Lihat Semua Episode'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       await settle(tester, 12);
@@ -311,7 +311,7 @@ void main() {
       WidgetTester tester,
     ) async {
       await pumpFeedWhileLoading(tester);
-      await tester.tap(find.text('看全集'));
+      await tester.tap(find.text('Lihat Semua Episode'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       await settle(tester, 12);
@@ -330,12 +330,12 @@ void main() {
       WidgetTester tester,
     ) async {
       await pumpFeedWhileLoading(tester);
-      await tester.tap(find.text('看全集'));
+      await tester.tap(find.text('Lihat Semua Episode'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       await settle(tester, 12);
 
-      await tester.tap(find.byTooltip('返回'));
+      await tester.tap(find.byTooltip('Kembali'));
       await tester.pumpAndSettle();
       await settle(tester, 6);
 
@@ -355,7 +355,7 @@ void main() {
 
       await openFullFromFeed(tester);
       await revealControls(tester);
-      await pick(tester, '15分钟');
+      await pick(tester, '15 mnt');
       feed.calls.clear();
 
       clock.advance(const Duration(minutes: 15));
@@ -385,7 +385,7 @@ void main() {
       await openFullFromFeed(tester);
       feed.calls.clear();
       await revealControls(tester);
-      await tester.tap(find.byTooltip('返回'));
+      await tester.tap(find.byTooltip('Kembali'));
       await tester.pumpAndSettle();
 
       expect(find.byType(PlayerScreen), findsNothing);

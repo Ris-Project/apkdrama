@@ -250,7 +250,7 @@ final homeFeedProvider = FutureProvider.family<HomeFeed, HomeFeedKey>(
       // 服务端应答正常但列表为空也可能与门禁有关，一并留痕。
       return await _fallback(
         key.channelLabel,
-        '该频道暂时没有内容',
+        'Channel ini belum punya konten',
         kind: NetErrorKind.empty,
       );
     } on ApiException catch (error) {
@@ -261,7 +261,7 @@ final homeFeedProvider = FutureProvider.family<HomeFeed, HomeFeedKey>(
       );
     } on UnsupportedError {
       // 频道未接入是配置问题而非网络错误，不进日志。
-      return await _fallback(key.channelLabel, '该频道暂未接入真实数据');
+      return await _fallback(key.channelLabel, 'Channel ini belum tersambung ke data nyata');
     }
   },
 );

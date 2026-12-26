@@ -15,11 +15,11 @@ final ValueNotifier<int> screenRotationTurns = ValueNotifier<int>(0);
 String screenRotationTooltip(int turns) {
   switch (turns % 4) {
     case 1:
-      return '旋转画面（逆时针）';
+      return 'Putar gambar (berlawanan arah jam)';
     case 3:
-      return '还原画面方向';
+      return 'Kembalikan orientasi gambar';
     default:
-      return '旋转画面（顺时针）';
+      return 'Putar gambar (searah jarum jam)';
   }
 }
 

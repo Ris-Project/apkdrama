@@ -111,7 +111,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  '编辑昵称',
+                  'Edit Nama Panggilan',
                   style: TextStyle(
                     fontSize: 16,
                     height: 1.2,
@@ -132,7 +132,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                   decoration: InputDecoration(
                     counterText: '',
-                    hintText: '给自己起个名字吧',
+                    hintText: 'Beri nama untukmu',
                     hintStyle: TextStyle(
                       fontSize: 14,
                       color: colors.textTertiary,
@@ -159,7 +159,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
                 const SizedBox(height: 18),
                 AppPillButton(
-                  label: '保存',
+                  label: 'Simpan',
                   expand: true,
                   onPressed: () =>
                       Navigator.of(sheetContext).pop(controller.text),
@@ -235,7 +235,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     if (UpdateService.isSupported) ...<Widget>[
                       AppPillButton(
                         icon: Icons.system_update_rounded,
-                        label: _checkingUpdate ? '正在检查更新…' : '检查更新',
+                        label: _checkingUpdate ? 'Memeriksa pembaruan…' : 'Periksa Pembaruan',
                         expand: true,
                         onPressed: _checkingUpdate ? null : _checkUpdate,
                       ),
@@ -243,7 +243,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ],
                     AppPillButton(
                       icon: Icons.star_rounded,
-                      label: '去 GitHub 给 $projectRepoName 点 Star',
+                      label: 'Beri Star di GitHub untuk $projectRepoName',
                       tone: AppButtonTone.gold,
                       expand: true,
                       onPressed: () => openInBrowser(context, projectRepoUrl),
@@ -383,7 +383,7 @@ class _StatsRow extends StatelessWidget {
       '$favoriteCount',
       '$historyCount',
     ];
-    const List<String> labels = <String>['追剧', '收藏', '历史'];
+    const List<String> labels = <String>['Mengikuti', 'Favorit', 'Riwayat'];
 
     return Row(
       children: <Widget>[
@@ -470,7 +470,7 @@ class _MembershipBanner extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       Text(
-                        '尊享会员',
+                        'Member VIP',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -482,7 +482,7 @@ class _MembershipBanner extends StatelessWidget {
                       ),
                       SizedBox(height: 2),
                       Text(
-                        '解锁更多精彩内容',
+                        'Buka lebih banyak konten seru',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -507,7 +507,7 @@ class _MembershipBanner extends StatelessWidget {
                         vertical: 8,
                       ),
                       child: Text(
-                        '开通会员',
+                        'Aktifkan Member',
                         style: TextStyle(
                           fontSize: 11.5,
                           height: 1.1,
@@ -563,19 +563,19 @@ class _MenuPanel extends StatelessWidget {
         children: <Widget>[
           SettingTile(
             icon: Icons.history_rounded,
-            title: '观看历史',
+            title: 'Riwayat Tontonan',
             iconSize: 21,
             onTap: () => onOpenFollowing(FollowingTab.history),
           ),
           SettingTile(
             icon: Icons.star_outline_rounded,
-            title: '我的收藏',
+            title: 'Favorit Saya',
             iconSize: 21,
             onTap: () => onOpenFollowing(FollowingTab.favorites),
           ),
           SettingTile(
             icon: Icons.emoji_events_outlined,
-            title: '榜单',
+            title: 'Peringkat',
             iconSize: 21,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
@@ -585,19 +585,19 @@ class _MenuPanel extends StatelessWidget {
           ),
           SettingTile(
             icon: Icons.download_for_offline_outlined,
-            title: '离线缓存',
+            title: 'Caching Offline',
             iconSize: 21,
             onTap: () => _openDownloads(context),
           ),
           SettingTile(
             icon: Icons.chat_bubble_outline_rounded,
-            title: '意见反馈',
+            title: 'Umpan Balik',
             iconSize: 20,
             onTap: () => openFeedback(context),
           ),
           SettingTile(
             icon: Icons.settings_outlined,
-            title: '设置',
+            title: 'Pengaturan',
             showDivider: false,
             iconSize: 21,
             onTap: () => Navigator.of(context).push(

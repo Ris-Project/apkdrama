@@ -11,15 +11,16 @@ class DramaShare {
 
   /// 分享文案：剧名 + 仓库下载地址（固定指向 Releases 所在页）。
   static String message(String title) =>
-      '我在用ApexDrama看水果短剧《$title》，推荐给你！\n'
-      '下载地址：$projectRepoUrl';
+      'Aku nonton drama《$title》 di ApexDrama, rekomendasi buatmu!
+'
+      'Alamat unduhan: $projectRepoUrl';
 
   /// 失败不抛给调用方，改为在 [context] 上提示，不打断播放。
   static Future<void> share(BuildContext context, String title) async {
     final bool ok = await _share(title);
     if (!ok && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('当前设备无法调起系统分享')),
+        const SnackBar(content: Text('Perangkat ini tidak bisa memanggil berbagi sistem')),
       );
     }
   }

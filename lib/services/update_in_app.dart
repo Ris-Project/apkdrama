@@ -25,7 +25,7 @@ class UpdateInApp {
   ) async {
     // 资产没匹配上时 downloadUrl 是发布页：下回来的是 HTML，直接走网页。
     if (!UpdateIntegrity.isReleaseAsset(update.downloadUrl)) {
-      snack('这个版本没有可直连的安装包，已为你打开网页下载');
+      snack('Versi ini tidak punya paket unduhan langsung, halaman unduhan web dibuka');
       openWeb(update.downloadUrl);
       return;
     }
@@ -65,8 +65,8 @@ class UpdateInApp {
         valueListenable: phase,
         builder: (BuildContext context, UpdatePhase value, _) => Text(
           value == UpdatePhase.verifying
-              ? '正在校验 v${update.version}'
-              : '正在下载 v${update.version}',
+              ? 'Memverifikasi v${update.version}'
+              : 'Mengunduh v${update.version}',
         ),
       ),
       content: ValueListenableBuilder<double>(
@@ -77,7 +77,7 @@ class UpdateInApp {
             LinearProgressIndicator(value: value < 0 ? null : value),
             const SizedBox(height: 12),
             Text(
-              value < 0 ? '连接中…（服务端未返回大小）' : '${(value * 100).toStringAsFixed(0)}%',
+              value < 0 ? 'Menyambung…（server tidak mengirim ukuran）' : '${(value * 100).toStringAsFixed(0)}%',
               style: const TextStyle(fontSize: 12),
             ),
           ],
@@ -95,7 +95,7 @@ class UpdateInApp {
     void Function(String message) snack,
   ) async {
     if (path == null) {
-      snack('直连下载失败或未通过完整性校验，已为你打开网页下载');
+      snack('Unduhan langsung gagal atau tidak lolos verifikasi integritas, halaman unduhan web dibuka');
       openWeb(update.downloadUrl);
       return;
     }
@@ -110,7 +110,7 @@ class UpdateInApp {
       ),
     );
     if (!openable) {
-      snack('安装包不符合发布约定，已取消安装并为你打开网页下载');
+      snack('Paket instalasi tidak sesuai ketentuan rilis, instalasi dibatalkan dan halaman unduhan web dibuka');
       openWeb(update.downloadUrl);
       return;
     }
@@ -127,17 +127,17 @@ class UpdateInApp {
       final bool opened = await ApkInstaller.openSettings();
       snack(
         opened
-            ? '请先允许「安装未知应用」，返回后再次点击更新即可安装已下载的包'
-            : '请到系统设置中允许本应用安装未知应用后重试',
+            ? 'Izinkan dulu 「Instal aplikasi tidak dikenal」, kembali lalu ketuk pembaruan lagi untuk memasang paket yang sudah diunduh'
+            : 'Izinkan aplikasi ini memasang aplikasi tidak dikenal di Pengaturan sistem, lalu coba lagi',
       );
       return;
     }
-    snack('下载完成，正在打开…');
+    snack('Unduhan selesai, membuka…');
     // Android：APK 拉起系统安装器；Windows：用系统默认方式打开
     // （zip 资源管理器可定位，后续发安装器 exe 后即为直接运行安装）。
     final OpenResult result = await OpenFilex.open(path);
     if (result.type != ResultType.done) {
-      snack('无法自动打开安装包：${result.message}');
+      snack('Paket instalasi tidak bisa dibuka otomatis：${result.message}');
     }
   }
 
@@ -187,7 +187,7 @@ class UpdateInApp {
 
     if (!await File(scriptPath).exists()) {
       // 裁剪构建（或本功能上线前的旧包）没有更新脚本，只能退回网页下载。
-      await webFallback('未找到更新脚本，已为你打开网页下载');
+      await webFallback('Skrip pembaru tidak ditemukan, halaman unduhan web dibuka');
       return;
     }
     if (!context.mounted) {
@@ -196,16 +196,16 @@ class UpdateInApp {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('重启并安装更新'),
-        content: const Text('应用将关闭，安装完成后会自动重新打开。收藏与观看记录不受影响。'),
+        title: const Text('Mulai ulang & pasang pembaruan'),
+        content: const Text('Aplikasi akan menutup dan membuka ulang otomatis setelah instalasi selesai. Favorit dan riwayat tontonan tidak terpengaruh.'),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('取消'),
+            child: const Text('Batal'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('安装'),
+            child: const Text('Instal'),
           ),
         ],
       ),
@@ -218,7 +218,7 @@ class UpdateInApp {
       await File(tarballPath).copy(staged);
     } catch (_) {
       // 装到 /opt 之类需要提权的位置时会走到这里。
-      await webFallback('安装目录不可写，已为你打开网页下载');
+      await webFallback('Direktori instalasi tidak bisa ditulis, halaman unduhan web dibuka');
       return;
     }
     try {
@@ -229,11 +229,11 @@ class UpdateInApp {
         mode: ProcessStartMode.detached,
       );
     } catch (_) {
-      await webFallback('无法启动更新程序，已为你打开网页下载');
+      await webFallback('Pembaru gagal dijalankan, halaman unduhan web dibuka');
       return;
     }
     if (context.mounted) {
-      snack('正在安装更新，应用即将重启…');
+      snack('Memasang pembaruan, aplikasi akan segera dimulai ulang…');
     }
     // 先关窗让引擎正常收尾；万一这版 embedder 不理会关窗、或关窗后进程
     // 还挂着，1.5 秒后强制退出兜底——脚本要等本进程 pid 消失才动手。

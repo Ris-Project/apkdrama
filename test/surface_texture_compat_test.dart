@@ -78,10 +78,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('视频兼容输出'), findsOneWidget);
+    expect(find.text('Output video kompatibel'), findsOneWidget);
     final Finder tileSwitch = find.descendant(
       of: find.ancestor(
-        of: find.text('视频兼容输出'),
+        of: find.text('Output video kompatibel'),
         matching: find.byType(Row),
       ),
       matching: find.byType(Switch),

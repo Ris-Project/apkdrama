@@ -47,11 +47,11 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
       body: AmbientGlow(
         child: Column(
           children: <Widget>[
-            const PageHeader(title: '我的下载'),
+            const PageHeader(title: 'Unduhan Saya'),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: horizontal),
               child: UnderlineTabs(
-                labels: const <String>['已下载', '下载中'],
+                labels: const <String>['Terunduh', 'Mengunduh'],
                 selectedIndex: _tabIndex,
                 onChanged: (int index) => setState(() => _tabIndex = index),
               ),
@@ -86,7 +86,7 @@ class _DownloadedList extends ConsumerWidget {
     return snapshot.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (Object error, StackTrace _) => Center(
-        child: Text('读取下载列表失败：$error',
+        child: Text('Gagal membaca daftar unduhan: $error',
             style: const TextStyle(fontSize: 13)),
       ),
       data: (DownloadSnapshot data) {
@@ -96,9 +96,9 @@ class _DownloadedList extends ConsumerWidget {
               child: EmptyState(
                 icon: Icons.file_download_outlined,
                 accent: const Color(0xFF7E9BE0),
-                title: '暂无下载内容',
-                message: '在详情页长按集号即可缓存整集，离线也能看',
-                actionLabel: '去逛逛',
+                title: 'Belum ada unduhan',
+                message: 'Di halaman detail, tekan lama nomor episode untuk mengunduh seluruh episode dan menonton offline',
+                actionLabel: 'Jelajahi',
                 onAction: onBrowse,
               ),
             ),
@@ -152,7 +152,7 @@ class _DramaCardState extends ConsumerState<_DramaCard> {
     if (error != null) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('删除失败：$error')),
+          SnackBar(content: Text('Gagal menghapus: $error')),
         );
       }
       return;
@@ -234,7 +234,7 @@ class _DramaCardState extends ConsumerState<_DramaCard> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '已缓存 ${drama.episodes.length} 集 · '
+                  'Terunduh ${drama.episodes.length} episode · '
                   '${_totalSize(drama)}',
                   style: TextStyle(
                     fontSize: 12,
@@ -298,7 +298,7 @@ class _EpisodeRow extends StatelessWidget {
         children: <Widget>[
           Expanded(
             child: Text(
-              episode.number > 0 ? '第${episode.number}集' : '未知集',
+              episode.number > 0 ? 'Episode ${episode.number}' : 'Episode tidak dikenal',
               style: const TextStyle(fontSize: 13.5),
             ),
           ),
@@ -307,12 +307,12 @@ class _EpisodeRow extends StatelessWidget {
             style: TextStyle(fontSize: 11.5, color: colors.textSecondary),
           ),
           IconButton(
-            tooltip: '播放',
+            tooltip: 'Putar',
             icon: const Icon(Icons.play_circle_outline_rounded, size: 22),
             onPressed: onPlay,
           ),
           IconButton(
-            tooltip: '删除',
+            tooltip: 'Hapus',
             icon: _DeleteActionIcon(
               deleting: deleting,
               colors: colors,
@@ -373,9 +373,9 @@ class _QueueList extends ConsumerWidget {
               child: EmptyState(
                 icon: Icons.downloading_rounded,
                 accent: const Color(0xFF7E9BE0),
-                title: '暂无正在下载的任务',
-                message: '缓存后即可离线观看，随时随地开看',
-                actionLabel: '去逛逛',
+                title: 'Belum ada tugas yang sedang mengunduh',
+                message: 'Setelah terunduh bisa ditonton offline, kapan saja',
+                actionLabel: 'Jelajahi',
                 onAction: onBrowse,
               ),
             ),
@@ -404,10 +404,10 @@ class _QueueCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppColors colors = context.colors;
     final String statusLabel = switch (item.status) {
-      DownloadQueueStatus.queued => '排队中',
-      DownloadQueueStatus.running => '下载中',
-      DownloadQueueStatus.completed => '已完成',
-      DownloadQueueStatus.failed => '失败',
+      DownloadQueueStatus.queued => 'Dalam antrean',
+      DownloadQueueStatus.running => 'Mengunduh',
+      DownloadQueueStatus.completed => 'Selesai',
+      DownloadQueueStatus.failed => 'Gagal',
     };
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -423,7 +423,7 @@ class _QueueCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  '${item.dramaTitle} · 第${item.episodeNumber}集',
+                  '${item.dramaTitle} · Episode ${item.episodeNumber}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -475,7 +475,7 @@ class _QueueCard extends StatelessWidget {
           if (item.status == DownloadQueueStatus.queued ||
               item.status == DownloadQueueStatus.running)
             IconButton(
-              tooltip: '取消',
+              tooltip: 'Batal',
               icon: const Icon(Icons.close_rounded, size: 20),
               onPressed: () => manager.cancel(item.episodeId),
             ),

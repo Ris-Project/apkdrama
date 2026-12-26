@@ -54,7 +54,7 @@ void main() {
       onConfirm: (UpdateChannel c) => confirmed = c,
       onPostpone: () => postponed = true,
     );
-    expect(find.text('保持预发布通道'), findsOneWidget);
+    expect(find.text('Tetap di Saluran Pra-rilis'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey<String>('channel-guide-confirm')));
     await tester.pumpAndSettle();
     expect(confirmed, UpdateChannel.prerelease);
@@ -72,7 +72,7 @@ void main() {
       find.byKey(const ValueKey<String>('channel-card-stable')),
     );
     await tester.pumpAndSettle();
-    expect(find.text('改用稳定通道'), findsOneWidget);
+    expect(find.text('Ganti ke Saluran Stabil'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey<String>('channel-guide-confirm')));
     await tester.pumpAndSettle();
     expect(confirmed, UpdateChannel.stable);
@@ -113,7 +113,7 @@ void main() {
   testWidgets('壳层：从未选过通道且未推迟时首帧后弹引导', (tester) async {
     await loadUpdateChannel();
     await pumpShell(tester);
-    expect(find.textContaining('更快一步'), findsOneWidget);
+    expect(find.textContaining('Selangkah lebih cepat'), findsOneWidget);
   });
 
   /// 壳层启动的更新检查有退避重试定时器，测试末尾推进假时钟让其落地，
@@ -128,7 +128,7 @@ void main() {
   testWidgets('壳层：点稍后再说后同版本不再弹', (tester) async {
     await loadUpdateChannel();
     await pumpShell(tester);
-    expect(find.textContaining('更快一步'), findsOneWidget);
+    expect(find.textContaining('Selangkah lebih cepat'), findsOneWidget);
     await tester.tap(
       find.byKey(const ValueKey<String>('channel-guide-postpone')),
     );
@@ -138,7 +138,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
     await pumpShell(tester);
-    expect(find.textContaining('更快一步'), findsNothing);
+    expect(find.textContaining('Selangkah lebih cepat'), findsNothing);
     await flushTimers(tester);
   });
 
@@ -148,7 +148,7 @@ void main() {
     });
     await loadUpdateChannel();
     await pumpShell(tester);
-    expect(find.textContaining('更快一步'), findsNothing);
+    expect(find.textContaining('Selangkah lebih cepat'), findsNothing);
     await flushTimers(tester);
   });
 }

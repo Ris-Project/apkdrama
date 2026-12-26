@@ -7,8 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Release（版本号同为 vx.y.z，无后缀）。默认预发布；已显式选过
 /// 稳定通道的用户有落盘值，不受默认变更影响。
 enum UpdateChannel {
-  stable('stable', '稳定', '更稳定'),
-  prerelease('prerelease', '预发布', '更新及时，可能不稳定');
+  stable('stable', 'Stabil', 'Lebih stabil'),
+  prerelease('prerelease', 'Pra-rilis', 'Pembaruan cepat, mungkin kurang stabil');
 
   const UpdateChannel(this.storageValue, this.label, this.description);
 

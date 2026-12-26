@@ -201,7 +201,7 @@ void main() {
     expect(report, contains('empty_page op=filter'));
   });
 
-  test('首页 feed 失败降级时记录 feed_fallback', () async {
+  test('Beranda feed 失败降级时记录 feed_fallback', () async {
     final ProviderContainer container = ProviderContainer(
       overrides: [catalogRepositoryProvider.overrideWithValue(_ThrowingRepo())],
     );
@@ -214,7 +214,7 @@ void main() {
     expect(report, contains('feed_fallback kind=transport'));
   });
 
-  test('首页 feed 空列表降级记 kind=empty', () async {
+  test('Beranda feed 空列表降级记 kind=empty', () async {
     final ProviderContainer container = ProviderContainer(
       overrides: [catalogRepositoryProvider.overrideWithValue(_EmptyRepo())],
     );

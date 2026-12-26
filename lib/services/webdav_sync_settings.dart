@@ -4,9 +4,9 @@ import 'webdav_client.dart';
 
 /// 同步触发方式。
 enum SyncMode {
-  manual('手动同步', '只在你点按云图标或「立即同步」时同步'),
-  daily('每天自动同步', '打开应用时检查，距上次同步满 24 小时自动同步一次'),
-  onChange('改动后自动同步', '收藏、取消收藏、观看进度或删除记录后自动同步');
+  manual('Sinkron manual', 'Sinkron hanya saat kamu menekan ikon cloud atau 「Sinkron Sekarang」'),
+  daily('Sinkron otomatis harian', 'Dicek saat aplikasi dibuka, sinkron otomatis sekali jika sudah 24 jam sejak sinkron terakhir'),
+  onChange('Sinkron otomatis setelah ada perubahan', 'Sinkron otomatis setelah favorit, batal favorit, progres tontonan, atau hapus catatan');
 
   const SyncMode(this.label, this.description);
 
@@ -26,8 +26,8 @@ enum SyncMode {
 
 /// 同步策略：决定本地与云端数据如何处理冲突。
 enum SyncStrategy {
-  merge('合并同步', '逐条比对，同一部剧保留较新的记录，删除标记双向传播（推荐）'),
-  localOverwrite('以本地为准覆盖云端', '用本机收藏与观看记录替换云端文件，云端独有的记录会丢失');
+  merge('Sinkron gabung', 'Bandingkan satu per satu, drama yang sama menyimpan catatan terbaru, tanda hapus diteruskan dua arah（disarankan）'),
+  localOverwrite('Timpa cloud dengan data lokal', 'Ganti file cloud dengan favorit & riwayat tontonan lokal, catatan yang hanya ada di cloud akan hilang');
 
   const SyncStrategy(this.label, this.description);
 

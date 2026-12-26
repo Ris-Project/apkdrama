@@ -79,7 +79,7 @@ class CastProxyServer {
           await (addressResolver?.call() ?? resolveLanHost(towardHost));
       _ensureSession(session);
       if (host == null) {
-        throw StateError('未连接到局域网，请先连接与电视相同的 Wi-Fi');
+        throw StateError('Belum terhubung ke LAN, hubungkan dulu ke Wi-Fi yang sama dengan TV');
       }
       final List<Uri> candidates = _candidates(media);
       final CencLayout? layout = media.encrypted
@@ -102,7 +102,7 @@ class CastProxyServer {
       lastError = null;
       server.listen((HttpRequest request) {
         unawaited(_handle(request).catchError((Object error) {
-          lastError = '转发中断：$error';
+          lastError = 'Penerusan terputus: $error';
         }));
       });
       return 'http://$host:${server.port}/cast/$token.${media.extension}';
@@ -115,7 +115,7 @@ class CastProxyServer {
 
   void _ensureSession(int session) {
     if (session != _session) {
-      throw StateError('投屏已取消');
+      throw StateError('Cast dibatalkan');
     }
   }
 
@@ -185,7 +185,7 @@ class CastProxyServer {
       lastError = error.message;
       await _recover(request.response);
     } catch (error) {
-      lastError = '转发中断：$error';
+      lastError = 'Penerusan terputus: $error';
       await _recover(request.response);
     }
   }
@@ -221,7 +221,7 @@ class CastProxyServer {
         }
       },
       onError: (Object error) {
-        lastError = '转发中断：$error';
+        lastError = 'Penerusan terputus: $error';
         unawaited(out.close().catchError((Object _) {}));
       },
       onDone: () => unawaited(out.close().catchError((Object _) {})),

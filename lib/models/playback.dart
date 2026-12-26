@@ -56,14 +56,14 @@ class StreamInfo {
   final String encryption;
 
   String get label {
-    final StringBuffer sb = StringBuffer(definition.isEmpty ? '未知' : definition);
+    final StringBuffer sb = StringBuffer(definition.isEmpty ? 'Tidak diketahui' : definition);
     if (hls) {
       sb.write(' · HLS');
     } else if (dash) {
       sb.write(' · DASH');
     }
     if (protected) {
-      sb.write(' · 加密');
+      sb.write(' · terenkripsi');
     }
     return sb.toString();
   }

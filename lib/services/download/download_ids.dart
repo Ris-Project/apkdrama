@@ -26,7 +26,7 @@ class DownloadIds {
       throw ArgumentError.value(
         id,
         'id',
-        '下载 ID 只能包含字母、数字、下划线与短横线',
+        'ID unduhan hanya boleh berisi huruf, angka, garis bawah, dan tanda hubung',
       );
     }
     return id;
@@ -40,7 +40,7 @@ class DownloadIds {
         segment == '.' ||
         segment == '..' ||
         segment.contains(RegExp(r'[\\/\x00]'))) {
-      throw ArgumentError.value(segment, 'id', '路径段不合法');
+      throw ArgumentError.value(segment, 'id', 'Segmen path tidak valid');
     }
     return segment;
   }

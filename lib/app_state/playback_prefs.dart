@@ -32,9 +32,9 @@ enum PortraitControlsMode {
 
 extension PortraitControlsModeLabel on PortraitControlsMode {
   String get label => switch (this) {
-    PortraitControlsMode.alwaysVisible => '常显',
-    PortraitControlsMode.toggleWithoutPause => '单击出现，不暂停',
-    PortraitControlsMode.pauseWithControls => '单击暂停并出现',
+    PortraitControlsMode.alwaysVisible => 'Selalu tampil',
+    PortraitControlsMode.toggleWithoutPause => 'Muncul saat ketuk, tanpa jeda',
+    PortraitControlsMode.pauseWithControls => 'Jeda dan muncul saat ketuk',
   };
 }
 
@@ -117,7 +117,7 @@ const List<String> kPlaybackDefinitionOptions = <String>[
 
 /// 档位在设置页上的显示文案。
 String playbackDefinitionLabel(String definition) {
-  return definition.isEmpty ? '自动' : definition;
+  return definition.isEmpty ? 'Otomatis' : definition;
 }
 
 /// 启动时恢复上次的播放偏好（在 runApp 前调用）。

@@ -18,7 +18,7 @@ void main() {
     expect(UpdateChannel.parse(null), UpdateChannel.prerelease);
   });
 
-  test('saveUpdateChannel 更新 notifier 并落盘', () async {
+  test('saveUpdateChannel pembaruan, notifier 并落盘', () async {
     await saveUpdateChannel(UpdateChannel.prerelease);
     expect(updateChannelNotifier.value, UpdateChannel.prerelease);
     final SharedPreferences prefs = await SharedPreferences.getInstance();

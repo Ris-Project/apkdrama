@@ -39,7 +39,7 @@ void main() {
   }
 
   Finder appearanceTile() => find.ancestor(
-    of: find.text('外观模式'),
+    of: find.text('Mode Tampilan'),
     matching: find.byType(InkWell),
   );
 
@@ -53,17 +53,17 @@ void main() {
 
   testWidgets('外观模式是三段胶囊，默认选中跟随系统', (tester) async {
     await pumpSettings(tester);
-    expect(find.text('外观模式'), findsOneWidget);
+    expect(find.text('Mode Tampilan'), findsOneWidget);
     // 旧说法「夜间模式」不应再出现。
     expect(find.text('夜间模式'), findsNothing);
-    expect(control(tester).labels, <String>['跟随系统', '浅色模式', '深色模式']);
+    expect(control(tester).labels, <String>['Ikuti Sistem', 'Mode Terang', 'Mode Gelap']);
     expect(control(tester).selectedIndex, 0);
   });
 
   testWidgets('点深色模式段切到深色并落盘，再点浅色模式段切回', (tester) async {
     await pumpSettings(tester);
     await tester.tap(
-      find.descendant(of: appearanceTile(), matching: find.text('深色模式')),
+      find.descendant(of: appearanceTile(), matching: find.text('Mode Gelap')),
     );
     await tester.pumpAndSettle();
     expect(appearanceMode.value, ThemeMode.dark);
@@ -72,7 +72,7 @@ void main() {
     expect(prefs.getString('appearance.mode'), 'dark');
 
     await tester.tap(
-      find.descendant(of: appearanceTile(), matching: find.text('浅色模式')),
+      find.descendant(of: appearanceTile(), matching: find.text('Mode Terang')),
     );
     await tester.pumpAndSettle();
     expect(appearanceMode.value, ThemeMode.light);
@@ -80,7 +80,7 @@ void main() {
     expect(prefs.getString('appearance.mode'), 'light');
 
     await tester.tap(
-      find.descendant(of: appearanceTile(), matching: find.text('跟随系统')),
+      find.descendant(of: appearanceTile(), matching: find.text('Ikuti Sistem')),
     );
     await tester.pumpAndSettle();
     expect(appearanceMode.value, ThemeMode.system);

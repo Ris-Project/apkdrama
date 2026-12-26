@@ -39,7 +39,7 @@ class GradientArtwork extends StatelessWidget {
             ? constraints.maxHeight
             : 160;
         final double shortest = math.min(width, height);
-        final String mark = glyph.isEmpty ? '剧' : glyph.substring(0, 1);
+        final String mark = glyph.isEmpty ? 'Drama' : glyph.substring(0, 1);
 
         return ClipRect(
           child: Stack(

@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 「电视遥控模式」开关：开启后遥控器 / 方向键操作时在当前焦点控件上
-/// 绘制高亮描边（[FocusRingOverlay]），解决"按了遥控看不出选中在哪"。
+/// 绘制高亮描边（[FocusRingOverlay]），解决"Menekan remote tapi fokus tidak terlihat"。
 ///
 /// 默认值策略（issue #88）：桌面键鼠有悬停与光标，默认关；安卓端首次
 /// 启动时探测电视环境（Leanback / UiModeManager），是电视才默认开。

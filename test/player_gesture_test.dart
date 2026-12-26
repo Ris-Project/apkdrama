@@ -14,7 +14,7 @@ import 'support/fake_platform_player.dart';
 
 /// 播放页点击序列回归：单击/双击分离、双击不被拆成两次单击。
 ///
-/// 断言用「锁定入口按钮」（tooltip '锁定控制层'）是否在树上——移动端
+/// 断言用「锁定入口按钮」（tooltip 'Kunci Lapisan Kontrol'）是否在树上——移动端
 /// 横屏/竖屏且控制层可见时渲染，正好可作为控制层可见性的探针。
 void main() {
   final Drama drama = mockFeatured.first;
@@ -59,7 +59,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder lockEntry() => find.byTooltip('锁定控制层');
+  Finder lockEntry() => find.byTooltip('Kunci Lapisan Kontrol');
 
   /// 控制层可见性探针：读包裹锁定入口的 AnimatedOpacity 实际透明度
   /// （控制层隐藏时控件仍留在树上，只是 opacity=0 且不接收指针）。
@@ -118,7 +118,7 @@ void main() {
     final Positioned centeredRail = tester.widget<Positioned>(
       find
           .ancestor(
-            of: find.byTooltip('播放设置'),
+            of: find.byTooltip('Setelan Pemutaran'),
             matching: find.byType(Positioned),
           )
           .first,
@@ -169,7 +169,7 @@ void main() {
     final Positioned bottomRail = tester.widget<Positioned>(
       find
           .ancestor(
-            of: find.byTooltip('播放设置'),
+            of: find.byTooltip('Setelan Pemutaran'),
             matching: find.byType(Positioned),
           )
           .first,
@@ -207,11 +207,11 @@ void main() {
     await tester.tap(lockEntry());
     await tester.pumpAndSettle();
     expect(controlsVisible(tester), isFalse);
-    expect(find.byTooltip('解除锁定'), findsOneWidget);
+    expect(find.byTooltip('Buka Kunci'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('解除锁定'));
+    await tester.tap(find.byTooltip('Buka Kunci'));
     await tester.pumpAndSettle();
     expect(controlsVisible(tester), isTrue);
-    expect(find.byTooltip('解除锁定'), findsNothing);
+    expect(find.byTooltip('Buka Kunci'), findsNothing);
   });
 }

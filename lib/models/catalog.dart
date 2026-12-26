@@ -28,7 +28,7 @@ class DramaPage {
 class RankTab {
   const RankTab({
     required this.label,
-    this.contentLabel = '全部',
+    this.contentLabel = 'Semua',
     this.contentId = '',
     this.boardId = '',
     this.selected = false,
@@ -69,7 +69,7 @@ class RankEntry {
   /// 剧集条目；演员行没有对应短剧，保持 null，不要为它拼一部假剧。
   final Drama? drama;
 
-  /// 显示热度，如 "2550万热度"；演员行是人气，如 "700万人气"。
+  /// 显示热度，如 "25,5 jt trending"；演员行是人气，如 "7,0 jt populer"。
   final String score;
   final String actor;
 
@@ -78,7 +78,7 @@ class RankEntry {
   final String actorId;
   final String avatarUrl;
 
-  /// 演员行代表作（"《某剧》"）与附注行（"10部作品"）。
+  /// 演员行代表作（"《Drama》"）与附注行（"10 karya"）。
   final String intro;
   final List<String> details;
 

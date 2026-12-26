@@ -41,7 +41,7 @@ class PlayerSheetHeader extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: '关闭',
+            tooltip: 'Tutup',
             onPressed: () => Navigator.of(context).pop(),
             icon: Icon(
               Icons.close_rounded,

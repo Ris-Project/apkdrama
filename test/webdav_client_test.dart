@@ -24,7 +24,7 @@ WebDavClient _client(
 }
 
 void main() {
-  test('download → 404 返回 null（文件不存在）', () async {
+  test('download → 404 Kembali null（文件不存在）', () async {
     final WebDavClient client = _client(
       (http.Request _) async => http.Response('', 404),
     );
@@ -50,7 +50,7 @@ void main() {
             .having(
               (WebDavException e) => e.message,
               'message',
-              contains('应用密码'),
+              contains('Sandi Aplikasi'),
             ),
       ),
     );

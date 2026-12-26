@@ -67,7 +67,7 @@ int? seasonNumberFromTitle(String title) {
 /// 角标文案：识别到季号给「第N季」，否则 null（卡片不显示该角标）。
 String? seasonBadgeFromTitle(String title) {
   final int? number = seasonNumberFromTitle(title);
-  return number == null ? null : '第$number季';
+  return number == null ? null : 'Musim $number';
 }
 
 int? _clampSeason(int? value) {

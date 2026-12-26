@@ -137,7 +137,7 @@ void main() {
       canWarmEpisodeHead(stream: stream(codec: 'bytevc2'), uri: good),
       isFalse,
     );
-    expect(canWarmEpisodeHead(stream: stream(), uri: null), isFalse, reason: '无 uri');
+    expect(canWarmEpisodeHead(stream: stream(), uri: null), isFalse, reason: 'Tidak ada uri');
     expect(can(stream(), uri: 'ftp://cdn.example.com/ep.mp4'), isFalse);
     expect(can(stream(url: '')), isFalse, reason: '空地址无 uri 时不可暖');
   });
@@ -223,15 +223,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(controlsOpacity(tester), 1);
     expect(cursor(), isNot(SystemMouseCursors.none));
-    await mouse.moveTo(tester.getCenter(find.byTooltip('退出全屏').first));
+    await mouse.moveTo(tester.getCenter(find.byTooltip('Keluar Layar Penuh').first));
     await tester.pump(const Duration(seconds: 4));
     expect(controlsOpacity(tester), 0, reason: '鼠标停在控制栏上不动，超时也应隐藏');
     expect(cursor(), SystemMouseCursors.none);
     // 移动鼠标重新唤出控制栏后，按钮仍可正常点击。
-    await mouse.moveTo(tester.getCenter(find.byTooltip('清晰度').first));
+    await mouse.moveTo(tester.getCenter(find.byTooltip('Kualitas').first));
     await tester.pump();
     expect(controlsOpacity(tester), 1);
-    await tester.tap(find.byTooltip('清晰度').first);
+    await tester.tap(find.byTooltip('Kualitas').first);
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
     await mouse.moveTo(const Offset(600, 300));
@@ -253,7 +253,7 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
-    expect(find.byTooltip('全屏'), findsWidgets);
+    expect(find.byTooltip('Layar Penuh'), findsWidgets);
     expect(cursor(), isNot(SystemMouseCursors.none));
     await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
     await tester.pump();
@@ -274,12 +274,12 @@ void main() {
     await created.single.play();
     await tester.pump();
     // tester.tap 默认使用触屏指针，模拟触屏点按底部全屏按钮。
-    await tester.tap(find.byTooltip('全屏').first);
+    await tester.tap(find.byTooltip('Layar Penuh').first);
     await tester.pumpAndSettle();
-    expect(find.byTooltip('退出全屏'), findsWidgets);
+    expect(find.byTooltip('Keluar Layar Penuh'), findsWidgets);
 
     // 合成鼠标停在控制栏区域不动，不应冻结自动隐藏计时。
-    final Offset position = tester.getCenter(find.byTooltip('退出全屏').first);
+    final Offset position = tester.getCenter(find.byTooltip('Keluar Layar Penuh').first);
     final TestGesture mouse = await tester.createGesture(
       kind: PointerDeviceKind.mouse,
     );

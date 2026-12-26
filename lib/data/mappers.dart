@@ -11,10 +11,10 @@ import '../models/playback.dart';
 /// 实测结论（B4）：SDK discover 无「电视剧」频道（书城频道全集：推荐/漫剧/真人剧/
 /// 找剧/电影/听书/小说/社区/漫画/大视听/经典/知识），首页第 2 频道采用「漫剧」。
 const Map<String, String> kDiscoverChannels = <String, String>{
-  '推荐': '',
-  '漫剧': '漫剧',
-  '短剧': '真人剧',
-  '电影': '电影',
+  'Rekomendasi': '',
+  'Drama Animasi': '漫剧',
+  'Drama': '真人剧',
+  'Film': '电影',
 };
 
 /// 为字符串稳定生成一套封面渐变三色（真实剧集无内置封面色时的占位方案）。
@@ -79,15 +79,15 @@ Drama dramaFromSummary(
   );
 }
 
-/// 万级计数格式化：12345 → "1.2万"，123456789 → "1.23亿"。
+/// 万级计数格式化：12345 → "12 rb"，123456789 → "123 jt"。
 String formatCount(int value) {
-  if (value >= 100000000) {
-    final double yi = value / 100000000;
-    return '${yi.toStringAsFixed(yi >= 10 ? 0 : 2)}亿';
+  if (value >= 1000000) {
+    final double jt = value / 1000000;
+    return '${jt.toStringAsFixed(jt >= 100 ? 0 : 1)} jt';
   }
   if (value >= 10000) {
-    final double wan = value / 10000;
-    return '${wan.toStringAsFixed(wan >= 10 ? 0 : 1)}万';
+    final double rb = value / 1000;
+    return '${rb.toStringAsFixed(rb >= 100 ? 0 : 1)} rb';
   }
   return '$value';
 }
@@ -139,7 +139,7 @@ String? publishBadge(String raw) {
 
 /// Episode（SDK 分集）→ EpisodeInfo。
 EpisodeInfo episodeInfoFrom(Episode episode) {
-  final String fallback = '第${episode.number}集';
+  final String fallback = 'Episode ${episode.number}';
   return EpisodeInfo(
     id: episode.id,
     seriesId: episode.seriesId,

@@ -151,7 +151,7 @@ class _PlayerActionsSheetState extends State<PlayerActionsSheet> {
   @override
   Widget build(BuildContext context) {
     final String quality = widget.qualityLabel.isEmpty
-        ? '自动'
+        ? 'Otomatis'
         : widget.qualityLabel;
     return SafeArea(
       top: false,
@@ -170,7 +170,7 @@ class _PlayerActionsSheetState extends State<PlayerActionsSheet> {
                 children: <Widget>[
                   const Expanded(
                     child: Text(
-                      '播放设置',
+                      'Setelan Pemutaran',
                       style: TextStyle(
                         fontSize: 15,
                         height: 1.2,
@@ -180,7 +180,7 @@ class _PlayerActionsSheetState extends State<PlayerActionsSheet> {
                     ),
                   ),
                   IconButton(
-                    tooltip: '关闭',
+                    tooltip: 'Tutup',
                     onPressed: () => Navigator.of(context).maybePop(),
                     icon: Icon(
                       Icons.close_rounded,
@@ -197,20 +197,20 @@ class _PlayerActionsSheetState extends State<PlayerActionsSheet> {
             ),
             _SheetRow(
               icon: Icons.high_quality_rounded,
-              label: '清晰度',
+              label: 'Kualitas',
               value: quality,
               onTap: () => _dismissThen(widget.onQuality),
             ),
             _SheetRow(
               icon: Icons.subtitles_rounded,
-              label: '弹幕设置',
+              label: 'Setelan Danmaku',
               onTap: () => _dismissThen(widget.onDanmakuSettings),
             ),
             _SheetRow(
               icon: widget.downloadDone
                   ? Icons.download_done_rounded
                   : Icons.download_rounded,
-              label: '下载本集',
+              label: 'Unduh Episode Ini',
               value: widget.downloadLabel,
               onTap: widget.downloadDone || widget.onDownload == null
                   ? null
@@ -218,7 +218,7 @@ class _PlayerActionsSheetState extends State<PlayerActionsSheet> {
             ),
             _SheetRow(
               icon: Icons.play_circle_outline_rounded,
-              label: '自动播放',
+              label: 'Putar otomatis',
               trailing: _SheetSwitch(
                 value: _autoPlay,
                 onChanged: (bool value) {
@@ -234,7 +234,7 @@ class _PlayerActionsSheetState extends State<PlayerActionsSheet> {
                 builder: (BuildContext context, PortraitControlsMode mode, _) =>
                     _SheetRow(
                       icon: Icons.touch_app_rounded,
-                      label: '竖屏控制栏',
+                      label: 'Bilah kontrol portrait',
                       value: mode.label,
                       onTap: () => _pickPortraitControls(context),
                     ),
@@ -246,7 +246,7 @@ class _PlayerActionsSheetState extends State<PlayerActionsSheet> {
                 valueListenable: tvControlModeNotifier,
                 builder: (BuildContext context, bool enabled, _) => _SheetRow(
                   icon: Icons.tv_rounded,
-                  label: '电视遥控模式',
+                  label: 'Mode Remote TV',
                   trailing: _SheetSwitch(
                     value: enabled,
                     onChanged: (bool value) =>
@@ -377,7 +377,7 @@ class _VolumeRow extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Text(
-            '音量',
+            'Volume',
             style: TextStyle(
               fontSize: 14,
               height: 1.2,
@@ -417,7 +417,7 @@ class _SheetSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       toggled: value,
-      label: '自动播放',
+      label: 'Putar otomatis',
       child: GestureDetector(
         onTap: () => onChanged(!value),
         behavior: HitTestBehavior.opaque,

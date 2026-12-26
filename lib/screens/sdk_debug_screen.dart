@@ -81,7 +81,7 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
 
   // ---------- 数据动作（内部无互斥包装，供单步按钮与全链路复用） ----------
 
-  Future<void> _doDiscover({String channel = '推荐'}) async {
+  Future<void> _doDiscover({String channel = 'Rekomendasi'}) async {
     final DramaPage page = await ref
         .read(catalogRepositoryProvider)
         .discoverFeed(channel);
@@ -91,7 +91,7 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
     _selectedEpisode = null;
     _bundle = null;
     _selectedStream = null;
-    _log('共 ${items.length} 部，选中「${_selectedSeries?.title}」');
+    _log('Total ${items.length} judul, terpilih 「${_selectedSeries?.title}」');
   }
 
   Future<void> _doSearch(String query) async {
@@ -103,31 +103,31 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
     _selectedEpisode = null;
     _bundle = null;
     _selectedStream = null;
-    _log('共 ${items.length} 部，选中「${_selectedSeries?.title}」');
+    _log('Total ${items.length} judul, terpilih 「${_selectedSeries?.title}」');
   }
 
   Future<void> _doEpisodes() async {
     final Drama? series = _selectedSeries;
     if (series == null) {
-      throw StateError('先选中一部剧');
+      throw StateError('Pilih satu drama dulu');
     }
     _episodes = await ref.read(playbackRepositoryProvider).episodes(series.id);
     _selectedEpisode = _episodes.isNotEmpty ? _episodes.first : null;
-    _log('《${series.title}》共 ${_episodes.length} 集，选中第 ${_selectedEpisode?.number} 集');
+    _log('《${series.title}》total ${_episodes.length} episode, memilih episode ${_selectedEpisode?.number}');
   }
 
   Future<void> _doResolve() async {
     final EpisodeInfo? episode = _selectedEpisode;
     if (episode == null) {
-      throw StateError('先选中一集');
+      throw StateError('Pilih satu episode dulu');
     }
     final PlaybackBundle bundle =
         await ref.read(playbackRepositoryProvider).resolve(episode.id);
     _bundle = bundle;
     _selectedStream = bundle.preferred;
-    _log('流 ${bundle.streams.length} 个，'
+    _log('${bundle.streams.length} stream, '
         'key=${bundle.hasKey ? '${bundle.contentKeyHex.substring(0, 8)}…' : '无'}，'
-        '时长 ${bundle.durationSeconds}s');
+        'Durasi ${bundle.durationSeconds}s');
     if (bundle.hasKey) {
       _log('FULL-KEY ${bundle.contentKeyHex}');
     }
@@ -137,7 +137,7 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
     }
   }
 
-  Future<void> _discover() => _run('discover(推荐)', () => _doDiscover());
+  Future<void> _discover() => _run('discover(Rekomendasi)', () => _doDiscover());
 
   Future<void> _search(String query) => _run('search($query)', () => _doSearch(query));
 
@@ -146,7 +146,7 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
   Future<void> _resolve() => _run('resolvePlayback', _doResolve);
 
   /// 一键跑通：发现 → 分集 → 播放解析。
-  Future<void> _runChain() => _run('全链路', () async {
+  Future<void> _runChain() => _run('Seluruh jalur', () async {
         await _doDiscover();
         await _doEpisodes();
         await _doResolve();
@@ -157,10 +157,10 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
       });
 
   /// 音频诊断：读取 mpv 关键属性，定位「有画面没声音」。
-  Future<void> _audioDiagnose() => _run('音频诊断', () async {
+  Future<void> _audioDiagnose() => _run('Diagnostik Audio', () async {
         final Player? player = _player;
         if (player == null) {
-          throw StateError('尚未播放');
+          throw StateError('Belum diputar');
         }
         final dynamic platform = player.platform;
         Future<String> read(String prop) async {
@@ -168,7 +168,7 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
             final Object? value = await platform.getProperty(prop);
             return '$prop = $value';
           } catch (error) {
-            return '$prop <读取失败: $error>';
+            return '$prop <gagal baca: $error>';
           }
         }
 
@@ -203,13 +203,13 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
   Future<void> _play() async {
     final StreamInfo? stream = _selectedStream;
     if (stream == null || stream.url.isEmpty) {
-      _log('没有可播放的流');
+      _log('Tidak ada stream yang bisa diputar');
       return;
     }
     await _run('play(${stream.definition})', () async {
       final bool ok = await _startPlayback(stream, embed: _useEmbedOutput);
       if (!ok && _useEmbedOutput) {
-        _log('mediacodec_embed 未出画面，回落 vo=gpu 重试');
+        _log('mediacodec_embed tidak menampilkan gambar, turun ke vo=gpu dan coba lagi');
         _useEmbedOutput = false;
         await _startPlayback(stream, embed: false);
       }
@@ -245,7 +245,7 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
       player,
       configuration: videoOutputConfiguration(mode),
     );
-    _log('VideoController 就绪（vo=${mode.name}）');
+    _log('VideoController siap（vo=${mode.name}）');
 
     // 关键：先让 Video widget 挂载、Surface 就绪，再 open 媒体。
     // 否则 mpv 在 surface 为 NULL 时初始化 mediacodec 会失败。
@@ -262,9 +262,9 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
           'demuxer-lavf-o',
           'decryption_key=${bundle.contentKeyHex}',
         );
-        _log('已设置 decryption_key（ffmpeg 解复用层）');
+        _log('decryption_key sudah diset（lapisan demux ffmpeg）');
       } catch (error) {
-        _log('设置解密参数失败: $error');
+        _log('Gagal set parameter dekripsi: $error');
       }
     }
 
@@ -273,7 +273,7 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
       await (player.platform as dynamic)
           .setProperty('user-agent', kCdnUserAgent);
     } catch (error) {
-      _log('设置 UA 失败: $error');
+      _log('Gagal set UA: $error');
     }
 
     await player.open(Media(stream.url));
@@ -311,17 +311,17 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
       backgroundColor: colors.page,
       body: Column(
         children: <Widget>[
-          const PageHeader(title: 'SDK 调试'),
+          const PageHeader(title: 'Debug SDK'),
           Expanded(
             child: ListView(
               padding: EdgeInsets.fromLTRB(horizontal, 8, horizontal, 28),
               children: <Widget>[
                 _Section(
-                  title: '数据源',
+                  title: 'Sumber Data',
                   child: Row(
                     children: <Widget>[
                       _ModeChip(
-                        label: 'SDK 直连',
+                        label: 'SDK Langsung',
                         selected: mode == DataMode.sdk,
                         onTap: () => ref
                             .read(dataModeProvider.notifier)
@@ -329,7 +329,7 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
                       ),
                       const SizedBox(width: 8),
                       _ModeChip(
-                        label: '演示数据',
+                        label: 'Data Demo',
                         selected: mode == DataMode.mock,
                         onTap: () => ref
                             .read(dataModeProvider.notifier)
@@ -339,7 +339,7 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
                   ),
                 ),
                 _Section(
-                  title: '① 发现 / 搜索',
+                  title: '① Discover / Cari',
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
@@ -350,25 +350,25 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
                               controller: _queryController,
                               decoration: const InputDecoration(
                                 isDense: true,
-                                hintText: '关键词，如：闪婚',
+                                hintText: 'Kata kunci, mis.: flash marriage',
                               ),
                               onSubmitted: _search,
                             ),
                           ),
                           const SizedBox(width: 8),
-                          _ActionButton(label: '搜索', onTap: _busy ? null : () => _search(_queryController.text)),
+                          _ActionButton(label: 'Cari', onTap: _busy ? null : () => _search(_queryController.text)),
                           const SizedBox(width: 8),
-                          _ActionButton(label: '发现', onTap: _busy ? null : _discover),
+                          _ActionButton(label: 'Discover', onTap: _busy ? null : _discover),
                         ],
                       ),
                       const SizedBox(height: 9),
-                      _ActionButton(label: '一键跑通（发现→分集→解析）', onTap: _busy ? null : _runChain),
+                      _ActionButton(label: 'Jalankan satu ketuk（discover→episode→resolusi）', onTap: _busy ? null : _runChain),
                     ],
                   ),
                 ),
                 if (_series.isNotEmpty)
                   _Section(
-                    title: '② 选剧（${_series.length}）',
+                    title: '② Pilih drama（${_series.length}）',
                     child: Wrap(
                       spacing: 6,
                       runSpacing: 6,
@@ -389,13 +389,13 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
                   ),
                 if (_selectedSeries != null)
                   _Section(
-                    title: '③ 分集（${_episodes.length}）',
+                    title: '③ Episode（${_episodes.length}）',
                     child: Wrap(
                       spacing: 6,
                       runSpacing: 6,
                       children: <Widget>[
                         _ActionButton(
-                          label: '加载分集',
+                          label: 'Muat Episode',
                           onTap: _busy ? null : _loadEpisodes,
                         ),
                         for (final EpisodeInfo episode in _episodes.take(20))
@@ -413,15 +413,15 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
                   ),
                 if (_selectedEpisode != null)
                   _Section(
-                    title: '④ 播放解析',
+                    title: '④ Resolusi pemutaran',
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        _ActionButton(label: '解析播放', onTap: _busy ? null : _resolve),
+                        _ActionButton(label: 'Resolusi & Putar', onTap: _busy ? null : _resolve),
                         if (_bundle != null) ...<Widget>[
                           const SizedBox(height: 8),
                           Text(
-                            '密钥: ${_bundle!.hasKey ? _bundle!.contentKeyHex : '无（未加密或解析失败）'}',
+                            'Kunci: ${_bundle!.hasKey ? _bundle!.contentKeyHex : 'Tidak ada（tanpa enkripsi / resolusi gagal）'}',
                             style: TextStyle(
                               fontSize: 11,
                               color: colors.textSecondary,
@@ -441,7 +441,7 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
                   ),
                 if (_selectedStream != null)
                   _Section(
-                    title: '⑤ 试播（media_kit）',
+                    title: '⑤ Uji putar（media_kit）',
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
@@ -457,12 +457,12 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
                         Row(
                           children: <Widget>[
                             _ActionButton(
-                              label: '播放选中流',
+                              label: 'Putar stream terpilih',
                               onTap: _busy ? null : _play,
                             ),
                             const SizedBox(width: 8),
                             _ActionButton(
-                              label: '停止',
+                              label: 'Hentikan',
                               onTap: _busy
                                   ? null
                                   : () {
@@ -476,21 +476,21 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
                     ),
                   ),
                 _Section(
-                  title: '设备 / 日志',
+                  title: 'Perangkat / Log',
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Row(
                         children: <Widget>[
-                          _ActionButton(label: '重置设备', onTap: _busy ? null : _resetDevice),
+                          _ActionButton(label: 'Reset Perangkat', onTap: _busy ? null : _resetDevice),
                           const SizedBox(width: 8),
                           _ActionButton(
-                            label: '音频诊断',
+                            label: 'Diagnostik Audio',
                             onTap: _busy ? null : _audioDiagnose,
                           ),
                           const SizedBox(width: 8),
                           _ActionButton(
-                            label: '清空日志',
+                            label: 'Kosongkan Log',
                             onTap: () => setState(() => _logs.clear()),
                           ),
                         ],

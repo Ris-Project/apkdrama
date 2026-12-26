@@ -55,7 +55,7 @@ enum PlaybackChannel {
 
 /// 远程运行时配置（`runtime.json`）。
 ///
-/// 只放"改一行就能让线上行为变一下"的开关，目前只有播放取址通道。
+/// 只放"Mengubah satu baris bisa mengubah perilaku online"的开关，目前只有播放取址通道。
 /// 取配置失败或过期时沿用上一次缓存，没有缓存就是默认回退链——任何情况下
 /// 都不能因为配置拿不到而影响启动。
 ///
@@ -234,7 +234,7 @@ class RuntimeConfig {
         DiagnosticLog.instance.record('runtime_config', {'ok': true});
         return;
       } catch (error) {
-        debugPrint('runtime.json 读取失败 $url: $error');
+        debugPrint('Gagal membaca runtime.json $url: $error');
       }
     }
     DiagnosticLog.instance.record('runtime_config', {'ok': false});

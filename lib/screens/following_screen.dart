@@ -31,7 +31,7 @@ class FollowingScreen extends StatelessWidget {
   final FollowingTab selectedTab;
   final ValueChanged<FollowingTab> onTabChanged;
 
-  static const List<String> _labels = <String>['继续观看', '收藏', '历史'];
+  static const List<String> _labels = <String>['Lanjutkan', 'Favorit', 'Riwayat'];
 
   int get _tabIndex => FollowingTab.values.indexOf(selectedTab);
 
@@ -57,7 +57,7 @@ class FollowingScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         Text(
-                          '追剧',
+                          'Mengikuti',
                           style: TextStyle(
                             fontSize: 26,
                             height: 1.2,
@@ -68,7 +68,7 @@ class FollowingScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '上次看到哪，这次接着看',
+                          'Lanjut tepat dari tontonan terakhir',
                           style: TextStyle(
                             fontSize: 12,
                             height: 1.3,
@@ -116,7 +116,7 @@ class _SyncHeaderActions extends ConsumerWidget {
     final AppColors colors = context.colors;
     if (!WebDavSyncController.isSupported) {
       return Tooltip(
-        message: 'WebDAV 云同步',
+        message: 'Sinkronisasi Cloud WebDAV',
         child: Text(
           WebDavSyncController.unavailableMessage,
           style: TextStyle(color: colors.textSecondary, fontSize: 12),
@@ -145,7 +145,7 @@ class _SyncHeaderActions extends ConsumerWidget {
                 )
               : AppIconButton(
                   icon: Icons.cloud_sync_outlined,
-                  tooltip: '立即同步',
+                  tooltip: 'Sinkron Sekarang',
                   onPressed: () => _syncNow(context, ref),
                   size: 38,
                   iconSize: 22,
@@ -154,7 +154,7 @@ class _SyncHeaderActions extends ConsumerWidget {
         ),
         AppIconButton(
           icon: Icons.settings_outlined,
-          tooltip: '云同步设置',
+          tooltip: 'Setelan Sinkronisasi Cloud',
           onPressed: () => openWebDavSync(context),
           size: 38,
           iconSize: 21,
@@ -212,8 +212,8 @@ class _ContinueTab extends ConsumerWidget {
       return const Center(
         child: EmptyState(
           icon: Icons.play_circle_outline_rounded,
-          title: '还没有正在追的剧',
-          message: '点开一集短剧，播放进度会自动保存到这里',
+          title: 'Belum ada drama yang diikuti',
+          message: 'Buka satu episode, progres pemutaran otomatis tersimpan di sini',
         ),
       );
     }
@@ -244,8 +244,8 @@ class _ContinueTab extends ConsumerWidget {
           ),
         if (favorites.isNotEmpty) ...<Widget>[
           SectionHeader(
-            title: '我的收藏',
-            trailing: '查看更多',
+            title: 'Favorit Saya',
+            trailing: 'Lihat Lainnya',
             onTrailingTap: () => onOpenTab(FollowingTab.favorites),
           ),
           const SizedBox(height: 12),
@@ -268,7 +268,7 @@ class _ContinueTab extends ConsumerWidget {
           const SizedBox(height: 22),
           Center(
             child: Text(
-              '收藏的短剧会在这里持续更新',
+              'Drama favorit akan terus diperbarui di sini',
               style: TextStyle(
                 fontSize: 10.5,
                 height: 1.3,
@@ -366,7 +366,7 @@ class _ContinueCard extends StatelessWidget {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                '已观看至 ${snapshot.lastEpisodeNumber} 集 / 共 ${snapshot.episodes} 集',
+                                'Sampai episode ${snapshot.lastEpisodeNumber} dari ${snapshot.episodes} episode',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -380,7 +380,7 @@ class _ContinueCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 10),
                         AppPillButton(
-                          label: '继续播放',
+                          label: 'Lanjutkan Pemutaran',
                           icon: Icons.play_arrow_rounded,
                           onPressed: () => openPlayer(
                             context,
@@ -417,7 +417,7 @@ class _ContinueCard extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             Text(
-              '已看 ${snapshot.percentLabel}',
+              'Ditonton ${snapshot.percentLabel}',
               style: TextStyle(
                 fontSize: 10,
                 height: 1.2,
@@ -491,8 +491,8 @@ class _FavoritesTab extends ConsumerWidget {
       return const Center(
         child: EmptyState(
           icon: Icons.star_outline_rounded,
-          title: '还没有收藏的短剧',
-          message: '在详情页点一下收藏，好剧就不会丢',
+          title: 'Belum ada drama favorit',
+          message: 'Ketuk Favorit di halaman detail agar drama tidak hilang',
         ),
       );
     }
@@ -532,8 +532,8 @@ class _HistoryTab extends ConsumerWidget {
       return const Center(
         child: EmptyState(
           icon: Icons.history_rounded,
-          title: '还没有观看记录',
-          message: '随便点开一集，记录会自动保存',
+          title: 'Belum ada riwayat tontonan',
+          message: 'Buka episode mana pun, catatan otomatis tersimpan',
         ),
       );
     }
@@ -547,7 +547,7 @@ class _HistoryTab extends ConsumerWidget {
           return Row(
             children: <Widget>[
               Text(
-                '共 ${history.length} 条观看记录',
+                'Total ${history.length} riwayat tontonan',
                 style: TextStyle(
                   fontSize: 11,
                   height: 1.2,
@@ -566,7 +566,7 @@ class _HistoryTab extends ConsumerWidget {
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 child: const Text(
-                  '清空',
+                  'Kosongkan',
                   style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500),
                 ),
               ),
@@ -676,7 +676,7 @@ class _HistoryRow extends StatelessWidget {
           const SizedBox(width: 6),
           // 单条删除。
           IconButton(
-            tooltip: '删除记录',
+            tooltip: 'Hapus Catatan',
             onPressed: onDelete,
             icon: Icon(
               Icons.delete_outline_rounded,

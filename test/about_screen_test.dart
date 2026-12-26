@@ -32,7 +32,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
-        expect(find.text('应用官网'), findsOneWidget);
+        expect(find.text('Situs Resmi Aplikasi'), findsOneWidget);
         expect(find.text(projectWebsiteShort), findsOneWidget);
 
         final Image logo = tester.widget<Image>(

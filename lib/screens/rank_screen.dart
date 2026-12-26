@@ -111,7 +111,7 @@ class _RankScreenState extends ConsumerState<RankScreen> {
       body: AmbientGlow(
         child: Column(
           children: <Widget>[
-            PageHeader(title: '榜单', showBack: widget.showBack),
+            PageHeader(title: 'Peringkat', showBack: widget.showBack),
             Expanded(
               child: SafeArea(
                 top: false,
@@ -123,7 +123,7 @@ class _RankScreenState extends ConsumerState<RankScreen> {
                         horizontal,
                         8,
                         Text(
-                          '全站榜单',
+                          'Peringkat Situs',
                           style: TextStyle(
                             fontSize: 12,
                             height: 1.3,
@@ -221,9 +221,9 @@ class _RankScreenState extends ConsumerState<RankScreen> {
         _messageSliver(
           EmptyState(
             icon: Icons.leaderboard_outlined,
-            title: '榜单加载失败',
-            message: '网络似乎开小差了，稍后再试试',
-            actionLabel: '重新加载',
+            title: 'Gagal memuat peringkat',
+            message: 'Sepertinya jaringan sedang rewel, coba lagi nanti',
+            actionLabel: 'Muat Ulang',
             onAction: _retry,
           ),
         ),
@@ -241,8 +241,8 @@ class _RankScreenState extends ConsumerState<RankScreen> {
         _messageSliver(
           const EmptyState(
             icon: Icons.leaderboard_outlined,
-            title: '榜单正在整理中',
-            message: '更多好剧正在集结，稍后再来看看',
+            title: 'Peringkat sedang disiapkan',
+            message: 'Drama seru sedang dikumpulkan, kembali lagi nanti',
           ),
         ),
       ];

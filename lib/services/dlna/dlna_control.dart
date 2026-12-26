@@ -119,13 +119,13 @@ class DlnaControl implements CastTransport {
           )
           .timeout(_timeout);
     } on TimeoutException {
-      throw const DlnaException('电视响应超时');
+      throw const DlnaException('TV tidak merespons (habis waktu)');
     } catch (error) {
-      throw DlnaException('无法连接电视：$error');
+      throw DlnaException('Tidak bisa menyambung ke TV: $error');
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw DlnaException(
-        _faultMessage(_decode(response)) ?? '电视拒绝了操作（$action）',
+        _faultMessage(_decode(response)) ?? 'TV menolak operasi（$action）',
         statusCode: response.statusCode,
       );
     }

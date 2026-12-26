@@ -36,7 +36,7 @@ import 'sdk_debug_screen.dart';
 import 'webdav_sync_screen.dart';
 
 /// 隐藏调试入口：仅当昵称精确等于该值时展示「SDK 调试」。
-const String _debugNickname = '上玄';
+const String _debugNickname = 'Shangxuan';
 
 /// 导出诊断日志对话框的结果。
 enum _ExportAction { copy, share }
@@ -116,10 +116,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       valueListenable: appearanceMode,
       builder: (BuildContext context, ThemeMode mode, _) => SettingTile(
         icon: Icons.brightness_auto_outlined,
-        title: '外观模式',
+        title: 'Mode Tampilan',
         showDivider: showDivider,
         trailing: PillSegmentedControl(
-          labels: const <String>['跟随系统', '浅色模式', '深色模式'],
+          labels: const <String>['Ikuti Sistem', 'Mode Terang', 'Mode Gelap'],
           selectedIndex: switch (mode) {
             ThemeMode.system => 0,
             ThemeMode.light => 1,
@@ -143,7 +143,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final String speed = rate == rate.roundToDouble()
         ? rate.toStringAsFixed(0)
         : '$rate';
-    return '倍速 ${speed}x · ${playbackDefinitionLabel(definition)}';
+    return 'Kecepatan ${speed}x · ${playbackDefinitionLabel(definition)}';
   }
 
   /// 设置页右侧状态：未配置 / 当前同步方式简称。
@@ -151,7 +151,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final bool supported = WebDavSyncController.isSupported;
     return SettingTile(
       icon: Icons.cloud_sync_outlined,
-      title: 'WebDAV 云同步',
+      title: 'Sinkronisasi Cloud WebDAV',
       value: _syncSummary(syncState),
       trailing: supported
           ? null
@@ -170,9 +170,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget _updateTile() {
     return SettingTile(
       icon: Icons.system_update_rounded,
-      title: '检查更新',
+      title: 'Periksa Pembaruan',
       value: _checkingUpdate
-          ? '检查中…'
+          ? 'Memeriksa…'
           : (_currentVersion.isEmpty ? null : 'v$_currentVersion'),
       onTap: _checkingUpdate ? null : _checkUpdate,
     );
@@ -184,9 +184,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       valueListenable: updateChannelNotifier,
       builder: (BuildContext context, UpdateChannel channel, _) => SettingTile(
         icon: Icons.alt_route_rounded,
-        title: '更新通道',
+        title: 'Saluran Pembaruan',
         trailing: PillSegmentedControl(
-          labels: const <String>['稳定', '预发布'],
+          labels: const <String>['Stabil', 'Pra-rilis'],
           selectedIndex: channel == UpdateChannel.prerelease ? 1 : 0,
           onSelected: (int index) => _selectUpdateChannel(
             index == 1 ? UpdateChannel.prerelease : UpdateChannel.stable,
@@ -218,12 +218,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       return null;
     }
     if (!state.isConfigured) {
-      return '未配置';
+      return 'Belum dikonfigurasi';
     }
     return switch (state.settings.mode) {
-      SyncMode.manual => '手动',
-      SyncMode.daily => '每天',
-      SyncMode.onChange => '自动',
+      SyncMode.manual => 'Manual',
+      SyncMode.daily => 'Setiap hari',
+      SyncMode.onChange => 'Otomatis',
     };
   }
 
@@ -235,28 +235,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final _ExportAction? action = await showDialog<_ExportAction>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('导出诊断日志'),
+        title: const Text('Ekspor Log Diagnostik'),
         content: const Text(
-          '最近 48 小时、最多 300 条应用和播放事件只记录在本机，'
-          '重启后仍可导出，不会自动上传。\n\n'
-          '报告含应用与系统版本、固定事件名，不含原始错误文本、'
-          '播放链接、账号或 WebDAV 凭据。分享与否由你决定，'
-          '可以先复制文本自行检查。',
+          'Maksimal 300 peristiwa aplikasi & pemutaran dalam 48 jam terakhir hanya tercatat di perangkat, '
+          'tetap bisa diekspor setelah mulai ulang, tidak diunggah otomatis.
+
+'
+          'Laporan berisi versi aplikasi & sistem dan nama peristiwa tetap, tanpa teks error mentah, '
+          'tautan pemutar, akun, atau kredensial WebDAV. Berbagi atau tidak kamu yang putuskan, '
+          'Kamu bisa menyalin teks dulu untuk memeriksa sendiri.',
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('取消'),
+            child: const Text('Batal'),
           ),
           TextButton(
             onPressed: () =>
                 Navigator.of(dialogContext).pop(_ExportAction.copy),
-            child: const Text('复制文本'),
+            child: const Text('Salin Teks'),
           ),
           FilledButton(
             onPressed: () =>
                 Navigator.of(dialogContext).pop(_ExportAction.share),
-            child: const Text('分享文件'),
+            child: const Text('Bagikan File'),
           ),
         ],
       ),
@@ -269,7 +271,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       final String text =
           await (widget.buildDiagnosticReport ??
               DiagnosticLog.instance.buildReport)(
-            appVersion: _versionLabel ?? '未知',
+            appVersion: _versionLabel ?? 'Tidak diketahui',
             platform: Platform.operatingSystem,
             osVersion: Platform.operatingSystemVersion,
           );
@@ -278,23 +280,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       }
       if (action == _ExportAction.copy) {
         await Clipboard.setData(ClipboardData(text: text));
-        _snack('诊断日志已复制，可直接粘贴发送');
+        _snack('Log diagnostik sudah disalin, langsung tempel & kirim');
       } else {
         final bool? shared = await _shareDiagnosticText(text);
         if (!mounted) {
           return;
         }
         if (shared == false) {
-          _snack('无法调起系统分享，可以复制文本后手动发送');
+          _snack('Berbagi sistem tidak bisa dipanggil, salin teks lalu kirim manual');
         } else if (shared == true) {
-          _snack('已交给系统分享');
+          _snack('Diserahkan ke berbagi sistem');
         }
         // null：用户取消，或插件回报「不可用」——结果无法确认，
         // 既不当失败也不声称成功，不提示。
       }
     } catch (_) {
       // 报告读取 / 剪贴板 / 分享失败都不抛到界面，提示稍后重试。
-      _snack('导出失败，可以稍后重试');
+      _snack('Ekspor gagal, bisa dicoba lagi nanti');
     } finally {
       _exporting = false;
     }
@@ -326,7 +328,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ],
           fileNameOverrides: <String>[name],
-          subject: 'ApexDrama 诊断日志',
+          subject: 'Log Diagnostik ApexDrama',
           sharePositionOrigin: Rect.fromCenter(
             center: center,
             width: 1,
@@ -362,19 +364,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('开启实验性投屏'),
+        title: const Text('Aktifkan cast eksperimental'),
         content: const Text(
-          'iOS 自签包不支持自动搜索局域网电视，开启后需在投屏面板手动输入电视 IP。\n\n'
-          '投屏期间请保持应用在前台且勿锁屏：视频由本机实时解密后传给电视，切到后台会断流。',
+          'Paket self-sign iOS tidak mendukung pencarian TV di LAN otomatis; setelah aktif, masukkan IP TV manual di panel cast.
+
+'
+          'Selama cast, jaga aplikasi tetap di depan dan jangan kunci layar：video didekripsi real-time di perangkat lalu dikirim ke TV, pindah ke latar akan memutus stream.',
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消'),
+            child: const Text('Batal'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('开启'),
+            child: const Text('Aktifkan'),
           ),
         ],
       ),
@@ -398,7 +402,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       body: AmbientGlow(
         child: Column(
           children: <Widget>[
-            const PageHeader(title: '设置'),
+            const PageHeader(title: 'Pengaturan'),
             Expanded(
               child: isWide
                   ? _buildDesktopSplitBody(context, colors, syncState)
@@ -435,7 +439,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 ) {
                                   return SettingTile(
                                     icon: Icons.play_circle_outline_rounded,
-                                    title: '播放设置',
+                                    title: 'Setelan Pemutaran',
                                     value: _playbackSummary(rate, definition),
                                     onTap: () =>
                                         openPlaybackSettings(context),
@@ -446,7 +450,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                       SettingTile(
                         icon: Icons.notifications_none_rounded,
-                        title: '消息通知',
+                        title: 'Notifikasi',
                         trailing: Switch(
                           value: _notificationsEnabled,
                           onChanged: (bool value) =>
@@ -461,7 +465,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           builder: (BuildContext context, bool enabled, _) {
                             return SettingTile(
                               icon: Icons.cast_rounded,
-                              title: '投屏到电视（实验性）',
+                              title: 'Cast ke TV（eksperimental）',
                               trailing: Switch(
                                 value: enabled,
                                 onChanged: (bool value) =>
@@ -480,7 +484,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           builder: (BuildContext context, bool enabled, _) {
                             return SettingTile(
                               icon: Icons.tv_rounded,
-                              title: '电视遥控模式',
+                              title: 'Mode Remote TV',
                               trailing: Switch(
                                 value: enabled,
                                 onChanged: (bool value) =>
@@ -494,7 +498,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       if (UpdateService.isSupported) ...[_updateTile(), _updateChannelTile()],
                       SettingTile(
                         icon: Icons.lock_outline_rounded,
-                        title: '隐私设置',
+                        title: 'Setelan Privasi',
                         onTap: () => openPrivacySettings(context),
                       ),
                       ValueListenableBuilder<UserProfile>(
@@ -510,7 +514,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           }
                           return SettingTile(
                             icon: Icons.bug_report_outlined,
-                            title: 'SDK 调试',
+                            title: 'Debug SDK',
                             onTap: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
                                 builder: (BuildContext context) =>
@@ -523,17 +527,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       SettingTile(
                         key: _exportTileKey,
                         icon: Icons.file_download_outlined,
-                        title: '导出诊断日志',
+                        title: 'Ekspor Log Diagnostik',
                         onTap: _exporting ? null : _exportDiagnostics,
                       ),
                       SettingTile(
                         icon: Icons.cleaning_services_outlined,
-                        title: '存储与缓存',
+                        title: 'Penyimpanan & Cache',
                         onTap: () => openStorageSettings(context),
                       ),
                       SettingTile(
                         icon: Icons.info_outline_rounded,
-                        title: '关于我们',
+                        title: 'Tentang Kami',
                         value: _currentVersion.isEmpty
                             ? null
                             : 'v$_currentVersion',
@@ -550,7 +554,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   const SizedBox(height: 18),
                   Center(
                     child: Text(
-                      'ApexDrama · 让好剧触手可及',
+                      'ApexDrama · Drama seru selalu dekat',
                       style: TextStyle(
                         fontSize: 10,
                         height: 1.3,
@@ -574,10 +578,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     WebDavSyncState? syncState,
   ) {
     const List<(IconData, String)> categories = <(IconData, String)>[
-      (Icons.dark_mode_outlined, '外观与通用'),
-      (Icons.play_circle_outline_rounded, '播放与同步'),
-      (Icons.lock_outline_rounded, '隐私与存储'),
-      (Icons.info_outline_rounded, '关于与更新'),
+      (Icons.dark_mode_outlined, 'Tampilan & Umum'),
+      (Icons.play_circle_outline_rounded, 'Pemutaran & Sinkronisasi'),
+      (Icons.lock_outline_rounded, 'Privasi & Penyimpanan'),
+      (Icons.info_outline_rounded, 'Tentang & Pembaruan'),
     ];
 
     return Center(
@@ -688,7 +692,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             _appearanceTile(showDivider: true),
             SettingTile(
               icon: Icons.notifications_none_rounded,
-              title: '消息通知',
+              title: 'Notifikasi',
               showDivider: false,
               trailing: Switch(
                 value: _notificationsEnabled,
@@ -703,7 +707,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               builder: (BuildContext context, bool enabled, _) {
                 return SettingTile(
                   icon: Icons.tv_rounded,
-                  title: '电视遥控模式',
+                  title: 'Mode Remote TV',
                   showDivider: false,
                   trailing: Switch(
                     value: enabled,
@@ -728,7 +732,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   builder: (BuildContext context, String definition, _) {
                     return SettingTile(
                       icon: Icons.play_circle_outline_rounded,
-                      title: '播放设置',
+                      title: 'Setelan Pemutaran',
                       value: _playbackSummary(rate, definition),
                       onTap: () => openPlaybackSettings(context),
                     );
@@ -745,18 +749,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           children: <Widget>[
             SettingTile(
               icon: Icons.lock_outline_rounded,
-              title: '隐私设置',
+              title: 'Setelan Privasi',
               onTap: () => openPrivacySettings(context),
             ),
             SettingTile(
               icon: Icons.cleaning_services_outlined,
-              title: '存储与缓存',
+              title: 'Penyimpanan & Cache',
               onTap: () => openStorageSettings(context),
             ),
             SettingTile(
               key: _exportTileKey,
               icon: Icons.file_download_outlined,
-              title: '导出诊断日志',
+              title: 'Ekspor Log Diagnostik',
               showDivider: false,
               onTap: _exporting ? null : _exportDiagnostics,
             ),
@@ -775,7 +779,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               children: <Widget>[
                 SettingTile(
                   icon: Icons.bug_report_outlined,
-                  title: 'SDK 调试',
+                  title: 'Debug SDK',
                   showDivider: false,
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -794,7 +798,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             if (UpdateService.isSupported) ...[_updateTile(), _updateChannelTile()],
             SettingTile(
               icon: Icons.info_outline_rounded,
-              title: '关于我们',
+              title: 'Tentang Kami',
               value: _currentVersion.isEmpty ? null : 'v$_currentVersion',
               showDivider: false,
               onTap: () => Navigator.of(context).push(

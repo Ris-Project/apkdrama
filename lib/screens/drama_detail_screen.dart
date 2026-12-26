@@ -15,6 +15,7 @@ import '../providers/data_providers.dart';
 import '../providers/watch_providers.dart';
 import '../services/drama_share.dart';
 import '../theme/detail_palette.dart';
+import '../utils/zh_ui.dart';
 import '../widgets/app_pill_button.dart';
 import '../widgets/drama_detail_desktop_body.dart';
 import '../widgets/page_layout.dart';
@@ -130,7 +131,7 @@ class _DramaDetailScreenState extends ConsumerState<DramaDetailScreen> {
                   content: Text(
                     error is ApiException
                         ? error.userMessage
-                        : '分集加载失败，请重试',
+                        : 'Gagal memuat episode, silakan coba lagi',
                   ),
                 ),
               );
@@ -144,7 +145,7 @@ class _DramaDetailScreenState extends ConsumerState<DramaDetailScreen> {
               ..showSnackBar(
                 SnackBar(
                   content: Text(
-                    showSeasons ? '该季暂未开播，敬请期待' : '该剧暂未开播，敬请期待',
+                    showSeasons ? 'Musim ini belum tayang, segera hadir' : 'Drama ini belum tayang, segera hadir',
                   ),
                 ),
               );
@@ -186,7 +187,9 @@ class _DramaDetailScreenState extends ConsumerState<DramaDetailScreen> {
     // 匿名推荐是通用榜单，标题用服务端给的「更多好剧」而不是「相关推荐」；
     // 类型对齐后可以是「更多漫剧 / 更多电影」，拿不到同类型内容时为空并隐藏。
     final List<Drama> related = detail?.recommend ?? _related;
-    final String recommendTitle = detail?.recommendTitle ?? '相关推荐';
+    final String recommendTitle = detail?.recommendTitle == null
+        ? 'Rekomendasi Terkait'
+        : zhUi(detail!.recommendTitle);
 
     // 详情页跟随全局明暗主题：不再强制深色，配色统一走 DetailPalette。
     final DetailPalette palette = DetailPalette.of(context);
@@ -280,7 +283,7 @@ class _DramaDetailScreenState extends ConsumerState<DramaDetailScreen> {
                                     ..showSnackBar(
                                       SnackBar(
                                         content:
-                                            Text('已加入下载：第${ep.number}集'),
+                                            Text('Ditambahkan ke unduhan: Episode ${ep.number}'),
                                       ),
                                     );
                                 },
@@ -311,7 +314,7 @@ class _DramaDetailScreenState extends ConsumerState<DramaDetailScreen> {
                                 const SizedBox(height: 12),
                               ],
                               UnderlineTabs(
-                                labels: const <String>['选集', '详情'],
+                                labels: const <String>['Pilih Episode', 'Detail'],
                                 selectedIndex: _tabIndex,
                                 dense: true,
                                 showDivider: false,
@@ -359,12 +362,12 @@ class _DramaDetailScreenState extends ConsumerState<DramaDetailScreen> {
                               const SizedBox(height: 26),
                               SectionHeader(
                                 title: recommendTitle,
-                                trailing: '查看更多',
+                                trailing: 'Lihat Lainnya',
                                 onTrailingTap: () => openPlaceholder(
                                   context,
                                   title: recommendTitle,
                                   icon: Icons.movie_filter_outlined,
-                                  message: '更多同类好剧正在整理中',
+                                  message: 'Drama seru sejenis sedang disiapkan',
                                 ),
                               ),
                               const SizedBox(height: 12),
@@ -531,7 +534,7 @@ class _DetailErrorRow extends StatelessWidget {
               const SizedBox(width: 7),
               Expanded(
                 child: Text(
-                  '完整信息加载失败，点按重试',
+                  'Gagal memuat info lengkap, ketuk untuk coba lagi',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -570,7 +573,7 @@ class _DetailTopBar extends StatelessWidget {
       child: Row(
         children: <Widget>[
           IconButton(
-            tooltip: '返回',
+            tooltip: 'Kembali',
             onPressed: () => Navigator.of(context).maybePop(),
             icon: Icon(
               Icons.arrow_back_ios_new_rounded,
@@ -581,7 +584,7 @@ class _DetailTopBar extends StatelessWidget {
           ),
           const Spacer(),
           IconButton(
-            tooltip: isFavorite ? '取消收藏' : '收藏',
+            tooltip: isFavorite ? 'Hapus Favorit' : 'Favorit',
             onPressed: onToggleFavorite,
             icon: Icon(
               isFavorite
@@ -593,7 +596,7 @@ class _DetailTopBar extends StatelessWidget {
             constraints: const BoxConstraints.tightFor(width: 44, height: 44),
           ),
           IconButton(
-            tooltip: '分享',
+            tooltip: 'Bagikan',
             onPressed: () => DramaShare.share(context, drama.title),
             icon: Icon(
               Icons.ios_share_rounded,
@@ -661,7 +664,7 @@ class _DetailHead extends StatelessWidget {
               ),
               const SizedBox(height: 7),
               Text(
-                drama.tags.join(' · '),
+                drama.tags.map(zhUi).join(' · '),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -679,7 +682,7 @@ class _DetailHead extends StatelessWidget {
                   // 真实数据没有评分/在追数时隐藏，避免出现「0.0分 在追」。
                   if (drama.rating > 0)
                     Text(
-                      '${drama.ratingLabel}分',
+                      '${drama.ratingLabel}',
                       style: TextStyle(
                         fontSize: 12.5,
                         height: 1.2,
@@ -689,7 +692,7 @@ class _DetailHead extends StatelessWidget {
                     ),
                   if (drama.viewers.isNotEmpty)
                     Text(
-                      '${drama.viewers}在追',
+                      '${drama.viewers} pengikut',
                       style: TextStyle(
                         fontSize: 11.5,
                         height: 1.2,
@@ -700,7 +703,7 @@ class _DetailHead extends StatelessWidget {
               ),
               const SizedBox(height: 5),
               Text(
-                '${drama.category} · 全${drama.episodes}集 · ${drama.kind}',
+                '${zhUi(drama.category)} · Total ${drama.episodes} episode · ${zhUi(drama.kind)}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -815,14 +818,14 @@ class _EpisodeSectionState extends State<_EpisodeSection> {
     final List<EpisodeInfo>? episodes = widget.episodes;
     if (episodes == null || index >= episodes.length) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('分集信息还没有就绪，稍后再试')),
+        const SnackBar(content: Text('Info episode belum siap, coba lagi nanti')),
       );
       return;
     }
     final EpisodeInfo episode = episodes[index];
     if (!episode.playable) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('该集暂不可下载')),
+        const SnackBar(content: Text('Episode ini belum bisa diunduh')),
       );
       return;
     }
@@ -831,7 +834,7 @@ class _EpisodeSectionState extends State<_EpisodeSection> {
     manager.enqueue(widget.drama, episode);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('已加入下载：第${episode.number}集')));
+      ..showSnackBar(SnackBar(content: Text('Ditambahkan ke unduhan: Episode ${episode.number}')));
   }
 
   /// 批量下载勾选的集：按集号找到 EpisodeInfo 逐个入队。
@@ -860,7 +863,7 @@ class _EpisodeSectionState extends State<_EpisodeSection> {
     });
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('已加入下载 $queued 集')));
+      ..showSnackBar(SnackBar(content: Text('$queued episode ditambahkan ke unduhan')));
   }
 
   @override
@@ -876,7 +879,7 @@ class _EpisodeSectionState extends State<_EpisodeSection> {
         if (widget.seasons.length > 1) ...<Widget>[
           // 多季剧用户常不知道季可切换，给一行小字提示。
           Text(
-            '这部剧有多个季，点击下方季名即可切换',
+            'Drama ini punya beberapa musim, ketuk nama musim di bawah untuk berganti',
             style: TextStyle(
               fontSize: 11.5,
               height: 1.2,
@@ -893,7 +896,7 @@ class _EpisodeSectionState extends State<_EpisodeSection> {
         ],
         if (total <= 0)
           Text(
-            '该季暂未开播',
+            'Musim ini belum tayang',
             style: TextStyle(
               fontSize: 12.5,
               color: palette.textSecondary,
@@ -915,7 +918,7 @@ class _EpisodeSectionState extends State<_EpisodeSection> {
                   size: 16,
                 ),
                 label: Text(
-                  _downloadSelectMode ? '取消' : '批量下载',
+                  _downloadSelectMode ? 'Batal' : 'Unduh Massal',
                   style: const TextStyle(fontSize: 12),
                 ),
               ),
@@ -925,7 +928,7 @@ class _EpisodeSectionState extends State<_EpisodeSection> {
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
-                '点选要缓存的集（长按单集也可直接下载）',
+                'Pilih episode yang mau diunduh（tekan lama satu episode untuk langsung mengunduh）',
                 style: TextStyle(
                   fontSize: 11.5,
                   color: palette.textTertiary,
@@ -970,7 +973,7 @@ class _EpisodeSectionState extends State<_EpisodeSection> {
                       ScaffoldMessenger.of(context)
                         ..hideCurrentSnackBar()
                         ..showSnackBar(
-                          const SnackBar(content: Text('该集暂不可播放')),
+                          const SnackBar(content: Text('Episode ini belum bisa diputar')),
                         );
                       return;
                     }
@@ -984,7 +987,7 @@ class _EpisodeSectionState extends State<_EpisodeSection> {
           if (_downloadSelectMode && _downloadSelected.isNotEmpty) ...<Widget>[
             const SizedBox(height: 12),
             AppPillButton(
-              label: '下载选中的 ${_downloadSelected.length} 集',
+              label: 'Unduh ${_downloadSelected.length} episode terpilih',
               icon: Icons.download_rounded,
               onPressed: () => _downloadSelectedEpisodes(context),
               expand: true,
@@ -1001,13 +1004,13 @@ class _EpisodeSectionState extends State<_EpisodeSection> {
           Center(
             child: TextButton(
               onPressed: () => setState(() => _expanded = true),
-              child: Text('展开全部 $total 集', style: const TextStyle(fontSize: 12.5)),
+              child: Text('Buka semua $total episode', style: const TextStyle(fontSize: 12.5)),
             ),
           ),
         ],
         const SizedBox(height: 16),
         AppPillButton(
-          label: widget.isPreparingPlayback ? '正在准备播放…' : '立即播放',
+          label: widget.isPreparingPlayback ? 'Menyiapkan pemutaran…' : 'Putar Sekarang',
           icon: widget.isPreparingPlayback ? null : Icons.play_arrow_rounded,
           onPressed: widget.isPreparingPlayback ? null : widget.onPlay,
           expand: true,
@@ -1102,13 +1105,13 @@ class _SynopsisSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final DetailPalette palette = DetailPalette.of(context);
     final List<(String, String)> rows = <(String, String)>[
-      ('分类', drama.category),
-      ('类型', drama.kind),
-      ('集数', '全${drama.episodes}集'),
-      ('评分', '${drama.ratingLabel}分'),
-      ('状态', '全集已上线'),
-      if (payType == 1) ('观看', '会员专享'),
-      if (payType == 2) ('观看', '单集购买'),
+      ('Kategori', zhUi(drama.category)),
+      ('Tipe', zhUi(drama.kind)),
+      ('Jumlah Episode', 'Total ${drama.episodes} episode'),
+      ('Skor', '${drama.ratingLabel}'),
+      ('Status', 'Semua episode sudah rilis'),
+      if (payType == 1) ('Tonton', 'Khusus Member'),
+      if (payType == 2) ('Tonton', 'Beli per Episode'),
     ];
 
     return Column(
@@ -1149,9 +1152,9 @@ class _SynopsisSection extends StatelessWidget {
           runSpacing: 8,
           children: <Widget>[
             for (final String tag in <String>[
-              drama.category,
-              ...drama.tags,
-              drama.kind,
+              zhUi(drama.category),
+              ...drama.tags.map(zhUi),
+              zhUi(drama.kind),
             ])
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
@@ -1184,7 +1187,7 @@ class _SynopsisSection extends StatelessWidget {
             ),
             const SizedBox(width: 5),
             Text(
-              '全集已上线 · 支持 1080P 与倍速',
+              'Semua episode sudah rilis · dukung 1080P & kecepatan',
               style: TextStyle(
                 fontSize: 11,
                 height: 1.2,

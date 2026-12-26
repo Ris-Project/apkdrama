@@ -110,7 +110,7 @@ void main() {
       // 过阈值：临时 2x 生效，顶部提示出现。
       await tester.pump(const Duration(milliseconds: 400));
       expect(player.calls, contains('rate:2.0'));
-      expect(find.text('2x 播放中'), findsOneWidget);
+      expect(find.text('Berputar 2x'), findsOneWidget);
 
       // 松手：恢复用户原倍速（默认 1.0），提示消失。
       await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
@@ -119,7 +119,7 @@ void main() {
           player.calls.where((String c) => c.startsWith('rate:')).toList();
       expect(rates, contains('rate:2.0'));
       expect(rates.last, 'rate:1.0');
-      expect(find.text('2x 播放中'), findsNothing);
+      expect(find.text('Berputar 2x'), findsNothing);
       // 长按不产生快进。
       expect(player.calls.where((String c) => c.startsWith('seek:')), isEmpty);
     });
@@ -136,7 +136,7 @@ void main() {
       await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
       await tester.pump(const Duration(milliseconds: 500));
       expect(player.calls, contains('rate:4.0'));
-      expect(find.text('4x 播放中'), findsOneWidget);
+      expect(find.text('Berputar 4x'), findsOneWidget);
 
       await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
       await tester.pump(const Duration(milliseconds: 100));
@@ -182,7 +182,7 @@ void main() {
 
       await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
       await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text('2x 播放中'), findsOneWidget);
+      expect(find.text('Berputar 2x'), findsOneWidget);
       // 长按起点 position=0，指示器此时应显示 00:00 / 02:00
       // （假播放器剧集固定 2 分钟；控制栏里裸的 00:00 是别的文本）。
       expect(find.text('00:00 / 02:00'), findsOneWidget);
@@ -232,7 +232,7 @@ void main() {
       await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
       await tester.pump(const Duration(milliseconds: 500));
       expect(player.calls, contains('rate:2.0'));
-      expect(find.text('2x 播放中'), findsOneWidget);
+      expect(find.text('Berputar 2x'), findsOneWidget);
       // 不再有新的音量写入（拉到最满就是一串 volume: 调用）。
       expect(
         player.calls.where((String c) => c.startsWith('volume:')).length,

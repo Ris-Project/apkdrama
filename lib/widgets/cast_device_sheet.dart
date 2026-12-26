@@ -128,8 +128,8 @@ class _CastDeviceSheetState extends State<_CastDeviceSheet> {
   @override
   Widget build(BuildContext context) {
     final String subtitle = _loading
-        ? (widget.canDiscover ? '正在搜索同一 Wi-Fi 下的设备…' : '正在检查已保存的电视…')
-        : (widget.canDiscover ? '请选择要投屏的电视或盒子' : 'iOS 仅支持手动添加的电视');
+        ? (widget.canDiscover ? 'Mencari perangkat di Wi-Fi yang sama…' : 'Memeriksa TV tersimpan…')
+        : (widget.canDiscover ? 'Pilih TV atau box untuk cast' : 'iOS hanya mendukung TV yang ditambahkan manual');
     return SafeArea(
       top: false,
       child: Container(
@@ -162,7 +162,7 @@ class _CastDeviceSheetState extends State<_CastDeviceSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   const Text(
-                    '投屏',
+                    'Cast',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
@@ -185,14 +185,14 @@ class _CastDeviceSheetState extends State<_CastDeviceSheet> {
             TextButton.icon(
               onPressed: _addManual,
               icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('手动添加'),
+              label: const Text('Tambah Manual'),
               style: TextButton.styleFrom(
                 foregroundColor: Colors.white.withValues(alpha: 0.86),
                 textStyle: const TextStyle(fontSize: 12.5),
               ),
             ),
             IconButton(
-              tooltip: '重新搜索',
+              tooltip: 'Cari Ulang',
               onPressed: _loading ? null : _search,
               icon: Icon(
                 Icons.refresh_rounded,
@@ -221,8 +221,8 @@ class _CastDeviceSheetState extends State<_CastDeviceSheet> {
     if (_devices.isEmpty) {
       return _message(
         widget.canDiscover
-            ? '未找到可投屏设备。请确认与电视在同一 Wi-Fi 且已开启 DLNA / 投屏，或点右上角「手动添加」输入电视 IP。'
-            : '还没有已添加的电视。点右上角「手动添加」输入电视的局域网 IP 即可开始投屏。',
+            ? 'Tidak menemukan perangkat cast. Pastikan berada di Wi-Fi yang sama dengan TV dan DLNA / cast aktif, atau ketuk 「Tambah Manual」 di kanan atas untuk memasukkan IP TV.'
+            : 'Belum ada TV tersimpan. Ketuk 「Tambah Manual」 di kanan atas dan masukkan IP lokal TV untuk mulai cast.',
         AppTokens.immersiveTextTertiary,
         20,
       );
@@ -272,7 +272,7 @@ class _CastDeviceSheetState extends State<_CastDeviceSheet> {
             ),
       trailing: device.manual
           ? IconButton(
-              tooltip: '移除',
+              tooltip: 'Hapus',
               onPressed: () => unawaited(_removeSaved(device)),
               icon: Icon(
                 Icons.delete_outline_rounded,

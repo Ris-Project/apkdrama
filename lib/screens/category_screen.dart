@@ -9,6 +9,7 @@ import '../models/catalog.dart';
 import '../models/drama.dart';
 import '../providers/data_providers.dart';
 import '../theme/app_colors.dart';
+import '../utils/zh_ui.dart';
 import '../widgets/ambient_glow.dart';
 import '../widgets/app_icon_button.dart';
 import '../widgets/app_pill_button.dart';
@@ -170,7 +171,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
       return group.options;
     }
     return <(String, String)>[
-      ('全部', ''),
+      ('Semua', ''),
       ...group.options,
     ];
   }
@@ -248,7 +249,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
         }
       }
     }
-    return labels.isEmpty ? '全部' : labels.join('/');
+    return labels.isEmpty ? 'Semua' : labels.map(zhUi).join(' / ');
   }
 
   @override
@@ -302,8 +303,8 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
               Expanded(
                 child: Text(
                   showingAll
-                      ? '全部短剧'
-                      : '${_selectionTitle(groups ?? const <FilterGroupData>[])} · 精选短剧',
+                      ? 'Semua Drama'
+                      : '${_selectionTitle(groups ?? const <FilterGroupData>[])} · Drama Pilihan',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -317,7 +318,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
               if (!resultLoading) ...<Widget>[
                 const SizedBox(width: 12),
                 Text(
-                  hasMore ? '已显示 ${dramas.length} 部' : '共 ${dramas.length} 部',
+                  hasMore ? 'Menampilkan ${dramas.length} judul' : 'Total ${dramas.length} judul',
                   style: TextStyle(
                     fontSize: 11,
                     height: 1.2,
@@ -351,7 +352,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
             // 按错误码取文案：网络故障才引导检查网络，内容类错误不误导用户。
             message: switch (resultAsync.error) {
               final ApiException error => error.userMessage,
-              _ => '筛选结果加载失败，请稍后重试',
+              _ => 'Gagal memuat hasil filter, coba lagi nanti',
             },
             onRetry: () => ref.invalidate(filterResultProvider(selectionsKey)),
           ),
@@ -362,9 +363,9 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
             padding: const EdgeInsets.only(top: 36),
             child: EmptyState(
               icon: Icons.movie_filter_outlined,
-              title: '该题材正在筹备中',
-              message: '换个题材看看，更多好剧持续上新',
-              actionLabel: '看全部',
+              title: 'Genre ini sedang disiapkan',
+              message: 'Coba genre lain, drama seru terus bertambah',
+              actionLabel: 'Lihat Semua',
               onAction: () => setState(() {
                 _resetPaging();
                 _selected.clear();
@@ -406,7 +407,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
             ),
             child: Center(
               child: AppPillButton(
-                label: _loadingMore ? '加载中…' : '加载更多',
+                label: _loadingMore ? 'Memuat…' : 'Muat lagi',
                 onPressed: _loadingMore
                     ? null
                     : () => _loadMore(selectionsKey, firstPage),
@@ -427,7 +428,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  '分类',
+                  'Kategori',
                   style: TextStyle(
                     fontSize: 26,
                     height: 1.2,
@@ -438,7 +439,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '按题材找到下一部想追的剧',
+                  'Temukan drama berikutnya berdasarkan genre',
                   style: TextStyle(
                     fontSize: 12,
                     height: 1.3,
@@ -450,7 +451,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
           ),
           AppIconButton(
             icon: Icons.search_rounded,
-            tooltip: '搜索',
+            tooltip: 'Cari',
             onPressed: _onSearch,
             size: 38,
             iconSize: 22,
@@ -559,7 +560,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
         child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
       ),
       error: (Object _, StackTrace _) => _LoadError(
-        message: '筛选项加载失败',
+        message: 'Gagal memuat pilihan filter',
         onRetry: () => ref.invalidate(filterPanelProvider(_scene())),
       ),
     );
@@ -624,7 +625,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
                                       right: i == options.length - 1 ? 0 : 8,
                                     ),
                                     child: SoftChip(
-                                      label: options[i].$1,
+                                      label: zhUi(options[i].$1),
                                       selected: _isSelected(group, options, i),
                                       onTap: () => _toggle(group, options, i),
                                     ),
@@ -654,7 +655,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
                         Text(
-                          _filtersExpanded ? '收起筛选' : '展开全部筛选',
+                          _filtersExpanded ? 'Tutup filter' : 'Buka semua filter',
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
@@ -678,7 +679,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
       },
       loading: () => const _PanelSkeleton(),
       error: (Object error, StackTrace stackTrace) => _LoadError(
-        message: '筛选面板加载失败，请检查网络后重试',
+        message: 'Panel filter gagal dimuat, periksa jaringan lalu coba lagi',
         onRetry: () => ref.invalidate(filterPanelProvider(_scene())),
       ),
     );
@@ -902,9 +903,9 @@ class _LoadError extends StatelessWidget {
       padding: const EdgeInsets.only(top: 32),
       child: EmptyState(
         icon: Icons.cloud_off_rounded,
-        title: '内容加载失败',
+        title: 'Gagal memuat konten',
         message: message,
-        actionLabel: '点按重试',
+        actionLabel: 'Ketuk untuk coba lagi',
         onAction: onRetry,
       ),
     );

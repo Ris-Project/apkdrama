@@ -26,7 +26,7 @@ class DramaRankTile extends StatelessWidget {
     return Semantics(
       button: onTap != null,
       label: [
-        '第${entry.rank}名',
+        'Peringkat ${entry.rank}',
         drama.title,
         if (entry.score.isNotEmpty) entry.score,
       ].join('，'),
@@ -133,7 +133,7 @@ class ActorRankTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColors colors = context.colors;
-    // 服务端给的 details 原样展示，不附加"代表作"等语义。
+    // 服务端给的 details 原样展示，不附加"Karya Utama"等语义。
     final List<String> details = entry.details
         .map((String line) => line.trim())
         .where((String line) => line.isNotEmpty)
@@ -141,7 +141,7 @@ class ActorRankTile extends StatelessWidget {
 
     return Semantics(
       label: [
-        '第${entry.rank}名',
+        'Peringkat ${entry.rank}',
         if (entry.actor.isNotEmpty) entry.actor,
         if (entry.score.isNotEmpty) entry.score,
         ...details,

@@ -38,13 +38,13 @@ void main() {
   }
 
   Finder channelTile() => find.ancestor(
-    of: find.text('更新通道'),
+    of: find.text('Saluran Pembaruan'),
     matching: find.byType(InkWell),
   );
 
   Future<void> scrollToChannelTile(WidgetTester tester) async {
     await tester.scrollUntilVisible(
-      find.text('更新通道'),
+      find.text('Saluran Pembaruan'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
@@ -56,7 +56,7 @@ void main() {
   ) async {
     await pumpSettings(tester);
     await scrollToChannelTile(tester);
-    expect(find.text('更新通道'), findsOneWidget);
+    expect(find.text('Saluran Pembaruan'), findsOneWidget);
     final Finder control = find.descendant(
       of: channelTile(),
       matching: find.byType(PillSegmentedControl),
@@ -64,7 +64,7 @@ void main() {
     expect(control, findsOneWidget);
     final PillSegmentedControl widget =
         tester.widget<PillSegmentedControl>(control);
-    expect(widget.labels, <String>['稳定', '预发布']);
+    expect(widget.labels, <String>['Stabil', 'Pra-rilis']);
     expect(widget.selectedIndex, 1);
     expect(
       find.descendant(
@@ -81,7 +81,7 @@ void main() {
     await pumpSettings(tester);
     await scrollToChannelTile(tester);
     await tester.tap(
-      find.descendant(of: channelTile(), matching: find.text('稳定')),
+      find.descendant(of: channelTile(), matching: find.text('Stabil')),
     );
     await tester.pumpAndSettle();
     expect(updateChannelNotifier.value, UpdateChannel.stable);
@@ -95,7 +95,7 @@ void main() {
     expect(widget.selectedIndex, 0);
 
     await tester.tap(
-      find.descendant(of: channelTile(), matching: find.text('预发布')),
+      find.descendant(of: channelTile(), matching: find.text('Pra-rilis')),
     );
     await tester.pumpAndSettle();
     expect(updateChannelNotifier.value, UpdateChannel.prerelease);

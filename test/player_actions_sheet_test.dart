@@ -28,7 +28,7 @@ void main() {
             qualityLabel: '',
             onQuality: () {},
             onDanmakuSettings: () {},
-            downloadLabel: '下载本集',
+            downloadLabel: 'Unduh Episode Ini',
             downloadDone: false,
             showPortraitControls: showPortraitControls,
           ),
@@ -41,12 +41,12 @@ void main() {
   testWidgets('播放页设置面板可切换竖屏控制栏三档', (WidgetTester tester) async {
     await pumpSheet(tester, showPortraitControls: true);
 
-    expect(find.text('竖屏控制栏'), findsOneWidget);
-    expect(find.text('单击出现，不暂停'), findsOneWidget);
+    expect(find.text('Bilah kontrol portrait'), findsOneWidget);
+    expect(find.text('Muncul saat ketuk, tanpa jeda'), findsOneWidget);
 
-    await tester.tap(find.text('竖屏控制栏'));
+    await tester.tap(find.text('Bilah kontrol portrait'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('常显'));
+    await tester.tap(find.text('Selalu tampil'));
     await tester.pumpAndSettle();
 
     expect(
@@ -54,7 +54,7 @@ void main() {
       PortraitControlsMode.alwaysVisible,
     );
     // 选择层关闭后回到底层弹层，行值同步为新档位。
-    expect(find.text('常显'), findsOneWidget);
+    expect(find.text('Selalu tampil'), findsOneWidget);
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('playback.portraitControls.v1'), 'alwaysVisible');
   });
@@ -62,6 +62,6 @@ void main() {
   testWidgets('非竖屏不展示竖屏控制栏行', (WidgetTester tester) async {
     await pumpSheet(tester, showPortraitControls: false);
 
-    expect(find.text('竖屏控制栏'), findsNothing);
+    expect(find.text('Bilah kontrol portrait'), findsNothing);
   });
 }

@@ -8,8 +8,8 @@ const double updateChannelGuideWideBreakpoint = 720;
 
 const Map<UpdateChannel, String> _channelDescriptions =
     <UpdateChannel, String>{
-      UpdateChannel.prerelease: '更新及时，抢先体验新功能；可能偶尔不稳定',
-      UpdateChannel.stable: '只收转正的正式版，更稳定，更新节奏慢一些',
+      UpdateChannel.prerelease: 'Pembaruan cepat, lebih dulu mencoba fitur baru; kadang bisa kurang stabil',
+      UpdateChannel.stable: 'Hanya menerima versi stabil resmi, lebih stabil, ritme pembaruan lebih lambat',
     };
 
 /// 弹出通道引导。返回用户确认的通道；点「稍后再说」、点遮罩关闭均返回 null。
@@ -118,7 +118,7 @@ class _UpdateChannelGuideState extends State<UpdateChannelGuide> {
               Container(width: 18, height: 2, color: colors.brand),
               const SizedBox(width: 10),
               Text(
-                '新 版 变 化',
+                'PERUBAHAN VERSI',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
@@ -134,9 +134,9 @@ class _UpdateChannelGuideState extends State<UpdateChannelGuide> {
           Text.rich(
             TextSpan(
               children: <InlineSpan>[
-                const TextSpan(text: '更新，'),
+                const TextSpan(text: 'pembaruan,'),
                 TextSpan(
-                  text: '更快一步',
+                  text: 'Selangkah lebih cepat',
                   style: TextStyle(color: colors.brandBright),
                 ),
               ],
@@ -151,17 +151,17 @@ class _UpdateChannelGuideState extends State<UpdateChannelGuide> {
           Text.rich(
             TextSpan(
               children: <InlineSpan>[
-                const TextSpan(text: '从这版开始，默认跟随 '),
+                const TextSpan(text: 'Mulai versi ini, bawaannya mengikuti '),
                 TextSpan(
-                  text: '预发布通道',
+                  text: 'Saluran Pra-rilis',
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
                     color: colors.textPrimary,
                   ),
                 ),
                 const TextSpan(
-                  text: '：新功能与问题修复会第一时间推给你，比正式版早一步。'
-                      '偏好安静也可以选「稳定」。',
+                  text: '：fitur baru & perbaikan langsung sampai kepadamu lebih awal dari versi stabil.'
+                      'Kalau lebih suka tenang, pilih 「Stabil」.',
                 ),
               ],
             ),
@@ -188,11 +188,11 @@ class _UpdateChannelGuideState extends State<UpdateChannelGuide> {
               foregroundColor: colors.textTertiary,
               textStyle: const TextStyle(fontSize: 13.5),
             ),
-            child: const Text('稍后再说，先去逛逛'),
+            child: const Text('Nanti dulu, jelajahi dulu'),
           ),
           const SizedBox(height: 6),
           Text(
-            '之后可随时在 设置 → 更新通道 里切换',
+            'Kapan pun bisa diganti di Pengaturan → Saluran Pembaruan',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 11.5, color: colors.textTertiary),
           ),
@@ -271,7 +271,7 @@ class _UpdateChannelGuideState extends State<UpdateChannelGuide> {
                               ),
                             ),
                             child: Text(
-                              '默认',
+                              'Bawaan',
                               style: TextStyle(
                                 fontSize: 10,
                                 color: colors.accentText,
@@ -326,8 +326,8 @@ class _UpdateChannelGuideState extends State<UpdateChannelGuide> {
 
   Widget _confirmButton(AppColors colors) {
     final String label = _selected == UpdateChannel.prerelease
-        ? '保持预发布通道'
-        : '改用稳定通道';
+        ? 'Tetap di Saluran Pra-rilis'
+        : 'Ganti ke Saluran Stabil';
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: colors.brandGradient,

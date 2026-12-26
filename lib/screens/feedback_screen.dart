@@ -41,7 +41,7 @@ class FeedbackScreen extends StatefulWidget {
 }
 
 class _FeedbackScreenState extends State<FeedbackScreen> {
-  String _versionLabel = '未知';
+  String _versionLabel = 'Tidak diketahui';
   bool _copyingLog = false;
   bool _submittingFallback = false;
 
@@ -64,9 +64,11 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   }
 
   String _envBlock() {
-    return '应用版本：$_versionLabel\n'
-        '运行平台：${Platform.operatingSystem}\n'
-        '系统版本：${Platform.operatingSystemVersion}';
+    return 'Versi aplikasi：$_versionLabel
+'
+        'Platform：${Platform.operatingSystem}
+'
+        'Versi sistem：${Platform.operatingSystemVersion}';
   }
 
   Future<void> _openIssue({
@@ -78,7 +80,13 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       queryParameters: <String, String>{
         'labels': label,
         'title': titlePrefix,
-        'body': '$promptBody\n\n### 运行环境\n```\n${_envBlock()}\n```\n',
+        'body': '$promptBody
+
+### Lingkungan
+```
+${_envBlock()}
+```
+',
       },
     );
     await openInBrowser(context, uri.toString());
@@ -99,24 +107,34 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       final String excerpt = report.length > 3000
           ? report.substring(report.length - 3000)
           : report;
-      final String reason = widget.fallbackReason ?? '真实数据拉取失败';
+      final String reason = widget.fallbackReason ?? 'Gagal mengambil data nyata';
       await _openIssue(
         label: 'bug',
-        titlePrefix: '[Bug] 真实数据拉取失败回退演示数据 ',
+        titlePrefix: '[Bug] Data nyata gagal diambil, beralih ke data demo ',
         promptBody:
-            '### 问题描述\n'
-            '打开首页时真实数据拉取失败，已自动回退到演示数据。\n'
-            '失败原因（应用提示）：$reason\n\n'
-            '### 复现步骤\n'
-            '1. 打开应用首页\n'
-            '2. 观察顶部「演示数据」横幅\n\n'
-            '### 网络情况\n'
+            '### Deskripsi masalah
+'
+            'Saat membuka beranda, data nyata gagal diambil dan otomatis beralih ke data demo.
+'
+            'Penyebab gagal（pesan aplikasi）：$reason
+
+'
+            '### Langkah mereproduksi
+'
+            '1. Buka beranda aplikasi
+'
+            '2. Perhatikan banner 「Data Demo」 di bagian atas
+
+'
+            '### Kondisi jaringan
+'
             '```\n$network\n```\n\n'
-            '### 诊断日志（脱敏，节选尾部）\n'
+            '### Log diagnostik（tanpa data pribadi, cuplikan akhir）
+'
             '```\n$excerpt\n```\n',
       );
     } catch (_) {
-      _snack('反馈信息生成失败，请稍后重试');
+      _snack('Gagal membuat laporan umpan balik, coba lagi nanti');
     } finally {
       if (mounted) {
         setState(() => _submittingFallback = false);
@@ -126,9 +144,16 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
 
   Future<void> _copyTemplate() async {
     final String template =
-        '【问题 / 建议描述】\n\n【复现步骤（如为问题）】\n1. \n2. \n\n【运行环境】\n${_envBlock()}';
+        '【Deskripsi masalah / saran】
+
+【Langkah mereproduksi（jika masalah）】
+1. 
+2. 
+
+【Lingkungan】
+${_envBlock()}';
     await Clipboard.setData(ClipboardData(text: template));
-    _snack('反馈模板与环境信息已复制');
+    _snack('Template umpan balik & info lingkungan sudah disalin');
   }
 
   Future<void> _copyDiagnostics() async {
@@ -143,9 +168,9 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
         osVersion: Platform.operatingSystemVersion,
       );
       await Clipboard.setData(ClipboardData(text: report));
-      _snack('脱敏诊断日志已复制，可粘贴到反馈中');
+      _snack('Log diagnostik tanpa data pribadi sudah disalin, bisa ditempel ke laporan');
     } catch (_) {
-      _snack('日志导出失败，请稍后重试');
+      _snack('Gagal mengekspor log, coba lagi nanti');
     } finally {
       if (mounted) {
         setState(() => _copyingLog = false);
@@ -172,7 +197,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       body: AmbientGlow(
         child: Column(
           children: <Widget>[
-            const PageHeader(title: '意见反馈'),
+            const PageHeader(title: 'Umpan Balik'),
             Expanded(
               child: ListView(
                 padding: EdgeInsets.fromLTRB(horizontal, 10, horizontal, 28),
@@ -189,34 +214,42 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                     children: <Widget>[
                       SettingTile(
                         icon: Icons.bug_report_outlined,
-                        title: '报告问题 / 播放异常',
+                        title: 'Laporkan masalah / gangguan pemutaran',
                         value: 'GitHub Issue',
                         onTap: () => _openIssue(
                           label: 'bug',
                           titlePrefix: '[Bug] ',
-                          promptBody: '### 问题描述\n\n### 复现步骤\n1. \n2. \n',
+                          promptBody: '### Deskripsi masalah
+
+### Langkah mereproduksi
+1. 
+2. 
+',
                         ),
                       ),
                       SettingTile(
                         icon: Icons.lightbulb_outline_rounded,
-                        title: '提交功能建议',
+                        title: 'Kirim saran fitur',
                         value: 'GitHub Issue',
                         onTap: () => _openIssue(
                           label: 'enhancement',
-                          titlePrefix: '[建议] ',
-                          promptBody: '### 期望功能\n\n### 使用场景\n',
+                          titlePrefix: '[Saran] ',
+                          promptBody: '### Fitur yang diharapkan
+
+### Skenario pemakaian
+',
                         ),
                       ),
                       SettingTile(
                         icon: Icons.copy_all_rounded,
-                        title: '复制环境信息与反馈模板',
-                        value: '无账号可用',
+                        title: 'Salin info lingkungan & template umpan balik',
+                        value: 'Tidak ada akun tersedia',
                         onTap: _copyTemplate,
                       ),
                       SettingTile(
                         icon: Icons.article_outlined,
-                        title: '复制脱敏诊断日志',
-                        value: _copyingLog ? '生成中…' : '排查故障用',
+                        title: 'Salin log diagnostik tanpa data pribadi',
+                        value: _copyingLog ? 'Membuat…' : 'Untuk diagnosa gangguan',
                         showDivider: false,
                         onTap: _copyingLog ? null : _copyDiagnostics,
                       ),
@@ -261,7 +294,7 @@ class _FallbackFeedbackCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            '真实数据拉取失败，已回退演示数据',
+            'Data nyata gagal diambil, beralih ke data demo',
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
@@ -270,9 +303,10 @@ class _FallbackFeedbackCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            '失败原因：$reason\n当前页面显示的是离线演示数据，不是真实内容。'
-            '点下面按钮反馈时会自动附上脱敏诊断日志与网络探针结果（DNS / HTTPS 连通性、'
-            '代理环境变量是否存在），有助于定位是网络、代理还是服务端问题。',
+            'Penyebab gagal: $reason
+Halaman ini menampilkan data demo offline, bukan konten nyata.'
+            'Ketika melapor lewat tombol di bawah, log diagnostik tanpa data pribadi dan hasil probe jaringan（konektivitas DNS / HTTPS、'
+            'ada tidaknya variabel lingkungan proxy），membantu memastikan masalah di jaringan, proxy, atau server.',
             style: TextStyle(
               fontSize: 12.5,
               height: 1.55,
@@ -282,7 +316,7 @@ class _FallbackFeedbackCard extends StatelessWidget {
           const SizedBox(height: 12),
           FilledButton(
             onPressed: submitting ? null : onSubmit,
-            child: Text(submitting ? '生成反馈中…' : '反馈此问题（GitHub Issue）'),
+            child: Text(submitting ? 'Menyusun umpan balik…' : 'Laporkan masalah ini（GitHub Issue）'),
           ),
         ],
       ),
@@ -307,7 +341,7 @@ class _FaqCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            '常见排查建议',
+            'Saran penanganan umum',
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
@@ -315,11 +349,11 @@ class _FaqCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          _item(colors, '1. 播放卡顿或加载失败时，建议先切换网络或重启应用，并在反馈时附上诊断日志。'),
+          _item(colors, '1. Saat pemutaran patah-patah atau gagal memuat, coba ganti jaringan atau mulai ulang aplikasi, dan sertakan log diagnostik saat melapor.'),
           const SizedBox(height: 8),
-          _item(colors, '2. 更换设备或重装前，可在「设置 → WebDAV 云同步」中备份收藏与观看进度。'),
+          _item(colors, '2. Sebelum ganti perangkat atau pasang ulang, cadangkan favorit & progres di 「Pengaturan → Sinkronisasi Cloud WebDAV」.'),
           const SizedBox(height: 8),
-          _item(colors, '3. 诊断日志已自动去除个人隐私信息，仅保留事件摘要与运行环境。'),
+          _item(colors, '3. Log diagnostik otomatis menghapus info pribadi, hanya menyimpan ringkasan peristiwa & lingkungan.'),
         ],
       ),
     );

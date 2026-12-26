@@ -46,14 +46,14 @@ class ManualDeviceDialogState extends State<ManualDeviceDialog> {
     }
     setState(() {
       _probing = false;
-      _error = '没有在这个地址找到支持投屏的设备。请确认 IP 和端口（或粘贴完整的描述文档地址）。';
+      _error = 'Tidak menemukan perangkat cast di alamat ini. Periksa IP dan port（atau tempel alamat dokumen deskripsi lengkap）.';
     });
   }
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('手动添加电视'),
+      title: const Text('Tambah TV Manual'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -64,7 +64,7 @@ class ManualDeviceDialogState extends State<ManualDeviceDialog> {
             enabled: !_probing,
             autofocus: true,
             decoration: const InputDecoration(
-              hintText: '例如 192.168.1.5 或完整描述 URL',
+              hintText: 'Mis. 192.168.1.5 atau URL deskripsi lengkap',
               isDense: true,
             ),
             onSubmitted: (_) => unawaited(_submit()),
@@ -84,11 +84,11 @@ class ManualDeviceDialogState extends State<ManualDeviceDialog> {
       actions: <Widget>[
         TextButton(
           onPressed: _probing ? null : () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          child: const Text('Batal'),
         ),
         FilledButton(
           onPressed: _probing ? null : () => unawaited(_submit()),
-          child: Text(_probing ? '连接中…' : '添加'),
+          child: Text(_probing ? 'Menyambung…' : 'Tambah'),
         ),
       ],
     );

@@ -123,7 +123,7 @@ void main() {
   testWidgets('锁定后横屏上滑不切集', (WidgetTester tester) async {
     await pumpPlayer(tester);
 
-    await tester.tap(find.byTooltip('锁定控制层'));
+    await tester.tap(find.byTooltip('Kunci Lapisan Kontrol'));
     await tester.pump(const Duration(milliseconds: 400));
     await swipe(tester, const Offset(0, -300));
     await settle(tester);

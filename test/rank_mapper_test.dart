@@ -8,8 +8,8 @@ const _contents = <RankContent>[
     id: 'all',
     name: '全部',
     boards: <RankBoard>[
-      RankBoard(id: 'all_rec', name: '推荐榜', selected: true),
-      RankBoard(id: 'all_hot', name: '热播榜'),
+      RankBoard(id: 'all_rec', name: 'Peringkat Rekomendasi', selected: true),
+      RankBoard(id: 'all_hot', name: 'Peringkat Terpopuler'),
     ],
   ),
   RankContent(
@@ -17,8 +17,8 @@ const _contents = <RankContent>[
     name: '真人剧',
     selected: true,
     boards: <RankBoard>[
-      RankBoard(id: 'human_rec', name: '推荐榜'),
-      RankBoard(id: 'human_hot', name: '热播榜', selected: true),
+      RankBoard(id: 'human_rec', name: 'Peringkat Rekomendasi'),
+      RankBoard(id: 'human_hot', name: 'Peringkat Terpopuler', selected: true),
     ],
   ),
 ];
@@ -35,10 +35,10 @@ void main() {
     expect(page.contentId, 'human');
     expect(page.boardId, 'human_hot');
     expect(page.tabs.map((tab) => tab.contentLabel), [
-      '全部',
-      '全部',
-      '真人剧',
-      '真人剧',
+      'Semua',
+      'Semua',
+      'Drama Nyata',
+      'Drama Nyata',
     ]);
     expect(page.tabs.where((tab) => tab.selected).map((tab) => tab.boardId), [
       'human_hot',
@@ -116,10 +116,10 @@ void main() {
     final page = rankPageFromRanking(
       const ShortRanking(
         content: 'actor',
-        contents: <RankContent>[RankContent(id: 'actor', name: '演员')],
+        contents: <RankContent>[RankContent(id: 'actor', name: 'Aktor')],
       ),
     );
-    expect(page.tabs.single.contentLabel, '演员');
+    expect(page.tabs.single.contentLabel, 'Aktor');
     expect(page.tabs.single.contentId, 'actor');
     expect(page.tabs.single.boardId, isEmpty);
     expect(page.tabs.single.contentSelected, isTrue);

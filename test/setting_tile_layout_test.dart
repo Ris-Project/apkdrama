@@ -69,13 +69,13 @@ void main() {
     final (Rect card, Rect chevron) = await pumpTile(
       tester,
       cardWidth: 288,
-      title: '应用官网',
+      title: 'Situs Resmi Aplikasi',
       value: 'apexdrama.sxapex.com',
     );
 
     expect(tester.takeException(), isNull);
     expect(card.right - chevron.right, 16);
-    expect(find.text('应用官网'), findsOneWidget);
+    expect(find.text('Situs Resmi Aplikasi'), findsOneWidget);
   });
 
   testWidgets('无值行与有值行箭头同一右边缘', (WidgetTester tester) async {
@@ -86,13 +86,13 @@ void main() {
     final (_, Rect withValue) = await pumpTile(
       tester,
       cardWidth: 960,
-      title: '检查更新',
+      title: 'Periksa Pembaruan',
       value: 'v1.6.1',
     );
     final (_, Rect withoutValue) = await pumpTile(
       tester,
       cardWidth: 960,
-      title: '隐私设置',
+      title: 'Setelan Privasi',
     );
 
     expect(withValue.right, withoutValue.right);

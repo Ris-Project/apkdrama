@@ -25,8 +25,8 @@ class CastSheetHandle extends StatelessWidget {
 
 /// 弹层底部的运行提示：iOS 切后台即断流，其余平台只要应用还在跑就行。
 String castKeepRunningHint() => defaultTargetPlatform == TargetPlatform.iOS
-    ? '投屏期间请保持本应用在前台且勿锁屏：视频由本机实时解密后传给电视。'
-    : '视频经本机解密后传给电视，自动连播与进度记录期间请保持应用运行。';
+    ? 'Selama cast, jaga aplikasi tetap di depan dan jangan kunci layar：video didekripsi real-time di perangkat lalu dikirim ke TV.'
+    : 'Video didekripsi di perangkat lalu dikirim ke TV; jaga aplikasi tetap berjalan selama autoplay & pencatatan progres.';
 
 /// 弹层底部提示的统一样式。
 class CastSheetHint extends StatelessWidget {

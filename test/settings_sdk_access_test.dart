@@ -27,7 +27,7 @@ void main() {
   });
 
   tearDown(() {
-    profileNotifier.value = const UserProfile(nickname: '剧友', userId: '');
+    profileNotifier.value = const UserProfile(nickname: 'Sahabat Drama', userId: '');
   });
 
   Future<void> pumpSettings(
@@ -69,22 +69,22 @@ void main() {
 
   testWidgets('Linux 上有 SDK 桥时，调试昵称能看到 SDK 调试入口', (WidgetTester tester) async {
     await runOnLinux(tester, () async {
-      await pumpSettings(tester, sdkAvailable: true, nickname: '上玄');
-      expect(find.text('SDK 调试'), findsOneWidget);
+      await pumpSettings(tester, sdkAvailable: true, nickname: 'Shangxuan');
+      expect(find.text('Debug SDK'), findsOneWidget);
     });
   });
 
   testWidgets('没有 SDK 桥的构建即使昵称匹配也不显示调试入口', (WidgetTester tester) async {
     await runOnLinux(tester, () async {
-      await pumpSettings(tester, sdkAvailable: false, nickname: '上玄');
-      expect(find.text('SDK 调试'), findsNothing);
+      await pumpSettings(tester, sdkAvailable: false, nickname: 'Shangxuan');
+      expect(find.text('Debug SDK'), findsNothing);
     });
   });
 
   testWidgets('昵称不匹配时仍隐藏调试入口', (WidgetTester tester) async {
     await runOnLinux(tester, () async {
-      await pumpSettings(tester, sdkAvailable: true, nickname: '剧友');
-      expect(find.text('SDK 调试'), findsNothing);
+      await pumpSettings(tester, sdkAvailable: true, nickname: 'Sahabat Drama');
+      expect(find.text('Debug SDK'), findsNothing);
     });
   });
 }

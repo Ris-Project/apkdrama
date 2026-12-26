@@ -28,7 +28,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('看剧'));
+    await tester.tap(find.text('Nonton'));
     await tester.pumpAndSettle();
     expect(
       tester.widget<WatchFeedScreen>(find.byType(WatchFeedScreen)).active,

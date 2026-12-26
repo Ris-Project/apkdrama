@@ -22,7 +22,7 @@ void main() {
     avTransportUrl: Uri.parse('http://192.168.1.9:8080/av'),
   );
 
-  testWidgets('Android/桌面 默认显示入口；iOS 默认隐藏、开开关后出现', (WidgetTester tester) async {
+  testWidgets('Android/Desktop 默认显示入口；iOS 默认隐藏、开开关后出现', (WidgetTester tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     expect(castEntryAvailable(), isTrue);
 
@@ -61,10 +61,10 @@ void main() {
       );
       await tester.tap(find.text('打开'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('手动添加'));
+      await tester.tap(find.text('Tambah Manual'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), '192.168.1.9:8080');
-      await tester.tap(find.text('添加'));
+      await tester.tap(find.text('Tambah'));
       await tester.pumpAndSettle();
 
       expect(picked, tv.copyWith(manual: true));
@@ -74,7 +74,7 @@ void main() {
     }
   });
 
-  testWidgets('控制弹层展示设备名、标题、上一集/下一集与结束按钮', (WidgetTester tester) async {
+  testWidgets('控制弹层展示设备名、标题、Episode Sebelumnya/下一集与结束按钮', (WidgetTester tester) async {
     final CastController controller = CastController();
     addTearDown(controller.dispose);
     bool stopped = false;
@@ -96,9 +96,9 @@ void main() {
     );
     await tester.tap(find.text('面板'));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('上一集'), findsOneWidget);
-    expect(find.byTooltip('下一集'), findsOneWidget);
-    await tester.tap(find.text('结束投屏'));
+    expect(find.byTooltip('Episode Sebelumnya'), findsOneWidget);
+    expect(find.byTooltip('Episode Berikutnya'), findsOneWidget);
+    await tester.tap(find.text('Akhiri Cast'));
     await tester.pumpAndSettle();
     expect(stopped, isTrue);
   });

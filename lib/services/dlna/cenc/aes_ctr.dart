@@ -7,7 +7,7 @@ import 'dart:typed_data';
 class Aes128 {
   Aes128(List<int> key) {
     if (key.length != 16) {
-      throw ArgumentError('AES-128 密钥必须是 16 字节');
+      throw ArgumentError('Kunci AES-128 harus 16 byte');
     }
     _expand(key);
   }
@@ -152,7 +152,7 @@ class AesCtr {
     int keystreamOffset = 0,
   }) {
     if (iv.length != 16) {
-      throw ArgumentError('CTR 初始计数器必须是 16 字节');
+      throw ArgumentError('Counter awal CTR harus 16 byte');
     }
     final int stop = end ?? data.length;
     int position = keystreamOffset;

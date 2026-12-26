@@ -91,6 +91,6 @@ String downloadUnsupportedReason(PlaybackBundle bundle) {
   final bool hlsOnly = bundle.streams.isNotEmpty &&
       bundle.streams.every((StreamInfo s) => s.hls || s.dash);
   return hlsOnly
-      ? '这一集是 HLS / 分段流，暂不支持下载'
-      : '这一集暂时没有可下载的画质';
+      ? 'Episode ini stream HLS / tersegmentasi, belum mendukung unduhan'
+      : 'Episode ini belum punya kualitas yang bisa diunduh';
 }

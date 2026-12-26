@@ -49,12 +49,12 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
       body: AmbientGlow(
         child: Column(
           children: <Widget>[
-            const PageHeader(title: '播放设置'),
+            const PageHeader(title: 'Setelan Pemutaran'),
             Expanded(
               child: ListView(
                 padding: EdgeInsets.fromLTRB(horizontal, 10, horizontal, 28),
                 children: <Widget>[
-                  const SettingsSectionTitle(text: '播放习惯'),
+                  const SettingsSectionTitle(text: 'Kebiasaan Pemutaran'),
                   SettingsGroup(
                     children: <Widget>[
                       ValueListenableBuilder<double>(
@@ -67,7 +67,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                             ) {
                               return SettingTile(
                                 icon: Icons.speed_rounded,
-                                title: '默认倍速',
+                                title: 'Kecepatan bawaan',
                                 value: _rateText(rate),
                                 onTap: () => _pickRate(context, rate),
                               );
@@ -83,7 +83,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                             ) {
                               return SettingTile(
                                 icon: Icons.hd_outlined,
-                                title: '默认清晰度',
+                                title: 'Kualitas bawaan',
                                 value: playbackDefinitionLabel(definition),
                                 onTap: () =>
                                     _pickDefinition(context, definition),
@@ -103,7 +103,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                               ) {
                                 return SettingTile(
                                   icon: Icons.touch_app_rounded,
-                                  title: '竖屏控制栏',
+                                  title: 'Bilah kontrol portrait',
                                   value: mode.label,
                                   onTap: () =>
                                       _pickPortraitControls(context, mode),
@@ -120,7 +120,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                             ) {
                               return SettingTile(
                                 icon: Icons.playlist_play_rounded,
-                                title: '自动连播下一集',
+                                title: 'Lanjut otomatis ke episode berikutnya',
                                 showDivider: false,
                                 trailing: Switch(
                                   value: enabled,
@@ -138,12 +138,12 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                   // 下一集预加载只在桌面播放链路生效，移动端展示会误导。
                   if (Platform.isWindows) ...<Widget>[
                     const SizedBox(height: 16),
-                    const SettingsSectionTitle(text: '画面与性能'),
+                    const SettingsSectionTitle(text: 'Gambar & Performa'),
                     SettingsGroup(
                       children: <Widget>[
                         SettingTile(
                           icon: Icons.bolt_rounded,
-                          title: '提前准备下一集',
+                          title: 'Siapkan episode berikutnya lebih awal',
                           showDivider: false,
                           trailing: Switch(
                             value: _preloadEnabled,
@@ -165,7 +165,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                       defaultTargetPlatform == TargetPlatform.macOS ||
                       defaultTargetPlatform == TargetPlatform.linux) ...<Widget>[
                     const SizedBox(height: 16),
-                    const SettingsSectionTitle(text: '老板键'),
+                    const SettingsSectionTitle(text: 'Tombol Boss'),
                     SettingsGroup(
                       children: <Widget>[
                         ValueListenableBuilder<bool>(
@@ -178,7 +178,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                               ) {
                                 return SettingTile(
                                   icon: Icons.visibility_off_rounded,
-                                  title: '老板键',
+                                  title: 'Tombol Boss',
                                   trailing: Switch(
                                     value: enabled,
                                     onChanged: (bool value) =>
@@ -199,7 +199,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                               ) {
                                 return SettingTile(
                                   icon: Icons.keyboard_rounded,
-                                  title: '组合键',
+                                  title: 'Kombinasi tombol',
                                   value: combo.label,
                                   onTap: () async {
                                     final BossKeyCombo? picked =
@@ -221,7 +221,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                               ) {
                                 return SettingTile(
                                   icon: Icons.pause_circle_outline_rounded,
-                                  title: '隐藏时自动暂停',
+                                  title: 'Jeda otomatis saat disembunyikan',
                                   showDivider: false,
                                   trailing: Switch(
                                     value: enabled,
@@ -237,7 +237,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      '播放时按上面设置的组合键立即隐藏窗口，再按一次恢复并继续播放；小窗模式下同样有效。',
+                      'Saat memutar, tekan kombinasi tombol di atas untuk menyembunyikan jendela seketika; tekan lagi untuk memulihkan dan melanjutkan; juga berlaku di mode jendela kecil.',
                       style: TextStyle(
                         fontSize: 11,
                         height: 1.5,
@@ -253,7 +253,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                     Widget
                   >[
                     const SizedBox(height: 16),
-                    const SettingsSectionTitle(text: '画面与性能'),
+                    const SettingsSectionTitle(text: 'Gambar & Performa'),
                     SettingsGroup(
                       children: <Widget>[
                         ValueListenableBuilder<bool>(
@@ -266,7 +266,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                               ) {
                                 return SettingTile(
                                   icon: Icons.video_settings_rounded,
-                                  title: '视频兼容输出',
+                                  title: 'Output video kompatibel',
                                   showDivider: false,
                                   trailing: Switch(
                                     value: enabled,
@@ -286,7 +286,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      '部分电视盒子播放高清视频卡顿时可开启；已确认的问题机型会自动开启。修改后下次打开播放器生效。',
+                      'Aktifkan jika TV box tertentu patah-patah memutar video HD; model bermasalah yang sudah terverifikasi akan aktif otomatis. Berlaku pada pemutar berikutnya setelah diubah.',
                       style: TextStyle(
                         fontSize: 11,
                         height: 1.5,
@@ -295,11 +295,11 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                     ),
                   ],
                   const SizedBox(height: 16),
-                  const SettingsSectionTitle(text: '弹幕'),
+                  const SettingsSectionTitle(text: 'Danmaku'),
                   const _DanmakuPrefsGroup(),
                   const SizedBox(height: 12),
                   Text(
-                    '播放页里的同名开关与这里共用同一份设置，改任意一处都会同步。',
+                    'Saklar bernama sama di halaman pemutar memakai setelan yang sama; mengubah di mana pun akan tersinkron.',
                     style: TextStyle(
                       fontSize: 11,
                       height: 1.5,
@@ -318,7 +318,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
   Future<void> _pickRate(BuildContext context, double current) {
     return _pickOption<double>(
       context,
-      title: '默认倍速',
+      title: 'Kecepatan bawaan',
       options: kPlaybackRateOptions,
       selected: current,
       labelOf: _rateText,
@@ -332,7 +332,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
   ) {
     return _pickOption<PortraitControlsMode>(
       context,
-      title: '竖屏控制栏',
+      title: 'Bilah kontrol portrait',
       options: kPortraitControlsModeOptions,
       selected: current,
       labelOf: (PortraitControlsMode mode) => mode.label,
@@ -344,7 +344,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
   Future<void> _pickDefinition(BuildContext context, String current) {
     return _pickOption<String>(
       context,
-      title: '默认清晰度',
+      title: 'Kualitas bawaan',
       options: kPlaybackDefinitionOptions,
       selected: current,
       labelOf: playbackDefinitionLabel,
@@ -376,7 +376,7 @@ class _DanmakuPrefsGroup extends StatelessWidget {
           builder: (BuildContext context, bool enabled, Widget? child) {
             return SettingTile(
               icon: Icons.subtitles_outlined,
-              title: '显示弹幕',
+              title: 'Tampilkan danmaku',
               showDivider: false,
               trailing: Switch(
                 value: enabled,
@@ -394,7 +394,7 @@ class _DanmakuPrefsGroup extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  _PrefLabel(text: '字号', colors: colors),
+                  _PrefLabel(text: 'Ukuran huruf', colors: colors),
                   _ChoiceRow<double>(
                     choices: kMobileDanmakuSizes,
                     selected: settings.fontSize,
@@ -402,7 +402,7 @@ class _DanmakuPrefsGroup extends StatelessWidget {
                       settings.copyWith(fontSize: value),
                     ),
                   ),
-                  _PrefLabel(text: '滚动速度', colors: colors),
+                  _PrefLabel(text: 'Kecepatan bergulir', colors: colors),
                   _ChoiceRow<int>(
                     choices: kMobileDanmakuSpeeds,
                     selected: settings.travel.inMilliseconds,
@@ -410,7 +410,7 @@ class _DanmakuPrefsGroup extends StatelessWidget {
                       settings.copyWith(travel: Duration(milliseconds: value)),
                     ),
                   ),
-                  _PrefLabel(text: '出现位置', colors: colors),
+                  _PrefLabel(text: 'Posisi tampil', colors: colors),
                   _ChoiceRow<DanmakuArea>(
                     choices: kDanmakuAreas,
                     selected: settings.area,

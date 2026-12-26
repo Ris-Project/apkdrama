@@ -67,7 +67,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
               bottom: false,
               child: Column(
                 children: <Widget>[
-                  const PageHeader(title: '开通会员'),
+                  const PageHeader(title: 'Aktifkan Member'),
                   Expanded(
                     child: SingleChildScrollView(
                       padding: EdgeInsets.fromLTRB(
@@ -81,7 +81,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
                           const _Crown(),
                           const SizedBox(height: 16),
                           Text(
-                            '尊享会员特权',
+                            'Nikmati Privilege Member',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 24,
@@ -93,7 +93,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            '免广告 · 看全集 · 专属内容',
+                            'Bebas iklan · semua episode · konten eksklusif',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 12.5,
@@ -134,12 +134,12 @@ class _MembershipScreenState extends State<MembershipScreen> {
                           ),
                           const SizedBox(height: 24),
                           AppPillButton(
-                            label: '立即开通',
+                            label: 'Aktifkan Sekarang',
                             onPressed: () => openPlaceholder(
                               context,
-                              title: '会员开通',
+                              title: 'Aktifkan Member',
                               icon: Icons.workspace_premium_rounded,
-                              message: '支付能力将在后续版本接入，当前为界面演示',
+                              message: 'Pembayaran akan hadir di versi berikutnya, saat ini hanya demo tampilan',
                             ),
                             tone: AppButtonTone.gold,
                             expand: true,
@@ -157,16 +157,16 @@ class _MembershipScreenState extends State<MembershipScreen> {
                                 color: colors.textTertiary,
                               ),
                               children: <TextSpan>[
-                                const TextSpan(text: '购买前同意'),
+                                const TextSpan(text: 'Setuju sebelum membeli'),
                                 TextSpan(
-                                  text: '《会员服务协议》',
+                                  text: '《Perjanjian Layanan Member》',
                                   style: TextStyle(
                                     color: colors.goldText,
                                     decoration: TextDecoration.underline,
                                     decorationColor: colors.goldText,
                                   ),
                                 ),
-                                const TextSpan(text: '，开通后自动续费，可随时取消'),
+                                const TextSpan(text: '，perpanjangan otomatis setelah aktif, bisa dibatalkan kapan saja'),
                               ],
                             ),
                             textAlign: TextAlign.center,
@@ -325,7 +325,7 @@ class _PlanCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: const Text(
-                      '限时特惠',
+                      'Promo Terbatas',
                       style: TextStyle(
                         fontSize: 8,
                         height: 1.1,

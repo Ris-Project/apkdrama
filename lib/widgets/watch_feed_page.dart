@@ -4,6 +4,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 
 import '../models/drama.dart';
 import '../theme/app_colors.dart';
+import '../utils/zh_ui.dart';
 import 'app_pill_button.dart';
 import 'poster_artwork.dart';
 
@@ -45,6 +46,7 @@ class WatchFeedPage extends StatelessWidget {
         (String tag) =>
             tag.isNotEmpty && tag != '推荐' && tag != drama.category,
       )
+      .map(zhUi)
       .join(' · ');
 
   @override
@@ -148,8 +150,8 @@ class WatchFeedPage extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   episodeCount > 0
-                      ? '全$episodeCount集 · ${drama.category}'
-                      : drama.category,
+                      ? 'Total $episodeCount episode · ${zhUi(drama.category)}'
+                      : zhUi(drama.category),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -186,7 +188,7 @@ class WatchFeedPage extends StatelessWidget {
                 Row(
                   children: <Widget>[
                     AppPillButton(
-                      label: '看全集',
+                      label: 'Lihat Semua Episode',
                       focusNode: actionFocusNode,
                       icon: Icons.play_arrow_rounded,
                       height: 46,
@@ -208,7 +210,7 @@ class WatchFeedPage extends StatelessWidget {
                           ),
                           const SizedBox(width: 3),
                           Text(
-                            '上滑看下一部',
+                            'Geser atas untuk drama berikutnya',
                             style: TextStyle(
                               fontSize: 11,
                               height: 1.2,

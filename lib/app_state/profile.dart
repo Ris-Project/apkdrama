@@ -14,7 +14,7 @@ class UserProfile {
   String get avatarChar {
     final Runes runes = nickname.trim().runes;
     if (runes.isEmpty) {
-      return '剧';
+      return 'Drama';
     }
     return String.fromCharCode(runes.first);
   }
@@ -28,7 +28,7 @@ final ValueNotifier<UserProfile> profileNotifier =
 
 const String _kNicknameKey = 'profile.nickname.v1';
 const String _kUserIdKey = 'profile.userId.v1';
-const String _defaultNickname = '剧友';
+const String _defaultNickname = 'Sahabat Drama';
 
 /// 启动时恢复本地资料；首次使用时生成 8 位用户 ID 并落盘（在 runApp
 /// 前调用）。SharedPreferences 不可用（widget 测试、插件未注册）时

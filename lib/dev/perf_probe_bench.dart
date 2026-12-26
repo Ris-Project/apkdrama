@@ -34,7 +34,7 @@ Future<void> runPerfBench(
     final DramaPage page = await timed(
       out,
       'discover_first_ms',
-      () => catalog.discoverFeed('推荐'),
+      () => catalog.discoverFeed('Rekomendasi'),
     );
     if (page.items.isNotEmpty) {
       seriesId = page.items.first.id;
@@ -47,7 +47,7 @@ Future<void> runPerfBench(
     out.add('skip=no_series');
     return;
   }
-  await timed(out, 'discover_warm_ms', () => catalog.discoverFeed('推荐'));
+  await timed(out, 'discover_warm_ms', () => catalog.discoverFeed('Rekomendasi'));
 
   // ---- P2 并发双调用：后完成者的耗时暴露是否被串行化 ----
   out.add('phase=p2_pair');

@@ -27,16 +27,16 @@ class PrivacySettingsScreen extends StatelessWidget {
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
-          title: const Text('清空搜索历史'),
-          content: const Text('将删除本机保存的所有搜索关键词，此操作不可撤销。'),
+          title: const Text('Kosongkan Riwayat Pencarian'),
+          content: const Text('Semua kata kunci pencarian tersimpan di perangkat akan dihapus, tidak bisa dibatalkan.'),
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('取消'),
+              child: const Text('Batal'),
             ),
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('清空'),
+              child: const Text('Kosongkan'),
             ),
           ],
         );
@@ -51,7 +51,7 @@ class PrivacySettingsScreen extends StatelessWidget {
     }
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('搜索历史已清空')));
+      ..showSnackBar(const SnackBar(content: Text('Riwayat pencarian dikosongkan')));
   }
 
   Future<void> _resetInstallId(BuildContext context) async {
@@ -61,7 +61,7 @@ class PrivacySettingsScreen extends StatelessWidget {
     }
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('匿名标识已重置')));
+      ..showSnackBar(const SnackBar(content: Text('ID anonim sudah direset')));
   }
 
   @override
@@ -74,7 +74,7 @@ class PrivacySettingsScreen extends StatelessWidget {
       body: AmbientGlow(
         child: Column(
           children: <Widget>[
-            const PageHeader(title: '隐私设置'),
+            const PageHeader(title: 'Setelan Privasi'),
             Expanded(
               child: ListView(
                 padding: EdgeInsets.fromLTRB(horizontal, 10, horizontal, 28),
@@ -91,10 +91,10 @@ class PrivacySettingsScreen extends StatelessWidget {
                             children: <Widget>[
                               SettingTile(
                                 icon: Icons.history_rounded,
-                                title: '清空搜索历史',
+                                title: 'Kosongkan Riwayat Pencarian',
                                 value: history.isEmpty
-                                    ? '暂无记录'
-                                    : '${history.length} 条',
+                                    ? 'Belum ada catatan'
+                                    : '${history.length} data',
                                 showDivider: false,
                                 onTap: history.isEmpty
                                     ? null
@@ -128,7 +128,7 @@ class _TelemetryCard extends StatelessWidget {
           children: <Widget>[
             SettingTile(
               icon: Icons.bar_chart_rounded,
-              title: '匿名使用统计',
+              title: 'Statistik penggunaan anonim',
               trailing: Switch(
                 value: enabled,
                 onChanged: (bool value) => saveTelemetryEnabled(value),
@@ -137,8 +137,8 @@ class _TelemetryCard extends StatelessWidget {
             ),
             SettingTile(
               icon: Icons.refresh_rounded,
-              title: '重置匿名标识',
-              value: '仅用于去重',
+              title: 'Reset ID Anonim',
+              value: 'Hanya untuk deduplikasi',
               showDivider: false,
               onTap: onResetId,
             ),
@@ -166,7 +166,7 @@ class _PrivacyNoticeCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            '数据与隐私说明',
+            'Keterangan Data & Privasi',
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
@@ -176,17 +176,17 @@ class _PrivacyNoticeCard extends StatelessWidget {
           const SizedBox(height: 10),
           _bullet(
             colors,
-            '开启「匿名使用统计」后，仅上报匿名随机安装 ID、应用版本号、操作系统平台与基础启动/异常事件，用于了解版本分布与排查问题。',
+            'Setelah 「Statistik penggunaan anonim」 aktif, hanya ID instalasi acak anonim, nomor versi aplikasi, platform OS, dan peristiwa dasar mulai/gagal yang dilaporkan, untuk memahami sebaran versi & mendiagnosis masalah.',
           ),
           const SizedBox(height: 8),
           _bullet(
             colors,
-            '绝不收集：观看记录、收藏列表、搜索关键词、WebDAV 账号密码、设备序列号或任何个人身份信息。',
+            'Tidak pernah mengumpulkan: riwayat tontonan, daftar favorit, kata kunci pencarian, akun & sandi WebDAV, nomor seri perangkat, atau info identitas pribadi apa pun.',
           ),
           const SizedBox(height: 8),
           _bullet(
             colors,
-            '所有追剧记录与偏好均仅保存在本机（或您自行配置的 WebDAV 网盘中）；关闭上方开关后将立即停止一切统计上报。',
+            'Semua riwayat & preferensi tontonan hanya tersimpan di perangkat（atau penyimpanan WebDAV yang kamu konfigurasi sendiri）; mematikan saklar di atas langsung menghentikan semua pelaporan statistik.',
           ),
         ],
       ),

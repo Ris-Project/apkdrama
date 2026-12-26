@@ -61,7 +61,7 @@ class _BossKeyCaptureDialogState extends State<_BossKeyCaptureDialog> {
       if (keyboard.isShiftPressed) 'Shift',
       if (keyboard.isMetaPressed) 'Win/⌘',
     ];
-    return parts.isEmpty ? '按下任意组合键…' : '${parts.join('+')}+…';
+    return parts.isEmpty ? 'Tekan kombinasi tombol apa pun…' : '${parts.join('+')}+…';
   }
 
   KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
@@ -96,7 +96,7 @@ class _BossKeyCaptureDialogState extends State<_BossKeyCaptureDialog> {
   Widget build(BuildContext context) {
     final BossKeyCombo current = bossKeyComboNotifier.value;
     return AlertDialog(
-      title: const Text('设置老板键组合'),
+      title: const Text('Atur Kombinasi Tombol Boss'),
       content: Focus(
         autofocus: true,
         onKeyEvent: _handleKey,
@@ -109,13 +109,13 @@ class _BossKeyCaptureDialogState extends State<_BossKeyCaptureDialog> {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 12),
-            const Text('按下你想用的组合键：支持字母、数字与 F1–F12，修饰键可按住 Ctrl / Alt / Shift / Win（macOS 为 ⌘）。'),
+            const Text('Tekan kombinasi yang kamu mau: mendukung huruf, angka & F1–F12, tombol modifier bisa Ctrl / Alt / Shift / Win（di macOS ⌘）.'),
             if (_unsupported) ...<Widget>[
               const SizedBox(height: 8),
-              const Text('这个键不能用作老板键，请换字母、数字或 F1–F12。'),
+              const Text('Tombol ini tidak bisa jadi Tombol Boss, pakai huruf, angka, atau F1–F12.'),
             ],
             const SizedBox(height: 8),
-            Text('当前组合：${current.label}'),
+            Text('Kombinasi saat ini：${current.label}'),
           ],
         ),
       ),
@@ -123,17 +123,17 @@ class _BossKeyCaptureDialogState extends State<_BossKeyCaptureDialog> {
         TextButton(
           onPressed: () =>
               Navigator.of(context).pop(BossKeyCombo.defaultCombo),
-          child: const Text('恢复默认'),
+          child: const Text('Pulihkan Bawaan'),
         ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          child: const Text('Batal'),
         ),
         FilledButton(
           onPressed: _captured == null
               ? null
               : () => Navigator.of(context).pop(_captured),
-          child: const Text('使用此组合'),
+          child: const Text('Pakai Kombinasi Ini'),
         ),
       ],
     );

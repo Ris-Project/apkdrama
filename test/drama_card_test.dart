@@ -38,7 +38,7 @@ void main() {
       ),
     );
 
-    expect(find.text('共12季100集'), findsOneWidget);
+    expect(find.text('12 musim · 100 episode'), findsOneWidget);
     // 右下角的「共X季」并入左下角，不再单独展示。
     expect(find.text('全100集'), findsNothing);
   });

@@ -88,7 +88,7 @@ void main() {
     }
     expect(created, isEmpty, reason: '预览还在解析，没有播放器');
 
-    await tester.tap(find.text('看全集'));
+    await tester.tap(find.text('Lihat Semua Episode'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     await settle(tester);
@@ -97,9 +97,9 @@ void main() {
     // 定时关闭：到点退页，信息流保持安静。
     await tester.tapAt(tester.getCenter(find.byType(PlayerScreen)));
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(find.byTooltip('定时关闭'));
+    await tester.tap(find.byTooltip('Timer Mati Otomatis'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('15分钟'));
+    await tester.tap(find.text('15 mnt'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     clock.advance(const Duration(minutes: 15));
@@ -256,7 +256,7 @@ void main() {
     await settle(tester);
     expect(audible(), hasLength(1));
 
-    await tester.tap(find.text('看全集'));
+    await tester.tap(find.text('Lihat Semua Episode'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     await settle(tester);
@@ -265,9 +265,9 @@ void main() {
     // 定时关闭：到点退页，信息流保持安静。
     await tester.tapAt(tester.getCenter(find.byType(PlayerScreen)));
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(find.byTooltip('定时关闭'));
+    await tester.tap(find.byTooltip('Timer Mati Otomatis'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('15分钟'));
+    await tester.tap(find.text('15 mnt'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     clock.advance(const Duration(minutes: 15));
@@ -315,15 +315,15 @@ void main() {
     await settle(tester);
     expect(audible(), hasLength(1));
 
-    await tester.tap(find.text('看全集'));
+    await tester.tap(find.text('Lihat Semua Episode'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     await settle(tester);
     await tester.tapAt(tester.getCenter(find.byType(PlayerScreen)));
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(find.byTooltip('定时关闭'));
+    await tester.tap(find.byTooltip('Timer Mati Otomatis'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('15分钟'));
+    await tester.tap(find.text('15 mnt'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     clock.advance(const Duration(minutes: 15));

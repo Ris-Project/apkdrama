@@ -14,25 +14,25 @@ import 'package:apexduanju/widgets/rank_entry_tile.dart';
 
 const _tabs = <RankTab>[
   RankTab(
-    label: '推荐榜',
+    label: 'Peringkat Rekomendasi',
     contentId: 'all',
     contentLabel: '全部',
     boardId: 'all_rec',
   ),
   RankTab(
-    label: '热播榜',
+    label: 'Peringkat Terpopuler',
     contentId: 'all',
     contentLabel: '全部',
     boardId: 'all_hot',
   ),
   RankTab(
-    label: '推荐榜',
+    label: 'Peringkat Rekomendasi',
     contentId: 'human',
     contentLabel: '真人剧',
     boardId: 'human_rec',
   ),
   RankTab(
-    label: '热播榜',
+    label: 'Peringkat Terpopuler',
     contentId: 'human',
     contentLabel: '真人剧',
     boardId: 'human_hot',
@@ -40,7 +40,7 @@ const _tabs = <RankTab>[
   RankTab(
     label: '人气榜',
     contentId: 'actor',
-    contentLabel: '演员',
+    contentLabel: 'Aktor',
     boardId: 'actor_hot',
   ),
 ];
@@ -117,13 +117,13 @@ Future<void> _pump(
 
 UnderlineTabs _boardTabs(WidgetTester tester) => tester
     .widgetList<UnderlineTabs>(find.byType(UnderlineTabs))
-    .firstWhere((tabs) => tabs.labels.contains('热播榜'));
+    .firstWhere((tabs) => tabs.labels.contains('Peringkat Terpopuler'));
 
 void main() {
   testWidgets('切回分类等待默认榜时不高亮上次浏览的榜', (tester) async {
     final repository = _RankRepository();
     await _pump(tester, repository);
-    await tester.tap(find.text('推荐榜'));
+    await tester.tap(find.text('Peringkat Rekomendasi'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('全部'));
     await tester.pumpAndSettle();
@@ -161,9 +161,9 @@ void main() {
     await _pump(tester, _RankRepository());
     expect(find.text('全部'), findsOneWidget);
     expect(find.text('真人剧'), findsOneWidget);
-    expect(find.text('演员'), findsOneWidget);
-    expect(find.text('推荐榜'), findsOneWidget);
-    expect(find.text('热播榜'), findsOneWidget);
+    expect(find.text('Aktor'), findsOneWidget);
+    expect(find.text('Peringkat Rekomendasi'), findsOneWidget);
+    expect(find.text('Peringkat Terpopuler'), findsOneWidget);
     expect(_boardTabs(tester).selectedIndex, 1);
   });
 
@@ -174,7 +174,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.calls.last, ('all', ''));
     expect(_boardTabs(tester).selectedIndex, 1);
-    await tester.tap(find.text('推荐榜'));
+    await tester.tap(find.text('Peringkat Rekomendasi'));
     await tester.pumpAndSettle();
     expect(repository.calls.last, ('all', 'all_rec'));
     expect(_boardTabs(tester).selectedIndex, 0);
@@ -185,16 +185,16 @@ void main() {
     final repository = _RankRepository();
     await _pump(tester, repository);
     repository.reverseTabs = true;
-    await tester.tap(find.text('推荐榜'));
+    await tester.tap(find.text('Peringkat Rekomendasi'));
     await tester.pumpAndSettle();
     final tabs = _boardTabs(tester);
-    expect(tabs.labels[tabs.selectedIndex], '推荐榜');
+    expect(tabs.labels[tabs.selectedIndex], 'Peringkat Rekomendasi');
     expect(repository.calls.last, ('human', 'human_rec'));
   });
 
   testWidgets('演员榜隐藏单个二级Tab且显示演员真实字段', (tester) async {
     await _pump(tester, _RankRepository());
-    await tester.tap(find.text('演员'));
+    await tester.tap(find.text('Aktor'));
     await tester.pumpAndSettle();
     expect(find.text('演员甲'), findsOneWidget);
     expect(find.text('986.2万人气'), findsOneWidget);
@@ -217,7 +217,7 @@ void main() {
         textScale: 1.3,
         dark: true,
       );
-      await tester.tap(find.text('演员'));
+      await tester.tap(find.text('Aktor'));
       await tester.pumpAndSettle();
       final tiles = find.byType(ActorRankTile);
       final first = tester.getTopLeft(tiles.at(0));
@@ -268,13 +268,13 @@ void main() {
   testWidgets('切换分类时保留导航但不显示上一分类内容', (tester) async {
     final repository = _RankRepository();
     await _pump(tester, repository);
-    await tester.tap(find.text('演员'));
+    await tester.tap(find.text('Aktor'));
     await tester.pumpAndSettle();
     repository.pending = Completer<RankPage>();
     await tester.tap(find.text('全部'));
     await tester.pump();
     expect(find.text('演员甲'), findsNothing);
-    expect(find.text('演员'), findsOneWidget);
+    expect(find.text('Aktor'), findsOneWidget);
     repository.pending!.complete(repository.page('all', 'all_hot'));
     await tester.pumpAndSettle();
     expect(_boardTabs(tester).selectedIndex, 1);
@@ -286,14 +286,14 @@ void main() {
     await _pump(tester, repository);
     final actorRequest = Completer<RankPage>();
     repository.pendingByContent['actor'] = actorRequest;
-    await tester.tap(find.text('演员'));
+    await tester.tap(find.text('Aktor'));
     await tester.pump();
     await tester.tap(find.text('全部'));
     await tester.pumpAndSettle();
     actorRequest.complete(repository.page('actor', 'actor_hot'));
     await tester.pumpAndSettle();
     expect(find.text('演员甲'), findsNothing);
-    expect(_boardTabs(tester).labels[_boardTabs(tester).selectedIndex], '热播榜');
+    expect(_boardTabs(tester).labels[_boardTabs(tester).selectedIndex], 'Peringkat Terpopuler');
     expect(repository.calls.last, ('all', ''));
     expect(tester.takeException(), isNull);
   });
@@ -302,11 +302,11 @@ void main() {
     final repository = _RankRepository();
     await _pump(tester, repository);
     repository.fail = true;
-    await tester.tap(find.text('演员'));
+    await tester.tap(find.text('Aktor'));
     await tester.pumpAndSettle();
-    expect(find.text('榜单加载失败'), findsOneWidget);
+    expect(find.text('Gagal memuat peringkat'), findsOneWidget);
     repository.fail = false;
-    await tester.tap(find.text('重新加载'));
+    await tester.tap(find.text('Muat Ulang'));
     await tester.pumpAndSettle();
     expect(find.text('演员甲'), findsOneWidget);
     expect(repository.calls.last, ('actor', ''));

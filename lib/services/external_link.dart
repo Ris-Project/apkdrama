@@ -39,6 +39,6 @@ Future<void> openInBrowser(BuildContext context, String url) async {
 
 void _toast(BuildContext context) {
   ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(content: Text('无法打开浏览器，请手动访问链接')),
+    const SnackBar(content: Text('Tidak bisa membuka browser, kunjungi tautan secara manual')),
   );
 }

@@ -54,7 +54,7 @@ class DlnaDiscovery {
       }
     }
     if (sockets.isEmpty) {
-      throw StateError('无法启动局域网搜索，请检查网络权限');
+      throw StateError('Pencarian jaringan lokal gagal dimulai, periksa izin jaringan');
     }
     final Set<String> locations = <String>{};
     final InternetAddress group = InternetAddress('239.255.255.250');

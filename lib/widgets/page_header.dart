@@ -31,7 +31,7 @@ class PageHeader extends StatelessWidget {
               Positioned(
                 left: 8,
                 child: IconButton(
-                  tooltip: '返回',
+                  tooltip: 'Kembali',
                   onPressed: onBack ?? () => Navigator.of(context).maybePop(),
                   icon: Icon(
                     Icons.arrow_back_ios_new_rounded,

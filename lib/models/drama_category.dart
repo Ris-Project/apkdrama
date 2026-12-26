@@ -22,7 +22,7 @@ class DramaCategory {
   final List<String> matchTags;
   final String? subtitle;
 
-  String get countLabel => '共$displayCount部';
+  String get countLabel => 'Total $displayCount judul';
 
   bool contains(Drama drama) {
     return drama.category == name ||

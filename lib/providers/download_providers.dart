@@ -163,7 +163,7 @@ class DownloadManager {
     try {
       // 编号来自远端接口，会直接拼进磁盘路径：不合规就地失败，不取址。
       if (!DownloadIds.isSafeId(item.dramaId) || !DownloadIds.isSafeId(id)) {
-        throw DownloadUnsupported('这一集的编号异常，暂不支持下载');
+        throw DownloadUnsupported('Nomor episode ini tidak wajar, unduhan belum didukung');
       }
       final PlaybackRepository repo = _ref.read(playbackRepositoryProvider);
       final PlaybackBundle bundle = await repo.resolveForPlayback(id);

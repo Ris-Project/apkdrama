@@ -19,7 +19,7 @@ WatchSnapshot _entry(
 }) {
   return WatchSnapshot(
     seriesId: id,
-    title: '剧$id',
+    title: 'Drama$id',
     category: '都市',
     kind: '短剧',
     episodes: 80,
@@ -121,8 +121,8 @@ void main() {
       final sync = container.read(webDavSyncProvider.notifier);
       sync.checkAutoSync();
       expect(state.isConfigured, isFalse);
-      expect(await sync.syncNow(), '敬请期待');
-      expect(await sync.syncNow(manual: false), '敬请期待');
+      expect(await sync.syncNow(), 'Segera hadir');
+      expect(await sync.syncNow(manual: false), 'Segera hadir');
       await expectLater(
         sync.testConnection(
           const WebDavConfig(
@@ -131,7 +131,7 @@ void main() {
             password: 'password',
           ),
         ),
-        throwsA(isA<WebDavException>().having((e) => e.message, 'message', '敬请期待')),
+        throwsA(isA<WebDavException>().having((e) => e.message, 'message', 'Segera hadir')),
       );
       expect(storeReads, 0);
       final prefs = await SharedPreferences.getInstance();

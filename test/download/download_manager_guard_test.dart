@@ -76,7 +76,7 @@ void main() {
     expect(spy.resolves, 0);
     final DownloadQueueItem item = manager.queue.value.single;
     expect(item.status, DownloadQueueStatus.failed);
-    expect(item.error, '这一集的编号异常，暂不支持下载');
+    expect(item.error, 'Nomor episode ini tidak wajar, unduhan belum didukung');
   });
 
   test('季编号含 ..：同样在取址前失败', () async {

@@ -81,9 +81,9 @@ class _RecentUpdatesScreenState extends ConsumerState<RecentUpdatesScreen> {
   String _dayLabel(DateTime date) {
     final int diff = date.difference(_today).inDays;
     return switch (diff) {
-      0 => '今天',
-      -1 => '昨天',
-      1 => '明天',
+      0 => 'Hari Ini',
+      -1 => 'Kemarin',
+      1 => 'Besok',
       _ => '${date.month}/${date.day}',
     };
   }
@@ -98,7 +98,7 @@ class _RecentUpdatesScreenState extends ConsumerState<RecentUpdatesScreen> {
       body: AmbientGlow(
         child: Column(
           children: <Widget>[
-            PageHeader(title: '最近更新', showBack: widget.showBack),
+            PageHeader(title: 'Pembaruan Terbaru', showBack: widget.showBack),
             SizedBox(
               height: 46,
               // 只有 15 个日期，全部构建后用 ensureVisible 居中「今天」。
@@ -148,9 +148,9 @@ class _RecentUpdatesScreenState extends ConsumerState<RecentUpdatesScreen> {
         child: SingleChildScrollView(
           child: EmptyState(
             icon: Icons.wifi_off_rounded,
-            title: '更新列表加载失败',
-            message: '网络似乎开小差了，稍后再试试',
-            actionLabel: '点按重试',
+            title: 'Gagal memuat daftar pembaruan',
+            message: 'Sepertinya jaringan sedang rewel, coba lagi nanti',
+            actionLabel: 'Ketuk untuk coba lagi',
             onAction: () => ref.invalidate(newReleasesProvider(key)),
           ),
         ),
@@ -161,9 +161,9 @@ class _RecentUpdatesScreenState extends ConsumerState<RecentUpdatesScreen> {
             child: SingleChildScrollView(
               child: EmptyState(
                 icon: Icons.event_busy_rounded,
-                title: '这一天暂无更新',
-                message: '换个日期看看，或者过几天再来',
-                actionLabel: '回到今天',
+                title: 'Tidak ada pembaruan di tanggal ini',
+                message: 'Coba tanggal lain, atau kembali beberapa hari lagi',
+                actionLabel: 'Kembali ke Hari Ini',
                 onAction: () => setState(() => _selected = _today),
               ),
             ),

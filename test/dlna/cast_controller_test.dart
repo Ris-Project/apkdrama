@@ -359,7 +359,7 @@ void main() {
           onProgress: (_) {},
         ),
       );
-      proxy.lastError = '视频地址已过期，请结束投屏后重新开始';
+      proxy.lastError = 'Alamat video kedaluwarsa, akhiri cast lalu mulai ulang';
       await Future<void>.delayed(const Duration(milliseconds: 80));
       transport
         ..state = 'STOPPED'

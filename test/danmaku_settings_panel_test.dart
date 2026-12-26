@@ -24,13 +24,13 @@ void main() {
       tester.getCenter(find.text('13')).dy,
     );
     expect(
-      tester.getCenter(find.text('很慢')).dy,
-      tester.getCenter(find.text('慢')).dy,
+      tester.getCenter(find.text('Sangat Lambat')).dy,
+      tester.getCenter(find.text('Lambat')).dy,
     );
     // 出现位置三宫格同样横排。
     expect(
-      tester.getCenter(find.text('顶部')).dy,
-      tester.getCenter(find.text('底部')).dy,
+      tester.getCenter(find.text('Atas')).dy,
+      tester.getCenter(find.text('Bawah')).dy,
     );
 
     // 面板不应占满整个视口（旧实现每个档位独占一行，内容高度接近 700）。

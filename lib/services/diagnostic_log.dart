@@ -186,18 +186,19 @@ class DiagnosticLog {
     required String osVersion,
   }) async {
     await flush();
-    final output = StringBuffer('ApexDrama 诊断日志\n')
+    final output = StringBuffer('Log Diagnostik ApexDrama
+')
       ..writeln('format=1')
       ..writeln('app_version=$appVersion')
       ..writeln('platform=$platform')
       ..writeln('os_version=$osVersion')
       ..writeln('exported_at=${_now().toUtc().toIso8601String()}')
       ..writeln()
-      ..writeln('仅含用于排查的应用和播放事件。不含原始错误文本、播放链接、账号或凭据。')
-      ..writeln('播放进度与视频尺寸不是实际出帧的证明。')
+      ..writeln('Hanya berisi peristiwa aplikasi & pemutaran untuk diagnosis. Tanpa teks error mentah, tautan pemutar, akun, atau kredensial.')
+      ..writeln('Progres pemutaran dan ukuran video bukan bukti frame benar-benar tampil.')
       ..writeln();
     final entries = _recent([..._saved, ..._pending]);
-    if (entries.isEmpty) output.writeln('暂无近期诊断事件。');
+    if (entries.isEmpty) output.writeln('Belum ada peristiwa diagnostik terbaru.');
     for (final entry in entries) {
       final String time = DateTime.fromMillisecondsSinceEpoch(
         entry['time'] as int,

@@ -199,7 +199,7 @@ class _LeftInfoPanel extends StatelessWidget {
                       palette: palette,
                     ),
                   _metaLine(
-                    '${drama.category} · 共 $totalCount 集'
+                    '${drama.category} · total $totalCount episode'
                     '${drama.kind.isNotEmpty ? ' · ${drama.kind}' : ''}',
                     palette: palette,
                   ),
@@ -214,8 +214,8 @@ class _LeftInfoPanel extends StatelessWidget {
             Expanded(
               child: AppPillButton(
                 label: isPreparingPlayback
-                    ? '正在准备播放…'
-                    : '播放 · 第 $selectedEpisode 集',
+                    ? 'Menyiapkan pemutaran…'
+                    : 'Putar · Episode $selectedEpisode',
                 icon: isPreparingPlayback ? null : Icons.play_arrow_rounded,
                 onPressed: totalCount > 0 && !isPreparingPlayback
                     ? onPlay
@@ -272,7 +272,7 @@ class _LeftInfoPanel extends StatelessWidget {
                       foregroundColor: palette.accentText,
                     ),
                     child: Text(
-                      synopsisExpanded ? '收起简介' : '展开简介',
+                      synopsisExpanded ? 'Tutup Sinopsis' : 'Buka Sinopsis',
                       style: const TextStyle(fontSize: 12),
                     ),
                   ),
@@ -341,7 +341,7 @@ class _FavoritePill extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  isFavorite ? '已追剧' : '追剧',
+                  isFavorite ? 'Diikuti' : 'Mengikuti',
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
@@ -439,7 +439,7 @@ class _RightEpisodePanelState extends State<_RightEpisodePanel> {
           Row(
             children: <Widget>[
               Text(
-                '选集',
+                'Pilih Episode',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -450,9 +450,9 @@ class _RightEpisodePanelState extends State<_RightEpisodePanel> {
               Text(
                 widget.totalCount > 0
                     ? widget.seasons.isNotEmpty
-                        ? '共 ${widget.totalCount} 集 · 当前第 ${widget.selectedEpisode} 集 · 点击季名可切换不同季'
-                        : '共 ${widget.totalCount} 集 · 当前第 ${widget.selectedEpisode} 集'
-                    : '暂未开播',
+                        ? 'Total ${widget.totalCount} episode · saat ini episode ${widget.selectedEpisode} · ketuk nama musim untuk berganti musim'
+                        : 'Total ${widget.totalCount} episode · saat ini episode ${widget.selectedEpisode}'
+                    : 'Belum tayang',
                 style: TextStyle(
                   fontSize: 12.5,
                   color: palette.textSecondary,
@@ -468,7 +468,7 @@ class _RightEpisodePanelState extends State<_RightEpisodePanel> {
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  child: const Text('定位当前', style: TextStyle(fontSize: 12.5)),
+                  child: const Text('Ke Episode Aktif', style: TextStyle(fontSize: 12.5)),
                 ),
             ],
           ),
@@ -541,7 +541,7 @@ class _RightEpisodePanelState extends State<_RightEpisodePanel> {
               padding: const EdgeInsets.symmetric(vertical: 28),
               child: Center(
                 child: Text(
-                  '该季暂未开播',
+                  'Musim ini belum tayang',
                   style: TextStyle(
                     fontSize: 13,
                     color: palette.textTertiary,
@@ -757,7 +757,7 @@ class _DesktopSeasonBarState extends State<_DesktopSeasonBar> {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      '系列多季',
+                      'Multi Musim',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -775,7 +775,7 @@ class _DesktopSeasonBarState extends State<_DesktopSeasonBar> {
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
-                        '共 ${widget.seasons.length} 季',
+                        'Total ${widget.seasons.length} musim',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -879,8 +879,8 @@ class _DesktopSeasonBarState extends State<_DesktopSeasonBar> {
                           const SizedBox(height: 4),
                           Text(
                             active
-                                ? '正在浏览 · 共 ${item.episodeCount} 集'
-                                : '共 ${item.episodeCount} 集',
+                                ? 'Menjelajah · total ${item.episodeCount} episode'
+                                : 'Total ${item.episodeCount} episode',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -904,7 +904,7 @@ class _DesktopSeasonBarState extends State<_DesktopSeasonBar> {
   }
 }
 
-/// 把「按 ↓」显式转成"焦点交给另一个节点"。
+/// 把「按 ↓」显式转成"Fokus pindah ke node lain"。
 ///
 /// 遥控器在电视上要求按层级走：季 → 快捷区间 → 选集网格。这三块分别在不同
 /// 子树里，纯几何遍历经常跨不过去（切季后新渲染的网格尤其明显），所以这里

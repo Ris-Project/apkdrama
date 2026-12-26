@@ -16,7 +16,7 @@ String? plaintextHttpWarning(String serverUrl) {
       _isLocalHost(uri.host)) {
     return null;
   }
-  return '当前是明文 HTTP，且服务器不在局域网内：账号密码与同步数据在网络上不加密，建议改用 https://';
+  return 'Saat ini HTTP polos dan server di luar LAN：akun, sandi, dan data sinkron tidak terenkripsi di jaringan, disarankan pakai https://';
 }
 
 /// 单段主机名、`.local` 这类本地域名，以及私网 / 回环 / 链路本地地址。

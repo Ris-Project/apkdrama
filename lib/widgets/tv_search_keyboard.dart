@@ -66,7 +66,7 @@ class _TvSearchKeyboardState extends State<TvSearchKeyboard> {
             children: <Widget>[
               Expanded(
                 child: Text(
-                  widget.query.isEmpty ? '搜短剧、剧名' : widget.query,
+                  widget.query.isEmpty ? 'Cari drama / judul' : widget.query,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -90,7 +90,7 @@ class _TvSearchKeyboardState extends State<TvSearchKeyboard> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6),
           child: Text(
-            widget.query.isEmpty ? '在左边键盘上按字母，拼出拼音' : '',
+            widget.query.isEmpty ? 'Tekan huruf di keyboard kiri untuk menyusun pinyin' : '',
             maxLines: 1,
             style: TextStyle(fontSize: 12.5, color: colors.textTertiary),
           ),
@@ -120,7 +120,7 @@ class _TvSearchKeyboardState extends State<TvSearchKeyboard> {
                       padding: const EdgeInsets.only(right: 7),
                       child: _key(
                         colors,
-                        '删除',
+                        'Hapus',
                         onTap: widget.onDelete,
                         fontSize: 15,
                       ),
@@ -135,7 +135,7 @@ class _TvSearchKeyboardState extends State<TvSearchKeyboard> {
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.only(right: 7),
-                child: _key(colors, '清空', onTap: widget.onClear, fontSize: 15),
+                child: _key(colors, 'Kosongkan', onTap: widget.onClear, fontSize: 15),
               ),
             ),
             Expanded(
@@ -144,7 +144,7 @@ class _TvSearchKeyboardState extends State<TvSearchKeyboard> {
                 padding: const EdgeInsets.only(right: 7),
                 child: _key(
                   colors,
-                  '空格',
+                  'Spasi',
                   onTap: () => widget.onAppend(' '),
                   fontSize: 15,
                 ),
@@ -155,7 +155,7 @@ class _TvSearchKeyboardState extends State<TvSearchKeyboard> {
               child: Padding(
                 padding: const EdgeInsets.only(right: 7),
                 child: AppPillButton(
-                  label: '搜索',
+                  label: 'Cari',
                   onPressed: widget.onSearch,
                   height: 56,
                   fontSize: 16,

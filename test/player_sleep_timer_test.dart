@@ -76,7 +76,7 @@ void main() {
   /// 打开面板选一项。只推进 600ms：面板退场、提示进场，且不足一个 tick，
   /// 入口上仍是整分钟。
   Future<void> pick(WidgetTester tester, String option) async {
-    await tester.tap(find.byTooltip('定时关闭'));
+    await tester.tap(find.byTooltip('Timer Mati Otomatis'));
     await tester.pumpAndSettle();
     await tester.tap(find.text(option));
     await tester.pump();
@@ -104,27 +104,27 @@ void main() {
     WidgetTester tester,
   ) async {
     await pumpPlayer(tester, size: const Size(390, 844));
-    expect(find.byTooltip('定时关闭'), findsOneWidget);
+    expect(find.byTooltip('Timer Mati Otomatis'), findsOneWidget);
     // 读屏软件需要入口有名字：未开启时它只是一个图标。
     final SemanticsHandle semantics = tester.ensureSemantics();
-    expect(find.bySemanticsLabel('定时关闭'), findsOneWidget);
+    expect(find.bySemanticsLabel('Timer Mati Otomatis'), findsOneWidget);
     semantics.dispose();
 
-    await tester.tap(find.byTooltip('定时关闭'));
+    await tester.tap(find.byTooltip('Timer Mati Otomatis'));
     await tester.pumpAndSettle();
 
     for (final String label in const <String>[
-      '不开启',
-      '15分钟',
-      '30分钟',
-      '60分钟',
-      '90分钟',
-      '播完本集',
+      'Mati',
+      '15 mnt',
+      '30 mnt',
+      '60 mnt',
+      '90 mnt',
+      'Setelah Episode Ini',
     ]) {
       expect(find.text(label), findsOneWidget, reason: '面板应列出「$label」');
     }
-    expect(cellColor(tester, '不开启'), AppTokens.immersiveAccent);
-    expect(cellColor(tester, '30分钟'), isNot(AppTokens.immersiveAccent));
+    expect(cellColor(tester, 'Mati'), AppTokens.immersiveAccent);
+    expect(cellColor(tester, '30 mnt'), isNot(AppTokens.immersiveAccent));
     expect(tester.takeException(), isNull);
   });
 
@@ -132,9 +132,9 @@ void main() {
     WidgetTester tester,
   ) async {
     await pumpPlayer(tester, size: const Size(390, 844));
-    await pick(tester, '30分钟');
+    await pick(tester, '30 mnt');
 
-    expect(find.text('30分钟'), findsNothing, reason: '面板应已关闭');
+    expect(find.text('30 mnt'), findsNothing, reason: '面板应已关闭');
     expect(find.text('30:00'), findsOneWidget);
 
     await reachDeadline(tester, const Duration(seconds: 90));
@@ -149,7 +149,7 @@ void main() {
       tester,
       size: const Size(390, 844),
     );
-    await pick(tester, '15分钟');
+    await pick(tester, '15 mnt');
     final String? confirmation = snackBarText(tester);
 
     await reachDeadline(tester, const Duration(minutes: 15));
@@ -170,16 +170,16 @@ void main() {
     'countdown expiry also closes a sheet left open above the player',
     (WidgetTester tester) async {
       await pumpPlayer(tester, size: const Size(390, 844));
-      await pick(tester, '15分钟');
-      await tester.tap(find.byTooltip('定时关闭'));
+      await pick(tester, '15 mnt');
+      await tester.tap(find.byTooltip('Timer Mati Otomatis'));
       await tester.pumpAndSettle();
-      expect(find.text('90分钟'), findsOneWidget);
+      expect(find.text('90 mnt'), findsOneWidget);
 
       await reachDeadline(tester, const Duration(minutes: 15));
       await tester.pumpAndSettle();
 
       // 只 pop 一次的话关掉的是面板，播放器会接着播一整晚。
-      expect(find.text('90分钟'), findsNothing);
+      expect(find.text('90 mnt'), findsNothing);
       expect(find.byType(PlayerScreen), findsNothing);
       expect(find.text(_HostPage.label), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -193,11 +193,11 @@ void main() {
         tester,
         size: const Size(390, 844),
       );
-      await pick(tester, '15分钟');
+      await pick(tester, '15 mnt');
 
       // 到点前 10 秒用户按了返回：路由进入退场动画，播放页此时仍然 mounted。
       clock.advance(const Duration(minutes: 14, seconds: 50));
-      await tester.tap(find.byTooltip('返回'));
+      await tester.tap(find.byTooltip('Kembali'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       expect(find.byType(PlayerScreen), findsOneWidget, reason: '播放页还在退场动画里');
@@ -221,9 +221,9 @@ void main() {
       tester,
       size: const Size(390, 844),
     );
-    await pick(tester, '30分钟');
+    await pick(tester, '30 mnt');
 
-    await tester.tap(find.byTooltip('返回'));
+    await tester.tap(find.byTooltip('Kembali'));
     await tester.pumpAndSettle();
 
     expect(find.byType(PlayerScreen), findsNothing);
@@ -235,9 +235,9 @@ void main() {
     WidgetTester tester,
   ) async {
     await pumpPlayer(tester, size: const Size(320, 640));
-    await pick(tester, '播完本集');
+    await pick(tester, 'Setelah Episode Ini');
 
-    expect(find.text('播完本集'), findsOneWidget);
+    expect(find.text('Setelah Episode Ini'), findsOneWidget);
     expect(tester.takeException(), isNull, reason: '最窄竖屏下不应溢出');
 
     await reachDeadline(tester, const Duration(hours: 2));
@@ -250,14 +250,14 @@ void main() {
     'reopening the sheet highlights the running choice and can cancel it',
     (WidgetTester tester) async {
       await pumpPlayer(tester, size: const Size(390, 844));
-      await pick(tester, '30分钟');
+      await pick(tester, '30 mnt');
 
-      await tester.tap(find.byTooltip('定时关闭'));
+      await tester.tap(find.byTooltip('Timer Mati Otomatis'));
       await tester.pumpAndSettle();
-      expect(cellColor(tester, '30分钟'), AppTokens.immersiveAccent);
-      expect(cellColor(tester, '不开启'), isNot(AppTokens.immersiveAccent));
+      expect(cellColor(tester, '30 mnt'), AppTokens.immersiveAccent);
+      expect(cellColor(tester, 'Mati'), isNot(AppTokens.immersiveAccent));
 
-      await tester.tap(find.text('不开启'));
+      await tester.tap(find.text('Mati'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
       expect(find.text('30:00'), findsNothing);
@@ -275,9 +275,9 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     try {
       await pumpPlayer(tester, size: const Size(1280, 720));
-      expect(find.byTooltip('定时关闭'), findsOneWidget);
+      expect(find.byTooltip('Timer Mati Otomatis'), findsOneWidget);
 
-      await pick(tester, '30分钟');
+      await pick(tester, '30 mnt');
       expect(find.text('30:00'), findsOneWidget);
       expect(tester.takeException(), isNull);
     } finally {
@@ -289,13 +289,13 @@ void main() {
     'armed entry and sheet survive the largest text scale on the narrowest phone',
     (WidgetTester tester) async {
       await pumpPlayer(tester, size: const Size(320, 640), textScale: 2);
-      await pick(tester, '播完本集');
-      expect(find.text('播完本集'), findsOneWidget);
+      await pick(tester, 'Setelah Episode Ini');
+      expect(find.text('Setelah Episode Ini'), findsOneWidget);
       expect(tester.takeException(), isNull, reason: '入口胶囊不应把顶栏挤溢出');
 
-      await tester.tap(find.byTooltip('定时关闭'));
+      await tester.tap(find.byTooltip('Timer Mati Otomatis'));
       await tester.pumpAndSettle();
-      expect(find.text('90分钟'), findsOneWidget);
+      expect(find.text('90 mnt'), findsOneWidget);
       expect(tester.takeException(), isNull, reason: '面板的标题行与选项格不应溢出');
     },
   );

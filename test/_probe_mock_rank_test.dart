@@ -26,31 +26,31 @@ void main() {
   testWidgets('默认内容只有一组同名榜，且能切到演员内容', (tester) async {
     await _pump(tester);
     // 默认内容「全部」的三个榜，同名榜不重复出现。
-    expect(find.text('热播榜'), findsOneWidget);
-    expect(find.text('新剧榜'), findsOneWidget);
-    expect(find.text('完结榜'), findsOneWidget);
+    expect(find.text('Peringkat Terpopuler'), findsOneWidget);
+    expect(find.text('Peringkat Drama Baru'), findsOneWidget);
+    expect(find.text('Peringkat Tamat'), findsOneWidget);
     // 一级内容分类存在。
-    expect(find.text('全部'), findsOneWidget);
+    expect(find.text('Semua'), findsOneWidget);
     expect(find.text('真人剧'), findsOneWidget);
-    expect(find.text('演员'), findsOneWidget);
+    expect(find.text('Aktor'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
 
     // 切到演员：演员行按名字展示，且不伪造剧集。
-    await tester.tap(find.text('演员'));
+    await tester.tap(find.text('Aktor'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     expect(find.text('林晚星'), findsOneWidget);
     expect(find.text('宋知遥'), findsOneWidget);
-    expect(find.text('700万人气'), findsOneWidget);
+    expect(find.text('7,0 jt populer'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     // 切回真人剧：只有它自己的两个榜。
     await tester.tap(find.text('真人剧'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
-    expect(find.text('热播榜'), findsOneWidget);
-    expect(find.text('新剧榜'), findsOneWidget);
-    expect(find.text('完结榜'), findsNothing);
+    expect(find.text('Peringkat Terpopuler'), findsOneWidget);
+    expect(find.text('Peringkat Drama Baru'), findsOneWidget);
+    expect(find.text('Peringkat Tamat'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -80,6 +80,6 @@ void main() {
       <String>['actor'],
     );
     // 同名榜在目录里仍各自独立（全部 / 真人剧 各有热播榜）。
-    expect(actor.tabs.where((RankTab t) => t.label == '热播榜').length, 2);
+    expect(actor.tabs.where((RankTab t) => t.label == 'Peringkat Terpopuler').length, 2);
   });
 }

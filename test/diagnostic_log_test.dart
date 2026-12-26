@@ -55,7 +55,7 @@ void main() {
     now = now.add(const Duration(hours: 49));
     final DiagnosticLog restarted = openLog();
     final String report = await _report(restarted);
-    expect(report, contains('暂无近期诊断事件'));
+    expect(report, contains('Belum ada peristiwa diagnostik terbaru'));
     expect(report, isNot(contains('old_event')));
     expect(await cache.readAsString(), '[]');
   });

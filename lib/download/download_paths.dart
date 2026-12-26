@@ -84,7 +84,7 @@ class DownloadPaths {
 
   static Future<String> _defaultRoot() async {
     if (kIsWeb) {
-      throw UnsupportedError('Web 不支持本地下载');
+      throw UnsupportedError('Web tidak mendukung unduhan lokal');
     }
     if (defaultTargetPlatform == TargetPlatform.android) {
       // 应用私有外部目录：免存储权限，卸载自动清理。

@@ -65,7 +65,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('桌面：焦点在播放按钮上，空格一次只切一次', (
+  testWidgets('Desktop：焦点在播放按钮上，空格一次只切一次', (
     WidgetTester tester,
   ) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;

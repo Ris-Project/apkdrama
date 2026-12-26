@@ -15,11 +15,11 @@ const Drama _flashMarriage = Drama(
   tags: <String>['甜宠', '逆袭'],
   episodes: 80,
   rating: 9.4,
-  viewers: '100.1万',
+  viewers: '1,0 jt',
   description: '一场意外的闪婚，让平凡女孩遇上了神秘财阀总裁。原本只想互相扶持的两个人，在一次次风波里慢慢靠近，开启高甜人生…',
   coverColors: <Color>[Color(0xFF6E3B36), Color(0xFFB5654A), Color(0xFF2A1310)],
   episodeTitles: <String>['意外闪婚', '我不想再错过你了', '财阀的秘密'],
-  badge: '热播',
+  badge: 'Populer',
 );
 
 const Drama _rebirth = Drama(
@@ -30,7 +30,7 @@ const Drama _rebirth = Drama(
   tags: <String>['逆袭', '热血'],
   episodes: 80,
   rating: 9.2,
-  viewers: '98.3万',
+  viewers: '983 rb',
   description: '重生归来，改变人生轨迹，这一次她要把失去的全部拿回来。',
   coverColors: <Color>[Color(0xFF2E4A52), Color(0xFF5F8C8B), Color(0xFF15282C)],
   episodeTitles: <String>['命运重启', '棋局初开', '逆风而上'],
@@ -44,7 +44,7 @@ const Drama _failedLove = Drama(
   tags: <String>['甜宠', '家庭'],
   episodes: 82,
   rating: 9.0,
-  viewers: '82.7万',
+  viewers: '827 rb',
   description: '分开多年后重逢，他们才发现心动从未停止。',
   coverColors: <Color>[Color(0xFF6E4468), Color(0xFFB0799A), Color(0xFF34203A)],
   episodeTitles: <String>['久别', '假装陌生', '心动重来'],
@@ -58,7 +58,7 @@ const Drama _princess = Drama(
   tags: <String>['穿越', '甜宠'],
   episodes: 78,
   rating: 9.1,
-  viewers: '76.5万',
+  viewers: '765 rb',
   description: '现代女孩意外穿越古代，成了人人避之不及的王妃。',
   coverColors: <Color>[Color(0xFF7A4A2C), Color(0xFFC98B5C), Color(0xFF2A1A12)],
   episodeTitles: <String>['初入王府', '王爷别闹', '这一世我罩你'],
@@ -72,7 +72,7 @@ const Drama _hiddenIdentity = Drama(
   tags: <String>['甜宠', '逆袭'],
   episodes: 83,
   rating: 9.3,
-  viewers: '88.2万',
+  viewers: '882 rb',
   description: '隐藏身份的她，闪婚后被宠成全网羡慕的夫人。',
   coverColors: <Color>[Color(0xFF463A69), Color(0xFF8B7BB5), Color(0xFF221C36)],
   episodeTitles: <String>['马甲初现', '夫人又掉马了', '全网都在磕'],
@@ -87,7 +87,7 @@ const Drama _contractBride = Drama(
   tags: <String>['甜宠', '家庭'],
   episodes: 90,
   rating: 8.9,
-  viewers: '64.8万',
+  viewers: '648 rb',
   description: '一纸契约，把两个陌生人绑在了一起。',
   coverColors: <Color>[Color(0xFF7A2F3A), Color(0xFFC15C64), Color(0xFF33141A)],
   episodeTitles: <String>['契约开始', '假戏真做', '心动成真'],
@@ -101,7 +101,7 @@ const Drama _eighties = Drama(
   tags: <String>['家庭', '逆袭'],
   episodes: 100,
   rating: 9.0,
-  viewers: '59.3万',
+  viewers: '593 rb',
   description: '带着空间回到八零年代，她决定把日子过成诗。',
   coverColors: <Color>[Color(0xFF3A4A38), Color(0xFF7D9A74), Color(0xFF1B261A)],
   episodeTitles: <String>['重回八零', '空间初醒', '日子有盼头'],
@@ -115,11 +115,11 @@ const Drama _changan = Drama(
   tags: <String>['悬疑', '穿越'],
   episodes: 88,
   rating: 9.2,
-  viewers: '48.6万',
+  viewers: '486 rb',
   description: '大唐长安，一具无名尸牵出惊天迷局。',
   coverColors: <Color>[Color(0xFF8A5A2A), Color(0xFFD0A35D), Color(0xFF3A2410)],
   episodeTitles: <String>['雨夜奇案', '长安暗涌', '真相将至'],
-  badge: '口碑',
+  badge: 'Pujian',
 );
 
 const Drama _night = Drama(
@@ -130,7 +130,7 @@ const Drama _night = Drama(
   tags: <String>['悬疑', '虐恋'],
   episodes: 72,
   rating: 8.8,
-  viewers: '41.2万',
+  viewers: '412 rb',
   description: '一场夜雨，让两个秘密缠身的人再次相遇。',
   coverColors: <Color>[Color(0xFF2F3F5C), Color(0xFF6A84A8), Color(0xFF16202E)],
   episodeTitles: <String>['雨夜重逢', '秘密边缘', '无法回头'],
@@ -144,7 +144,7 @@ const Drama _heartbeat = Drama(
   tags: <String>['甜宠', '家庭'],
   episodes: 110,
   rating: 8.7,
-  viewers: '36.4万',
+  viewers: '364 rb',
   description: '夏日海边，两个年轻人错过了整个青春。',
   coverColors: <Color>[Color(0xFF5C2C46), Color(0xFFA05C7A), Color(0xFF2A1320)],
   episodeTitles: <String>['夏天的海', '心动信号', '迟到的答案'],
@@ -158,7 +158,7 @@ const Drama _bodyguard = Drama(
   tags: <String>['热血', '都市'],
   episodes: 74,
   rating: 9.1,
-  viewers: '70.5万',
+  viewers: '705 rb',
   description: '王牌保镖遇上傲娇少爷，鸡飞狗跳的守护日常。',
   coverColors: <Color>[Color(0xFF3B3B44), Color(0xFF80808E), Color(0xFF1A1A20)],
   episodeTitles: <String>['贴身保护', '别靠太近', '少爷别跑'],
@@ -172,11 +172,11 @@ const Drama _medicalConsort = Drama(
   tags: <String>['穿越', '甜宠'],
   episodes: 92,
   rating: 9.2,
-  viewers: '58.9万',
+  viewers: '589 rb',
   description: '现代神医穿成落魄王妃，一手银针救夫君，也救自己。',
   coverColors: <Color>[Color(0xFF4A2F55), Color(0xFF9A6E93), Color(0xFF20132A)],
   episodeTitles: <String>['王妃醒醒', '银针救人', '医妃很忙'],
-  badge: '新剧',
+  badge: 'Baru',
 );
 
 const List<Drama> mockDramas = <Drama>[
@@ -340,7 +340,7 @@ const List<DramaCategory> mockCategories = <DramaCategory>[
   ),
 ];
 
-/// Categories selected by the top filter chips before "更多" is expanded.
+/// Categories selected by the top filter chips before "Lainnya" is expanded.
 const int mockCategoryFilterCount = 8;
 
 
@@ -350,7 +350,7 @@ const List<WatchRecord> mockWatchHistory = <WatchRecord>[
   WatchRecord(drama: _princess, progress: 0.32, lastEpisode: 25),
 ];
 
-/// The "继续观看" card at the top of the 追剧 tab.
+/// The "Lanjutkan" card at the top of the 追剧 tab.
 const WatchRecord mockContinueWatching = WatchRecord(
   drama: _flashMarriage,
   progress: 0.15,
@@ -359,18 +359,18 @@ const WatchRecord mockContinueWatching = WatchRecord(
 
 const List<MembershipPlan> mockMembershipPlans = <MembershipPlan>[
   MembershipPlan(
-    name: '月会员',
+    name: 'Paket Bulanan',
     price: '18',
     originalPrice: '30',
-    period: '连续包月',
+    period: 'Berlangganan Bulanan',
     recommended: true,
   ),
-  MembershipPlan(name: '季会员', price: '48', originalPrice: '90', period: '连续包季'),
+  MembershipPlan(name: 'Paket Musiman', price: '48', originalPrice: '90', period: 'Berlangganan Musiman'),
   MembershipPlan(
-    name: '年会员',
+    name: 'Paket Tahunan',
     price: '168',
     originalPrice: '380',
-    period: '连续包年',
+    period: 'Berlangganan Tahunan',
   ),
 ];
 

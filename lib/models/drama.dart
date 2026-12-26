@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../utils/zh_ui.dart';
+
 @immutable
 class Drama {
   const Drama({
@@ -30,7 +32,7 @@ class Drama {
   final int episodes;
   final double rating;
 
-  /// Human readable viewer count, e.g. "100.1万".
+  /// Human readable viewer count, e.g. "1,0 jt".
   final String viewers;
   final String description;
 
@@ -53,9 +55,9 @@ class Drama {
   String get ratingLabel => rating.toStringAsFixed(1);
 
   /// 集数缺失（0）时不显示「N集」，避免「分类 · 0集」。
-  String get metaLabel => episodes > 0 ? '$category · $episodes集' : category;
+  String get metaLabel => episodes > 0 ? '${zhUi(category)} · $episodes episode' : zhUi(category);
 
-  String get viewersLabel => '$viewers在追';
+  String get viewersLabel => '$viewers pengikut';
 
   String episodeTitle(int number) {
     if (episodeTitles.isEmpty) {

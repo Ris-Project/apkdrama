@@ -23,7 +23,7 @@ class MockCatalogRepository implements CatalogRepository {
     String cursor = '',
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 350));
-    final List<Drama> all = channelLabel == '推荐'
+    final List<Drama> all = channelLabel == 'Rekomendasi'
         ? mockDramas
         : mockDramas.where((Drama d) => d.kind == channelLabel).toList();
     // 游标就是下一页的起始下标；演示数据按固定页大小切分。
@@ -68,7 +68,7 @@ class MockCatalogRepository implements CatalogRepository {
       ],
       hotBoard: <SearchCandidate>[
         for (final Drama drama in mockFeatured)
-          SearchCandidate(text: drama.title, score: '${drama.ratingLabel}分'),
+          SearchCandidate(text: drama.title, score: '${drama.ratingLabel}'),
       ],
     );
   }
@@ -109,7 +109,7 @@ class MockCatalogRepository implements CatalogRepository {
     return <FilterGroupData>[
       FilterGroupData(
         key: 'genre',
-        name: '题材',
+        name: 'Genre',
         options: <(String, String)>[
           for (final DramaCategory category in mockCategories)
             (category.name, category.name),
@@ -149,12 +149,12 @@ class MockRankRepository implements RankRepository {
   /// 平铺的目录：contentId 相同即为同一个内容，boardId 为空表示该内容
   /// 没有二级榜单（演员）。
   static const List<RankTab> _directory = <RankTab>[
-    RankTab(label: '热播榜', contentLabel: '全部', contentId: 'all', boardId: 'all_hot'),
-    RankTab(label: '新剧榜', contentLabel: '全部', contentId: 'all', boardId: 'all_new'),
-    RankTab(label: '完结榜', contentLabel: '全部', contentId: 'all', boardId: 'all_done'),
-    RankTab(label: '热播榜', contentLabel: '真人剧', contentId: 'human', boardId: 'human_hot'),
-    RankTab(label: '新剧榜', contentLabel: '真人剧', contentId: 'human', boardId: 'human_new'),
-    RankTab(label: '演员', contentLabel: '演员', contentId: 'actor'),
+    RankTab(label: 'Peringkat Terpopuler', contentLabel: 'Semua', contentId: 'all', boardId: 'all_hot'),
+    RankTab(label: 'Peringkat Drama Baru', contentLabel: 'Semua', contentId: 'all', boardId: 'all_new'),
+    RankTab(label: 'Peringkat Tamat', contentLabel: 'Semua', contentId: 'all', boardId: 'all_done'),
+    RankTab(label: 'Peringkat Terpopuler', contentLabel: '真人剧', contentId: 'human', boardId: 'human_hot'),
+    RankTab(label: 'Peringkat Drama Baru', contentLabel: '真人剧', contentId: 'human', boardId: 'human_new'),
+    RankTab(label: 'Aktor', contentLabel: 'Aktor', contentId: 'actor'),
   ];
 
   /// 演员样本：没有对应短剧（drama 为 null），头像留空——演示与测试环境
@@ -165,24 +165,24 @@ class MockRankRepository implements RankRepository {
       rank: 1,
       actor: '林晚星',
       actorId: 'actor-1001',
-      score: '700万人气',
+      score: '7,0 jt populer',
       intro: '《闪婚老公是财阀》',
-      details: <String>['12部作品', '双周追剧89万'],
+      details: <String>['12 karya', 'Ditonton 890 rb / 2 mgg'],
     ),
     RankEntry(
       rank: 2,
       actor: '周叙白',
       actorId: 'actor-1002',
-      score: '699万人气',
+      score: '6,99 jt populer',
       intro: '《重生之逆风翻盘》',
-      details: <String>['11部作品'],
+      details: <String>['11 karya'],
     ),
     RankEntry(
       rank: 3,
       actor: '宋知遥',
-      score: '698万人气',
+      score: '6,98 jt populer',
       intro: '《不如热恋的我们》',
-      details: <String>['10部作品', '双周追剧41万'],
+      details: <String>['10 karya', 'Ditonton 410 rb / 2 mgg'],
     ),
   ];
 
@@ -236,7 +236,7 @@ class MockRankRepository implements RankRepository {
       for (final (int index, Drama drama) in pool.indexed)
         RankEntry(
           rank: index + 1,
-          score: '${drama.ratingLabel}分',
+          score: '${drama.ratingLabel}',
           drama: drama,
         ),
     ];

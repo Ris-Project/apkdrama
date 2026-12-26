@@ -437,22 +437,22 @@ class ApiException implements Exception {
   String get userMessage {
     switch (code) {
       case 'RATE_LIMITED':
-        return '请求太频繁了，稍等一下再试';
+        return 'Permintaan terlalu sering, tunggu sebentar lalu coba lagi';
       case 'ANONYMOUS_LIMITED':
         // 服务端匿名接口返回空结果：多数是它自己抖动（实测同时出现过 502、
         // 注册接口 transport 失败），不是设备次数用尽，所以文案保持中性。
-        return '内容暂时获取失败，请稍后重试';
+        return 'Konten gagal diambil untuk sementara, coba lagi nanti';
       case 'DEVICE_REJECTED':
-        return '内容暂时获取失败，请稍后重试';
+        return 'Konten gagal diambil untuk sementara, coba lagi nanti';
       case 'AUTHENTICATION_REQUIRED':
       case 'CHALLENGE_REQUIRED':
-        return '该内容暂不支持匿名访问';
+        return 'Konten ini belum mendukung akses anonim';
       case 'CONTENT_UNAVAILABLE':
-        return '内容已下架或暂不可用';
+        return 'Konten sudah dihapus atau belum tersedia';
       case 'TRANSPORT':
-        return '网络异常，请检查网络后重试';
+        return 'Jaringan bermasalah, periksa koneksi lalu coba lagi';
       default:
-        return '加载失败，请重试';
+        return 'Gagal memuat, silakan coba lagi';
     }
   }
 

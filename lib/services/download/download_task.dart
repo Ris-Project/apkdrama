@@ -69,7 +69,7 @@ class DownloadTask {
   /// 执行下载；[onProgress] 每 块 回调一次。成功返回成品文件。
   Future<File> run({void Function(DownloadProgress)? onProgress}) async {
     if (_ran) {
-      throw StateError('同一个任务只能运行一次');
+      throw StateError('Tugas yang sama hanya bisa dijalankan sekali');
     }
     _ran = true;
     final HttpClient client = (_clientFactory ?? HttpClient.new)()
@@ -168,7 +168,7 @@ class DownloadTask {
         rethrow;
       } catch (error) {
         // 与加密路径的错误文案保持一致，不把 HttpException 原文甩给用户。
-        throw DownloadUnsupported('无法连接视频服务器：$error');
+        throw DownloadUnsupported('Tidak bisa menyambung ke server video: $error');
       }
     } finally {
       await out.close();
@@ -207,7 +207,7 @@ class DownloadTask {
         failure = error;
       }
     }
-    throw DownloadUnsupported('无法连接视频服务器：$failure');
+    throw DownloadUnsupported('Tidak bisa menyambung ke server video: $failure');
   }
 
   Future<HttpClientResponse> _request(
@@ -254,7 +254,7 @@ class DownloadTask {
         failure = error;
       }
     }
-    throw DownloadUnsupported('无法连接视频服务器：$failure');
+    throw DownloadUnsupported('Tidak bisa menyambung ke server video: $failure');
   }
 
   static int? _totalOf(HttpClientResponse response) {

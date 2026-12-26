@@ -66,8 +66,8 @@ void main() {
     expect(find.byType(TextField), findsNothing);
     expect(find.text('A'), findsOneWidget);
     expect(find.text('Z'), findsOneWidget);
-    expect(find.text('删除'), findsOneWidget);
-    expect(find.widgetWithText(AppPillButton, '搜索'), findsOneWidget);
+    expect(find.text('Hapus'), findsOneWidget);
+    expect(find.widgetWithText(AppPillButton, 'Cari'), findsOneWidget);
     // 应用内键盘布局不再走系统输入法强行调起。
     expect(calls, isNot(contains('showKeyboard')));
   });
@@ -84,7 +84,7 @@ void main() {
     await tester.pump();
     expect(find.text('ab'), findsOneWidget);
 
-    await tester.tap(find.text('删除'));
+    await tester.tap(find.text('Hapus'));
     await tester.pump();
     expect(find.text('ab'), findsNothing);
     expect(find.text('a'), findsOneWidget);
@@ -125,7 +125,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(AppPillButton, '搜索'));
+    await tester.tap(find.widgetWithText(AppPillButton, 'Cari'));
     await tester.pump();
 
     // 焦点落在第一条候选词上，且没有提交搜索（结果态标题不出现）。

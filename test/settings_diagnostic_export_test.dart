@@ -16,7 +16,8 @@ const String _shareChannel = 'dev.fluttercommunity.plus/share';
 const String _pathProviderChannel = 'plugins.flutter.io/path_provider';
 
 /// 报告文本：分享的文件内容应与它逐字节一致。
-const String _report = 'ApexDrama 诊断日志\nformat=1\napp_version=1.6.1+161\n';
+const String _report = 'Log Diagnostik ApexDrama
+format=1\napp_version=1.6.1+161\n';
 
 Future<String> _fixedReport({
   required String appVersion,
@@ -110,7 +111,7 @@ void main() {
   }
 
   Future<void> openExportDialog(WidgetTester tester) async {
-    final Finder tile = find.text('导出诊断日志');
+    final Finder tile = find.text('Ekspor Log Diagnostik');
     await tester.scrollUntilVisible(
       tile,
       120,
@@ -124,7 +125,7 @@ void main() {
   /// 分享插件会真的写临时文件，dart:io 的 future 只在真实事件循环上完成；
   /// 假时钟里要交替让出真实时间与 pump，等分享通道调用落地。
   Future<void> tapShareAndSettle(WidgetTester tester) async {
-    await tester.tap(find.text('分享文件'));
+    await tester.tap(find.text('Bagikan File'));
     for (int i = 0; i < 30 && shareCalls.isEmpty; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
@@ -134,13 +135,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('export entry sits right before 关于我们 and explains scope', (
+  testWidgets('export entry sits right before Tentang Kami and explains scope', (
     WidgetTester tester,
   ) async {
     await pumpSettings(tester);
 
-    final Finder exportTile = find.text('导出诊断日志');
-    final Finder aboutTile = find.text('关于我们');
+    final Finder exportTile = find.text('Ekspor Log Diagnostik');
+    final Finder aboutTile = find.text('Tentang Kami');
     expect(exportTile, findsOneWidget);
     expect(
       tester.getTopLeft(exportTile).dy,
@@ -148,12 +149,12 @@ void main() {
     );
 
     await openExportDialog(tester);
-    expect(find.text('导出诊断日志'), findsNWidgets(2)); // 行 + 对话框标题
-    expect(find.textContaining('只记录在本机'), findsOneWidget);
-    expect(find.textContaining('不会自动上传'), findsOneWidget);
-    expect(find.textContaining('分享与否由你决定'), findsOneWidget);
-    expect(find.text('复制文本'), findsOneWidget);
-    expect(find.text('分享文件'), findsOneWidget);
+    expect(find.text('Ekspor Log Diagnostik'), findsNWidgets(2)); // 行 + 对话框标题
+    expect(find.textContaining('hanya tercatat di perangkat'), findsOneWidget);
+    expect(find.textContaining('tidak diunggah otomatis'), findsOneWidget);
+    expect(find.textContaining('kamu yang putuskan'), findsOneWidget);
+    expect(find.text('Salin Teks'), findsOneWidget);
+    expect(find.text('Bagikan File'), findsOneWidget);
   });
 
   testWidgets('dialog survives a narrow screen with large text', (
@@ -179,8 +180,8 @@ void main() {
     await openExportDialog(tester);
 
     expect(tester.takeException(), isNull);
-    expect(find.text('复制文本'), findsOneWidget);
-    expect(find.text('分享文件'), findsOneWidget);
+    expect(find.text('Salin Teks'), findsOneWidget);
+    expect(find.text('Bagikan File'), findsOneWidget);
   });
 
   testWidgets('copy puts the report on the clipboard', (
@@ -189,13 +190,13 @@ void main() {
     final List<Map<String, String>> arguments = await pumpSettings(tester);
     await openExportDialog(tester);
 
-    await tester.tap(find.text('复制文本'));
+    await tester.tap(find.text('Salin Teks'));
     await tester.pumpAndSettle();
 
     expect(clipboardWrites, <Object?>[
       <String, Object?>{'text': _report},
     ]);
-    expect(find.text('诊断日志已复制，可直接粘贴发送'), findsOneWidget);
+    expect(find.text('Log diagnostik sudah disalin, langsung tempel & kirim'), findsOneWidget);
     expect(find.byType(AlertDialog), findsNothing);
 
     // 版本取构建信息：版本号 + 构建号，和 release 产物对得上。
@@ -241,7 +242,7 @@ void main() {
     ]) {
       expect(args[key], isNotNull, reason: key);
     }
-    expect(find.text('已交给系统分享'), findsOneWidget);
+    expect(find.text('Diserahkan ke berbagi sistem'), findsOneWidget);
   });
 
   testWidgets('cancelled share is not an error', (WidgetTester tester) async {
@@ -258,9 +259,9 @@ void main() {
 
     expect(shareCalls.single.method, 'share');
     expect(tester.takeException(), isNull);
-    expect(find.text('已交给系统分享'), findsNothing);
-    expect(find.textContaining('无法调起'), findsNothing);
-    expect(find.textContaining('失败'), findsNothing);
+    expect(find.text('Diserahkan ke berbagi sistem'), findsNothing);
+    expect(find.textContaining('tidak bisa dipanggil'), findsNothing);
+    expect(find.textContaining('Gagal'), findsNothing);
   });
 
   testWidgets('failed share tells the user to copy instead', (
@@ -278,7 +279,7 @@ void main() {
     await tapShareAndSettle(tester);
 
     expect(tester.takeException(), isNull);
-    expect(find.text('无法调起系统分享，可以复制文本后手动发送'), findsOneWidget);
+    expect(find.text('Berbagi sistem tidak bisa dipanggil, salin teks lalu kirim manual'), findsOneWidget);
     expect(clipboardWrites, isEmpty, reason: '失败时不能偷偷写剪贴板');
   });
 
@@ -300,9 +301,9 @@ void main() {
 
     expect(shareCalls.single.method, 'share');
     expect(tester.takeException(), isNull);
-    expect(find.text('已交给系统分享'), findsNothing);
-    expect(find.textContaining('无法调起'), findsNothing);
-    expect(find.textContaining('失败'), findsNothing);
+    expect(find.text('Diserahkan ke berbagi sistem'), findsNothing);
+    expect(find.textContaining('tidak bisa dipanggil'), findsNothing);
+    expect(find.textContaining('Gagal'), findsNothing);
     expect(find.byType(SnackBar), findsNothing);
     expect(clipboardWrites, isEmpty, reason: '结果不可知时不能偷偷写剪贴板');
   });
@@ -321,11 +322,11 @@ void main() {
     );
     await openExportDialog(tester);
 
-    await tester.tap(find.text('复制文本'));
+    await tester.tap(find.text('Salin Teks'));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('导出失败，可以稍后重试'), findsOneWidget);
+    expect(find.text('Ekspor gagal, bisa dicoba lagi nanti'), findsOneWidget);
     expect(clipboardWrites, isEmpty);
   });
 }

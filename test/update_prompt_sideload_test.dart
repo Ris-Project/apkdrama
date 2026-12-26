@@ -49,7 +49,7 @@ void main() {
       );
     });
 
-    test('无 scheme 时返回 null', () {
+    test('Tidak ada scheme 时返回 null', () {
       expect(
         UpdatePrompt.buildSideloadInstallUrlForTest(
           scheme: null,

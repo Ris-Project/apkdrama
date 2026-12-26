@@ -27,10 +27,10 @@ void main() {
   testWidgets('默认倍速点选后写入全局偏好并落盘', (WidgetTester tester) async {
     await pumpScreen(tester);
 
-    expect(find.text('默认倍速'), findsOneWidget);
+    expect(find.text('Kecepatan bawaan'), findsOneWidget);
     expect(find.text('1x'), findsOneWidget);
 
-    await tester.tap(find.text('默认倍速'));
+    await tester.tap(find.text('Kecepatan bawaan'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('1.5x'));
     await tester.pumpAndSettle();
@@ -49,7 +49,7 @@ void main() {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
 
     for (final int rate in <int>[4, 5, 6]) {
-      await tester.tap(find.text('默认倍速'));
+      await tester.tap(find.text('Kecepatan bawaan'));
       await tester.pumpAndSettle();
       expect(find.text('2.5x'), findsOneWidget);
       expect(find.text('3x'), findsOneWidget);
@@ -67,8 +67,8 @@ void main() {
   testWidgets('默认清晰度可改为指定档位并记住', (WidgetTester tester) async {
     await pumpScreen(tester);
 
-    expect(find.text('自动'), findsOneWidget);
-    await tester.tap(find.text('默认清晰度'));
+    expect(find.text('Otomatis'), findsOneWidget);
+    await tester.tap(find.text('Kualitas bawaan'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('1080p'));
     await tester.pumpAndSettle();
@@ -92,9 +92,9 @@ void main() {
   testWidgets('弹幕字号档位与播放页面板共用同一份设置', (WidgetTester tester) async {
     await pumpScreen(tester);
 
-    await tester.ensureVisible(find.text('大'));
+    await tester.ensureVisible(find.text('Besar'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('大'));
+    await tester.tap(find.text('Besar'));
     await tester.pumpAndSettle();
 
     expect(danmakuSettingsNotifier.value.fontSize, 19);
@@ -140,6 +140,6 @@ void main() {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('playback.portraitControls.v1'),
         'pauseWithControls');
-    expect(PortraitControlsMode.pauseWithControls.label, '单击暂停并出现');
+    expect(PortraitControlsMode.pauseWithControls.label, 'Jeda dan muncul saat ketuk');
   });
 }

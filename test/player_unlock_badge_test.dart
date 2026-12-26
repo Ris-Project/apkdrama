@@ -63,7 +63,7 @@ void main() {
     await settle(tester);
   }
 
-  Finder unlockBadge() => find.byTooltip('解除锁定');
+  Finder unlockBadge() => find.byTooltip('Buka Kunci');
 
   double controlsOpacity(WidgetTester tester) => tester
       .widget<AnimatedOpacity>(find.byKey(const Key('player-controls')))
@@ -79,7 +79,7 @@ void main() {
     await mouse.addPointer(location: const Offset(640, 360));
     addTearDown(mouse.removePointer);
 
-    await tester.tap(find.byTooltip('锁定控制层'));
+    await tester.tap(find.byTooltip('Kunci Lapisan Kontrol'));
     await tester.pump();
     expect(unlockBadge(), findsOneWidget, reason: '锁定后先显示解锁角标');
 
@@ -118,7 +118,7 @@ void main() {
     await created.single.play();
     await tester.pump();
 
-    await tester.tap(find.byTooltip('锁定控制层'));
+    await tester.tap(find.byTooltip('Kunci Lapisan Kontrol'));
     await tester.pump();
     expect(unlockBadge(), findsOneWidget, reason: '锁定后先显示解锁角标');
 
@@ -152,7 +152,7 @@ void main() {
     await created.single.pause();
     await tester.pump();
 
-    await tester.tap(find.byTooltip('锁定控制层'));
+    await tester.tap(find.byTooltip('Kunci Lapisan Kontrol'));
     await tester.pump();
     expect(unlockBadge(), findsOneWidget);
 

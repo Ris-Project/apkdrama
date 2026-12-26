@@ -89,7 +89,7 @@ void main() {
       greaterThan(0.5),
       reason: '过渡失败后控制层必须回来，否则错误页没法重试',
     );
-    expect(find.textContaining('失败'), findsWidgets);
+    expect(find.textContaining('Gagal'), findsWidgets);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   testWidgets('桌面端截图成功时用最后一帧遮罩，起播后撤掉', (

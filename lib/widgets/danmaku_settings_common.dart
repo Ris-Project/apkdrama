@@ -11,31 +11,31 @@ import '../theme/app_colors.dart';
 
 /// 移动端字号 / 速度 / 位置预设。
 const List<DanmakuChoice<double>> kMobileDanmakuSizes = <DanmakuChoice<double>>[
-  DanmakuChoice<double>('小', 13),
-  DanmakuChoice<double>('中', kDefaultDanmakuFontSize),
-  DanmakuChoice<double>('大', 19),
+  DanmakuChoice<double>('Kecil', 13),
+  DanmakuChoice<double>('Tengah', kDefaultDanmakuFontSize),
+  DanmakuChoice<double>('Besar', 19),
 ];
 const List<DanmakuChoice<int>> kMobileDanmakuSpeeds = <DanmakuChoice<int>>[
-  DanmakuChoice<int>('慢', 10000),
-  DanmakuChoice<int>('中', kDefaultDanmakuTravelMs),
-  DanmakuChoice<int>('快', 6000),
+  DanmakuChoice<int>('Lambat', 10000),
+  DanmakuChoice<int>('Tengah', kDefaultDanmakuTravelMs),
+  DanmakuChoice<int>('Cepat', 6000),
 ];
 
 /// 桌面端提供更细的字号与速度档。
 const List<double> kDesktopDanmakuSizes = <double>[11, 13, 15, 17, 19, 21, 24];
 const List<DanmakuChoice<int>> kDesktopDanmakuSpeeds = <DanmakuChoice<int>>[
-  DanmakuChoice<int>('很慢', 12000),
-  DanmakuChoice<int>('慢', 10000),
-  DanmakuChoice<int>('标准', kDefaultDanmakuTravelMs),
-  DanmakuChoice<int>('快', 6000),
-  DanmakuChoice<int>('很快', 4500),
+  DanmakuChoice<int>('Sangat Lambat', 12000),
+  DanmakuChoice<int>('Lambat', 10000),
+  DanmakuChoice<int>('Standar', kDefaultDanmakuTravelMs),
+  DanmakuChoice<int>('Cepat', 6000),
+  DanmakuChoice<int>('Sangat Cepat', 4500),
 ];
 
 const List<DanmakuChoice<DanmakuArea>> kDanmakuAreas =
     <DanmakuChoice<DanmakuArea>>[
-      DanmakuChoice<DanmakuArea>('滚动', DanmakuArea.scroll),
-      DanmakuChoice<DanmakuArea>('顶部', DanmakuArea.top),
-      DanmakuChoice<DanmakuArea>('底部', DanmakuArea.bottom),
+      DanmakuChoice<DanmakuArea>('Berjalan', DanmakuArea.scroll),
+      DanmakuChoice<DanmakuArea>('Atas', DanmakuArea.top),
+      DanmakuChoice<DanmakuArea>('Bawah', DanmakuArea.bottom),
     ];
 
 /// 立即生效；落盘由 prefs 内部处理，失败不影响本次播放。
@@ -78,7 +78,7 @@ class DanmakuCloseButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      tooltip: '关闭',
+      tooltip: 'Tutup',
       onPressed: () => Navigator.of(context).pop(),
       icon: Icon(
         Icons.close_rounded,

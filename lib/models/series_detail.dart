@@ -28,7 +28,7 @@ class SeriesDetailData {
     required this.drama,
     this.seasons = const <SeasonInfo>[],
     this.recommend = const <Drama>[],
-    this.recommendTitle = '相关推荐',
+    this.recommendTitle = 'Rekomendasi Terkait',
     this.isMultiSeason = false,
     this.relatedAlbumId = '',
     this.payType = 0,

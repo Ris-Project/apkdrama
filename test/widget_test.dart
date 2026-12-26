@@ -30,55 +30,55 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
 
-    expect(find.text('为你推荐'), findsOneWidget);
-    for (final String label in <String>['首页', '分类', '看剧', '追剧', '我的']) {
+    expect(find.text('Rekomendasi Untukmu'), findsOneWidget);
+    for (final String label in <String>['Beranda', 'Kategori', 'Nonton', 'Mengikuti', 'Saya']) {
       expect(find.text(label), findsOneWidget);
     }
 
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -900));
     await tester.pumpAndSettle();
-    expect(find.text('最近更新'), findsOneWidget);
+    expect(find.text('Pembaruan Terbaru'), findsOneWidget);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 1200));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('分类'));
+    await tester.tap(find.text('Kategori'));
     await tester.pumpAndSettle();
-    expect(find.text('按题材找到下一部想追的剧'), findsOneWidget);
+    expect(find.text('Temukan drama berikutnya berdasarkan genre'), findsOneWidget);
 
-    await tester.tap(find.text('都市').first);
+    await tester.tap(find.text('Urban').first);
     await tester.pumpAndSettle();
-    expect(find.text('都市 · 精选短剧'), findsOneWidget);
-    await tester.tap(find.text('全部'));
+    expect(find.text('Urban · Drama Pilihan'), findsOneWidget);
+    await tester.tap(find.text('Semua'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('看剧'));
+    await tester.tap(find.text('Nonton'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('看全集'), findsWidgets);
+    expect(find.textContaining('Lihat Semua Episode'), findsWidgets);
 
-    await tester.tap(find.text('追剧'));
+    await tester.tap(find.text('Mengikuti'));
     await tester.pumpAndSettle();
-    expect(find.text('上次看到哪，这次接着看'), findsOneWidget);
-    expect(find.text('我的收藏'), findsOneWidget);
+    expect(find.text('Lanjut tepat dari tontonan terakhir'), findsOneWidget);
+    expect(find.text('Favorit Saya'), findsOneWidget);
 
-    await tester.tap(find.text('历史'));
+    await tester.tap(find.text('Riwayat'));
     await tester.pumpAndSettle();
-    expect(find.text('共 3 条观看记录'), findsOneWidget);
+    expect(find.text('Total 3 riwayat tontonan'), findsOneWidget);
 
-    await tester.tap(find.text('我的'));
+    await tester.tap(find.text('Saya'));
     await tester.pumpAndSettle();
     // 会员体系未上线：入口按 _showMembershipEntry 隐藏。
-    expect(find.text('尊享会员'), findsNothing);
-    expect(find.text('开通会员'), findsNothing);
-    expect(find.text('观看历史'), findsOneWidget);
+    expect(find.text('Member VIP'), findsNothing);
+    expect(find.text('Aktifkan Member'), findsNothing);
+    expect(find.text('Riwayat Tontonan'), findsOneWidget);
 
-    await tester.tap(find.text('观看历史'));
+    await tester.tap(find.text('Riwayat Tontonan'));
     await tester.pumpAndSettle();
-    expect(find.text('共 3 条观看记录'), findsOneWidget);
-    expect(find.text('追剧'), findsWidgets);
+    expect(find.text('Total 3 riwayat tontonan'), findsOneWidget);
+    expect(find.text('Mengikuti'), findsWidgets);
 
-    await tester.tap(find.text('首页'));
+    await tester.tap(find.text('Beranda'));
     await tester.pumpAndSettle();
-    expect(find.text('为你推荐'), findsOneWidget);
+    expect(find.text('Rekomendasi Untukmu'), findsOneWidget);
 
     expect(tester.takeException(), isNull);
   });
@@ -107,22 +107,22 @@ void main() {
     await tester.pumpAndSettle();
 
     // 榜单已降为子页面：从首页右上角的榜单入口进入。
-    await tester.tap(find.byTooltip('榜单'));
+    await tester.tap(find.byTooltip('Peringkat'));
     await tester.pumpAndSettle();
     // Tab 来自 RankPage.tabs，默认选中 selected==true 的「热播榜」。
-    expect(find.text('热播榜'), findsOneWidget);
-    expect(find.text('新剧榜'), findsOneWidget);
-    expect(find.text('完结榜'), findsOneWidget);
+    expect(find.text('Peringkat Terpopuler'), findsOneWidget);
+    expect(find.text('Peringkat Drama Baru'), findsOneWidget);
+    expect(find.text('Peringkat Tamat'), findsOneWidget);
     // 条目已渲染：第 1 名的名次文本存在。
     expect(find.text('1'), findsOneWidget);
 
-    await tester.tap(find.text('新剧榜'));
+    await tester.tap(find.text('Peringkat Drama Baru'));
     await tester.pumpAndSettle();
-    expect(find.text('热播榜'), findsOneWidget);
+    expect(find.text('Peringkat Terpopuler'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.text('完结榜'));
+    await tester.tap(find.text('Peringkat Tamat'));
     await tester.pumpAndSettle();
     expect(find.text('1'), findsOneWidget);
     expect(tester.takeException(), isNull);

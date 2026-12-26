@@ -212,17 +212,17 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
 
-    expect(find.text('内容暂时获取失败，请稍后重试'), findsOneWidget);
+    expect(find.text('Konten gagal diambil untuk sementara, coba lagi nanti'), findsOneWidget);
 
     // 停留在同一位置不应误清错误提示。
     created.single.tickPosition(const Duration(seconds: 10));
     await tester.pumpAndSettle();
-    expect(find.text('内容暂时获取失败，请稍后重试'), findsOneWidget);
+    expect(find.text('Konten gagal diambil untuk sementara, coba lagi nanti'), findsOneWidget);
 
     // 网络恢复后底层流继续播放、进度推进，错误提示应自动消失。
     created.single.tickPosition(const Duration(seconds: 11));
     await tester.pumpAndSettle();
-    expect(find.text('内容暂时获取失败，请稍后重试'), findsNothing);
+    expect(find.text('Konten gagal diambil untuk sementara, coba lagi nanti'), findsNothing);
   });
 
   testWidgets(
@@ -274,12 +274,12 @@ void main() {
       }
       await tester.pumpAndSettle();
 
-      expect(find.text('内容暂时获取失败，请稍后重试'), findsOneWidget);
+      expect(find.text('Konten gagal diambil untuk sementara, coba lagi nanti'), findsOneWidget);
 
       // 旧集播放器仍在推进进度，不应清除第 2 集的错误提示。
       created.single.tickPosition(const Duration(seconds: 12));
       await tester.pumpAndSettle();
-      expect(find.text('内容暂时获取失败，请稍后重试'), findsOneWidget);
+      expect(find.text('Konten gagal diambil untuk sementara, coba lagi nanti'), findsOneWidget);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.macOS),
   );

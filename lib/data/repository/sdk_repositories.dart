@@ -10,6 +10,7 @@ import '../../models/playback.dart';
 import '../../models/search_results.dart';
 import '../../models/series_detail.dart';
 import '../../services/net_diagnostics.dart';
+import '../../utils/zh_ui.dart';
 import '../../services/runtime_config.dart';
 import '../mappers.dart';
 import '../rank_mapper.dart';
@@ -78,7 +79,7 @@ class SdkCatalogRepository implements CatalogRepository {
   Future<DramaPage> discoverFeed(String channelLabel, {String cursor = ''}) {
     final String? channel = kDiscoverChannels[channelLabel];
     if (channel == null) {
-      throw UnsupportedError('频道「$channelLabel」暂未接入 SDK');
+      throw UnsupportedError('Channel 「$channelLabel」 belum tersambung ke SDK');
     }
     return _guard<DramaPage>(NetOp.discover, (OpenhongguoClient client) async {
       final PagedResult<SeriesSummary> page = await client.discover(
@@ -89,7 +90,7 @@ class SdkCatalogRepository implements CatalogRepository {
       );
       debugPrint(
         '[discover:$channelLabel${cursor.isEmpty ? '' : ':cursor'}] '
-        '${page.items.length} 部: '
+        '${page.items.length} judul: '
         '${page.items.take(5).map((SeriesSummary s) => s.title).join(' / ')}',
       );
       return DramaPage(
@@ -537,7 +538,7 @@ class SdkCatalogRepository implements CatalogRepository {
     ];
     if (cellTitle != '更多好剧') {
       return _Recommendation(
-        title: cellTitle.isEmpty ? '相关推荐' : cellTitle,
+        title: cellTitle.isEmpty ? 'Rekomendasi Terkait' : zhUi(cellTitle),
         items: generic,
       );
     }
@@ -556,11 +557,11 @@ class SdkCatalogRepository implements CatalogRepository {
     }
     if (candidates.isEmpty) {
       return kind == '短剧'
-          ? _Recommendation(title: cellTitle, items: generic)
+          ? _Recommendation(title: zhUi(cellTitle), items: generic)
           : const _Recommendation(title: '', items: <Drama>[]);
     }
     return _Recommendation(
-      title: kind == '短剧' ? cellTitle : '更多$kind',
+      title: kind == '短剧' ? zhUi(cellTitle) : 'Lainnya · ${zhUi(kind)}',
       items: _rotationSlice(
         candidates,
         seed: series.id,

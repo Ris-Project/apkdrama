@@ -85,7 +85,7 @@ class WatchSyncService {
     try {
       return await _client.downloadFile();
     } on FormatException {
-      throw const WatchSyncFormatException('云端同步文件无法按 UTF-8 解析，已停止同步以避免覆盖');
+      throw const WatchSyncFormatException('File sinkronisasi cloud tidak bisa dibaca sebagai UTF-8, sinkronisasi dihentikan agar tidak menimpa data');
     }
   }
 
@@ -103,7 +103,7 @@ class WatchSyncService {
         remote = SyncDocument.fromJsonString(remoteRaw);
       } on FormatException {
         throw const WatchSyncFormatException(
-          '云端同步文件格式异常，已停止同步以避免覆盖，请检查远程目录中的 watch-sync.json',
+          'Format file sinkronisasi cloud tidak wajar, sinkronisasi dihentikan agar tidak menimpa data, periksa watch-sync.json di direktori remote',
         );
       }
     }

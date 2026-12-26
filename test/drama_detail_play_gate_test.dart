@@ -75,16 +75,16 @@ void main() {
     // 详情聚合（mock 300ms）落地后，分集仍在等。
     await tester.pump(const Duration(milliseconds: 350));
 
-    await tester.tap(find.text('立即播放'));
+    await tester.tap(find.text('Putar Sekarang'));
     await tester.pump();
 
-    expect(find.text('正在准备播放…'), findsOneWidget);
-    expect(find.text('该剧暂未开播，敬请期待'), findsNothing);
+    expect(find.text('Menyiapkan pemutaran…'), findsOneWidget);
+    expect(find.text('Drama ini belum tayang, segera hadir'), findsNothing);
 
     // 确实没有分集：提示未开播，且没有进播放页。
     pending.complete(const <EpisodeInfo>[]);
     await tester.pumpAndSettle();
-    expect(find.text('该剧暂未开播，敬请期待'), findsOneWidget);
+    expect(find.text('Drama ini belum tayang, segera hadir'), findsOneWidget);
     expect(find.byType(PlayerScreen), findsNothing);
   });
 
@@ -92,17 +92,17 @@ void main() {
     await pumpDetail(tester, playback: _FailingPlaybackRepository());
     await tester.pump(const Duration(milliseconds: 350));
 
-    await tester.tap(find.text('立即播放'));
+    await tester.tap(find.text('Putar Sekarang'));
     await tester.pump();
     // 分集 provider 会短暂重试两次，之后才把错误交给播放入口。
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpAndSettle();
 
-    expect(find.text('内容暂时获取失败，请稍后重试'), findsOneWidget);
+    expect(find.text('Konten gagal diambil untuk sementara, coba lagi nanti'), findsOneWidget);
     expect(find.byType(PlayerScreen), findsNothing);
     // 失败后按钮恢复可点，不卡在「准备中」。
-    expect(find.text('立即播放'), findsOneWidget);
+    expect(find.text('Putar Sekarang'), findsOneWidget);
   });
 }
 

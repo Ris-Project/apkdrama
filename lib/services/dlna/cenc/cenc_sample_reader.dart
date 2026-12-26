@@ -83,7 +83,7 @@ class CencSampleReader {
     // 子样本长度之和不能超过样本本身：对不上的索引说明文件结构已经变了，
     // 照着解会把下一段明文 / 别的样本也一起异或，宁可明确拒绝。
     if (sample.spans.fold<int>(0, (int sum, int span) => sum + span) > size) {
-      throw const Mp4StructureError('视频加密索引不一致');
+      throw const Mp4StructureError('Indeks enkripsi video tidak konsisten');
     }
     return sample;
   }

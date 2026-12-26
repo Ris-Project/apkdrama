@@ -107,7 +107,7 @@ class _FeedMedia {
 
 class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
     with RouteAware, WidgetsBindingObserver {
-  static const HomeFeedKey _feedKey = HomeFeedKey('推荐');
+  static const HomeFeedKey _feedKey = HomeFeedKey('Rekomendasi');
 
   final PageController _controller = PageController();
   List<Drama> _feed = mockDramas;
@@ -136,7 +136,7 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
 
   /// 正在异步打开（open + 等首帧）的那一路媒体。切页时立刻释放它：
   /// 打开是异步的，不主动作废的话，等它回来时已经不在这一页了，
-  /// 却还会把声音放出来——这就是"上一部切走了还在响"的根因。
+  /// 却还会把声音放出来——这就是"Drama sebelumnya sudah pindah tapi masih bersuara"的根因。
   _FeedMedia? _pending;
 
   /// 应用是否在前台。退到后台后所有「起播」都要被挡掉：
@@ -353,7 +353,7 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
 
   /// 退到后台 / 回到桌面时立即停播。
   ///
-  /// 之前只处理了"被别的页面盖住"，用户按遥控器退回桌面时 App 只是进入
+  /// 之前只处理了"Tertutup halaman lain"，用户按遥控器退回桌面时 App 只是进入
   /// paused，播放器不受影响，声音会一直响到进程被杀。
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -687,7 +687,7 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
     _loadingMore = true;
     try {
       final HomeFeed next = await ref.read(
-        homeFeedProvider(HomeFeedKey('推荐', _cursor)).future,
+        homeFeedProvider(HomeFeedKey('Rekomendasi', _cursor)).future,
       );
       if (!mounted) {
         return;
@@ -1084,7 +1084,7 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
       return const ColoredBox(
         color: AppTokens.playerBackground,
         child: Center(
-          child: Text('暂无推荐', style: TextStyle(color: Colors.white70)),
+          child: Text('Belum ada rekomendasi', style: TextStyle(color: Colors.white70)),
         ),
       );
     }
@@ -1148,7 +1148,7 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
                     children: <Widget>[
                       const Center(
                         child: Text(
-                          '推荐',
+                          'Rekomendasi',
                           style: TextStyle(
                             fontSize: 18,
                             height: 1.2,
@@ -1165,7 +1165,7 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
                             IconButton(
-                              tooltip: _muted ? '取消静音' : '静音',
+                              tooltip: _muted ? 'Suarakan' : 'Bisukan',
                               onPressed: _toggleMute,
                               icon: Icon(
                                 _muted
@@ -1176,7 +1176,7 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
                               ),
                             ),
                             IconButton(
-                              tooltip: '换一批',
+                              tooltip: 'Ganti Batch',
                               onPressed: _shuffle,
                               icon: const Icon(
                                 Icons.refresh_rounded,

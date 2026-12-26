@@ -41,7 +41,7 @@ Future<List<String>> coverUrls(
 ) async {
   final List<String> urls = <String>[];
   try {
-    final DramaPage page = await catalog.discoverFeed('短剧');
+    final DramaPage page = await catalog.discoverFeed('Drama');
     for (final Drama drama in page.items) {
       if (drama.coverUrl.isNotEmpty) {
         urls.add(drama.coverUrl);

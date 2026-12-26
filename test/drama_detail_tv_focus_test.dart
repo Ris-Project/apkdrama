@@ -183,7 +183,7 @@ void main() {
   );
 
   Future<void> expandSeasonBar(WidgetTester tester) async {
-    await tester.tap(find.text('系列多季'));
+    await tester.tap(find.text('Multi Musim'));
     await tester.pumpAndSettle();
     expect(find.text('第8季'), findsOneWidget, reason: '展开后应看到季卡片网格');
   }
@@ -199,7 +199,7 @@ void main() {
     );
     await expandSeasonBar(tester);
 
-    await focusOn(tester, find.text('系列多季'));
+    await focusOn(tester, find.text('Multi Musim'));
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pump();
 

@@ -28,7 +28,7 @@ class DanmakuSettingsPanel extends StatelessWidget {
                   Row(
                     children: <Widget>[
                       const Text(
-                        '弹幕设置',
+                        'Setelan Danmaku',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -37,7 +37,7 @@ class DanmakuSettingsPanel extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        '调整即时生效',
+                        'Perubahan langsung berlaku',
                         style: TextStyle(
                           fontSize: 11.5,
                           color: Colors.white.withValues(alpha: 0.48),
@@ -47,7 +47,7 @@ class DanmakuSettingsPanel extends StatelessWidget {
                       const DanmakuCloseButton(),
                     ],
                   ),
-                  const DanmakuSectionLabel('字号'),
+                  const DanmakuSectionLabel('Ukuran huruf'),
                   Wrap(
                     alignment: WrapAlignment.center,
                     spacing: 8,
@@ -63,7 +63,7 @@ class DanmakuSettingsPanel extends StatelessWidget {
                         ),
                     ],
                   ),
-                  const DanmakuSectionLabel('滚动速度'),
+                  const DanmakuSectionLabel('Kecepatan bergulir'),
                   Wrap(
                     alignment: WrapAlignment.center,
                     spacing: 8,
@@ -83,7 +83,7 @@ class DanmakuSettingsPanel extends StatelessWidget {
                         ),
                     ],
                   ),
-                  const DanmakuSectionLabel('出现位置'),
+                  const DanmakuSectionLabel('Posisi tampil'),
                   Row(
                     children: <Widget>[
                       for (int i = 0; i < kDanmakuAreas.length; i++)
@@ -138,9 +138,9 @@ class _AreaOption extends StatelessWidget {
   };
 
   static const Map<DanmakuArea, String> _descriptions = <DanmakuArea, String>{
-    DanmakuArea.scroll: '右 → 左',
-    DanmakuArea.top: '画面上方',
-    DanmakuArea.bottom: '画面下方',
+    DanmakuArea.scroll: 'Kanan → Kiri',
+    DanmakuArea.top: 'Atas layar',
+    DanmakuArea.bottom: 'Bawah layar',
   };
 
   @override
@@ -240,7 +240,7 @@ class _Preview extends StatelessWidget {
       child: Align(
         alignment: alignment,
         child: Text(
-          settings.area == DanmakuArea.scroll ? '弹幕预览 ▶' : '弹幕预览',
+          settings.area == DanmakuArea.scroll ? 'Pratinjau Danmaku ▶' : 'Pratinjau Danmaku',
           style: TextStyle(
             fontSize: fontSize,
             fontWeight: FontWeight.w600,

@@ -90,16 +90,16 @@ class SyncDocument {
   factory SyncDocument.fromJsonString(String raw) {
     final Object? decoded = jsonDecode(raw);
     if (decoded is! Map) {
-      throw const FormatException('云端文件不是 JSON 对象');
+      throw const FormatException('File cloud bukan objek JSON');
     }
     final Map<String, Object?> json = decoded.cast<String, Object?>();
     final Object? historyRaw = json['history'];
     final Object? favoritesRaw = json['favorites'];
     if (historyRaw != null && historyRaw is! List) {
-      throw const FormatException('history 字段格式错误');
+      throw const FormatException('Field history berisi format salah');
     }
     if (favoritesRaw != null && favoritesRaw is! List) {
-      throw const FormatException('favorites 字段格式错误');
+      throw const FormatException('Field favorites berisi format salah');
     }
     return SyncDocument(
       history: _decodeEntries(historyRaw),

@@ -48,11 +48,11 @@ class _CastControlSheetState extends State<_CastControlSheet> {
   bool _leaving = false;
 
   String _phaseLabel(CastController c) => switch (c.phase) {
-        CastPhase.connecting => '正在连接设备…',
-        CastPhase.casting => c.playing ? '正在播放' : '已暂停',
-        CastPhase.ended => '本集已播完',
-        CastPhase.error => '投屏异常',
-        CastPhase.idle => '已停止',
+        CastPhase.connecting => 'Menyambung ke perangkat…',
+        CastPhase.casting => c.playing ? 'Sedang diputar' : 'Dijeda',
+        CastPhase.ended => 'Episode ini selesai',
+        CastPhase.error => 'Cast bermasalah',
+        CastPhase.idle => 'Terhenti',
       };
 
   /// 关掉面板再执行 [action]：面板退场动画期间按钮还能被点中，
@@ -114,7 +114,7 @@ class _CastControlSheetState extends State<_CastControlSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    c.device?.name ?? '投屏设备',
+                    c.device?.name ?? 'Perangkat Cast',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -164,7 +164,7 @@ class _CastControlSheetState extends State<_CastControlSheet> {
                   foregroundColor: Colors.white.withValues(alpha: 0.86),
                   textStyle: const TextStyle(fontSize: 12.5),
                 ),
-                child: const Text('重新加载'),
+                child: const Text('Muat Ulang'),
               ),
           ],
         ),
@@ -217,7 +217,7 @@ class _CastControlSheetState extends State<_CastControlSheet> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
             IconButton(
-              tooltip: '上一集',
+              tooltip: 'Episode Sebelumnya',
               onPressed: c.canPrevious ? () => unawaited(c.previous()) : null,
               icon: const Icon(Icons.skip_previous_rounded, size: 30),
               color: Colors.white,
@@ -226,7 +226,7 @@ class _CastControlSheetState extends State<_CastControlSheet> {
             const SizedBox(width: 20),
             if (c.phase == CastPhase.error)
               IconButton.filled(
-                tooltip: '重试',
+                tooltip: 'Coba Lagi',
                 onPressed: () => unawaited(c.retry()),
                 icon: const Icon(Icons.refresh_rounded, size: 30),
               )
@@ -241,7 +241,7 @@ class _CastControlSheetState extends State<_CastControlSheet> {
               )
             else
               IconButton.filled(
-                tooltip: c.playing ? '暂停' : '播放',
+                tooltip: c.playing ? 'Jeda' : 'Putar',
                 onPressed: () =>
                     unawaited(c.playing ? c.pause() : c.resume()),
                 icon: Icon(
@@ -251,7 +251,7 @@ class _CastControlSheetState extends State<_CastControlSheet> {
               ),
             const SizedBox(width: 20),
             IconButton(
-              tooltip: '下一集',
+              tooltip: 'Episode Berikutnya',
               onPressed: c.canNext ? () => unawaited(c.next()) : null,
               icon: const Icon(Icons.skip_next_rounded, size: 30),
               color: Colors.white,
@@ -274,13 +274,13 @@ class _CastControlSheetState extends State<_CastControlSheet> {
                 style: TextButton.styleFrom(
                   foregroundColor: Colors.white.withValues(alpha: 0.78),
                 ),
-                child: const Text('换一台设备'),
+                child: const Text('Ganti Perangkat'),
               ),
               const SizedBox(width: 12),
             ],
             FilledButton.tonal(
               onPressed: _leaving ? null : () => _leave(widget.onStop),
-              child: const Text('结束投屏'),
+              child: const Text('Akhiri Cast'),
             ),
           ],
         ),

@@ -8,7 +8,7 @@ import '../theme/app_colors.dart';
 ///
 /// 这套界面是按触屏做的：[InkWell] 确实能被方向键 / 遥控器聚焦，但它的焦点
 /// 高亮画在 Material 的 ink 层上，会被不透明的封面图、渐变背景盖住，所以
-/// 界面上看不到"当前在哪"。
+/// 界面上看不到"Lokasi fokus saat ini"。
 ///
 /// 与其给每个可聚焦组件单独包一层描边（漏一个就少一处提示），这里在
 /// [Navigator] 之上统一绘制：监听 [FocusManager] 的焦点变化，取当前焦点

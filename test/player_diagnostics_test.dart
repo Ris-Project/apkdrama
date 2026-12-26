@@ -334,7 +334,7 @@ void main() {
         memory.fieldsOf('player_open_failure')!['failure'],
         PlayerOpenFailure.exception,
       );
-      expect(find.text('播放器初始化失败'), findsOneWidget);
+      expect(find.text('Pemutar gagal diinisialisasi'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();

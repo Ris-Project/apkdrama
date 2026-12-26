@@ -70,7 +70,7 @@ class WatchSnapshot {
   /// 有进度且未播完 → 可出现在「继续观看」。
   bool get isInProgress => progressSeconds > 0 && !isFinished;
 
-  String get episodeLabel => '看到第 $lastEpisodeNumber 集 / 共 $episodes 集';
+  String get episodeLabel => 'Sampai episode $lastEpisodeNumber dari $episodes episode';
 
   /// 重建最小可用 Drama：评分 0 / 在追数空，对应 UI 自动隐藏这两处。
   Drama toDrama() {
@@ -183,7 +183,7 @@ WatchSnapshot snapshotFromDrama(
 /// 但**同一集内的已播秒数只增不减**。
 ///
 /// 为什么需要这条：播放页在起播瞬间会写一条 `progressSeconds = 0` 的占位
-/// 记录（为了立刻记住"看到哪一集"）。如果整条覆盖，会把另一台设备上看到
+/// 记录（为了立刻记住"Sampai episode berapa"）。如果整条覆盖，会把另一台设备上看到
 /// 一半的进度冲成 0——而 [WatchSnapshot.isInProgress] 要求 `progress > 0`，
 /// 那部剧会同时从两台设备的「继续观看」里消失。WebDAV 合并按 `lastWatchAt`
 /// 新者胜，同样会把 0 赢过来，所以本地写入与云端合并必须共用这一条规则。
