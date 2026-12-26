@@ -10,10 +10,19 @@ pluginManagement {
 
     includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")
 
+    // Repositori resmi jadi bawaan: paling andal untuk CI (GitHub Actions)
+    // maupun jaringan umum. Cermin Aliyun hanya dipakai bila diminta dengan
+    // `-Pmirror=aliyun` (atau baris `mirror=aliyun` di gradle.properties lokal)
+    // untuk pengembangan di jaringan China; aliyun sering 502 sehingga
+    // menaruhnya di depan membuat build otomatis gagal sewaktu-waktu.
+    val mirrorAliyun = gradle.startParameter.projectProperties["mirror"] == "aliyun"
+
     repositories {
-        maven("https://maven.aliyun.com/repository/google")
-        maven("https://maven.aliyun.com/repository/central")
-        maven("https://maven.aliyun.com/repository/gradle-plugin")
+        if (mirrorAliyun) {
+            maven("https://maven.aliyun.com/repository/google")
+            maven("https://maven.aliyun.com/repository/central")
+            maven("https://maven.aliyun.com/repository/gradle-plugin")
+        }
         google()
         mavenCentral()
         gradlePluginPortal()

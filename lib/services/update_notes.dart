@@ -79,20 +79,21 @@ class UpdateNotes {
 
   /// Terjemahkan judul bagian ke Bahasa Indonesia:
   /// `## 本次更新` → `## Pembaruan Ini`, `What's Changed` → `Apa yang Berubah`.
+  /// Baris tanpa `#` juga ditangani (GitHub kadang menulis judul tebal).
   static String _translateHeading(String line) {
     final String trimmed = line.trim();
-    if (_whatsChanged.hasMatch(trimmed)) {
-      return line.replaceFirst(trimmed, "Apa yang Berubah");
+    final RegExpMatch? heading =
+        RegExp(r'^(#{1,6}\s+)(.+)$').firstMatch(trimmed);
+    final String title = heading?.group(2) ?? trimmed;
+    final String plain = title.replaceAll(RegExp(r'\**'), '').trim();
+    if (_whatsChanged.hasMatch(plain)) {
+      return line.replaceFirst(title, 'Apa yang Berubah');
     }
-    final RegExpMatch? heading = RegExp(r'^(#{1,6}\s+)(.+)$').firstMatch(trimmed);
-    if (heading == null) {
+    final String? mapped = _zhHeadings[plain];
+    if (heading == null || mapped == null) {
       return line;
     }
-    final String title = heading.group(2)!.trim().replaceAll(RegExp(r'\**'), '');
-    return line.replaceFirst(
-      heading.group(2)!,
-      _zhHeadings[title] ?? title,
-    );
+    return line.replaceFirst(title, mapped);
   }
 
   /// 去掉「多平台下载」整段：从标题起，到下一个任何级别的标题为止。

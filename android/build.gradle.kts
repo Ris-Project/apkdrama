@@ -1,8 +1,14 @@
+// Repositori resmi bawaan (andal untuk CI); cermin Aliyun opsional via
+// `-Pmirror=aliyun` untuk jaringan China — lihat settings.gradle.kts.
+val mirrorAliyun = gradle.startParameter.projectProperties["mirror"] == "aliyun"
+
 allprojects {
     repositories {
-        maven("https://maven.aliyun.com/repository/google")
-        maven("https://maven.aliyun.com/repository/central")
-        maven("https://maven.aliyun.com/repository/public")
+        if (mirrorAliyun) {
+            maven("https://maven.aliyun.com/repository/google")
+            maven("https://maven.aliyun.com/repository/central")
+            maven("https://maven.aliyun.com/repository/public")
+        }
         google()
         mavenCentral()
     }
