@@ -446,7 +446,7 @@ jobs:
         run: |
           ver="${{ steps.v.outputs.name }}"
           mode="${{ steps.mode.outputs.mode }}"
-          assets=(
+          candidates=(
             dist/ApexDrama-v$ver-arm64-v8a.apk
             dist/ApexDrama-v$ver-armeabi-v7a.apk
             dist/ApexDrama-$ver-windows-x64-setup.exe
@@ -455,6 +455,17 @@ jobs:
             dist/ApexDrama-$ver-linux-x64.tar.gz
             dist/ApexDrama-${ver}_ios_unsigned.ipa
           )
+          # Pakai aset yang benar-benar ada: build desktop continue-on-error,
+          # jadi paket Windows/macOS bisa tidak ada — rilis tetap terbit
+          # dengan APK Android (dan IPA iOS / tar.gz Linux bila tersedia).
+          assets=()
+          for f in "${candidates[@]}"; do
+            [ -f "$f" ] && assets+=("$f")
+          done
+          if [ "${#assets[@]}" -eq 0 ]; then
+            echo "::error::tidak ada aset sama sekali di dist/"
+            exit 1
+          fi
           # 幂等：Release 已存在（失败后重跑、tag 重推）时只改 flags 与
           # 正文并重传资产，create 不接受资产参数、edit 也不接受，所以
           # 走 edit + upload --clobber。edit 分支不无脑改写 prerelease
