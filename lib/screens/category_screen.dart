@@ -8,6 +8,7 @@ import '../data/remote/openhongguo_service.dart';
 import '../models/catalog.dart';
 import '../models/drama.dart';
 import '../providers/data_providers.dart';
+import '../services/translate/translate_service.dart';
 import '../theme/app_colors.dart';
 import '../utils/zh_ui.dart';
 import '../widgets/ambient_glow.dart';
@@ -238,18 +239,19 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
     return pairs.join(';');
   }
 
-  /// 结果区标题：各组选中项的 label 依序拼接。
-  String _selectionTitle(List<FilterGroupData> groups) {
+  /// Label opsi yang sedang dipilih per kelompok (urut sesuai panel).
+  /// Label China sudah dipetakan zhUi; sisanya diterjemahkan di widget judul.
+  List<String> _selectedLabels(List<FilterGroupData> groups) {
     final List<String> labels = <String>[];
     for (final FilterGroupData group in groups) {
       final Set<String> values = _selected[group.key] ?? const <String>{};
       for (final (String label, String value) in group.options) {
         if (value.isNotEmpty && values.contains(value)) {
-          labels.add(label);
+          labels.add(zhUi(label));
         }
       }
     }
-    return labels.isEmpty ? 'Semua' : labels.map(zhUi).join(' / ');
+    return labels;
   }
 
   @override
@@ -301,19 +303,29 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
           child: Row(
             children: <Widget>[
               Expanded(
-                child: Text(
-                  showingAll
-                      ? 'Semua Drama'
-                      : '${_selectionTitle(groups ?? const <FilterGroupData>[])} · Drama Pilihan',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 16,
-                    height: 1.25,
-                    fontWeight: FontWeight.w700,
-                    color: colors.textPrimary,
-                  ),
-                ),
+                child: showingAll
+                    ? Text(
+                        'Semua Drama',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 16,
+                          height: 1.25,
+                          fontWeight: FontWeight.w700,
+                          color: colors.textPrimary,
+                        ),
+                      )
+                    : _SelectionTitleText(
+                        labels: _selectedLabels(
+                          groups ?? const <FilterGroupData>[],
+                        ),
+                        style: TextStyle(
+                          fontSize: 16,
+                          height: 1.25,
+                          fontWeight: FontWeight.w700,
+                          color: colors.textPrimary,
+                        ),
+                      ),
               ),
               if (!resultLoading) ...<Widget>[
                 const SizedBox(width: 12),
@@ -908,6 +920,90 @@ class _LoadError extends StatelessWidget {
         actionLabel: 'Ketuk untuk coba lagi',
         onAction: onRetry,
       ),
+    );
+  }
+}
+
+/// Judul hasil filter: gabungan label terpilih tiap kelompok, semuanya
+/// Bahasa Indonesia. Label server yang masih China diterjemahkan lewat
+/// layanan terjemahan; yang belum siap dilewati sehingga tidak pernah
+/// ada teks China di judul, lalu judul diperbarui begitu terjemahan tiba.
+class _SelectionTitleText extends StatefulWidget {
+  const _SelectionTitleText({required this.labels, required this.style});
+
+  final List<String> labels;
+  final TextStyle style;
+
+  @override
+  State<_SelectionTitleText> createState() => _SelectionTitleTextState();
+}
+
+class _SelectionTitleTextState extends State<_SelectionTitleText> {
+  final Map<String, String> _map = <String, String>{};
+  final Set<String> _inFlight = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _translatePending();
+  }
+
+  @override
+  void didUpdateWidget(covariant _SelectionTitleText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _translatePending();
+  }
+
+  Future<void> _translatePending() async {
+    final List<String> pending = <String>[
+      for (final String label in widget.labels)
+        if (hasChinese(label) && !_map.containsKey(label) && !_inFlight.contains(label))
+          label,
+    ];
+    if (pending.isEmpty) {
+      return;
+    }
+    _inFlight.addAll(pending);
+    try {
+      final List<String> done = await TranslateService.instance.translateAll(
+        pending,
+        concurrency: 4,
+        maxItems: 12,
+      );
+      if (!mounted) {
+        return;
+      }
+      bool changed = false;
+      for (int i = 0; i < pending.length; i++) {
+        if (done[i] != pending[i]) {
+          _map[pending[i]] = done[i];
+          changed = true;
+        }
+      }
+      if (changed) {
+        setState(() {});
+      }
+    } catch (_) {
+      // Gagal terjemahan: label dilewati, judul tetap Bahasa Indonesia.
+    } finally {
+      _inFlight.removeAll(pending);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final List<String> shown = <String>[
+      for (final String label in widget.labels)
+        _map[label] ?? (hasChinese(label) ? '' : label),
+    ].where((String text) => text.isNotEmpty).toList();
+    final String title = shown.isEmpty
+        ? 'Drama Pilihan'
+        : '${shown.join(' / ')} · Drama Pilihan';
+    return Text(
+      title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: widget.style,
     );
   }
 }

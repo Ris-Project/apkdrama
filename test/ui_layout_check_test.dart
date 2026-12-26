@@ -1538,17 +1538,17 @@ void main() {
       following(FollowingTab.continueWatching),
       size: const Size(390, 844),
     );
-    expect(find.text('存储剧甲'), findsOneWidget);
-    expect(find.text('存储剧乙'), findsOneWidget);
+    expect(find.text('Drama Tersimpan A'), findsOneWidget);
+    expect(find.text('Drama Tersimpan B'), findsOneWidget);
     expect(find.text('Sampai episode 3 dari 80 episode'), findsOneWidget);
     expect(find.text('Ditonton 45%'), findsOneWidget);
     expect(find.text('Ditonton 30%'), findsOneWidget);
-    final double topA = tester.getTopLeft(find.text('存储剧甲')).dy;
-    final double topB = tester.getTopLeft(find.text('存储剧乙')).dy;
+    final double topA = tester.getTopLeft(find.text('Drama Tersimpan A')).dy;
+    final double topB = tester.getTopLeft(find.text('Drama Tersimpan B')).dy;
     expect(topA, lessThan(topB), reason: 'continue list is time-desc');
     // 收藏横滑 rail 来自同一 store 的收藏列表。
     expect(find.text('Favorit Saya'), findsOneWidget);
-    expect(find.text('收藏剧丙'), findsOneWidget);
+    expect(find.text('Drama Favorit C'), findsOneWidget);
 
     // 历史：计数 + 时间倒序。
     await pumpScreen(
@@ -1557,11 +1557,11 @@ void main() {
       size: const Size(390, 844),
     );
     expect(find.text('Total 2 riwayat tontonan'), findsOneWidget);
-    expect(find.text('存储剧甲'), findsOneWidget);
-    expect(find.text('存储剧乙'), findsOneWidget);
+    expect(find.text('Drama Tersimpan A'), findsOneWidget);
+    expect(find.text('Drama Tersimpan B'), findsOneWidget);
     expect(find.text('Sampai episode 3 dari 80 episode'), findsOneWidget);
-    final double historyTopA = tester.getTopLeft(find.text('存储剧甲')).dy;
-    final double historyTopB = tester.getTopLeft(find.text('存储剧乙')).dy;
+    final double historyTopA = tester.getTopLeft(find.text('Drama Tersimpan A')).dy;
+    final double historyTopB = tester.getTopLeft(find.text('Drama Tersimpan B')).dy;
     expect(historyTopA, lessThan(historyTopB), reason: 'history is time-desc');
 
     // 收藏网格：快照重建的 DramaCard（rating 0 时 meta 只显示分类）。
@@ -1571,7 +1571,7 @@ void main() {
       size: const Size(390, 844),
     );
     expect(find.byType(DramaCard), findsOneWidget);
-    expect(find.text('收藏剧丙'), findsOneWidget);
+    expect(find.text('Drama Favorit C'), findsOneWidget);
     expect(find.text('Total 52 episode'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -1591,8 +1591,8 @@ void main() {
     await tester.tap(find.byTooltip('Hapus Catatan').first);
     await tester.pumpAndSettle();
     expect(find.text('Total 1 riwayat tontonan'), findsOneWidget);
-    expect(find.text('存储剧甲'), findsNothing);
-    expect(find.text('存储剧乙'), findsOneWidget);
+    expect(find.text('Drama Tersimpan A'), findsNothing);
+    expect(find.text('Drama Tersimpan B'), findsOneWidget);
 
     // 清空：现有按钮接线 clearHistory，列表被空态替换。
     await tester.ensureVisible(find.text('Kosongkan'));
@@ -1709,13 +1709,13 @@ Future<void> seedWatchStore({
 /// 追加用例的固定快照：甲最新（at 2000）、乙更早（at 1000）、丙是收藏。
 const WatchSnapshot _storeDramaA = WatchSnapshot(
   seriesId: 'store-drama-a',
-  title: '存储剧甲',
+  title: 'Drama Tersimpan A',
   category: '都市',
   kind: '短剧',
   episodes: 80,
-  coverColorsSeed: 'store-drama-a存储剧甲',
+  coverColorsSeed: 'store-drama-a-Drama Tersimpan A',
   lastEpisodeNumber: 3,
-  lastEpisodeTitle: '初入都市',
+  lastEpisodeTitle: 'Memasuki Kota',
   progressSeconds: 90,
   durationSeconds: 200,
   lastWatchAt: 2000,
@@ -1723,13 +1723,13 @@ const WatchSnapshot _storeDramaA = WatchSnapshot(
 
 const WatchSnapshot _storeDramaB = WatchSnapshot(
   seriesId: 'store-drama-b',
-  title: '存储剧乙',
+  title: 'Drama Tersimpan B',
   category: '古装',
   kind: '短剧',
   episodes: 66,
-  coverColorsSeed: 'store-drama-b存储剧乙',
+  coverColorsSeed: 'store-drama-b-Drama Tersimpan B',
   lastEpisodeNumber: 7,
-  lastEpisodeTitle: '王爷别闹',
+  lastEpisodeTitle: 'Tuan Muda Jangan Mengganggu',
   progressSeconds: 60,
   durationSeconds: 200,
   lastWatchAt: 1000,
@@ -1737,13 +1737,13 @@ const WatchSnapshot _storeDramaB = WatchSnapshot(
 
 const WatchSnapshot _storeFavorite = WatchSnapshot(
   seriesId: 'store-favorite-c',
-  title: '收藏剧丙',
+  title: 'Drama Favorit C',
   category: '爱情',
   kind: '短剧',
   episodes: 52,
-  coverColorsSeed: 'store-favorite-c收藏剧丙',
+  coverColorsSeed: 'store-favorite-c-Drama Favorit C',
   lastEpisodeNumber: 1,
-  lastEpisodeTitle: '夏天的海',
+  lastEpisodeTitle: 'Laut Musim Panas',
   progressSeconds: 0,
   durationSeconds: 0,
   lastWatchAt: 500,

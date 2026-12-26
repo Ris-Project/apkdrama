@@ -13,6 +13,7 @@ import '../models/playback.dart';
 import '../player/video_output.dart' show kCdnUserAgent;
 import '../services/download/download_ids.dart';
 import '../services/download/download_media.dart';
+import '../services/download/download_notifier.dart';
 import '../services/download/download_store.dart';
 import '../services/download/download_task.dart';
 import '../services/gallery_export.dart';
@@ -198,6 +199,9 @@ class DownloadManager {
         ),
       );
       _tasks[id] = task;
+      // Izin notifikasi diminta begitu unduhan benar-benar berjalan (sekali
+      // per sesi; Android 13+), supaya notifikasi "unduhan selesai" muncul.
+      unawaited(DownloadNotifier.requestPermission());
       try {
         final ValueNotifier<double> progress = progressOf(id);
         await task.run(
@@ -206,6 +210,14 @@ class DownloadManager {
       } finally {
         _tasks.remove(id);
       }
+      // Notifikasi sistem "unduhan selesai" + snackbar dalam aplikasi.
+      unawaited(DownloadNotifier.showCompleted(
+        dramaTitle: item.dramaTitle,
+        episodeNumber: item.episodeNumber,
+      ));
+      GalleryExporter.notifyGallerySaved(
+        'Unduhan selesai: ${item.dramaTitle} - Episode ${item.episodeNumber}',
+      );
       // Ekspor ke galeri sistem (Movies/ApexDrama/...) di belakang: file
       // asli tetap di folder unduhan app agar bisa ditonton offline.
       // Penanda .gallery mencegah ekspor ganda; sukses diberi tahu lewat

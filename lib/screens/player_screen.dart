@@ -39,6 +39,8 @@ import '../services/dlna/cast_queue.dart';
 import '../services/dlna/cast_media.dart';
 import '../services/dlna/dlna_device.dart';
 import '../services/tts/indonesian_tts.dart';
+import '../utils/zh_ui.dart';
+import '../utils/copy_title.dart';
 import '../services/drama_share.dart';
 import '../services/translate/translate_service.dart';
 import '../providers/data_providers.dart';
@@ -3076,9 +3078,23 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       downloadLabel: label.isEmpty ? 'Unduh Episode Ini' : label,
       downloadDone: done,
       onDownload: done ? null : () => _downloadCurrentEpisode(),
+      // "Salin judul" global: sekali ketuk langsung masuk clipboard.
+      dramaTitle: _activeDrama.title,
+      episodeTitle: _copyEpisodeTitle(),
       // 「竖屏控制栏」只在手机竖屏生效（issue #161），横屏打开弹层不展示。
       showPortraitControls: _isMobilePlatform && !_isWideLayout,
     );
+  }
+
+  /// Teks judul episode untuk "Salin judul episode": gabungan judul drama
+  /// dan judul episode server (bila ada) atau nomor episode.
+  String _copyEpisodeTitle() {
+    final String title = episodeUi(_titleForEpisode(_episode)).trim();
+    final String base = _activeDrama.title.trim();
+    if (title.isEmpty || title == 'Episode $_episode') {
+      return '$base - Episode $_episode';
+    }
+    return '$base - $title';
   }
 
   /// 当前集的 episodeId（boot 时由服务端回填；本地兜底时是本地集 id）。
@@ -3154,6 +3170,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           current: _episode,
           seasonsFuture: seasonsFuture,
           currentSeriesId: _seriesId,
+          dramaTitle: _activeDrama.title,
           // 点其他季时按需拉该季分集，面板内先切列表、等用户选集。
           loadEpisodes: (String seriesId) =>
               ref.read(playbackRepositoryProvider).episodes(seriesId),
@@ -3228,7 +3245,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     if (!mounted || _danmakuEpisodeId != episodeId) {
       return;
     }
-    setState(() => _danmakuCues = cues);
+    // Tidak ada lagi teks China yang tampil berjalan: cue China disembunyikan
+    // dulu dan muncul begitu versi Indonesia-nya siap (lihat di bawah).
+    setState(() {
+      _danmakuCues = <DanmakuCue>[
+        for (final DanmakuCue cue in cues)
+          if (!hasChinese(cue.text)) cue,
+      ];
+    });
     if (cues.isEmpty) {
       return;
     }
@@ -3884,6 +3908,35 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                 },
               );
             },
+          ),
+        ),
+        // Watermark brand: selalu tampil di kanan bawah area video (di dalam
+        // bingkai gambar, bukan menutupi kontrol). Global untuk semua video.
+        Positioned.fromRect(
+          rect: danmakuVideoRect(
+            area: MediaQuery.sizeOf(context),
+            videoWidth: _videoWidth,
+            videoHeight: _videoHeight,
+          ),
+          child: const Align(
+            alignment: Alignment.bottomRight,
+            child: Padding(
+              padding: EdgeInsets.only(right: 12, bottom: 10),
+              child: Text(
+                'RiswanTSM',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.1,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.4,
+                  color: Colors.white,
+                  shadows: <Shadow>[
+                    Shadow(blurRadius: 4, color: Colors.black),
+                    Shadow(blurRadius: 8, color: Colors.black),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ],
@@ -6927,6 +6980,7 @@ class _EpisodeSheet extends StatefulWidget {
     required this.seasonsFuture,
     required this.currentSeriesId,
     required this.loadEpisodes,
+    this.dramaTitle = '',
   });
 
   /// 当前播放季的分集（首屏直接复用，不重复请求）；为空表示还没拉回来。
@@ -6936,6 +6990,9 @@ class _EpisodeSheet extends StatefulWidget {
   /// 多季剧的季列表（可能还在请求中）；不足两季时不显示季行。
   final Future<List<SeasonInfo>> seasonsFuture;
   final String currentSeriesId;
+
+  /// Judul drama untuk "salin judul" lewat tekan lama sel episode.
+  final String dramaTitle;
 
   /// 按季拉分集；点其他季时按需调用。
   final Future<List<EpisodeInfo>> Function(String seriesId) loadEpisodes;
@@ -7190,6 +7247,13 @@ class _EpisodeSheetState extends State<_EpisodeSheet> {
                         ),
                       )
                     : null,
+                // Tekan lama sel episode = salin judul (drama + episode).
+                onLongPress: widget.dramaTitle.isEmpty
+                    ? null
+                    : () => copyTitle(
+                        '${widget.dramaTitle} - '
+                        'Episode ${episode.number}',
+                      ),
                 child: Center(
                   child: Text(
                     '${episode.number}',

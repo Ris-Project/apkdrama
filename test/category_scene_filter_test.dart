@@ -40,10 +40,10 @@ class _SceneCatalogRepository implements CatalogRepository {
         name: '全部主题',
         options: comic
             ? const <(String, String)>[
-                ('动作', 'cate_9281'),
-                ('冒险', 'cate_6003'),
+                ('Aksi', 'cate_9281'),
+                ('Fantasi', 'cate_6003'),
               ]
-            : const <(String, String)>[('冒险', 'cate_9163')],
+            : const <(String, String)>[('Petualangan', 'cate_9163')],
       ),
     ];
   }
@@ -125,10 +125,10 @@ void main() {
     final _SceneCatalogRepository repo = _SceneCatalogRepository();
     await _pumpCategory(tester, repo);
 
-    // 展开全部筛选行，先选 default 面板里的「冒险」(cate_9163)。
+    // 展开全部筛选行，先选 default 面板里的「Petualangan」(cate_9163)。
     await tester.tap(find.text('Buka semua filter'));
     await tester.pumpAndSettle();
-    await tester.tap(_chip('冒险'));
+    await tester.tap(_chip('Petualangan'));
     await tester.pumpAndSettle();
     expect(repo.filters.last['category_dim_theme'], <String>['cate_9163']);
 
@@ -142,8 +142,8 @@ void main() {
       'genre': <String>['comic_series'],
     });
 
-    // 新面板的冒险 id 属于漫剧 scene，选中后随请求发出。
-    await tester.tap(_chip('冒险'));
+    // 新面板的 Fantasi id 属于漫剧 scene，选中后随请求发出。
+    await tester.tap(_chip('Fantasi'));
     await tester.pumpAndSettle();
     expect(repo.filters.last, <String, List<String>>{
       'genre': <String>['comic_series'],

@@ -82,7 +82,7 @@ class DramaRankTile extends StatelessWidget {
                     ],
                     if (entry.actor.isNotEmpty) ...<Widget>[
                       const SizedBox(height: 5),
-                      Text(
+                      AutoTranslateText(
                         entry.actor,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -95,7 +95,7 @@ class DramaRankTile extends StatelessWidget {
                     ],
                     if (meta.isNotEmpty) ...<Widget>[
                       const SizedBox(height: 5),
-                      Text(
+                      AutoTranslateText(
                         meta,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -163,7 +163,7 @@ class ActorRankTile extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   if (entry.actor.isNotEmpty)
-                    Text(
+                    AutoTranslateText(
                       entry.actor,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -180,7 +180,7 @@ class ActorRankTile extends StatelessWidget {
                   ],
                   if (details.isNotEmpty) ...<Widget>[
                     const SizedBox(height: 5),
-                    Text(
+                    AutoTranslateText(
                       details.join(' · '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

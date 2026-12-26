@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../app_state/playback_prefs.dart';
 import '../app_state/tv_prefs.dart';
 import '../theme/app_colors.dart';
+import '../utils/copy_title.dart';
 
 /// 移动端播放页的「播放设置」弹层。
 ///
@@ -25,6 +26,8 @@ Future<void> showPlayerActionsSheet(
   required bool downloadDone,
   VoidCallback? onDownload,
   bool showPortraitControls = false,
+  String? dramaTitle,
+  String? episodeTitle,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -43,6 +46,8 @@ Future<void> showPlayerActionsSheet(
       downloadDone: downloadDone,
       onDownload: onDownload,
       showPortraitControls: showPortraitControls,
+      dramaTitle: dramaTitle,
+      episodeTitle: episodeTitle,
     ),
   );
 }
@@ -62,6 +67,8 @@ class PlayerActionsSheet extends StatefulWidget {
     required this.downloadDone,
     this.onDownload,
     this.showPortraitControls = false,
+    this.dramaTitle,
+    this.episodeTitle,
   });
 
   final bool autoPlay;
@@ -81,6 +88,10 @@ class PlayerActionsSheet extends StatefulWidget {
 
   /// 手机竖屏时展示「竖屏控制栏」三档（issue #161），与设置页共用同一份偏好。
   final bool showPortraitControls;
+
+  /// "Salin judul" global: ketuk baris = judul langsung masuk clipboard.
+  final String? dramaTitle;
+  final String? episodeTitle;
 
   @override
   State<PlayerActionsSheet> createState() => _PlayerActionsSheetState();
@@ -216,6 +227,22 @@ class _PlayerActionsSheetState extends State<PlayerActionsSheet> {
                   ? null
                   : () => _dismissThen(widget.onDownload!),
             ),
+            if (widget.dramaTitle != null && widget.dramaTitle!.isNotEmpty)
+              _SheetRow(
+                icon: Icons.copy_rounded,
+                label: 'Salin judul drama',
+                onTap: () => _dismissThen(
+                  () => copyTitle(widget.dramaTitle!),
+                ),
+              ),
+            if (widget.episodeTitle != null && widget.episodeTitle!.isNotEmpty)
+              _SheetRow(
+                icon: Icons.copy_rounded,
+                label: 'Salin judul episode',
+                onTap: () => _dismissThen(
+                  () => copyTitle(widget.episodeTitle!),
+                ),
+              ),
             _SheetRow(
               icon: Icons.play_circle_outline_rounded,
               label: 'Putar otomatis',

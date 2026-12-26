@@ -16,25 +16,25 @@ const _tabs = <RankTab>[
   RankTab(
     label: 'Peringkat Rekomendasi',
     contentId: 'all',
-    contentLabel: '全部',
+    contentLabel: 'Semua',
     boardId: 'all_rec',
   ),
   RankTab(
     label: 'Peringkat Terpopuler',
     contentId: 'all',
-    contentLabel: '全部',
+    contentLabel: 'Semua',
     boardId: 'all_hot',
   ),
   RankTab(
     label: 'Peringkat Rekomendasi',
     contentId: 'human',
-    contentLabel: '真人剧',
+    contentLabel: 'Drama Nyata',
     boardId: 'human_rec',
   ),
   RankTab(
     label: 'Peringkat Terpopuler',
     contentId: 'human',
-    contentLabel: '真人剧',
+    contentLabel: 'Drama Nyata',
     boardId: 'human_hot',
   ),
   RankTab(
@@ -49,13 +49,13 @@ const _actorEntries = <RankEntry>[
   RankEntry(
     rank: 1,
     actorId: 'a',
-    actor: '演员甲',
+    actor: 'Aktor A',
     score: '986.2万人气',
-    intro: '作品：《示例短剧》',
-    details: <String>['67部作品'],
+    intro: 'Karya: "Drama Contoh"',
+    details: <String>['67 karya'],
   ),
-  RankEntry(rank: 2, actorId: 'b', actor: '演员乙'),
-  RankEntry(rank: 3, actorId: 'c', actor: '演员丙'),
+  RankEntry(rank: 2, actorId: 'b', actor: 'Aktor B'),
+  RankEntry(rank: 3, actorId: 'c', actor: 'Aktor C'),
 ];
 
 class _RankRepository implements RankRepository {
@@ -125,12 +125,12 @@ void main() {
     await _pump(tester, repository);
     await tester.tap(find.text('Peringkat Rekomendasi'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('全部'));
+    await tester.tap(find.text('Semua'));
     await tester.pumpAndSettle();
 
     final request = Completer<RankPage>();
     repository.pendingByContent['human'] = request;
-    await tester.tap(find.text('真人剧'));
+    await tester.tap(find.text('Drama Nyata'));
     await tester.pump();
     expect(repository.calls.last, ('human', ''));
     expect(_boardTabs(tester).selectedIndex, -1);
@@ -144,23 +144,23 @@ void main() {
     await _pump(tester, repository);
     final request = Completer<RankPage>();
     repository.pendingByContent['all'] = request;
-    await tester.tap(find.text('全部'));
+    await tester.tap(find.text('Semua'));
     await tester.pump();
-    await tester.tap(find.text('全部'));
+    await tester.tap(find.text('Semua'));
     await tester.pump();
     expect(repository.calls.where((call) => call == ('all', '')), hasLength(1));
 
     request.complete(repository.page('human', 'human_hot'));
     await tester.pumpAndSettle();
     repository.pendingByContent.remove('all');
-    await tester.tap(find.text('全部'));
+    await tester.tap(find.text('Semua'));
     await tester.pumpAndSettle();
     expect(repository.calls.where((call) => call == ('all', '')), hasLength(2));
   });
   testWidgets('不同内容分类的同名榜单只显示当前分类的一组', (tester) async {
     await _pump(tester, _RankRepository());
-    expect(find.text('全部'), findsOneWidget);
-    expect(find.text('真人剧'), findsOneWidget);
+    expect(find.text('Semua'), findsOneWidget);
+    expect(find.text('Drama Nyata'), findsOneWidget);
     expect(find.text('Aktor'), findsOneWidget);
     expect(find.text('Peringkat Rekomendasi'), findsOneWidget);
     expect(find.text('Peringkat Terpopuler'), findsOneWidget);
@@ -170,7 +170,7 @@ void main() {
   testWidgets('两级切换传递正确ID且分类默认值以响应为准', (tester) async {
     final repository = _RankRepository();
     await _pump(tester, repository);
-    await tester.tap(find.text('全部'));
+    await tester.tap(find.text('Semua'));
     await tester.pumpAndSettle();
     expect(repository.calls.last, ('all', ''));
     expect(_boardTabs(tester).selectedIndex, 1);
@@ -196,13 +196,13 @@ void main() {
     await _pump(tester, _RankRepository());
     await tester.tap(find.text('Aktor'));
     await tester.pumpAndSettle();
-    expect(find.text('演员甲'), findsOneWidget);
+    expect(find.text('Aktor A'), findsOneWidget);
     expect(find.text('986.2万人气'), findsOneWidget);
-    expect(find.textContaining('67部作品'), findsOneWidget);
-    expect(find.textContaining('示例短剧'), findsOneWidget);
+    expect(find.textContaining('67 karya'), findsOneWidget);
+    expect(find.textContaining('Drama Contoh'), findsOneWidget);
     expect(find.text('人气榜'), findsNothing);
-    expect(find.text('演员乙'), findsOneWidget);
-    await tester.tap(find.text('演员甲'));
+    expect(find.text('Aktor B'), findsOneWidget);
+    await tester.tap(find.text('Aktor A'));
     await tester.pumpAndSettle();
     expect(find.byType(RankScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -248,7 +248,7 @@ void main() {
               entry: RankEntry(
                 rank: 123,
                 actorId: 'long',
-                actor: '这是一个很长的演员姓名' * 5,
+                actor: 'Nama Aktor Sangat Panjang Untuk Uji Degradasi Tampilan' * 5,
                 score: '1234567890万人气' * 4,
                 avatarUrl: 'https://example.invalid/missing-avatar.jpg',
                 details: <String>['很长的作品数量说明' * 10, ' '],
@@ -271,9 +271,9 @@ void main() {
     await tester.tap(find.text('Aktor'));
     await tester.pumpAndSettle();
     repository.pending = Completer<RankPage>();
-    await tester.tap(find.text('全部'));
+    await tester.tap(find.text('Semua'));
     await tester.pump();
-    expect(find.text('演员甲'), findsNothing);
+    expect(find.text('Aktor A'), findsNothing);
     expect(find.text('Aktor'), findsOneWidget);
     repository.pending!.complete(repository.page('all', 'all_hot'));
     await tester.pumpAndSettle();
@@ -288,11 +288,11 @@ void main() {
     repository.pendingByContent['actor'] = actorRequest;
     await tester.tap(find.text('Aktor'));
     await tester.pump();
-    await tester.tap(find.text('全部'));
+    await tester.tap(find.text('Semua'));
     await tester.pumpAndSettle();
     actorRequest.complete(repository.page('actor', 'actor_hot'));
     await tester.pumpAndSettle();
-    expect(find.text('演员甲'), findsNothing);
+    expect(find.text('Aktor A'), findsNothing);
     expect(_boardTabs(tester).labels[_boardTabs(tester).selectedIndex], 'Peringkat Terpopuler');
     expect(repository.calls.last, ('all', ''));
     expect(tester.takeException(), isNull);
@@ -308,7 +308,7 @@ void main() {
     repository.fail = false;
     await tester.tap(find.text('Muat Ulang'));
     await tester.pumpAndSettle();
-    expect(find.text('演员甲'), findsOneWidget);
+    expect(find.text('Aktor A'), findsOneWidget);
     expect(repository.calls.last, ('actor', ''));
     expect(tester.takeException(), isNull);
   });

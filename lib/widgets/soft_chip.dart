@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'auto_translate_text.dart';
 
 /// Filter chip. Selected state uses the solid brand fill (orange in light mode,
 /// rose in dark) exactly like both prototypes.
@@ -49,7 +50,7 @@ class SoftChip extends StatelessWidget {
                 width: 0.8,
               ),
             ),
-            child: Text(
+            child: AutoTranslateText(
               label,
               style: TextStyle(
                 fontSize: dense ? 11.5 : 12.5,

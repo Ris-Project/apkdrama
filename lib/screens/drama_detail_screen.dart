@@ -22,6 +22,7 @@ import '../widgets/drama_detail_desktop_body.dart';
 import '../widgets/page_layout.dart';
 import '../widgets/poster_artwork.dart';
 import '../widgets/section_header.dart';
+import '../utils/copy_title.dart';
 import '../widgets/underline_tabs.dart';
 import 'placeholder_screen.dart';
 import 'player_screen.dart';
@@ -651,16 +652,20 @@ class _DetailHead extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              AutoTranslateText(
-                drama.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 22,
-                  height: 1.25,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.2,
-                  color: palette.textPrimary,
+              // Ketuk judul = salin ke clipboard (global "salin judul").
+              GestureDetector(
+                onTap: () => copyTitle(drama.title),
+                child: AutoTranslateText(
+                  drama.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 22,
+                    height: 1.25,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.2,
+                    color: palette.textPrimary,
+                  ),
                 ),
               ),
               const SizedBox(height: 7),

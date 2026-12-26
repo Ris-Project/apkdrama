@@ -13,6 +13,9 @@
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
 
+    <!-- Notifikasi "unduhan selesai" (Android 13+ wajib izin runtime). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- TV 兼容声明：手机 / 平板与电视共用同一个包，触屏与 Leanback 都按可选，
          否则电视会被判成不兼容、手机也会被电视商店排除。 -->
     <uses-feature

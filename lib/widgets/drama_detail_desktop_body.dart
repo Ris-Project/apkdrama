@@ -5,6 +5,7 @@ import '../models/drama.dart';
 import '../models/playback.dart';
 import '../models/series_detail.dart';
 import '../theme/detail_palette.dart';
+import '../utils/copy_title.dart';
 import '../utils/zh_ui.dart';
 import 'app_pill_button.dart';
 import 'auto_translate_text.dart';
@@ -182,15 +183,19 @@ class _LeftInfoPanel extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  AutoTranslateText(
-                    drama.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 21,
-                      height: 1.3,
-                      fontWeight: FontWeight.w800,
-                      color: palette.textPrimary,
+                  // Ketuk judul = salin ke clipboard (global "salin judul").
+                  GestureDetector(
+                    onTap: () => copyTitle(drama.title),
+                    child: AutoTranslateText(
+                      drama.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 21,
+                        height: 1.3,
+                        fontWeight: FontWeight.w800,
+                        color: palette.textPrimary,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 10),

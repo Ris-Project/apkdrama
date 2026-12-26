@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/drama.dart';
 import '../theme/app_colors.dart';
+import '../utils/copy_title.dart';
 import '../utils/season_badge.dart';
 import '../utils/zh_ui.dart';
 import 'auto_translate_text.dart';
@@ -54,6 +55,8 @@ class DramaCard extends StatelessWidget {
           '${drama.rating > 0 ? ', penilaian ${drama.ratingLabel}' : ''}',
       child: InkWell(
         onTap: onTap,
+        // Tekan lama kartu = salin judul drama ke clipboard.
+        onLongPress: () => copyTitle(drama.title),
         borderRadius: BorderRadius.circular(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -149,7 +152,9 @@ class _Tag extends StatelessWidget {
         color: background,
         borderRadius: BorderRadius.circular(5),
       ),
-      child: Text(
+      // Badge server bisa berbahasa China: lewat AutoTranslateText, teks
+      // China disembunyikan sampai versi Indonesia-nya siap.
+      child: AutoTranslateText(
         label,
         style: TextStyle(
           fontSize: 9,

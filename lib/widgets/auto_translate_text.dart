@@ -5,10 +5,12 @@ import '../services/translate/translate_service.dart';
 /// Text dengan terjemahan otomatis ke Bahasa Indonesia untuk teks server
 /// (judul drama, deskripsi, saran pencarian).
 ///
-/// Teks asli langsung tampil agar kartu tidak kosong; begitu hasil
+/// Aplikasi ini global Bahasa Indonesia: teks server yang masih China
+/// TIDAK DITAMPILKAN apa adanya — disembunyikan dulu, lalu begitu hasil
 /// terjemahan siap (biasanya <1 detik, buka berikutnya instan karena cache
-/// disk di [TranslateService]) teks berganti sendiri. Teks tanpa karakter
-/// CJK tidak menyentuh jaringan sama sekali.
+/// disk di [TranslateService]) teks Indonesia muncul. Dengan ini tidak
+/// ada lagi teks China yang terlihat di mana pun. Teks tanpa karakter
+/// CJK tidak menyentuh jaringan sama sekali dan langsung tampil.
 ///
 /// Sengaja tidak memakai Riverpod agar widget ini bisa dipump langsung di
 /// widget test tanpa ProviderScope; dedupe & cache sudah ditangani
@@ -73,10 +75,24 @@ class _AutoTranslateTextState extends State<AutoTranslateText> {
     }
   }
 
+  /// Teks yang ditampilkan: hasil terjemahan bila siap; teks asli bila
+  /// memang bukan CJK; string kosong bila terjemahan belum selesai —
+  /// supaya tidak ada teks China yang pernah terlihat di UI.
+  String get _display {
+    final String? translated = _translated;
+    if (translated != null && translated.isNotEmpty) {
+      return translated;
+    }
+    if (hasChinese(widget.text)) {
+      return '';
+    }
+    return widget.text;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Text(
-      _translated ?? widget.text,
+      _display,
       style: widget.style,
       maxLines: widget.maxLines,
       overflow: widget.overflow,
