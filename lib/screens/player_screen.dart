@@ -3910,36 +3910,45 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             },
           ),
         ),
-        // Watermark brand: selalu tampil di kanan bawah area video (di dalam
-        // bingkai gambar, bukan menutupi kontrol). Global untuk semua video.
-        Positioned.fromRect(
-          rect: danmakuVideoRect(
-            area: MediaQuery.sizeOf(context),
-            videoWidth: _videoWidth,
-            videoHeight: _videoHeight,
-          ),
-          child: const Align(
-            alignment: Alignment.bottomRight,
-            child: Padding(
-              padding: EdgeInsets.only(right: 12, bottom: 10),
-              child: Text(
-                'RiswanTSM',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  height: 1.1,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.4,
-                  color: Colors.white,
-                  shadows: <Shadow>[
-                    Shadow(blurRadius: 4, color: Colors.black),
-                    Shadow(blurRadius: 8, color: Colors.black),
-                  ],
-                ),
+        _buildVideoWatermark(),
+      ],
+    );
+  }
+
+  /// Watermark brand "RiswanTSM": WAJIB selalu tampil di kanan bawah
+  /// area video (di dalam bingkai gambar, bukan menutupi kontrol), di
+  /// semua mode pemutar: potret, layar penuh, TV, maupun desktop.
+  /// Dipasang di jalur render utama DAN di layer transisi swipe desktop;
+  /// IgnorePointer supaya tidak pernah mengganggu gestur pemutar.
+  Widget _buildVideoWatermark() {
+    return Positioned.fromRect(
+      rect: danmakuVideoRect(
+        area: MediaQuery.sizeOf(context),
+        videoWidth: _videoWidth,
+        videoHeight: _videoHeight,
+      ),
+      child: const IgnorePointer(
+        child: Align(
+          alignment: Alignment.bottomRight,
+          child: Padding(
+            padding: EdgeInsets.only(right: 12, bottom: 10),
+            child: Text(
+              'RiswanTSM',
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.1,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.4,
+                color: Colors.white,
+                shadows: <Shadow>[
+                  Shadow(blurRadius: 4, color: Colors.black),
+                  Shadow(blurRadius: 8, color: Colors.black),
+                ],
               ),
             ),
           ),
         ),
-      ],
+      ),
     );
   }
 
@@ -5187,6 +5196,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                   },
                             ),
                           ),
+                        // Watermark RiswanTSM di jalur render utama: selalu
+                        // tampil di potret / layar penuh / TV / desktop,
+                        // bukan hanya saat transisi swipe desktop.
+                        _buildVideoWatermark(),
                       ] else
                         Positioned.fill(
                           child: Transform.translate(

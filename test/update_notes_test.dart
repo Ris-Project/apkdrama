@@ -24,7 +24,11 @@ void main() {
       expect(notes.contains('shields.io'), isFalse);
       expect(notes.contains('http'), isFalse);
       expect(notes.contains('@Sxuan-Coder'), isFalse);
-      expect(notes.contains('本次更新'), isTrue);
+      // Heading China otomatis diterjemahkan ke Bahasa Indonesia.
+      expect(notes.contains('本次更新'), isFalse);
+      expect(notes.contains('Pembaruan Ini'), isTrue);
+      expect(notes.contains("What's Changed"), isFalse);
+      expect(notes.contains('Apa yang Berubah'), isTrue);
       expect(notes.contains('修复 macOS / iOS 视频黑屏'), isTrue);
       expect(notes.contains('feat(update): Linux 接入应用内更新'), isTrue);
     });
@@ -56,9 +60,12 @@ void main() {
       expect(UpdateNotes.sanitize(raw), '* 修复');
     });
 
-    test('纯文字说明原样返回', () {
+    test('纯文字说明：heading China diterjemahkan, isi baris tetap', () {
       const String raw = '## 本次更新\n\n- **修复**：Putar\n- 优化选集';
-      expect(UpdateNotes.sanitize(raw), raw);
+      expect(
+        UpdateNotes.sanitize(raw),
+        '## Pembaruan Ini\n\n- **修复**：Putar\n- 优化选集',
+      );
     });
 
     test('空正文返回空串，交给调用方兜底文案', () {

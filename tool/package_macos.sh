@@ -66,7 +66,7 @@ esac
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
-# zip 里要放 .app、首次打开.command 和使用说明三个顶层条目，且都从压缩包根开始，
+# zip 里要放 .app、Buka-Perdana.command 和 Cara-Pakai.txt 三个顶层条目，且都从压缩包根开始，
 # 所以把它们放进一个空目录、整目录打包（ditto 只接受单一 source）。
 PAYLOAD="$STAGE/payload"
 mkdir -p "$PAYLOAD"
@@ -78,46 +78,48 @@ cp -R "$APP" "$PAYLOAD/$APP_NAME.app"
 echo "==> ad-hoc 签名"
 codesign --force --deep --sign - "$PAYLOAD/$APP_NAME.app"
 
-cat > "$PAYLOAD/首次打开.command" <<'OPEN'
+cat > "$PAYLOAD/Buka-Perdana.command" <<'OPEN'
 #!/bin/bash
-# 双击即可清除下载带来的隔离标记并打开应用，免去手敲 xattr 命令。
-# 同时处理同目录与「应用程序」里的 ApexDrama.app。
+# Klik dua kali untuk menghapus penanda karantina hasil unduhan lalu
+# membuka aplikasi, tanpa perlu mengetik perintah xattr manual.
+# Menangani ApexDrama.app di folder yang sama maupun di "Applications".
 set -u
 DIR="$(cd "$(dirname "$0")" && pwd)"
 SELF="$DIR/$(basename "$0")"
 for candidate in "$DIR/ApexDrama.app" "/Applications/ApexDrama.app"; do
   if [ -d "$candidate" ]; then
     xattr -dr com.apple.quarantine "$candidate" 2>/dev/null || true
-    echo "已清除隔离标记：$candidate"
+    echo "Penanda karantina dibersihkan: $candidate"
   fi
 done
 xattr -dr com.apple.quarantine "$SELF" 2>/dev/null || true
 if [ -d "$DIR/ApexDrama.app" ]; then
   open "$DIR/ApexDrama.app"
 else
-  echo "当前目录没有 ApexDrama.app；已处理 /Applications 里的同名应用。"
+  echo "Tidak ada ApexDrama.app di folder ini; aplikasi di /Applications sudah diproses."
 fi
 OPEN
-chmod +x "$PAYLOAD/首次打开.command"
+chmod +x "$PAYLOAD/Buka-Perdana.command"
 
-cat > "$PAYLOAD/使用说明.txt" <<'README'
-ApexDrama（macOS）
+cat > "$PAYLOAD/Cara-Pakai.txt" <<'README'
+ApexDrama (macOS)
 
-安装
-1. 解压后把 ApexDrama.app 和「首次打开.command」放在同一目录。
-2. 双击「首次打开.command」，它会自动清除隔离标记并打开应用；
-   之后像普通应用一样双击 ApexDrama.app 即可。
-   已拖进「应用程序」的 ApexDrama.app 也会一并处理。
+Pemasangan
+1. Setelah diekstrak, letakkan ApexDrama.app dan "Buka-Perdana.command" di folder yang sama.
+2. Klik dua kali "Buka-Perdana.command"; ia otomatis membersihkan penanda karantina
+   dan membuka aplikasi. Setelah itu klik dua kali ApexDrama.app seperti aplikasi biasa.
+   ApexDrama.app yang sudah dipindah ke "Applications" juga ikut diproses.
 
-如果双击 .command 被系统拦下：右键点它 → 打开 → 再点「打开」。
-也可以手动在「终端」执行一行命令：
+Bila klik dua kali .command diblokir sistem: klik kanan → Buka → klik "Open".
+Bisa juga manual lewat "Terminal" dengan satu perintah:
     xattr -dr com.apple.quarantine /Applications/ApexDrama.app
 
-系统要求
-macOS 13.0 或更高（Apple Silicon 与 Intel 均可）。
+Kebutuhan sistem
+macOS 13.0 atau lebih baru (Apple Silicon maupun Intel).
 
-说明
-本应用为非官方第三方客户端，仅供学习研究，请勿用于商业用途。
+Catatan
+Aplikasi ini adalah klien pihak ketiga tidak resmi, hanya untuk pembelajaran
+ dan penelitian, mohon tidak digunakan untuk tujuan komersial.
 README
 
 OUT_DIR="$REPO_ROOT/dist"

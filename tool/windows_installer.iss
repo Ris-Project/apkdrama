@@ -1,13 +1,13 @@
-; ApexDrama Windows 安装器脚本（Inno Setup 6）
-; 由 tool/package_windows.ps1 调用：
+; Skrip installer Windows ApexDrama (Inno Setup 6)
+; Dipanggil oleh tool/package_windows.ps1:
 ;   ISCC.exe /DAppVersion=1.0.2 tool\windows_installer.iss
-; 产物：dist/ApexDrama-<版本>-windows-x64-setup.exe（命名与
-; update_service 的 Windows 资产筛选约定一致：含 windows-x64）。
+; Hasil: dist/ApexDrama-<versi>-windows-x64-setup.exe (penamaan sesuai
+; konvensi filter aset Windows update_service: mengandung windows-x64).
 
 #define MyAppName "ApexDrama"
 #define MyAppExe "apexduanju.exe"
-#define MyAppPublisher "Sxuan-Coder"
-#define MyAppURL "https://github.com/Sxuan-Coder/open-apex-drama"
+#define MyAppPublisher "Ris-Project"
+#define MyAppURL "https://github.com/Ris-Project/apkdrama"
 
 #ifndef AppVersion
 #define AppVersion "0.0.0"
@@ -35,8 +35,8 @@ SetupIconFile=..\windows\runner\resources\app_icon.ico
 UsePreviousAppDir=yes
 
 [Tasks]
-Name: "desktopicon"; Description: "创建桌面快捷方式"; \
-  GroupDescription: "附加任务："
+Name: "desktopicon"; Description: "Buat pintasan desktop"; \
+  GroupDescription: "Tugas tambahan:"
 
 [Files]
 Source: "..\build\windows\x64\runner\Release\*"; \
@@ -44,10 +44,10 @@ Source: "..\build\windows\x64\runner\Release\*"; \
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExe}"
-Name: "{group}\卸载 {#MyAppName}"; Filename: "{uninstallexe}"
+Name: "{group}\Hapus instalasi {#MyAppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExe}"; \
   Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#MyAppExe}"; Description: "运行 {#MyAppName}"; \
+Filename: "{app}\{#MyAppExe}"; Description: "Jalankan {#MyAppName}"; \
   Flags: nowait postinstall skipifsilent

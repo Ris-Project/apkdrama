@@ -1,26 +1,31 @@
-"""构造 Release 正文：保留 GitHub 自动生成的 What's Changed / Full Changelog，
-加上简短说明段与底部多平台下载徽标。输入当前正文（stdin），输出新正文（stdout）。
+"""Membangun isi Release: mempertahankan Apa yang Berubah / Full Changelog
+hasil otomatis GitHub, ditambah segmen penjelasan singkat dan badge unduhan
+multi-platform di bagian bawah. Input isi saat ini (stdin), output isi baru
+(stdout).
 
-用法：
-  python3 tool/build_release_notes.py <版本> < 当前正文.md > 新正文.md
-      预发布：插「## 预发布版本」说明到 Full Changelog 前。
-  python3 tool/build_release_notes.py <版本> --summary-file notes.md < 当前正文.md > 新正文.md
-      转正：用 notes.md（含「## 本次更新」标题）插到 What's Changed 前。
+Pemakaian:
+  python3 tool/build_release_notes.py <versi> < isi-lama.md > isi-baru.md
+      Pra-rilis: sisipkan "## Versi Pra-rilis" sebelum Full Changelog.
+  python3 tool/build_release_notes.py <versi> --summary-file notes.md < isi-lama.md > isi-baru.md
+      Promosi stabil: sisipkan notes.md (dengan judul "## Pembaruan Ini") sebelum Apa yang Berubah.
 
-幂等：先剥离旧的说明段与下载段，再重新插入，重复执行结果不变。
+Idempoten: segmen penjelasan dan unduhan lama dibuang dulu lalu disisipkan
+ulang, eksekusi berulang hasilnya sama.
 """
 import argparse
 import sys
 
-BASE = 'https://github.com/Sxuan-Coder/open-apex-drama/releases/download/v'
+BASE = 'https://github.com/Ris-Project/apkdrama/releases/download/v'
 DROPPED = (
-    '## 本次更新', '## 预发布版本', '## 多平台下载',
+    '## Pembaruan Ini', '## 本次更新', '## Versi Pra-rilis', '## 预发布版本',
+    '## Unduhan Multi-Platform', '## 多平台下载',
     '## iOS', '## macOS', '## Linux',
 )
 PRE_NOTE = [
-    '## 预发布版本', '',
-    '这是预发布版本，包含最新改动，可能存在未发现的问题；',
-    '欢迎试用并反馈。正式版说明以本页后续更新为准。',
+    '## Versi Pra-rilis', '',
+    'Ini adalah versi pra-rilis berisi perubahan terbaru dan mungkin masih',
+    'menyimpan masalah yang belum ditemukan; silakan dicoba dan lapor.',
+    'Catatan versi resmi mengikuti pembaruan halaman ini.',
 ]
 
 
@@ -33,9 +38,9 @@ def download_section(ver):
               'https://img.shields.io/badge/Android-arm64%20v8a-3DDC84?style=for-the-badge&logo=android&logoColor=white'),
         badge('Android armv7', 'ApexDrama-v' + ver + '-armeabi-v7a.apk',
               'https://img.shields.io/badge/Android-armeabi%20v7a-3DDC84?style=for-the-badge&logo=android&logoColor=white'),
-        badge('Windows 安装器', 'ApexDrama-' + ver + '-windows-x64-setup.exe',
+        badge('Pemasang Windows', 'ApexDrama-' + ver + '-windows-x64-setup.exe',
               'https://img.shields.io/badge/Windows-setup.exe-0078D6?style=for-the-badge&logo=windows&logoColor=white'),
-        badge('Windows 便携版', 'ApexDrama-' + ver + '-windows-x64.zip',
+        badge('Windows Portabel', 'ApexDrama-' + ver + '-windows-x64.zip',
               'https://img.shields.io/badge/Windows-zip-0078D6?style=for-the-badge&logo=windows&logoColor=white'),
         badge('macOS', 'ApexDrama-' + ver + '-macos-universal.zip',
               'https://img.shields.io/badge/macOS-universal-000000?style=for-the-badge&logo=apple&logoColor=white'),
@@ -44,7 +49,7 @@ def download_section(ver):
         badge('Linux', 'ApexDrama-' + ver + '-linux-x64.tar.gz',
               'https://img.shields.io/badge/Linux-x64-FCC624?style=for-the-badge&logo=linux&logoColor=black'),
     ]
-    return ['## 多平台下载', '', ' '.join(items)]
+    return ['## Unduhan Multi-Platform', '', ' '.join(items)]
 
 
 def strip_sections(lines):
@@ -73,8 +78,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('version')
     ap.add_argument('--summary-file')
-    ap.add_argument('--body-file', help='从文件读正文（默认 stdin）；Windows PS 下用此参数避开管道编码问题')
-    ap.add_argument('--output-file', help='写文件（默认 stdout）')
+    ap.add_argument('--body-file', help='baca isi dari file (bawaan stdin); menghindari masalah encoding pipa di Windows PS')
+    ap.add_argument('--output-file', help='tulis ke file (bawaan stdout)')
     args = ap.parse_args()
     if args.body_file:
         with open(args.body_file, encoding='utf-8') as f:

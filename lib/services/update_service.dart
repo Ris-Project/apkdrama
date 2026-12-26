@@ -11,9 +11,9 @@ import 'update_manifest.dart';
 
 /// GitHub Release 检查更新。
 ///
-/// Release 仓库（公开）：Sxuan-Coder/open-apex-drama——存放各平台安装包
-/// （Android APK / Windows zip 等）与更新说明，代码在私有仓库。
-/// 仓库尚无 release 时 API 返回 404，视为无更新。
+/// Release 仓库（公开）：Ris-Project/apkdrama——存放各平台安装包
+/// （Android APK / Windows zip 等）与更新说明（Bahasa Indonesia），
+/// 代码在本仓库。仓库尚无 release 时 API 返回 404，视为无更新。
 class UpdateService {
   const UpdateService._();
 
@@ -22,8 +22,8 @@ class UpdateService {
   /// 走同一套检查。
   static bool get isSupported => true;
 
-  static const String _owner = 'Sxuan-Coder';
-  static const String _repo = 'open-apex-drama';
+  static const String _owner = 'Ris-Project';
+  static const String _repo = 'apkdrama';
   static const String _latestUrl =
       'https://api.github.com/repos/$_owner/$_repo/releases/latest';
   static const String _releasesUrl =

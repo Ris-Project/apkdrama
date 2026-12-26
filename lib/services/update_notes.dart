@@ -41,6 +41,30 @@ class UpdateNotes {
   static final RegExp _blankRun = RegExp(r'\n{3,}');
   static final RegExp _extraSpaces = RegExp(r'[ \t]{2,}');
 
+  /// Judul otomatis GitHub (What's Changed) diterjemahkan ke Bahasa
+  /// Indonesia supaya dialog update konsisten berbahasa Indonesia.
+  static final RegExp _whatsChanged = RegExp(
+    r"^\**\s*What'?s? Changed\s*:?\**\s*$",
+    caseSensitive: false,
+  );
+
+  /// Peta judul bagian China → Indonesia untuk catatan rilis lama yang
+  /// masih memakai heading Mandarin (rilis baru sudah ditulis langsung
+  /// dalam Bahasa Indonesia di updates.json).
+  static const Map<String, String> _zhHeadings = <String, String>{
+    '本次更新': 'Pembaruan Ini',
+    '新功能': 'Fitur Baru',
+    '修复': 'Perbaikan',
+    '说明': 'Catatan',
+    '升级说明': 'Catatan Pembaruan',
+    '界面调整': 'Penyesuaian Antarmuka',
+    '体验改进': 'Perbaikan Pengalaman',
+    '其他': 'Lainnya',
+    '其他修复': 'Perbaikan Lainnya',
+    '预发布版本': 'Versi Pra-rilis',
+    '多平台下载': 'Unduhan Multi-Platform',
+  };
+
   static String sanitize(String raw) {
     final List<String> lines = <String>[];
     for (final String line in _dropDownloadSection(raw).split('\n')) {
@@ -48,9 +72,27 @@ class UpdateNotes {
       if (_changelogLine.hasMatch(text.trim())) {
         continue;
       }
-      lines.add(text);
+      lines.add(_translateHeading(text));
     }
     return lines.join('\n').replaceAll(_blankRun, '\n\n').trim();
+  }
+
+  /// Terjemahkan judul bagian ke Bahasa Indonesia:
+  /// `## 本次更新` → `## Pembaruan Ini`, `What's Changed` → `Apa yang Berubah`.
+  static String _translateHeading(String line) {
+    final String trimmed = line.trim();
+    if (_whatsChanged.hasMatch(trimmed)) {
+      return line.replaceFirst(trimmed, "Apa yang Berubah");
+    }
+    final RegExpMatch? heading = RegExp(r'^(#{1,6}\s+)(.+)$').firstMatch(trimmed);
+    if (heading == null) {
+      return line;
+    }
+    final String title = heading.group(2)!.trim().replaceAll(RegExp(r'\**'), '');
+    return line.replaceFirst(
+      heading.group(2)!,
+      _zhHeadings[title] ?? title,
+    );
   }
 
   /// 去掉「多平台下载」整段：从标题起，到下一个任何级别的标题为止。
