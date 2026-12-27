@@ -7932,6 +7932,10 @@ class _WatermarkGlowPainter extends CustomPainter {
 /// kanan-bawah, inti putih di tengah) — senada bitmap burner di
 /// WatermarkBurner.kt (drawTiktokNote, kotak kertas 100 x 90).
 class _TiktokNotePainter extends CustomPainter {
+  /// Konst supaya bisa dipakai di dalam `const SizedBox` pada
+  /// `_tiktokWatermark` (tanpa ini build gagal: const_with_non_const).
+  const _TiktokNotePainter();
+
   @override
   void paint(Canvas canvas, Size size) {
     // Kotak gambar 100 x 90 dipetakan ke ukuran widget.
