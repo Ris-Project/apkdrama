@@ -1,0 +1,17 @@
+# Konfigurasi deploy dari ROOT repo.
+#
+# Cloudflare Workers Builds ("Connect to Git") menjalankan deploy command
+# default `npx wrangler deploy` dari root repo bila Root directory tidak diisi.
+# Tanpa file ini, wrangler tidak menemukan konfigurasi maupun file statis di
+# root (ini project Flutter, bukan web) dan gagal dengan error:
+#   "Could not detect a directory containing static files (e.g. html, css and
+#    js) for the project"
+#
+# File ini menunjuk langsung ke worker bot Telegram sehingga deploy dari root
+# repo tetap jalan. Kalau Root directory di-set ke `telegram-bot` di dashboard,
+# konfigurasi telegram-bot/wrangler.toml yang dipakai — hasil akhirnya sama
+# (worker `apkdrama`).
+
+name = "apkdrama"
+main = "telegram-bot/worker.js"
+compatibility_date = "2025-09-01"

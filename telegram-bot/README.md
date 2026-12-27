@@ -51,6 +51,10 @@ langsung, pakai Jalur B.
    Git** → pilih repo `Ris-Project/apkdrama` (branch `main`).
 2. Pengaturan build: **Root directory = `telegram-bot`**, deploy command
    default `npx wrangler deploy` (tidak perlu build command).
+   > Root directory ini sekarang **opsional**: ada `wrangler.toml` di root repo
+   > yang menunjuk ke `telegram-bot/worker.js`, jadi deploy command yang jalan
+   > di root repo juga berhasil. Dua-duanya meng-deploy worker `apkdrama`
+   > dengan hasil yang sama.
 3. Kalau diminta, tambah secret `BOT_TOKEN` (Settings → Variables and
    Secrets); `ADMIN_ID` opsional — default sudah `7545471466`.
 4. **Deploy.** Selesai — **setiap push yang menyentuh `telegram-bot/`
