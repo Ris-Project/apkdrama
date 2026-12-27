@@ -106,7 +106,15 @@ npx wrangler kv namespace create KV   # atau buat lewat dashboard
 # atau di dashboard: Settings → Bindings → KV namespace → binding "KV"
 ```
 
-## Database Video di GitHub (📁 Video Saya)
+## Database di GitHub (📁 Video Saya & 👥 Total User)
+
+Dua database disimpan otomatis di repo ini lewat GitHub Contents API —
+satu token `GITHUB_TOKEN` mengaktifkan keduanya:
+
+| Database | File | Isi |
+| --- | --- | --- |
+| 📁 Video Saya | `telegram-bot/data/videos/<userId>.json` | video tersimpan per pengguna (judul, author, durasi, `file_id`, link sumber), maks 50 terbaru |
+| 👥 Total User | `telegram-bot/data/users.json` | `total` pengguna sepanjang masa + daftar pengguna terakhir (maks 2000) — tampil di menu utama, statistik & halaman status |
 
 Setiap video yang berhasil diunduh otomatis dicatat (judul, author, durasi,
 `file_id` Telegram, link sumber) ke:
@@ -131,9 +139,9 @@ Aktivasi (sekali saja):
 3. (Opsional) var **`GITHUB_REPO`** bila database mau di repo lain — default
    `Ris-Project/apkdrama`.
 
-Tanpa `GITHUB_TOKEN`, daftar video jatuh ke mode lokal (KV/memori worker) —
-bot tetap jalan, tapi daftar bisa hilang saat worker restart. Mode aktif
-terlihat di halaman `GET /` (baris "Database video").
+Tanpa `GITHUB_TOKEN`, daftar video & total pengguna jatuh ke mode lokal
+(KV/memori worker) — bot tetap jalan, tapi data bisa hilang saat worker
+restart. Mode aktif terlihat di halaman `GET /` (baris "Database video").
 
 > Catatan: repo ini publik, jadi isi database (judul & link video) terbaca
 > publik. `file_id` hanya berlaku untuk bot ini, jadi video tetap tidak bisa

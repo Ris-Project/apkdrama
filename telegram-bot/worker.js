@@ -34,8 +34,8 @@
  * - KV         (opsional TAPI DISARANKAN): binding Cloudflare KV supaya data
  *   pengguna & statistik permanen. Tanpa KV data hilang saat worker restart.
  * - GITHUB_TOKEN (opsional): token GitHub (scope repo/contents) untuk DATABASE
- *   VIDEO "Video Saya" — commit ke telegram-bot/data/videos/<userId>.json.
- *   Tanpa ini daftar video hanya disimpan di KV/memori (bisa hilang).
+ *   di repo — Video Saya: telegram-bot/data/videos/<userId>.json, Total User:
+ *   telegram-bot/data/users.json. Tanpa ini data hanya di KV/memori.
  * - GITHUB_REPO (opsional): repo database, default "Ris-Project/apkdrama".
  *
  * Endpoint:
@@ -303,6 +303,8 @@ async function registerUser(env, from) {
     index.push(from.id);
     await putJson(env, 'users:index', index.slice(-5000));
   }
+  // Database pengguna di GitHub (total user permanen) — sekali per pengguna.
+  await saveUserToGitHubDb(env, from);
 }
 
 async function isBanned(env, userId) {
@@ -421,6 +423,7 @@ async function statusPage(env, origin, info, forced) {
   const configured = Boolean(env.BOT_TOKEN);
   const devInfo = await developerInfo(env);
   const ghOk = Boolean(ghConf(env));
+  const tu = await totalUsers(env);
   const webhookUrl = info?.url || '-';
   const ok = webhookUrl === `${origin}/`;
   const lastError = info?.last_error_message
@@ -456,6 +459,7 @@ async function statusPage(env, origin, info, forced) {
 <div class="row"><span>Admin</span><b>${escapeHtml(adminIds(env).join(', '))}</b></div>
 <div class="row"><span>Developer</span><b>${escapeHtml(devInfo.username ? '@' + devInfo.username : devInfo.name)}</b></div>
 <div class="row"><span>Database video</span><b class="${ghOk ? 'ok' : ''}">${ghOk ? 'GitHub (permanen)' : 'lokal — set GITHUB_TOKEN'}</b></div>
+<div class="row"><span>Total pengguna</span><b>${tu.total}</b></div>
 <div class="row"><span>Penyimpanan</span><b>${env.KV ? 'Cloudflare KV (permanen)' : 'memori — pasang KV supaya data pengguna tidak hilang'}</b></div>
 ${configured ? '' : `<div class="row"><span>Cara setup</span><b>set variabel <code>BOT_TOKEN</code> di worker ini</b></div>`}
 </div></body></html>`;
@@ -630,6 +634,7 @@ async function routeText(env, msg, text, admin) {
 
 async function sendStart(env, chatId, admin) {
   const dev = await developerLine(env);
+  const tu = await totalUsers(env);
   const caption =
     `📖 <b>Cara pakai — 3 langkah:</b>\n` +
     `1️⃣ Klik tombol <b>📥 Download Video</b>\n` +
@@ -641,6 +646,7 @@ async function sendStart(env, chatId, admin) {
     `🎵 Bisa ambil musik latarnya\n` +
     `📁 Video tersimpan otomatis di <b>Video Saya</b>\n` +
     `${DIVIDER}\n` +
+    `👥 Total pengguna: <b>${tu.total}</b>\n` +
     `📌 ${dev}`;
   // Menu utama = FOTO banner; bila gagal, jatuh ke banner teks.
   if (await sendBannerPhoto(env, chatId, caption, mainKeyboard(admin))) return;
@@ -1002,35 +1008,37 @@ function b64encodeUtf8(s) {
   return btoa(bin);
 }
 
-async function ghReadLib(env, userId) {
+/* Baca file JSON dari repo via Contents API. Return {sha, data};
+   404 → {sha:null, data:null} (file belum ada). null = GitHub tak tersedia. */
+async function ghReadJson(env, path) {
   const c = ghConf(env);
   if (!c) return null;
   try {
-    const r = await fetch(`${c.api}/${libPath(userId)}?ref=main`, {
+    const r = await fetch(`${c.api}/${path}?ref=main`, {
       headers: ghHeaders(c.token),
       signal: AbortSignal.timeout(15_000),
     });
-    if (!r.ok) return { sha: null, videos: [] }; // 404 = pengguna baru
+    if (!r.ok) return { sha: null, data: null }; // 404 = file baru
     const j = await r.json();
     const bin = Uint8Array.from(atob(String(j.content || '').replace(/\s/g, '')), (ch) => ch.charCodeAt(0));
-    const parsed = JSON.parse(new TextDecoder().decode(bin));
-    return { sha: j.sha || null, videos: Array.isArray(parsed.videos) ? parsed.videos : [] };
+    return { sha: j.sha || null, data: JSON.parse(new TextDecoder().decode(bin)) };
   } catch (_) {
     return null;
   }
 }
 
-async function ghWriteLib(env, userId, videos, sha) {
+/* Commit file JSON ke repo via Contents API. sha wajib bila file sudah ada. */
+async function ghWriteJson(env, path, data, sha, message) {
   const c = ghConf(env);
   if (!c) return false;
   const body = {
-    message: `bot: database video pengguna ${userId}`,
-    content: b64encodeUtf8(JSON.stringify({ user: userId, videos }, null, 1)),
+    message: message || `bot: update database ${path}`,
+    content: b64encodeUtf8(JSON.stringify(data, null, 1)),
     branch: 'main',
   };
   if (sha) body.sha = sha;
   try {
-    const r = await fetch(`${c.api}/${libPath(userId)}`, {
+    const r = await fetch(`${c.api}/${path}`, {
       method: 'PUT',
       headers: ghHeaders(c.token),
       body: JSON.stringify(body),
@@ -1040,6 +1048,16 @@ async function ghWriteLib(env, userId, videos, sha) {
   } catch (_) {
     return false;
   }
+}
+
+async function ghReadLib(env, userId) {
+  const res = await ghReadJson(env, libPath(userId));
+  if (!res) return null;
+  return { sha: res.sha, videos: res.data && Array.isArray(res.data.videos) ? res.data.videos : [] };
+}
+
+async function ghWriteLib(env, userId, videos, sha) {
+  return ghWriteJson(env, libPath(userId), { user: userId, videos }, sha, `bot: database video pengguna ${userId}`);
 }
 
 function newVideoId() {
@@ -1113,6 +1131,85 @@ async function sendLibrary(env, chatId, userId, page = 0) {
     parse_mode: 'HTML',
     reply_markup: lib.videos.length ? view.markup : mainKeyboard(false),
   });
+}
+
+/* ------------------------------------------------------------------ */
+/* 👥 Total User — database pengguna di GitHub                          */
+/* ------------------------------------------------------------------ */
+
+/* Setiap pengguna baru dicatat ke telegram-bot/data/users.json di repo:
+   { "total": N, "users": [ {id, name, username, at} ] }
+   - total = jumlah pengguna sepanjang masa (dipakai menu & statistik)
+   - users = daftar terakhir (maks 2000, sumber dedupe antar-isolate)
+   Tanpa GITHUB_TOKEN: fallback KV/memori (users:db + users:index). */
+const USERS_DB_MAX = 2000;
+const USERS_DB_PATH = 'telegram-bot/data/users.json';
+
+async function loadUsersDb(env) {
+  const gh = await ghReadJson(env, USERS_DB_PATH);
+  if (gh && gh.data && typeof gh.data === 'object') {
+    return { data: gh.data, sha: gh.sha, via: 'github' };
+  }
+  const local = await getJson(env, 'users:db', null);
+  if (local && typeof local === 'object') {
+    return { data: local, sha: null, via: 'local' };
+  }
+  return { data: { total: 0, users: [] }, sha: null, via: ghConf(env) ? 'github' : 'local' };
+}
+
+/* Catat pengguna baru ke database GitHub. Idempoten (aman dipanggil ulang):
+   cek daftar id dulu, commit dengan retry sekali bila sha bentrok
+   (dua pengguna baru di detik yang sama). */
+async function saveUserToGitHubDb(env, from) {
+  try {
+    if (!from?.id || !ghConf(env)) return;
+    let db = await loadUsersDb(env);
+    if ((db.data.users || []).some((u) => u && u.id === from.id)) return;
+    let sha = db.sha;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const entry = {
+        id: from.id,
+        name: from.first_name || '',
+        username: from.username || '',
+        at: new Date().toISOString(),
+      };
+      const next = {
+        total: (Number(db.data.total) || 0) + 1,
+        users: [...(db.data.users || []), entry].slice(-USERS_DB_MAX),
+        updatedAt: new Date().toISOString(),
+      };
+      if (await ghWriteJson(env, USERS_DB_PATH, next, sha, `bot: user baru ${from.id} (total ${next.total})`)) return;
+      const cur = await ghReadJson(env, USERS_DB_PATH); // sha bentrok → ambil ulang
+      db = { data: cur && cur.data ? cur.data : { total: 0, users: [] }, sha: cur ? cur.sha : null };
+      if ((db.data.users || []).some((u) => u && u.id === from.id)) return; // dicatat proses lain
+      sha = db.sha;
+    }
+    // GitHub gagal 2× → simpan lokal supaya angka tidak hilang total.
+    const local = await getJson(env, 'users:db', { total: 0, users: [] });
+    if (!(local.users || []).some((u) => u && u.id === from.id)) {
+      local.total = (Number(local.total) || 0) + 1;
+      local.users = [
+        ...(local.users || []),
+        { id: from.id, name: from.first_name || '', username: from.username || '', at: new Date().toISOString() },
+      ].slice(-USERS_DB_MAX);
+      await putJson(env, 'users:db', local);
+    }
+  } catch (_) {
+    /* pencatatan pengguna tidak boleh menggagalkan alur utama */
+  }
+}
+
+/* Total pengguna untuk menu/statistik: angka GitHub db dulu, dibandingkan
+   dengan index lokal — ambil yang terbesar agar tidak pernah menyusut. */
+async function totalUsers(env) {
+  const db = await loadUsersDb(env);
+  const localIndex = await getJson(env, 'users:index', []);
+  const localDb = await getJson(env, 'users:db', null);
+  const local = Math.max(Number(localDb?.total) || 0, Array.isArray(localIndex) ? localIndex.length : 0);
+  return {
+    total: Math.max(Number(db.data?.total) || 0, local),
+    via: db.via === 'github' ? 'github' : 'local',
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -1408,11 +1505,11 @@ async function statsLines(env) {
     direct: 0,
     errors: 0,
   });
-  const users = await getJson(env, 'users:index', []);
+  const tu = await totalUsers(env);
   const bans = await getJson(env, 'bans:index', []);
   return (
     `📊 <b>Statistik Bot</b>\n\n` +
-    `👥 Pengguna: <b>${users.length}</b>\n` +
+    `👥 Pengguna: <b>${tu.total}</b>${tu.via === 'github' ? '' : ' (lokal)'}\n` +
     `⬇️ Total unduhan: <b>${stats.downloads || 0}</b>\n` +
     `   • TikTok/Douyin: ${stats.tiktok || 0}\n` +
     `   • Direct: ${stats.direct || 0}\n` +
