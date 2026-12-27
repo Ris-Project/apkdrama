@@ -4139,26 +4139,32 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       height: 1.1,
       shadows: shadow,
     );
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: <Widget>[
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: <Widget>[
-            const SizedBox(
-              width: 13,
-              height: 12,
-              child: CustomPaint(painter: _TiktokNotePainter()),
-            ),
-            const SizedBox(width: 3),
-            const Text('TikTok', style: logoStyle),
-          ],
-        ),
-        const SizedBox(height: 1),
-        const Text('@RiswanTSM', style: handleStyle),
-      ],
+    // FittedBox scaleDown: di jendela mungil (mini player Windows 208x156,
+    // area video tinggal ±88 px) blok TikTok menyusut proporsional — tidak
+    // pernah overflow, seperti banner episode.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: <Widget>[
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: <Widget>[
+              const SizedBox(
+                width: 13,
+                height: 12,
+                child: CustomPaint(painter: _TiktokNotePainter()),
+              ),
+              const SizedBox(width: 3),
+              const Text('TikTok', style: logoStyle),
+            ],
+          ),
+          const SizedBox(height: 1),
+          const Text('@RiswanTSM', style: handleStyle),
+        ],
+      ),
     );
   }
 
