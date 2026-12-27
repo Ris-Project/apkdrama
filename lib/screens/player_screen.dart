@@ -449,8 +449,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   final ValueNotifier<Duration> _danmakuClock =
       ValueNotifier<Duration>(Duration.zero);
 
-  /// Jendela tampil satu baris subtitle Indonesia sejak cue muncul (ms).
-  static const int kSubtitleWindowMs = 3200;
+  /// Subtitle Indonesia menempel sampai cue berikutnya muncul, maksimal
+  /// selama ini sejak cue muncul (ms). Tujuannya menutupi subtitle China
+  /// yang menempel di video: tanpa jeda, teks China kelihatan di bawah.
+  static const int kSubtitleHoldMs = 8000;
 
   /// Cue lebih tua dari ini dianggap basi (akibat seek ke depan) dan tidak
   /// dibacakan TTS, supaya seek tidak memicu rentetan suara tertinggal.
@@ -3326,7 +3328,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     if (subtitleOn && index >= 0) {
       final DanmakuCue cue = _langCues[index];
       final int shownMs = position.inMilliseconds - cue.offsetMs;
-      final String? next = shownMs >= 0 && shownMs <= kSubtitleWindowMs
+      final String? next = shownMs >= 0 && shownMs <= kSubtitleHoldMs
           ? cue.text
           : null;
       if (_subtitleText.value != next) {
@@ -3866,49 +3868,78 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               if (!on) {
                 return const SizedBox.shrink();
               }
-              return ValueListenableBuilder<String?>(
-                valueListenable: _subtitleText,
-                builder: (BuildContext context, String? text, _) {
-                  if (text == null || text.isEmpty) {
-                    return const SizedBox.shrink();
-                  }
-                  return Align(
+              // Tirai bawah: subtitle China menempel permanen di piksel
+              // video (tidak bisa dihapus), jadi bagian bawah gambar
+              // digelapkan permanen selama subtitle Indonesia menyala
+              // supaya teks China tidak terbaca.
+              return Stack(
+                children: <Widget>[
+                  const Align(
                     alignment: Alignment.bottomCenter,
-                    child: Padding(
-                      padding: const EdgeInsets.only(
-                        bottom: 14,
-                        left: 16,
-                        right: 16,
-                      ),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 7,
-                        ),
+                    child: FractionallySizedBox(
+                      widthFactor: 1.0,
+                      heightFactor: 0.22,
+                      child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.55),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        constraints: const BoxConstraints(maxWidth: 560),
-                        child: Text(
-                          text,
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            height: 1.35,
-                            color: Colors.white,
-                            fontWeight: FontWeight.w500,
-                            shadows: <Shadow>[
-                              Shadow(blurRadius: 6, color: Colors.black),
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: <Color>[
+                              Colors.transparent,
+                              Color(0x59000000),
+                              Color(0xD9000000),
                             ],
+                            stops: <double>[0.0, 0.5, 1.0],
                           ),
                         ),
                       ),
                     ),
-                  );
-                },
+                  ),
+                  ValueListenableBuilder<String?>(
+                    valueListenable: _subtitleText,
+                    builder: (BuildContext context, String? text, _) {
+                      if (text == null || text.isEmpty) {
+                        return const SizedBox.shrink();
+                      }
+                      return Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: 14,
+                            left: 16,
+                            right: 16,
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.55),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            constraints: const BoxConstraints(maxWidth: 560),
+                            child: Text(
+                              text,
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 17,
+                                height: 1.35,
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600,
+                                shadows: <Shadow>[
+                                  Shadow(blurRadius: 6, color: Colors.black),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
               );
             },
           ),
