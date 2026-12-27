@@ -19,12 +19,16 @@ void main() {
       expect(WatermarkBurn.watermarkText, 'RiswanTSM');
     });
 
-    test('satu baris watermark: Episode N RiswanTSM', () {
-      // Permintaan pengguna: "Wartamax Episode 1 RiswanTSM" diganti
-      // "Episode 1 RiswanTSM" — tanpa kata Wartamax, tanpa pemisah,
-      // satu baris rapi di tengah-atas (sama di APK dan di galeri).
-      expect(WatermarkBurn.watermarkLine(1), 'Episode 1 RiswanTSM');
-      expect(WatermarkBurn.watermarkLine(12), 'Episode 12 RiswanTSM');
+    test('satu baris watermark: Episode N © RiswanTSM', () {
+      // Permintaan pengguna: "Episode 1 RiswanTSM" kini jadi
+      // "Episode 1 © RiswanTSM" — ada simbol © sebelum merek,
+      // satu banner rapi di bagian tengah (sama di APK dan di galeri).
+      expect(WatermarkBurn.watermarkLine(1), 'Episode 1 © RiswanTSM');
+      expect(WatermarkBurn.watermarkLine(12), 'Episode 12 © RiswanTSM');
+      expect(
+        WatermarkBurn.watermarkLine(1),
+        contains(WatermarkBurn.watermarkSeparator),
+      );
       expect(WatermarkBurn.watermarkLine(1), contains(WatermarkBurn.watermarkText));
     });
 
@@ -70,7 +74,7 @@ void main() {
       expect(ok, isTrue);
       final List<MethodCall> sent = calls ?? <MethodCall>[];
       expect(sent.single.method, 'wmBurn');
-      expect(sent.single.arguments['text'], 'Episode 3 RiswanTSM');
+      expect(sent.single.arguments['text'], 'Episode 3 © RiswanTSM');
     });
 
     test('channel menjawab false → burn gagal tanpa melempar', () async {

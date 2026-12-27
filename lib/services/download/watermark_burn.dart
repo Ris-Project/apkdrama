@@ -4,14 +4,16 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter/services.dart';
 
-/// Bakar watermark SATU baris "Episode N RiswanTSM" di TENGAH ATAS video
-/// (ikut nomor episode) ke dalam file (Android, Media3 Transformer di sisi
-/// native — lihat android/.../WatermarkBurner.kt).
+/// Bakar watermark banner "Episode N © RiswanTSM" di BAGIAN TENGAH-ATAS
+/// video (pusat banner ±24% dari tepi atas, ikut nomor episode) ke dalam
+/// file (Android, Media3 Transformer di sisi native — lihat
+/// android/.../WatermarkBurner.kt).
 ///
-/// Posisi & format SAMA PERSIS dengan overlay pemutar: satu baris teks
-/// tebal bergaya (outline hitam + isi putih) tepat di tengah-atas gambar
-/// video (permintaan pengguna: posisi di atas pas tengah-tengah, rapih,
-/// font tebal bergaya, sama di APK dan di galeri).
+/// Posisi & format SAMA PERSIS dengan overlay pemutar: banner bergaya
+/// (mahkota biru di atas teks, garis sayap biru di kiri-kanan, isi putih
+/// + merek biru muda, garis glow biru di bawah) pas di bagian tengah
+/// seperti gambar referensi (permintaan pengguna: "Episode 1 © RiswanTSM"
+/// di tengah gaya banner, rapih, sama di APK dan di galeri).
 ///
 /// Permintaan bakar saat masih ada render berjalan TIDAK ditolak di sisi
 /// native — masuk antrean — sehingga watermark TIDAK PERNAH hilang sambil
@@ -26,15 +28,18 @@ class WatermarkBurn {
 
   static const MethodChannel _channel = MethodChannel('apexduanju/wm');
 
-  /// Brand watermark (bagian akhir baris, setelah nomor episode).
+  /// Brand watermark (bagian akhir baris, setelah simbol ©).
   static const String watermarkText = 'RiswanTSM';
 
+  /// Simbol hak cipta di antara nomor episode dan merek.
+  static const String watermarkSeparator = '©';
+
   /// Satu baris watermark untuk episode [episodeNumber]:
-  /// `Episode <n> RiswanTSM` (permintaan pengguna — tanpa kata "Wartamax",
-  /// tanpa pemisah). Format sama dipakai overlay pemutar dan bakar unduhan
+  /// `Episode <n> © RiswanTSM` (permintaan pengguna — ada simbol ©
+  /// sebelum merek). Format sama dipakai overlay pemutar dan bakar unduhan
   /// supaya tampilan konsisten di APK dan di galeri.
   static String watermarkLine(int episodeNumber) =>
-      'Episode $episodeNumber $watermarkText';
+      'Episode $episodeNumber $watermarkSeparator $watermarkText';
 
   /// Pengujian: memaksa perilaku platform. Null = ikut [Platform.isAndroid]
   /// sungguhan; true/false menimpanya (host test bukan Android).

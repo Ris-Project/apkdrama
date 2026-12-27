@@ -122,7 +122,7 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
-        // Bakar watermark SATU baris "Episode N RiswanTSM" di TENGAH ATAS
+        // Bakar watermark banner "Episode N © RiswanTSM" di bagian tengah
         // video unduhan (Media3 Transformer). wmBurn: input→output dirender
         // ulang dengan overlay, selesai asinkron; permintaan saat ada export
         // berjalan masuk antrean, tidak ditolak. wmProgress: 0..1;
@@ -133,9 +133,9 @@ class MainActivity : FlutterActivity() {
                     "wmBurn" -> {
                         val input = call.argument<String>("input")
                         val output = call.argument<String>("output")
-                        // SATU baris watermark (mis. "Episode 1 RiswanTSM");
-                        // dirender native di TENGAH ATAS frame. Kosong =
-                        // dibatalkan (pemanggil memakai file asli).
+                        // SATU baris watermark (mis. "Episode 1 © RiswanTSM");
+                        // dirender sebagai banner di BAGIAN TENGAH frame.
+                        // Kosong = dibatalkan (pemanggil memakai file asli).
                         val text = call.argument<String>("text") ?: ""
                         val jobId = call.argument<String>("jobId") ?: output ?: ""
                         if (input.isNullOrEmpty() || output.isNullOrEmpty()) {

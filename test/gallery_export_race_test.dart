@@ -122,6 +122,6 @@ void main() {
       dramaTitle: 'Drama Race',
       episodeNumber: 7,
     );
-    expect(wmBurnCalls.single, 'Episode 7 RiswanTSM');
+    expect(wmBurnCalls.single, 'Episode 7 © RiswanTSM');
   });
 }

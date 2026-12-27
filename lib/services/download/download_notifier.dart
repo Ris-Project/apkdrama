@@ -112,7 +112,7 @@ class DownloadNotifier {
         'Tersimpan di galeri',
         '$dramaTitle - Episode $episodeNumber ada di galeri '
             '(Movies/ApexDrama) dengan watermark Episode $episodeNumber '
-            'RiswanTSM.',
+            '© RiswanTSM.',
         NotificationDetails(android: androidDetails),
       );
     } catch (error) {

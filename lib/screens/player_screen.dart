@@ -3949,13 +3949,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     );
   }
 
-  /// Watermark "Episode N RiswanTSM" (permintaan pengguna): SATU baris rapi
-  /// tepat di TENGAH ATAS area video (di dalam bingkai gambar), mengikuti
-  /// nomor episode yang sedang diputar (contoh: "Episode 1 RiswanTSM").
-  /// Font tebal bergaya: outline hitam + isi putih w900 — tampilan SAMA
-  /// PERSIS dengan watermark yang dibakar ke video galeri. Di semua mode
-  /// pemutar: potret, layar penuh, TV, maupun desktop; IgnorePointer supaya
-  /// tidak pernah mengganggu gestur pemutar.
+  /// Watermark banner "Episode N © RiswanTSM" (permintaan pengguna): banner
+  /// bergaya di BAGIAN TENGAH area video (pusat banner ±24% dari tepi atas,
+  /// seperti gambar referensi), mengikuti nomor episode yang sedang diputar.
+  /// Gaya banner: ikon mahkota biru di atas, garis sayap biru di kiri-kanan
+  /// teks dua warna ("Episode N ©" putih + merek biru muda, outline gelap
+  /// w900), dan garis glow biru bercahaya di bawah — tampilan SAMA PERSIS
+  /// dengan watermark yang dibakar ke video galeri. Di semua mode pemutar:
+  /// potret, layar penuh, TV, maupun desktop; IgnorePointer supaya tidak
+  /// pernah mengganggu gestur pemutar.
   Widget _buildWatermark() {
     return Positioned.fromRect(
       rect: danmakuVideoRect(
@@ -3965,62 +3967,129 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       ),
       child: IgnorePointer(
         child: Align(
-          alignment: Alignment.topCenter,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: _watermarkStyledText(
-              // Ikut episode aktif: berganti otomatis saat pindah episode
-              // (semua jalur ganti episode mengubah _episode via setState).
-              WatermarkBurn.watermarkLine(_episode),
-            ),
+          // Bagian tengah seperti gambar referensi: pusat banner ±24% dari
+          // tepi atas area video (Alignment.y -1 = tepi atas, 1 = tepi bawah).
+          alignment: const Alignment(0, -0.52),
+          child: _watermarkBanner(
+            // Ikut episode aktif: berganti otomatis saat pindah episode
+            // (semua jalur ganti episode mengubah _episode via setState).
+            WatermarkBurn.watermarkLine(_episode),
           ),
         ),
       ),
     );
   }
 
-  /// Teks watermark bergaya: lapisan outline hitam (stroke) di bawah +
-  /// isi putih tebal w900 di atas, dengan bayangan lembut — terbaca jelas
-  /// di gambar terang maupun gelap, dan senada dengan hasil bakar galeri.
-  Widget _watermarkStyledText(String text) {
+  /// Banner watermark bergaya (senada dengan hasil bakar galeri):
+  /// mahkota biru di atas, baris teks dua warna ber-outline gelap dengan
+  /// sayap biru di kiri-kanan, dan garis glow biru di bawah — terbaca jelas
+  /// di gambar terang maupun gelap.
+  Widget _watermarkBanner(String text) {
+    // Pecah jadi bagian awal ("Episode N © ") dan merek ("RiswanTSM") yang
+    // diberi warna biru muda; pemisahan gagal aman — semua teks jadi putih.
+    final String brand = WatermarkBurn.watermarkText;
+    final int brandIndex = text.lastIndexOf(brand);
+    final String head = brandIndex > 0 ? text.substring(0, brandIndex) : text;
+    final String tail = brandIndex > 0 ? text.substring(brandIndex) : '';
+
     const TextStyle base = TextStyle(
       fontSize: 18,
       height: 1.15,
       fontWeight: FontWeight.w900,
       letterSpacing: 1.1,
     );
-    return Stack(
-      children: <Widget>[
-        // Lapisan outline hitam (agar teks tetap tegas di gambar terang).
-        Text(
-          text,
-          style: base.copyWith(
-            foreground:
-                Paint()
-                  ..style = PaintingStyle.stroke
-                  ..strokeWidth = 3.2
-                  ..strokeCap = StrokeCap.round
-                  ..strokeJoin = StrokeJoin.round
-                  ..color = const Color(0xD9000000),
-          ),
+    // Lapisan outline gelap (agar teks tetap tegas di gambar terang).
+    final TextStyle outline =
+        base.copyWith(
+          foreground:
+              Paint()
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = 3.2
+                ..strokeCap = StrokeCap.round
+                ..strokeJoin = StrokeJoin.round
+                ..color = const Color(0xD9000A1E),
+        );
+    // Lapisan isi putih + bayangan lembut.
+    final TextStyle fillWhite =
+        base.copyWith(
+          color: Colors.white,
+          shadows: const <Shadow>[Shadow(blurRadius: 6, color: Colors.black54)],
+        );
+    // Merek diberi warna biru muda seperti gambar referensi.
+    final TextStyle fillBrand = fillWhite.copyWith(
+      color: const Color(0xFF7ECBFF),
+    );
+
+    // FittedBox scaleDown: bila area video lebih sempit dari banner (mini
+    // player, mode desktop sempit, teks sistem sangat besar) banner menyusut
+    // proporsional — tidak pernah overflow, tetap rapi seperti referensi.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: IntrinsicWidth(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: <Widget>[
+            // Mahkota biru di atas teks (ikon gaya banner).
+            SizedBox(
+              width: 17,
+              height: 13,
+              child: CustomPaint(painter: _WatermarkCrownPainter()),
+            ),
+            const SizedBox(height: 2),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                // Sayap biru di kiri teks (menyempit ke arah luar).
+                SizedBox(
+                  width: 26,
+                  height: 10,
+                  child: CustomPaint(
+                    painter: _WatermarkWingPainter(flip: false),
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Stack(
+                  children: <Widget>[
+                    Text.rich(
+                      TextSpan(
+                        children: <InlineSpan>[
+                          TextSpan(text: head, style: outline),
+                          TextSpan(text: tail, style: outline),
+                        ],
+                      ),
+                    ),
+                    Text.rich(
+                      TextSpan(
+                        children: <InlineSpan>[
+                          TextSpan(text: head, style: fillWhite),
+                          TextSpan(text: tail, style: fillBrand),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(width: 5),
+                // Sayap biru di kanan teks (cermin kiri).
+                SizedBox(
+                  width: 26,
+                  height: 10,
+                  child: CustomPaint(
+                    painter: _WatermarkWingPainter(flip: true),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 3),
+            // Garis glow biru bercahaya di bawah banner (lebar penuh banner).
+            SizedBox(
+              height: 5,
+              width: double.infinity,
+              child: CustomPaint(painter: _WatermarkGlowPainter()),
+            ),
+          ],
         ),
-        // Lapisan isi putih + bayangan lembut.
-        Text(
-          text,
-          style: base.copyWith(
-            color: Colors.white,
-            shadows: const <Shadow>[
-              Shadow(blurRadius: 6, color: Colors.black54),
-              Shadow(blurRadius: 12, color: Colors.black45),
-              Shadow(
-                blurRadius: 1,
-                color: Colors.black,
-                offset: Offset(1, 1),
-              ),
-            ],
-          ),
-        ),
-      ],
+      ),
     );
   }
 
@@ -5268,9 +5337,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                   },
                             ),
                           ),
-                        // Watermark "Episode N RiswanTSM" tengah-atas: ikut
-                        // episode aktif, semua mode pemutar, tampilan sama
-                        // persis dengan video hasil unduhan di galeri.
+                        // Watermark banner "Episode N © RiswanTSM" di bagian
+                        // tengah: ikut episode aktif, semua mode pemutar,
+                        // tampilan sama persis dengan video hasil unduhan
+                        // di galeri.
                         _buildWatermark(),
                       ] else
                         Positioned.fill(
@@ -7622,4 +7692,169 @@ class _EscapableSliderState extends State<_EscapableSlider> {
 
   @override
   Widget build(BuildContext context) => widget.builder(_node);
+}
+
+/// Mahkota biru bergaya di atas banner watermark (senada gambar referensi):
+/// badan mahkota tiga puncak + alas, isi gradien biru muda, garis tepi biru.
+class _WatermarkCrownPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Kotak gambar 100 x 78 dipetakan ke ukuran widget.
+    double x(double v) => v * size.width / 100;
+    double y(double v) => v * size.height / 78;
+
+    final Paint fill =
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[Color(0xFFDCF2FF), Color(0xFF4FB2F7)],
+          ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
+    final Paint edge =
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = size.height * 0.06
+          ..strokeJoin = StrokeJoin.round
+          ..color = const Color(0xFF2E86D9);
+
+    final Path body =
+        Path()
+          ..moveTo(x(12), y(62))
+          ..lineTo(x(12), y(24))
+          ..lineTo(x(31), y(40))
+          ..lineTo(x(50), y(12))
+          ..lineTo(x(69), y(40))
+          ..lineTo(x(88), y(24))
+          ..lineTo(x(88), y(62))
+          ..close();
+    canvas.drawPath(body, fill);
+    canvas.drawPath(body, edge);
+
+    final RRect base =
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(x(6), y(65), x(88), y(10)),
+          Radius.circular(y(4)),
+        );
+    canvas.drawRRect(base, fill);
+    canvas.drawRRect(base, edge);
+
+    // Tiga bulatan di ujung puncak mahkota.
+    void bulatan(double cx, double cy, double r) {
+      final Offset c = Offset(x(cx), y(cy));
+      canvas.drawCircle(c, x(r), fill);
+      canvas.drawCircle(c, x(r), edge);
+    }
+
+    bulatan(12, 24, 6);
+    bulatan(50, 12, 6.5);
+    bulatan(88, 24, 6);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Sayap biru di sisi kiri/kanan teks banner: dua garis menyempit ke arah
+/// luar (seperti garis kecepatan), gradien memudar ke ujung luar.
+class _WatermarkWingPainter extends CustomPainter {
+  _WatermarkWingPainter({required this.flip});
+
+  /// true = cermin (sayap kanan), false = sayap kiri.
+  final bool flip;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    if (flip) {
+      canvas.translate(size.width, 0);
+      canvas.scale(-1, 1);
+    }
+    final Paint paint =
+        Paint()
+          ..shader = LinearGradient(
+            colors: const <Color>[Color(0x006ECFFF), Color(0xFF6ECFFF)],
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+          ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
+    final Path atas =
+        Path()
+          ..moveTo(size.width, size.height * 0.18)
+          ..lineTo(size.width * 0.20, size.height * 0.42)
+          ..lineTo(size.width, size.height * 0.48)
+          ..close();
+    final Path bawah =
+        Path()
+          ..moveTo(size.width, size.height * 0.56)
+          ..lineTo(0, size.height * 0.82)
+          ..lineTo(size.width, size.height * 0.92)
+          ..close();
+    canvas.drawPath(atas, paint);
+    canvas.drawPath(bawah, paint);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _WatermarkWingPainter oldDelegate) =>
+      oldDelegate.flip != flip;
+}
+
+/// Garis glow biru bercahaya di bawah banner watermark: gradien transparan
+/// - biru - putih di tengah - biru - transparan, dengan bintang kecil di
+/// tengah seperti gambar referensi.
+class _WatermarkGlowPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double w = size.width;
+    final double cy = size.height / 2;
+    final Rect area = Rect.fromLTWH(0, 0, w, size.height);
+    Shader shader() => const LinearGradient(
+      colors: <Color>[
+        Color(0x0037B6FF),
+        Color(0xFF37B6FF),
+        Color(0xFFE8F7FF),
+        Color(0xFFFFFFFF),
+        Color(0xFF37B6FF),
+        Color(0x0037B6FF),
+      ],
+      stops: <double>[0.0, 0.32, 0.46, 0.5, 0.68, 1.0],
+    ).createShader(area);
+
+    // Lapisan glow (kabur) di bawah garis inti.
+    canvas.drawLine(
+      Offset(w * 0.02, cy),
+      Offset(w * 0.98, cy),
+      Paint()
+        ..shader = shader()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = size.height * 0.6
+        ..strokeCap = StrokeCap.round
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+    );
+    // Garis inti terang.
+    canvas.drawLine(
+      Offset(w * 0.02, cy),
+      Offset(w * 0.98, cy),
+      Paint()
+        ..shader = shader()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = size.height * 0.34
+        ..strokeCap = StrokeCap.round,
+    );
+    // Bintang kecil bercahaya tepat di tengah garis.
+    canvas.drawCircle(
+      Offset(w / 2, cy),
+      size.height * 0.62,
+      Paint()
+        ..color = const Color(0xAA9FE4FF)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+    );
+    canvas.drawCircle(
+      Offset(w / 2, cy),
+      size.height * 0.34,
+      Paint()..color = Colors.white,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

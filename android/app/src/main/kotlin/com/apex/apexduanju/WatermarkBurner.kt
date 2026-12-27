@@ -4,7 +4,11 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -33,11 +37,13 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Membakar (burn-in) watermark SATU baris "Episode N RiswanTSM" — teks
- * tebal bergaya (outline hitam + isi putih) — tepat di TENGAH ATAS gambar
- * video hasil unduhan, posisi & format SAMA dengan overlay pemutar
- * (permintaan pengguna: di atas pas tengah-tengah, rapih, sama di APK dan
- * di galeri).
+ * Membakar (burn-in) watermark banner "Episode N © RiswanTSM" — banner
+ * bergaya (mahkota biru di atas teks, garis sayap biru di kiri-kanan, isi
+ * putih + merek biru muda, garis glow biru bercahaya di bawah) di BAGIAN
+ * TENGAH gambar video hasil unduhan (pusat banner ±24% dari tepi atas,
+ * seperti gambar referensi), posisi & format SAMA dengan overlay pemutar
+ * (permintaan pengguna: "Episode 1 © RiswanTSM" di tengah gaya banner,
+ * rapih, sama di APK dan di galeri).
  *
  * Pemutar menampilkan watermark sebagai overlay Flutter — itu hanya lapisan
  * tampilan, TIDAK ikut tersimpan di file. Supaya video yang diunduh (yang
@@ -46,7 +52,7 @@ import java.util.concurrent.ConcurrentHashMap
  * - hard-accelerated (MediaCodec encode/decode), tanpa FFmpeg sehingga APK
  *   hanya bertambah beberapa MB, bukan 100+ MB;
  * - audio ikut diteruskan (transcode AAC standar);
- * - satu bitmap berisi satu baris teks bergaya, diposisikan tengah-atas.
+ * - satu bitmap berisi banner bergaya, diposisikan di bagian tengah frame.
  *
  * PENTING — konvensi anchor Media3: `StaticOverlaySettings` memakai
  * Normalised Device Coordinates, rentang -1..1 dengan y=1 itu ATAS
@@ -122,13 +128,14 @@ object WatermarkBurner {
     /**
      * Mulai membakar watermark: [input] dirender ulang menjadi [output].
      *
-     * [text] adalah SATU baris watermark (mis. "Episode 1 RiswanTSM") yang
-     * dirender di TENGAH ATAS frame; kosong → tidak ada watermark untuk
-     * dibakar (langsung `false`, pemanggil memakai file asli). Bila masih
-     * ada export berjalan, permintaan masuk antrean FIFO dan [result]
-     * dijawab begitu giliran tiba dan prosesnya selesai — tidak pernah
-     * ditolak. Harus dipanggil di main thread (MethodChannel handler).
-     * [jobId] membedakan tiap panggilan (dipakai untuk progress dan cancel).
+     * [text] adalah SATU baris watermark (mis. "Episode 1 © RiswanTSM") yang
+     * dirender sebagai banner di BAGIAN TENGAH frame; kosong → tidak ada
+     * watermark untuk dibakar (langsung `false`, pemanggil memakai file
+     * asli). Bila masih ada export berjalan, permintaan masuk antrean FIFO
+     * dan [result] dijawab begitu giliran tiba dan prosesnya selesai —
+     * tidak pernah ditolak. Harus dipanggil di main thread (MethodChannel
+     * handler). [jobId] membedakan tiap panggilan (dipakai untuk progress
+     * dan cancel).
      */
     fun burn(
         context: Context,
@@ -191,13 +198,15 @@ object WatermarkBurner {
             }
         }
         try {
-            // Satu baris watermark "Episode N RiswanTSM" — teks bergaya,
-            // TENGAH ATAS frame.
+            // Banner watermark "Episode N © RiswanTSM" — gaya banner
+            // (mahkota + sayap + glow), BAGIAN TENGAH frame.
             //
             // Anchor memakai NDC (-1..1, y=1 = ATAS — lihat doc kelas):
             // background (0,1) = tengah-atas frame; overlay (0,1) = tengah-
             // atas bitmap. Jadi tepi atas bitmap pas di tepi atas frame dan
-            // jarak dari tepi atas dikontrol oleh padY di dalam bitmap.
+            // jarak dari tepi atas — offset ke bagian tengah (pusat banner
+            // ±24% dari tepi atas) — ikut dirender di dalam bitmap (pad
+            // atas), sama persis dengan overlay pemutar.
             val bitmap = buildWatermarkBitmap(request.input, request.text)
             val overlay = BitmapOverlay.createStaticBitmapOverlay(
                 bitmap,
@@ -353,56 +362,294 @@ object WatermarkBurner {
         )
     }
 
+    /** Proporsi banner (kali ukuran font) — senada overlay pemutar. */
+    private const val WING_W_F = 1.78f
+    private const val WING_H_F = 0.61f
+    private const val WING_GAP_F = 0.28f
+    private const val CROWN_W_F = 1.22f
+    private const val CROWN_H_F = 0.94f
+    private const val CROWN_GAP_F = 0.17f
+    private const val GLOW_GAP_F = 0.17f
+    private const val GLOW_THICK_F = 0.11f
+    private const val SPACE_F = 0.30f
+
+    /** Simbol hak cipta pemisah nomor episode dan merek. */
+    private const val WATERMARK_SEPARATOR = '©'
+
+    /** Posisi vertikal PUSAT banner: 24% dari tepi atas frame (referensi). */
+    private const val BANNER_CENTER_Y_FRACTION = 0.24f
+
+    /** Warna biru muda merek "RiswanTSM" (senada overlay pemutar). */
+    private val BRAND_BLUE: Int = 0xFF7ECBFF.toInt()
+
     /**
-     * Bitmap watermark bergaya (senada dengan overlay pemutar): teks putih
-     * tebal dengan OUTLINE hitam + bayangan, transparan di luar teks.
-     * Ukuran teks ~5.5% sisi pendek video (jelas terbaca, sesuai permintaan
-     * "dibesarkan"); jarak tepi atas ikut dirender di dalam bitmap (padY)
-     * sehingga penempatan cukup dengan anchor tengah-atas NDC (0, 1).
+     * Bitmap banner watermark bergaya (SAMA PERSIS dengan overlay pemutar):
+     * mahkota biru gradien di atas teks, teks dua warna ber-outline gelap
+     * ("Episode N ©" putih + merek "RiswanTSM" biru muda) dengan sayap biru
+     * di kiri-kanan, dan garis glow biru bercahaya di bawah; transparan di
+     * luar banner. Ukuran teks ~5.5% sisi pendek video (jelas terbaca,
+     * sesuai permintaan "dibesarkan"); pusat banner diposisikan ±24% dari
+     * tepi atas frame (bagian tengah, seperti gambar referensi) — jarak itu
+     * ikut dirender di dalam bitmap (pad atas) sehingga penempatan tetap
+     * cukup dengan anchor tengah-atas NDC (0, 1). Posisi & gaya identik
+     * dengan `_watermarkBanner` di pemutar (lib/screens/player_screen.dart).
      */
     private fun buildWatermarkBitmap(input: String, text: String): Bitmap {
-        val (shortSide, _) = readVideoSize(input)
-        val fontSize = (shortSide * 0.055f).coerceIn(26f, 150f)
+        val (frameW, frameH) = readVideoSize(input)
+        val shortSide = minOf(frameW, frameH)
+        var fontSize = (shortSide * 0.055f).coerceIn(26f, 150f)
         // Font paling tebal di Android: sans-serif-black; bila tidak ada,
         // sistem otomatis jatuh ke default (tanpa crash). Nama lokal sengaja
         // bukan "typeface" supaya tidak menabrak properti Paint di apply.
         val blackTypeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
-        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = fontSize
-            typeface = blackTypeface
-            color = Color.WHITE
-            letterSpacing = 0.06f
-            setShadowLayer(
-                fontSize * 0.14f,
-                fontSize * 0.03f,
-                fontSize * 0.03f,
-                Color.argb(180, 0, 0, 0),
-            )
-        }
-        val outline = Paint(fill).apply {
-            style = Paint.Style.STROKE
-            color = Color.argb(215, 0, 0, 0)
-            strokeWidth = fontSize * 0.14f
-            strokeJoin = Paint.Join.ROUND
-            strokeCap = Paint.Cap.ROUND
-            clearShadowLayer()
-        }
-        val metrics = fill.fontMetrics
-        val padX = fontSize * 0.55f
-        val padY = fontSize * 0.45f
-        val width = (fill.measureText(text) + padX * 2).toInt().coerceAtLeast(1)
-        val height =
-            (-metrics.ascent + metrics.descent + padY * 2).toInt().coerceAtLeast(1)
+
+        // Pecah baris jadi bagian awal ("Episode N ©") + merek ("RiswanTSM")
+        // yang diberi warna biru muda — pemisahan gagal aman: semua putih.
+        val sepIndex = text.lastIndexOf(WATERMARK_SEPARATOR)
+        val head = if (sepIndex >= 0) text.substring(0, sepIndex + 1) else text
+        val brand = if (sepIndex >= 0) text.substring(sepIndex + 1).trim() else ""
+
+        // Ukuran teks awal untuk menghitung lebar banner; bila lebih lebar
+        // dari 96% lebar frame, semua ukuran diskala menyusut (semua ukuran
+        // banner proporsional terhadap fontSize, jadi cukup satu faktor).
+        val measure =
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                textSize = fontSize
+                typeface = blackTypeface
+                letterSpacing = 0.06f
+            }
+        val headW0 = measure.measureText(head)
+        val brandW0 = if (brand.isEmpty()) 0f else measure.measureText(brand)
+        val spaceW0 = if (brand.isEmpty()) 0f else fontSize * SPACE_F
+        val rowW0 = headW0 + spaceW0 + brandW0 + 2f * (WING_W_F + WING_GAP_F) * fontSize
+        fontSize *= minOf(1f, frameW * 0.96f / rowW0)
+
+        val fillWhite =
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                textSize = fontSize
+                typeface = blackTypeface
+                color = Color.WHITE
+                letterSpacing = 0.06f
+                setShadowLayer(
+                    fontSize * 0.14f,
+                    fontSize * 0.03f,
+                    fontSize * 0.03f,
+                    Color.argb(180, 0, 0, 0),
+                )
+            }
+        val fillBrand = Paint(fillWhite).apply { color = BRAND_BLUE }
+        val outline =
+            Paint(fillWhite).apply {
+                style = Paint.Style.STROKE
+                color = Color.argb(215, 0, 0, 0)
+                strokeWidth = fontSize * 0.14f
+                strokeJoin = Paint.Join.ROUND
+                strokeCap = Paint.Cap.ROUND
+                clearShadowLayer()
+            }
+
+        val metrics = fillWhite.fontMetrics
+        val textH = -metrics.ascent + metrics.descent
+        val headW = fillWhite.measureText(head)
+        val brandW = if (brand.isEmpty()) 0f else fillBrand.measureText(brand)
+        val spaceW = if (brand.isEmpty()) 0f else fontSize * SPACE_F
+        val textW = headW + spaceW + brandW
+        val wingW = fontSize * WING_W_F
+        val wingH = fontSize * WING_H_F
+        val wingGap = fontSize * WING_GAP_F
+        val rowW = textW + 2f * (wingGap + wingW)
+        val crownW = fontSize * CROWN_W_F
+        val crownH = fontSize * CROWN_H_F
+        val crownGap = fontSize * CROWN_GAP_F
+        val glowGap = fontSize * GLOW_GAP_F
+        val glowThick = fontSize * GLOW_THICK_F
+        val glowBlur = fontSize * 0.5f
+        val bannerH = crownH + crownGap + textH + glowGap + glowThick
+
+        // Pusat banner ±24% dari tepi atas frame; pad atas = jarak tepi atas
+        // bitmap → atas banner (bitmap dianchor tepi atas ke tepi atas frame).
+        val padTop = (frameH * BANNER_CENTER_Y_FRACTION - bannerH / 2f)
+            .coerceAtLeast(fontSize * 0.4f)
+        val padX = fontSize * 0.8f + glowBlur
+        val padBottom = fontSize * 0.6f
+        val width = (rowW + padX * 2f).toInt().coerceAtLeast(1)
+        val height = (padTop + bannerH + padBottom).toInt().coerceAtLeast(1)
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val baseline = padY - metrics.ascent
-        // Outline hitam dulu (di bawah), lalu isi putih di atasnya.
-        canvas.drawText(text, padX, baseline, outline)
-        canvas.drawText(text, padX, baseline, fill)
+        val cx = width / 2f
+
+        // --- Mahkota biru di atas teks ------------------------------------
+        drawCrown(canvas, cx, padTop, crownW, crownH)
+
+        // --- Baris teks dua warna + sayap biru kiri-kanan ------------------
+        val rowTop = padTop + crownH + crownGap
+        val baseline = rowTop - metrics.ascent
+        val rowCenterY = rowTop + textH / 2f
+        val tx = cx - textW / 2f
+
+        drawWing(canvas, tx - wingGap - wingW, rowCenterY - wingH / 2f, wingW, wingH, true)
+        drawWing(canvas, tx + textW + wingGap, rowCenterY - wingH / 2f, wingW, wingH, false)
+
+        // Outline gelap dulu (di bawah), lalu isi dua warna di atasnya.
+        canvas.drawText(head, tx, baseline, outline)
+        if (brand.isNotEmpty()) {
+            canvas.drawText(brand, tx + headW + spaceW, baseline, outline)
+        }
+        canvas.drawText(head, tx, baseline, fillWhite)
+        if (brand.isNotEmpty()) {
+            canvas.drawText(brand, tx + headW + spaceW, baseline, fillBrand)
+        }
+
+        // --- Garis glow biru bercahaya di bawah banner ---------------------
+        val glowY = rowTop + textH + glowGap + glowThick / 2f
+        val glowX0 = cx - rowW / 2f + glowThick
+        val glowX1 = cx + rowW / 2f - glowThick
+        val glowShader =
+            LinearGradient(
+                cx - rowW / 2f, glowY, cx + rowW / 2f, glowY,
+                intArrayOf(
+                    0x0037B6FF.toInt(),
+                    0xFF37B6FF.toInt(),
+                    0xFFE8F7FF.toInt(),
+                    0xFFFFFFFF.toInt(),
+                    0xFF37B6FF.toInt(),
+                    0x0037B6FF.toInt(),
+                ),
+                floatArrayOf(0f, 0.32f, 0.46f, 0.5f, 0.68f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+        // Lapisan glow (kabur) — Canvas bitmap adalah canvas software,
+        // jadi setShadowLayer bekerja untuk semua bentuk, bukan hanya teks.
+        val glowPaint =
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = glowShader
+                style = Paint.Style.STROKE
+                strokeWidth = glowThick
+                strokeCap = Paint.Cap.ROUND
+                setShadowLayer(glowBlur, 0f, 0f, Color.argb(120, 55, 182, 255))
+            }
+        canvas.drawLine(glowX0, glowY, glowX1, glowY, glowPaint)
+        // Garis inti terang di atas glow.
+        val corePaint =
+            Paint(glowPaint).apply {
+                clearShadowLayer()
+                strokeWidth = glowThick * 0.55f
+            }
+        canvas.drawLine(glowX0, glowY, glowX1, glowY, corePaint)
+        // Bintang kecil bercahaya tepat di tengah garis.
+        canvas.drawCircle(
+            cx, glowY, glowThick * 0.9f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.argb(170, 159, 228, 255)
+                setShadowLayer(fontSize * 0.3f, 0f, 0f, Color.argb(150, 90, 200, 255))
+            },
+        )
+        canvas.drawCircle(
+            cx, glowY, glowThick * 0.5f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE },
+        )
         return bitmap
     }
 
-    /** Baca resolusi video; fallback 1080x1920 bila metadata tidak terbaca. */
+    /**
+     * Mahkota biru gradien dengan garis tepi biru — badan tiga puncak +
+     * alas + tiga bulatan di ujung puncak, digambar dalam kotak di atas
+     * teks banner (koordinat sama dengan `_WatermarkCrownPainter` di
+     * pemutar: kotak kertas 100 x 78).
+     */
+    private fun drawCrown(canvas: Canvas, cx: Float, top: Float, w: Float, h: Float) {
+        val left = cx - w / 2f
+        fun fx(u: Float) = left + u / 100f * w
+        fun fy(v: Float) = top + v / 78f * h
+        val fill =
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = LinearGradient(
+                    0f, top, 0f, top + h,
+                    intArrayOf(0xFFDCF2FF.toInt(), 0xFF4FB2F7.toInt()),
+                    null,
+                    Shader.TileMode.CLAMP,
+                )
+            }
+        val edge =
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = h * 0.06f
+                strokeJoin = Paint.Join.ROUND
+                color = 0xFF2E86D9.toInt()
+            }
+        val body =
+            Path().apply {
+                moveTo(fx(12f), fy(62f))
+                lineTo(fx(12f), fy(24f))
+                lineTo(fx(31f), fy(40f))
+                lineTo(fx(50f), fy(12f))
+                lineTo(fx(69f), fy(40f))
+                lineTo(fx(88f), fy(24f))
+                lineTo(fx(88f), fy(62f))
+                close()
+            }
+        canvas.drawPath(body, fill)
+        canvas.drawPath(body, edge)
+        val base = RectF(fx(6f), fy(65f), fx(94f), fy(75f))
+        canvas.drawRoundRect(base, h * 0.06f, h * 0.06f, fill)
+        canvas.drawRoundRect(base, h * 0.06f, h * 0.06f, edge)
+        // Tiga bulatan di ujung puncak mahkota.
+        val tips = listOf(Triple(12f, 24f, 6f), Triple(50f, 12f, 6.5f), Triple(88f, 24f, 6f))
+        for ((u, v, r) in tips) {
+            canvas.drawCircle(fx(u), fy(v), r / 100f * w, fill)
+            canvas.drawCircle(fx(u), fy(v), r / 100f * w, edge)
+        }
+    }
+
+    /**
+     * Sayap biru di sisi banner: dua garis menyempit ke arah luar (seperti
+     * garis kecepatan) yang memudar ke ujung luar — koordinat sama dengan
+     * `_WatermarkWingPainter` di pemutar. [leftSide] = true untuk sayap
+     * kiri (ujung luar di kiri), false untuk sayap kanan (cermin).
+     */
+    private fun drawWing(
+        canvas: Canvas,
+        left: Float,
+        top: Float,
+        w: Float,
+        h: Float,
+        leftSide: Boolean,
+    ) {
+        val outer = if (leftSide) left else left + w
+        val inner = if (leftSide) left + w else left
+        fun fy(v: Float) = top + v * h
+        val wing =
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = LinearGradient(
+                    outer, top, inner, top,
+                    intArrayOf(0x006ECFFF.toInt(), 0xFF6ECFFF.toInt()),
+                    null,
+                    Shader.TileMode.CLAMP,
+                )
+            }
+        val atas =
+            Path().apply {
+                moveTo(inner, fy(0.18f))
+                lineTo(outer + (inner - outer) * 0.2f, fy(0.42f))
+                lineTo(inner, fy(0.48f))
+                close()
+            }
+        val bawah =
+            Path().apply {
+                moveTo(inner, fy(0.56f))
+                lineTo(outer, fy(0.82f))
+                lineTo(inner, fy(0.92f))
+                close()
+            }
+        canvas.drawPath(atas, wing)
+        canvas.drawPath(bawah, wing)
+    }
+
+    /**
+     * Baca resolusi frame video sesuai orientasi tampil (lebar, tinggi) —
+     * dipakai untuk memposisikan pusat banner dan membatasi lebarnya;
+     * fallback 1080x1920 (potret) bila metadata tidak terbaca.
+     */
     private fun readVideoSize(input: String): Pair<Int, Int> {
         val retriever = MediaMetadataRetriever()
         try {
@@ -413,7 +660,14 @@ object WatermarkBurner {
             val height = retriever
                 .extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
                 ?.toIntOrNull() ?: 1920
-            return Pair(minOf(width, height), maxOf(width, height))
+            val rotation = retriever
+                .extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)
+                ?.toIntOrNull() ?: 0
+            return if (rotation == 90 || rotation == 270) {
+                Pair(height, width)
+            } else {
+                Pair(width, height)
+            }
         } catch (_: Exception) {
             return Pair(1080, 1920)
         } finally {
