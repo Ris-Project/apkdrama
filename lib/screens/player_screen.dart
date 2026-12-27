@@ -3950,7 +3950,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   }
 
   /// Watermark banner "Episode N © RiswanTSM" (permintaan pengguna): banner
-  /// bergaya di BAGIAN TENGAH area video (pusat banner ±24% dari tepi atas,
+  /// bergaya di BAGIAN TENGAH area video (pusat banner ±19% dari tepi atas,
   /// seperti gambar referensi), mengikuti nomor episode yang sedang diputar.
   /// Gaya banner: ikon mahkota biru di atas, garis sayap biru di kiri-kanan
   /// teks dua warna ("Episode N ©" putih + merek biru muda, outline gelap
@@ -3967,9 +3967,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       ),
       child: IgnorePointer(
         child: Align(
-          // Bagian tengah seperti gambar referensi: pusat banner ±24% dari
-          // tepi atas area video (Alignment.y -1 = tepi atas, 1 = tepi bawah).
-          alignment: const Alignment(0, -0.52),
+          // Bagian tengah naik sedikit (permintaan "ke atasin sedikit lagi"):
+          // pusat banner ±19% dari tepi atas area video (Alignment.y -1 =
+          // tepi atas, 1 = tepi bawah; y = 2 × 0,19 - 1 = -0,62).
+          alignment: const Alignment(0, -0.62),
           child: _watermarkBanner(
             // Ikut episode aktif: berganti otomatis saat pindah episode
             // (semua jalur ganti episode mengubah _episode via setState).

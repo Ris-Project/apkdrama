@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter/services.dart';
 
 /// Bakar watermark banner "Episode N © RiswanTSM" di BAGIAN TENGAH-ATAS
-/// video (pusat banner ±24% dari tepi atas, ikut nomor episode) ke dalam
+/// video (pusat banner ±19% dari tepi atas, ikut nomor episode) ke dalam
 /// file (Android, Media3 Transformer di sisi native — lihat
 /// android/.../WatermarkBurner.kt).
 ///

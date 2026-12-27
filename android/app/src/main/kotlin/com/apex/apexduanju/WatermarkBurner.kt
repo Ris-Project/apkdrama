@@ -40,7 +40,7 @@ import java.util.concurrent.ConcurrentHashMap
  * Membakar (burn-in) watermark banner "Episode N © RiswanTSM" — banner
  * bergaya (mahkota biru di atas teks, garis sayap biru di kiri-kanan, isi
  * putih + merek biru muda, garis glow biru bercahaya di bawah) di BAGIAN
- * TENGAH gambar video hasil unduhan (pusat banner ±24% dari tepi atas,
+ * TENGAH gambar video hasil unduhan (pusat banner ±19% dari tepi atas,
  * seperti gambar referensi), posisi & format SAMA dengan overlay pemutar
  * (permintaan pengguna: "Episode 1 © RiswanTSM" di tengah gaya banner,
  * rapih, sama di APK dan di galeri).
@@ -205,7 +205,7 @@ object WatermarkBurner {
             // background (0,1) = tengah-atas frame; overlay (0,1) = tengah-
             // atas bitmap. Jadi tepi atas bitmap pas di tepi atas frame dan
             // jarak dari tepi atas — offset ke bagian tengah (pusat banner
-            // ±24% dari tepi atas) — ikut dirender di dalam bitmap (pad
+            // ±19% dari tepi atas) — ikut dirender di dalam bitmap (pad
             // atas), sama persis dengan overlay pemutar.
             val bitmap = buildWatermarkBitmap(request.input, request.text)
             val overlay = BitmapOverlay.createStaticBitmapOverlay(
@@ -376,8 +376,9 @@ object WatermarkBurner {
     /** Simbol hak cipta pemisah nomor episode dan merek. */
     private const val WATERMARK_SEPARATOR = '©'
 
-    /** Posisi vertikal PUSAT banner: 24% dari tepi atas frame (referensi). */
-    private const val BANNER_CENTER_Y_FRACTION = 0.24f
+    /** Posisi vertikal PUSAT banner: 19% dari tepi atas frame (naik dari
+     *  24% atas permintaan "ke atasin sedikit lagi"). */
+    private const val BANNER_CENTER_Y_FRACTION = 0.19f
 
     /** Warna biru muda merek "RiswanTSM" (senada overlay pemutar). */
     private val BRAND_BLUE: Int = 0xFF7ECBFF.toInt()
@@ -388,7 +389,7 @@ object WatermarkBurner {
      * ("Episode N ©" putih + merek "RiswanTSM" biru muda) dengan sayap biru
      * di kiri-kanan, dan garis glow biru bercahaya di bawah; transparan di
      * luar banner. Ukuran teks ~5.5% sisi pendek video (jelas terbaca,
-     * sesuai permintaan "dibesarkan"); pusat banner diposisikan ±24% dari
+     * sesuai permintaan "dibesarkan"); pusat banner diposisikan ±19% dari
      * tepi atas frame (bagian tengah, seperti gambar referensi) — jarak itu
      * ikut dirender di dalam bitmap (pad atas) sehingga penempatan tetap
      * cukup dengan anchor tengah-atas NDC (0, 1). Posisi & gaya identik
@@ -466,7 +467,7 @@ object WatermarkBurner {
         val glowBlur = fontSize * 0.5f
         val bannerH = crownH + crownGap + textH + glowGap + glowThick
 
-        // Pusat banner ±24% dari tepi atas frame; pad atas = jarak tepi atas
+        // Pusat banner ±19% dari tepi atas frame; pad atas = jarak tepi atas
         // bitmap → atas banner (bitmap dianchor tepi atas ke tepi atas frame).
         val padTop = (frameH * BANNER_CENTER_Y_FRACTION - bannerH / 2f)
             .coerceAtLeast(fontSize * 0.4f)
