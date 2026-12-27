@@ -1,12 +1,18 @@
 {
- "total": 1,
+ "total": 2,
  "users": [
   {
    "id": 7545471466,
    "name": "RiswanTSM 🇮🇩",
    "username": "zenviora_id",
    "at": "2026-12-27T18:21:43.498Z"
+  },
+  {
+   "id": 8754934796,
+   "name": "cipoy",
+   "username": "megawin1235",
+   "at": "2026-12-27T18:22:17.995Z"
   }
  ],
- "updatedAt": "2026-12-27T18:21:43.498Z"
+ "updatedAt": "2026-12-27T18:22:17.995Z"
 }
