@@ -12,14 +12,20 @@ Bot Telegram **semua lewat tombol** (tanpa perintah slash) yang jalan di
 - 📥 **Download Video** — kirim link TikTok / Douyin / direct `.mp4`, bot balas
   video HD (tanpa watermark bila tersedia) + tombol versi watermark & musik.
 - ℹ️ **Bantuan**.
-- Menu utama memakai **banner** rapi dan setiap aksi selalu ada umpan balik
-  ("⏳ Memproses…" → hasil), gagal → tombol **🔄 Coba Lagi** (anti-diam).
+- Menu utama berupa **foto banner** (`assets/banner.jpg`, diserve worker di
+  `/banner.jpg`; bila gagal otomatis jatuh ke banner teks) dan setiap aksi
+  selalu ada umpan balik ("⏳ Memproses…" → hasil), gagal → tombol
+  **🔄 Coba Lagi** (anti-diam).
 
 **Admin (semua lewat tombol):**
 - 🛠 **Panel Admin**: statistik, pengguna, broadcast, maintenance, webhook,
   daftar banned.
 - Tombol 📊 Statistik, alias perintah lama tetap jalan (`/stats`, `/users`,
   `/broadcast`, `/ban`, `/unban`, `/maintenance`, `/webhook`, `/id`).
+- 🛠 **Kredit Developer otomatis**: diambil dari `ADMIN_ID` (getChat →
+  @username, cache 10 menit) dan tampil di menu/caption/halaman status —
+  ganti `ADMIN_ID` di dashboard, kredit ikut berubah sendiri. Fallback:
+  @RiswanTSM bila getChat gagal.
 
 > Fitur katalog Drama ApexDrama dan Unduh APK sudah dihapus (permintaan
 > pemilik) — tombol lama di chat pengguna akan diberi tahu bahwa fitur itu

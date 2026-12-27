@@ -7,6 +7,12 @@ name = "apkdrama"
 main = "worker.js"
 compatibility_date = "2025-09-01"
 
+# Asset statis worker: banner foto menu bot, diserve di /banner.jpg dan
+# dibaca worker lewat binding ASSETS (sendPhoto banner).
+[assets]
+binding = "ASSETS"
+directory = "./assets"
+
 # Opsional tapi disarankan: data (pengguna, statistik, ban, maintenance)
 # jadi permanen. Buat namespace: npx wrangler kv namespace create KV
 # lalu isi id di bawah dan hapus tanda komentar:

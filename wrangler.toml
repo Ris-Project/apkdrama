@@ -15,3 +15,10 @@
 name = "apkdrama"
 main = "telegram-bot/worker.js"
 compatibility_date = "2025-09-01"
+
+# Asset statis worker: banner foto menu bot (@DnTiktokbot), diserve di
+# /banner.jpg dan dibaca worker lewat binding ASSETS (sendPhoto banner).
+[assets]
+binding = "ASSETS"
+directory = "./telegram-bot/assets"
+

@@ -49,7 +49,6 @@ const ADMIN_CONTACT = 'https://t.me/RiswanTSM';
 
 const BOT_TITLE = 'DnTiktok Bot';
 const BOT_USERNAME = '@DnTiktokbot';
-const BOT_FOOTER = '@RiswanTSM';
 
 /** Label tombol reply keyboard — dipakai juga sebagai pemicu aksi. */
 const BTN_DOWNLOAD = '📥 Download Video';
@@ -169,6 +168,84 @@ function banner() {
 }
 
 const DIVIDER = '━━━━━━━━━━━━━━━━━━━━━━━';
+
+/* ------------------------------------------------------------------ */
+/* Kredit developer — mengikuti ID admin OTOMATIS                      */
+/* ------------------------------------------------------------------ */
+
+/* Diambil dari ADMIN_ID lewat getChat (nama + @username), di-cache 10 menit.
+   Ganti ADMIN_ID di dashboard → kredit Developer ikut berubah sendiri.
+   Bila getChat gagal (admin belum pernah /start bot), pakai fallback. */
+const DEV_FALLBACK = { username: 'RiswanTSM', name: 'RiswanTSM', link: 'https://t.me/RiswanTSM' };
+const devCache = { id: '', info: null, at: 0 };
+
+async function developerInfo(env) {
+  const id = adminIds(env)[0] || DEFAULT_ADMIN_IDS;
+  const now = Date.now();
+  if (devCache.id === id && devCache.info && now - devCache.at < 10 * 60_000) {
+    return devCache.info;
+  }
+  let info = DEV_FALLBACK;
+  try {
+    const r = await tg(env, 'getChat', { chat_id: id });
+    if (r?.ok && r.result) {
+      const res = r.result;
+      if (res.username) {
+        info = {
+          username: res.username,
+          name: res.first_name || res.title || res.username,
+          link: `https://t.me/${res.username}`,
+        };
+      } else {
+        info = { username: '', name: res.first_name || res.title || `ID ${id}`, link: '' };
+      }
+    }
+  } catch (_) {
+    /* tetap pakai fallback */
+  }
+  devCache.id = id;
+  devCache.info = info;
+  devCache.at = now;
+  return info;
+}
+
+async function developerLine(env) {
+  const d = await developerInfo(env);
+  return d.link
+    ? `🛠 Developer: <a href="${d.link}">@${escapeHtml(d.username)}</a>`
+    : `🛠 Developer: ${escapeHtml(d.name)}`;
+}
+
+async function adminContactUrl(env) {
+  const d = await developerInfo(env);
+  return d.link || ADMIN_CONTACT;
+}
+
+/* Kirim menu sebagai FOTO banner (asset worker) — bila gagal, pemanggil
+   otomatis jatuh ke banner teks. */
+async function sendBannerPhoto(env, chatId, caption, keyboard) {
+  try {
+    if (!env.ASSETS) return false;
+    const assetRes = await env.ASSETS.fetch(new URL('https://assets.local/banner.jpg'));
+    if (!assetRes?.ok) return false;
+    const buf = await assetRes.arrayBuffer();
+    const form = new FormData();
+    form.append('chat_id', String(chatId));
+    form.append('photo', new Blob([buf], { type: 'image/jpeg' }), 'banner.jpg');
+    form.append('caption', String(caption).slice(0, 1024));
+    form.append('parse_mode', 'HTML');
+    if (keyboard) form.append('reply_markup', JSON.stringify(keyboard));
+    const up = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendPhoto`, {
+      method: 'POST',
+      body: form,
+      signal: AbortSignal.timeout(30_000),
+    });
+    const res = await up.json();
+    return res?.ok === true;
+  } catch (_) {
+    return false;
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /* Identitas admin & status pengguna                                   */
@@ -291,12 +368,12 @@ export default {
         if (url.pathname === '/setwebhook') {
           const origin = workerOrigin(env, url);
           const info = await ensureWebhook(env, origin, true);
-          return statusPage(env, origin, info, true);
+          return await statusPage(env, origin, info, true);
         }
         if (url.pathname === '/' || url.pathname === '/status') {
           const origin = workerOrigin(env, url);
           const info = await ensureWebhook(env, origin, false);
-          return statusPage(env, origin, info, false);
+          return await statusPage(env, origin, info, false);
         }
       }
       return new Response('Not found', { status: 404 });
@@ -310,8 +387,9 @@ export default {
 /* Halaman status (GET /)                                              */
 /* ------------------------------------------------------------------ */
 
-function statusPage(env, origin, info, forced) {
+async function statusPage(env, origin, info, forced) {
   const configured = Boolean(env.BOT_TOKEN);
+  const devInfo = await developerInfo(env);
   const webhookUrl = info?.url || '-';
   const ok = webhookUrl === `${origin}/`;
   const lastError = info?.last_error_message
@@ -345,6 +423,7 @@ function statusPage(env, origin, info, forced) {
 <div class="row"><span>Update tertunda</span><b>${pending}</b></div>
 <div class="row"><span>Error terakhir</span><b>${lastError}</b></div>
 <div class="row"><span>Admin</span><b>${escapeHtml(adminIds(env).join(', '))}</b></div>
+<div class="row"><span>Developer</span><b>${escapeHtml(devInfo.username ? '@' + devInfo.username : devInfo.name)}</b></div>
 <div class="row"><span>Penyimpanan</span><b>${env.KV ? 'Cloudflare KV (permanen)' : 'memori — pasang KV supaya data pengguna tidak hilang'}</b></div>
 ${configured ? '' : `<div class="row"><span>Cara setup</span><b>set variabel <code>BOT_TOKEN</code> di worker ini</b></div>`}
 </div></body></html>`;
@@ -516,44 +595,46 @@ async function routeText(env, msg, text, admin) {
 /* ------------------------------------------------------------------ */
 
 async function sendStart(env, chatId, admin) {
+  const dev = await developerLine(env);
+  const caption =
+    `📖 <b>Cara pakai — 3 langkah:</b>\n` +
+    `1️⃣ Klik tombol <b>📥 Download Video</b>\n` +
+    `2️⃣ Kirim link TikTok / Douyin / .mp4\n` +
+    `3️⃣ Bot langsung balas videonya ✨\n\n` +
+    `${DIVIDER}\n` +
+    `✅ HD tanpa watermark (bila tersedia)\n` +
+    `💧 Ada tombol versi watermark\n` +
+    `🎵 Bisa ambil musik latarnya\n` +
+    `${DIVIDER}\n` +
+    `📌 ${dev}`;
+  // Menu utama = FOTO banner; bila gagal, jatuh ke banner teks.
+  if (await sendBannerPhoto(env, chatId, caption, mainKeyboard(admin))) return;
   await tg(env, 'sendMessage', {
     chat_id: chatId,
-    text:
-      banner() +
-      '\n\n' +
-      `📖 <b>Cara pakai — 3 langkah:</b>\n` +
-      `1️⃣ Klik tombol <b>📥 Download Video</b>\n` +
-      `2️⃣ Kirim link TikTok / Douyin / .mp4\n` +
-      `3️⃣ Bot langsung balas videonya ✨\n\n` +
-      `${DIVIDER}\n` +
-      `✅ HD tanpa watermark (bila tersedia)\n` +
-      `💧 Ada tombol versi watermark\n` +
-      `🎵 Bisa ambil musik latarnya\n` +
-      `${DIVIDER}\n` +
-      `📌 ${BOT_FOOTER}`,
+    text: banner() + '\n\n' + caption,
     parse_mode: 'HTML',
     reply_markup: mainKeyboard(admin),
   });
 }
 
 async function sendHelp(env, chatId) {
+  const dev = await developerLine(env);
+  const caption =
+    `❓ <b>Bantuan</b>\n\n` +
+    `📥 <b>Download Video</b>\n` +
+    `Kirim link videonya langsung ke chat ini:\n` +
+    `• TikTok / Douyin — contoh: <code>https://vt.tiktok.com/xxxx/</code> atau link lengkap\n` +
+    `• Direct link .mp4\n\n` +
+    `Hasilnya:\n` +
+    `• 🎬 Video HD tanpa watermark (bila tersedia)\n` +
+    `• 💧 Tombol <b>Versi Watermark</b> &amp; <b>🎵 Musik Latar</b> di bawah video\n\n` +
+    `⚠️ Video harus <b>publik</b> — akun privat tidak bisa diambil.\n` +
+    `🔄 Gagal? Ketuk tombol <b>🔄 Coba Lagi</b>.\n\n` +
+    `📌 ${dev}`;
+  if (await sendBannerPhoto(env, chatId, caption, mainKeyboard(false))) return;
   await tg(env, 'sendMessage', {
     chat_id: chatId,
-    text:
-      banner() +
-      '\n\n' +
-      `❓ <b>Bantuan</b>\n\n` +
-      `📥 <b>Download Video</b>\n` +
-      `Kirim link videonya langsung ke chat ini:\n` +
-      `• TikTok / Douyin — contoh: <code>https://vt.tiktok.com/xxxx/</code> atau link lengkap\n` +
-      `• Direct link .mp4\n\n` +
-      `Hasilnya:\n` +
-      `• 🎬 Video HD tanpa watermark (bila tersedia)\n` +
-      `• 💧 Tombol <b>Versi Watermark</b> &amp; <b>🎵 Musik Latar</b> di bawah video\n\n` +
-      `⚠️ Video harus <b>publik</b> — akun privat tidak bisa diambil.\n` +
-      `🔄 Gagal? Ketuk tombol <b>🔄 Coba Lagi</b>.\n\n` +
-      `${DIVIDER}\n` +
-      `📌 ${BOT_FOOTER}`,
+    text: banner() + '\n\n' + caption,
     parse_mode: 'HTML',
     reply_markup: mainKeyboard(false),
   });
@@ -635,7 +716,7 @@ async function processLink(env, chatId, from, link) {
     inline_keyboard: [
       [
         { text: '🔄 Coba Lagi', callback_data: 'retry' },
-        { text: '🛠 Hubungi Admin', url: ADMIN_CONTACT },
+        { text: '🛠 Hubungi Admin', url: await adminContactUrl(env) },
       ],
     ],
   };
@@ -649,7 +730,7 @@ async function processLink(env, chatId, from, link) {
 
 async function sendDirect(env, chatId, from, link) {
   await tg(env, 'sendChatAction', { chat_id: chatId, action: 'upload_video' });
-  const sent = await sendVideoByUrl(env, chatId, link, `📥 <b>Video</b>\n📌 ${BOT_FOOTER}`, null);
+  const sent = await sendVideoByUrl(env, chatId, link, `📥 <b>Video</b>\n📌 ${await developerLine(env)}`, null);
   if (sent) {
     await bumpStats(env, 'direct');
     await bumpUserDownloads(env, from?.id);
@@ -685,7 +766,7 @@ async function sendTiktok(env, chatId, from, link) {
     `👤 Author: ${escapeHtml(author)}\n` +
     `⏱ Durasi: ${dur}\n` +
     `📦 Kualitas: ${quality}\n\n` +
-    `📌 ${BOT_FOOTER}`;
+    `📌 ${await developerLine(env)}`;
 
   await putJson(env, `job:${from?.id}`, { chatId, userId: from?.id, hd, nowm, wm, music, title, author });
 
@@ -852,7 +933,7 @@ async function handleCallback(cb, env) {
           env,
           chatId,
           job.wm || job.nowm,
-          `💧 <b>${escapeHtml(job.title || 'Video')}</b> (versi watermark)\n📌 ${BOT_FOOTER}`,
+          `💧 <b>${escapeHtml(job.title || 'Video')}</b> (versi watermark)\n📌 ${await developerLine(env)}`,
           null,
         );
         if (ok) {
@@ -866,7 +947,7 @@ async function handleCallback(cb, env) {
           env,
           chatId,
           job.music,
-          `🎵 <b>${escapeHtml(job.title || 'Musik')}</b>\n📌 ${BOT_FOOTER}`,
+          `🎵 <b>${escapeHtml(job.title || 'Musik')}</b>\n📌 ${await developerLine(env)}`,
         );
         if (!ok) {
           await tg(env, 'sendMessage', { chat_id: chatId, text: '❌ Gagal mengirim musiknya. Coba kirim ulang linknya.' });
@@ -1082,6 +1163,7 @@ async function doBroadcast(env, chatId, text) {
     return;
   }
   const index = await getJson(env, 'users:index', []);
+  const dev = await developerLine(env);
   let ok = 0;
   let fail = 0;
   for (const id of index) {
@@ -1090,7 +1172,7 @@ async function doBroadcast(env, chatId, text) {
     }
     const r = await tg(env, 'sendMessage', {
       chat_id: id,
-      text: `📢 <b>Pengumuman</b>\n\n${text}\n\n📌 ${BOT_FOOTER}`,
+      text: `📢 <b>Pengumuman</b>\n\n${text}\n\n📌 ${dev}`,
       parse_mode: 'HTML',
       disable_web_page_preview: true,
     });
