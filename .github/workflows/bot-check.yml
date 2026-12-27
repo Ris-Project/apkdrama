@@ -79,7 +79,7 @@ jobs:
           CODE=$(curl -sS -o /tmp/worker.html -w '%{http_code}' -m 30 \
             "https://apkdrama.evoslemon832.workers.dev/" || echo "000")
           echo "HTTP worker: $CODE"
-          if [ "$CODE" = "200" ] && grep -q 'ApexDrama Bot' /tmp/worker.html; then
+          if [ "$CODE" = "200" ] && grep -q 'DnTiktok Bot' /tmp/worker.html; then
             echo "ready=yes" >> "$GITHUB_OUTPUT"
             echo "::notice::Worker aktif di apkdrama.evoslemon832.workers.dev"
             exit 0

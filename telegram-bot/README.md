@@ -1,4 +1,4 @@
-# Bot Telegram ApexDrama
+# DnTiktok Bot (@DnTiktokbot) — Downloader Video TikTok
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Ris-Project/apkdrama/tree/main/telegram-bot)
 
@@ -11,20 +11,19 @@ Bot Telegram **semua lewat tombol** (tanpa perintah slash) yang jalan di
 **Pengguna (tombol reply keyboard di bawah chat):**
 - 📥 **Download Video** — kirim link TikTok / Douyin / direct `.mp4`, bot balas
   video HD (tanpa watermark bila tersedia) + tombol versi watermark & musik.
-- 🎬 **Drama ApexDrama** — katalog drama: pilih drama → pilih episode → video
-  langsung dikirim (dari penyimpanan Telegram, instan).
-- 📱 **Unduh APK** — APK ApexDrama versi terbaru dari GitHub Releases, pilih
-  varian arm64/arm32 → file APK langsung terkirim ke chat.
 - ℹ️ **Bantuan**.
+- Menu utama memakai **banner** rapi dan setiap aksi selalu ada umpan balik
+  ("⏳ Memproses…" → hasil), gagal → tombol **🔄 Coba Lagi** (anti-diam).
 
 **Admin (semua lewat tombol):**
 - 🛠 **Panel Admin**: statistik, pengguna, broadcast, maintenance, webhook,
-  daftar banned, kelola drama (lihat/hapus episode).
-- ➕ **Tambah episode katalog**: kirim/forward video ke bot (mis. hasil unduhan
-  ber-watermark dari aplikasi). Caption cepat: `Nama Drama | 3` → langsung
-  tersimpan. Tanpa caption → bot tanya drama (tombol) + nomor episode (reply).
+  daftar banned.
 - Tombol 📊 Statistik, alias perintah lama tetap jalan (`/stats`, `/users`,
-  `/broadcast`, `/ban`, `/unban`, `/maintenance`, `/webhook`).
+  `/broadcast`, `/ban`, `/unban`, `/maintenance`, `/webhook`, `/id`).
+
+> Fitur katalog Drama ApexDrama dan Unduh APK sudah dihapus (permintaan
+> pemilik) — tombol lama di chat pengguna akan diberi tahu bahwa fitur itu
+> sudah dihapus, bukan diam.
 
 ## Deploy OTOMATIS (tanpa token Cloudflare)
 
@@ -87,19 +86,16 @@ langsung, pakai Jalur B.
 - Secret yang dipakai hanya `TELEGRAM_BOT_TOKEN` + `TELEGRAM_ADMIN_ID`
   (sudah terpasang di repo sebagai GitHub Secrets terenkripsi).
 
-## KV permanen (DISARANKAN untuk katalog drama)
+## KV permanen (DISARANKAN untuk data pengguna & statistik)
 
-Tanpa KV, katalog drama/episode tersimpan di memori worker dan hilang saat
-worker restart. Supaya permanen:
+Tanpa KV, data pengguna, statistik, dan status maintenance tersimpan di memori
+worker dan hilang saat worker restart. Supaya permanen:
 
 ```bash
 npx wrangler kv namespace create KV   # atau buat lewat dashboard
 # salin id ke telegram-bot/wrangler.toml (binding "KV") lalu deploy ulang,
 # atau di dashboard: Settings → Bindings → KV namespace → binding "KV"
 ```
-
-File video episode sendiri disimpan oleh Telegram (file_id) — tidak memakan
-storage KV berarti; hanya pemetaan drama → episode → file_id.
 
 ## Keamanan
 
