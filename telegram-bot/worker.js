@@ -17,7 +17,8 @@
  * ANTI-DIAM (tidak pernah tanpa respon):
  * - setiap callback DIJAWAB (answerCallbackQuery) sebelum diproses;
  * - setiap pesan (teks / bukan teks / tak dikenal) SELALU dibalas sesuatu;
- * - semua langkah beri umpan balik: "⏳ Memproses…" di-edit jadi hasil / gagal
+ * - semua langkah beri umpan balik: "⏳ Video sedang didownload…" diedit
+ *   berkala (4 percobaan berjenjang ±20 dtk) lalu jadi hasil / gagal
  *   dengan tombol 🔄 Coba Lagi;
  * - semua fetch diberi batas waktu, error di laporkan ke pengguna (bukan diam);
  * - crash tak terduga pun tetap dikirim pesan ke pengguna + dicatat statistik.
@@ -63,6 +64,22 @@ const LEGACY_CALLBACKS = /^(drama:|ep:|apk:|vset:|vnew$|cat$|ad:manage|adm:drama
 const mem = new Map();
 
 let webhookCache = { origin: '', checkedAt: 0, info: null };
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* Dedupe update Telegram (KV): true bila update ini SUDAH selesai diproses
+   dalam 3 menit terakhir (redelivery Telegram). Penandaan dilakukan setelah
+   proses selesai — bila proses gagal/terputus, Telegram boleh mengulang. */
+async function isHandledRecently(env, updateId) {
+  if (updateId == null) return false;
+  const raw = await store.get(env, `handled:${updateId}`);
+  if (!raw) return false;
+  try {
+    return Date.now() - (JSON.parse(raw).at || 0) < 3 * 60_000;
+  } catch (_) {
+    return true;
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /* Penyimpanan: KV bila ada, memori bila tidak                         */
@@ -360,7 +377,13 @@ export default {
         }
         if (!env.BOT_TOKEN) return new Response('BOT_TOKEN belum diset', { status: 200 });
         const update = await request.json();
+        if (await isHandledRecently(env, update?.update_id)) {
+          return new Response('OK');
+        }
         await handleUpdate(update, env);
+        if (update?.update_id != null) {
+          await store.put(env, `handled:${update.update_id}`, JSON.stringify({ at: Date.now() }));
+        }
         return new Response('OK');
       }
 
@@ -679,13 +702,23 @@ async function processLink(env, chatId, from, link) {
   // Ingat link terakhir untuk tombol 🔄 Coba Lagi.
   await putJson(env, `lastlink:${from?.id}`, { link, at: Date.now() });
 
-  // Umpan balik INSTAN — pengguna tidak pernah merasa bot "diam".
+  // Umpan balik INSTAN — pesan loading "Video sedang didownload" yang
+  // diedit berkala selama proses berjalan (tidak pernah diam).
   const wait = await tg(env, 'sendMessage', {
     chat_id: chatId,
-    text: '⏳ <b>Memproses link…</b>\nMohon tunggu sebentar (±5–15 detik).',
+    text: '⏳ <b>Video sedang didownload…</b>\n🔎 Mengambil info dari TikTok…',
     parse_mode: 'HTML',
   });
   const waitId = wait.ok ? wait.result.message_id : null;
+  const setLoad = async (note) => {
+    if (!waitId) return;
+    await tg(env, 'editMessageText', {
+      chat_id: chatId,
+      message_id: waitId,
+      text: `⏳ <b>Video sedang didownload…</b>\n${note}`,
+      parse_mode: 'HTML',
+    });
+  };
   const editWait = async (text, markup) => {
     if (!waitId) {
       await tg(env, 'sendMessage', { chat_id: chatId, text, parse_mode: 'HTML', reply_markup: markup || undefined });
@@ -701,9 +734,9 @@ async function processLink(env, chatId, from, link) {
 
   let result;
   if (platform === 'direct') {
-    result = await sendDirect(env, chatId, from, link);
+    result = await sendDirect(env, chatId, from, link, setLoad);
   } else {
-    result = await sendTiktok(env, chatId, from, link);
+    result = await sendTiktok(env, chatId, from, link, setLoad);
   }
 
   if (result.ok) {
@@ -728,7 +761,8 @@ async function processLink(env, chatId, from, link) {
   await bumpStats(env, 'errors');
 }
 
-async function sendDirect(env, chatId, from, link) {
+async function sendDirect(env, chatId, from, link, setLoad) {
+  if (setLoad) await setLoad('📥 Mengambil video dari server sumber…');
   await tg(env, 'sendChatAction', { chat_id: chatId, action: 'upload_video' });
   const sent = await sendVideoByUrl(env, chatId, link, `📥 <b>Video</b>\n📌 ${await developerLine(env)}`, null);
   if (sent) {
@@ -739,16 +773,30 @@ async function sendDirect(env, chatId, from, link) {
   return { ok: false, reason: 'Video langsung tidak bisa diambil (server sumber menolak / terlalu besar).' };
 }
 
-async function sendTiktok(env, chatId, from, link) {
-  // Dua percobaan: HD dulu, lalu tanpa HD — supaya gagal API jarang terjadi.
-  let api = await fetchJson(`${TIKWM_API}?url=${encodeURIComponent(link)}&hd=1`);
-  if (!api || api.code !== 0 || !api.data) {
-    api = await fetchJson(`${TIKWM_API}?url=${encodeURIComponent(link)}`);
+async function sendTiktok(env, chatId, from, link, setLoad) {
+  // Percobaan berjenjang dengan jeda: layanan TikTok kadang sibuk — jangan
+  // langsung nyerah. 4 percobaan dengan jeda total ±18 detik di antaranya,
+  // status tiap percobaan ditulis ke pesan loading.
+  const tries = [
+    { wait: 0, hd: true, note: '🔎 Mengambil info video…' },
+    { wait: 4000, hd: false, note: '🔁 Percobaan 2 — layanan sibuk, mencoba lagi…' },
+    { wait: 6000, hd: true, note: '🔁 Percobaan 3 — tetap mencoba, mohon tunggu…' },
+    { wait: 8000, hd: false, note: '🔁 Percobaan 4 (terakhir)…' },
+  ];
+  let api = null;
+  for (const t of tries) {
+    if (t.wait) await sleep(t.wait);
+    if (setLoad) await setLoad(t.note);
+    api = await fetchJson(`${TIKWM_API}?url=${encodeURIComponent(link)}${t.hd ? '&hd=1' : ''}`, 10_000);
+    if (api && api.code === 0 && api.data) break;
+    api = null;
   }
-  if (!api || api.code !== 0 || !api.data) {
+  if (!api) {
     return {
       ok: false,
-      reason: 'Layanan TikTok sedang sibuk, atau link tidak valid / video privat.',
+      reason:
+        'Layanan TikTok sedang sibuk, atau link tidak valid / video privat ' +
+        '(bot sudah mencoba 4× dengan jeda ±20 detik).',
     };
   }
   const d = api.data;
@@ -789,11 +837,11 @@ async function sendTiktok(env, chatId, from, link) {
   return { ok: false, reason: 'Video ditemukan tapi gagal dikirim (bisa jadi terlalu besar). Coba versi lain.' };
 }
 
-async function fetchJson(url) {
+async function fetchJson(url, timeoutMs = 20_000) {
   try {
     const res = await fetch(url, {
       headers: { 'User-Agent': `Mozilla/5.0 (${BOT_TITLE}/2.0)` },
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     return await res.json();
   } catch (_) {

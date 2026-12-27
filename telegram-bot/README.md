@@ -14,8 +14,9 @@ Bot Telegram **semua lewat tombol** (tanpa perintah slash) yang jalan di
 - ℹ️ **Bantuan**.
 - Menu utama berupa **foto banner** (`assets/banner.jpg`, diserve worker di
   `/banner.jpg`; bila gagal otomatis jatuh ke banner teks) dan setiap aksi
-  selalu ada umpan balik ("⏳ Memproses…" → hasil), gagal → tombol
-  **🔄 Coba Lagi** (anti-diam).
+  selalu ada umpan balik ("⏳ Video sedang didownload…" → hasil; retry
+  berjenjang 4× ±20 detik ke layanan TikTok sebelum gagal → tombol
+  **🔄 Coba Lagi**, anti-diam).
 
 **Admin (semua lewat tombol):**
 - 🛠 **Panel Admin**: statistik, pengguna, broadcast, maintenance, webhook,
