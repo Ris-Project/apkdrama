@@ -1,66 +1,67 @@
-# Bot Telegram ApexDrama Video Downloader
+# Bot Telegram ApexDrama
 
-Bot Telegram pengunduh video yang jalan di **Cloudflare Workers** — tanpa
-server, gratis, dan webhook-nya di-set **otomatis**.
+Bot Telegram **semua lewat tombol** (tanpa perintah slash) yang jalan di
+**Cloudflare Workers** — webhook di-set **otomatis**, dan **tanpa
+CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID**.
 
 ## Fitur
 
-**Pengguna:**
-- Kirim link TikTok / Douyin → bot balas video HD (tanpa watermark bila
-  tersedia) + tombol *Versi Watermark* dan *Musik Latar*.
-- Kirim link direct `.mp4` → bot kirim videonya langsung.
-- `/help`, `/id`.
+**Pengguna (tombol reply keyboard di bawah chat):**
+- 📥 **Download Video** — kirim link TikTok / Douyin / direct `.mp4`, bot balas
+  video HD (tanpa watermark bila tersedia) + tombol versi watermark & musik.
+- 🎬 **Drama ApexDrama** — katalog drama: pilih drama → pilih episode → video
+  langsung dikirim (dari penyimpanan Telegram, instan).
+- 📱 **Unduh APK** — APK ApexDrama versi terbaru dari GitHub Releases, pilih
+  varian arm64/arm32 → file APK langsung terkirim ke chat.
+- ℹ️ **Bantuan**.
 
-**Admin (semua bisa lewat bot):**
-- `/admin` → panel tombol: Statistik, Pengguna, Broadcast, Maintenance,
-  Webhook, daftar Banned (buka blokir langsung dari tombol).
-- `/stats`, `/users [n]`, `/broadcast <teks>`, `/ban <id>`, `/unban <id>`,
-  `/maintenance on|off`, `/webhook`.
+**Admin (semua lewat tombol):**
+- 🛠 **Panel Admin**: statistik, pengguna, broadcast, maintenance, webhook,
+  daftar banned, kelola drama (lihat/hapus episode).
+- ➕ **Tambah episode katalog**: kirim/forward video ke bot (mis. hasil unduhan
+  ber-watermark dari aplikasi). Caption cepat: `Nama Drama | 3` → langsung
+  tersimpan. Tanpa caption → bot tanya drama (tombol) + nomor episode (reply).
+- Tombol 📊 Statistik, alias perintah lama tetap jalan (`/stats`, `/users`,
+  `/broadcast`, `/ban`, `/unban`, `/maintenance`, `/webhook`).
 
-**Teknis:**
-- `GET /` → halaman status + **auto set webhook** (worker memanggil
-  `setWebhook` ke URL-nya sendiri, tidak perlu curl manual).
-- `GET /setwebhook` → paksa set ulang webhook.
-- Penyimpanan: Cloudflare KV kalau binding `KV` dipasang (data permanen);
-  tanpa KV tetap jalan dengan penyimpanan memori (hilang saat restart).
+## Cara pasang (TANPA token Cloudflare)
 
-## Deploy otomatis (GitHub Actions)
+1. Buka **Cloudflare Dashboard → Workers & Pages → apkdrama → Edit code**
+   (atau buat worker bernama `apkdrama`), lalu **paste seluruh isi
+   `worker.js`** → Deploy.
+2. **Settings → Variables and Secrets** → tambah:
+   - `BOT_TOKEN` = token dari @BotFather (secret)
+   - `ADMIN_ID` = `7545471466` (opsional — sudah jadi default)
+3. Buka `https://apkdrama.evoslemon832.workers.dev/` sekali di browser —
+   **webhook ter-set otomatis** (atau biarkan workflow yang men-set-nya).
 
-Workflow [`.github/workflows/deploy-bot.yml`](../.github/workflows/deploy-bot.yml)
-men-deploy worker dan set webhook otomatis **setiap kali folder
-`telegram-bot/` berubah di branch `main`**.
+Selesai. Setelah itu semua perubahan bot di repo diikuti workflow
+**Test Bot Telegram** (test respon + auto set webhook + notifikasi ke chat
+admin) — tidak butuh secret Cloudflare sama sekali.
 
-Isi 4 secret di **Settings → Secrets and variables → Actions**:
+## Workflow Test Bot Telegram (`.github/workflows/bot-check.yml`)
 
-| Secret | Isi | Keterangan |
-| --- | --- | --- |
-| `CLOUDFLARE_API_TOKEN` | API token Cloudflare | Edit Worker + Account: Workers Scripts:Edit |
-| `CLOUDFLARE_ACCOUNT_ID` | Account ID Cloudflare | Ada di dashboard (kanan) |
-| `TELEGRAM_BOT_TOKEN` | Token dari @BotFather | Sudah diset otomatis bila ada koneksi |
-| `TELEGRAM_ADMIN_ID` | `7545471466` | Sudah diset otomatis bila ada koneksi |
+- **Tes respon bot** (`getMe`) — gagal = workflow merah.
+- **Auto set webhook** ke `https://apkdrama.evoslemon832.workers.dev/`.
+- **Cek status webhook** + kirim notifikasi ke chat admin.
+- Jalan otomatis: setiap push yang menyentuh `telegram-bot/`, harian jam
+  09:00 WIB, dan manual via *Run workflow*.
+- Secret yang dipakai hanya `TELEGRAM_BOT_TOKEN` + `TELEGRAM_ADMIN_ID`
+  (sudah terpasang di repo sebagai GitHub Secrets terenkripsi).
 
-Tanpa `TELEGRAM_*` pun deploy tetap jalan: token diambil dari var worker
-yang sudah tersimpan, dan webhook di-set sendiri saat URL worker dibuka.
+## KV permanen (DISARANKAN untuk katalog drama)
 
-## Deploy manual (alternatif)
-
-```bash
-cd telegram-bot
-npx wrangler deploy --var BOT_TOKEN:ISI_TOKEN --var ADMIN_ID:7545471466
-```
-
-Atau lewat dashboard Cloudflare: **Workers & Pages → apkdrama → Settings →
-Variables** → tambah `BOT_TOKEN` (dan `ADMIN_ID` bila perlu), lalu paste
-isi `worker.js`. Setelah itu buka
-`https://apkdrama.evoslemon832.workers.dev/` sekali di browser → webhook
-langsung aktif.
-
-## KV permanen (opsional)
+Tanpa KV, katalog drama/episode tersimpan di memori worker dan hilang saat
+worker restart. Supaya permanen:
 
 ```bash
-npx wrangler kv namespace create KV
-# salin id ke telegram-bot/wrangler.toml lalu deploy ulang
+npx wrangler kv namespace create KV   # atau buat lewat dashboard
+# salin id ke telegram-bot/wrangler.toml (binding "KV") lalu deploy ulang,
+# atau di dashboard: Settings → Bindings → KV namespace → binding "KV"
 ```
+
+File video episode sendiri disimpan oleh Telegram (file_id) — tidak memakan
+storage KV berarti; hanya pemetaan drama → episode → file_id.
 
 ## Keamanan
 

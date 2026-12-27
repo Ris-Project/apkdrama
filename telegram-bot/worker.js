@@ -1,45 +1,65 @@
 /**
- * Bot Telegram "ApexDrama Video Downloader" — Cloudflare Worker (ES Module).
+ * Bot Telegram "ApexDrama" — Cloudflare Worker (ES Module).
  *
- * Fitur:
- * - Kirim link TikTok / Douyin -> bot balas VIDEO siap unggah (HD tanpa
- *   watermark bila tersedia), plus tombol versi watermark & musik latar.
- * - Kirim link direct .mp4/.mov -> bot kirim videonya langsung.
- * - Panel admin lengkap lewat bot (semua bisa dari Telegram):
- *   statistik, daftar pengguna, broadcast, ban/unban, mode maintenance,
- *   status & refresh webhook.
- * - AUTO SET WEBHOOK: cukup buka URL worker di browser — worker memanggil
- *   setWebhook ke Telegram dengan URL-nya sendiri, tanpa curl manual.
+ * SEMUA lewat TOMBOL (reply keyboard + inline keyboard), tanpa perintah
+ * slash (permintaan pengguna). Perintah lama tetap jalan sebagai alias,
+ * tapi antarmukanya tombol.
+ *
+ * Fitur pengguna:
+ * - 📥 Download Video : kirim link TikTok / Douyin / direct .mp4 → bot balas
+ *   video HD tanpa watermark bila tersedia (+ tombol versi watermark & musik).
+ * - 🎬 Drama ApexDrama : katalog drama yang sudah ditambahkan admin — pilih
+ *   drama → pilih episode → bot kirim videonya (dari penyimpanan Telegram).
+ * - 📱 Unduh APK      : ambil rilis terbaru ApexDrama dari GitHub → tombol
+ *   per-ABI → bot kirim file APK-nya langsung.
+ * - ℹ️ Bantuan.
+ *
+ * Fitur admin (semua lewat tombol):
+ * - 🛠 Panel Admin : statistik, pengguna, broadcast, maintenance, webhook,
+ *   daftar banned, kelola drama.
+ * - ➕ Tambah episode: admin KIRIM/FORWARD video ke bot (mis. hasil unduhan
+ *   ber-watermark dari aplikasi) — bot minta nama drama & nomor episode
+ *   lewat tombol/reply, lalu video masuk katalog. Format cepat: caption
+ *   `Nama Drama | 3` langsung tersimpan tanpa tanya.
  *
  * Konfigurasi environment (variabel/secret worker, TIDAK di-hardcode):
- * - BOT_TOKEN  (WAJIB) : token bot dari @BotFather — JANGAN di-commit.
- * - ADMIN_ID   (opsional): ID Telegram admin, pisah koma untuk beberapa.
- *                        Default: 7545471466 (pemilik).
- * - WORKER_URL (opsional): URL publik worker; otomatis terdeteksi dari
- *   request bila tidak diset.
+ * - BOT_TOKEN  (WAJIB)  : token bot dari @BotFather — JANGAN di-commit.
+ * - ADMIN_ID   (opsional): ID Telegram admin, pisah koma. Default: 7545471466.
+ * - WORKER_URL (opsional): URL publik worker; otomatis dari request bila kosong.
  * - WEBHOOK_SECRET (opsional): secret_token webhook untuk verifikasi.
- * - KV         (opsional): binding Cloudflare KV agar data permanen
- *   (pengguna, statistik, ban, maintenance). Tanpa KV bot tetap jalan —
- *   data tersimpan di memori isolate (hilang saat worker restart).
+ * - KV         (opsional TAPI DISARANKAN): binding Cloudflare KV supaya katalog
+ *   drama & data pengguna permanen. Tanpa KV data hilang saat worker restart.
  *
  * Endpoint:
- * - POST /            : webhook Telegram (dipanggil Telegram, jangan dipanggil manual)
- * - GET /             : halaman status + auto set webhook
- * - GET /setwebhook   : paksa set ulang webhook lalu tampilkan status
+ * - POST /          : webhook Telegram (dipanggil Telegram).
+ * - GET /           : halaman status + AUTO SET WEBHOOK (buka sekali di browser).
+ * - GET /setwebhook : paksa set ulang webhook.
  *
- * Deploy otomatis: .github/workflows/deploy-bot.yml (wrangler) — lihat
- * telegram-bot/README.md untuk daftar secret GitHub yang perlu diisi.
+ * TANPA CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID (permintaan pengguna):
+ * deploy kodenya cukup paste worker.js di dashboard Cloudflare sekali, sisanya
+ * (test respon, set webhook, notifikasi admin) otomatis oleh workflow
+ * .github/workflows/bot-check.yml yang hanya butuh secret Telegram.
  */
 
 const DEFAULT_ORIGIN = 'https://apkdrama.evoslemon832.workers.dev';
 const DEFAULT_ADMIN_IDS = '7545471466';
 const TIKWM_API = 'https://www.tikwm.com/api/';
-const TELEGRAM_FILE_LIMIT = 45 * 1024 * 1024; // batas upload bot API ±50 MB
+const RELEASES_API =
+  'https://api.github.com/repos/Ris-Project/apkdrama/releases/latest';
+const RELEASES_PAGE = 'https://github.com/Ris-Project/apkdrama/releases';
+const TELEGRAM_FILE_LIMIT = 45 * 1024 * 1024;
+
+/** Label tombol reply keyboard — dipakai juga sebagai pemicu aksi. */
+const BTN_DOWNLOAD = '📥 Download Video';
+const BTN_DRAMA = '🎬 Drama ApexDrama';
+const BTN_APK = '📱 Unduh APK';
+const BTN_HELP = 'ℹ️ Bantuan';
+const BTN_ADMIN = '🛠 Panel Admin';
+const BTN_STATS = '📊 Statistik';
 
 /** Lapisan memori (fallback bila KV tidak dipasang). */
 const mem = new Map();
 
-/** Webhook terakhir yang dipastikan (cache isolate, refresh tiap 5 menit). */
 let webhookCache = { origin: '', checkedAt: 0, info: null };
 
 /* ------------------------------------------------------------------ */
@@ -121,6 +141,15 @@ function escapeHtml(s) {
     .replace(/>/g, '&gt;');
 }
 
+function mainKeyboard(admin) {
+  const rows = [
+    [{ text: BTN_DOWNLOAD }, { text: BTN_DRAMA }],
+    [{ text: BTN_APK }, { text: BTN_HELP }],
+  ];
+  if (admin) rows.push([{ text: BTN_ADMIN }, { text: BTN_STATS }]);
+  return { keyboard: rows, resize_keyboard: true, is_persistent: true };
+}
+
 /* ------------------------------------------------------------------ */
 /* Identitas admin & status pengguna                                   */
 /* ------------------------------------------------------------------ */
@@ -169,10 +198,12 @@ async function bumpStats(env, field) {
     downloads: 0,
     tiktok: 0,
     direct: 0,
+    drama: 0,
+    apk: 0,
     errors: 0,
   });
   stats[field] = (stats[field] || 0) + 1;
-  if (field === 'tiktok' || field === 'direct') stats.downloads = (stats.downloads || 0) + 1;
+  if (field !== 'errors') stats.downloads = (stats.downloads || 0) + 1;
   await putJson(env, 'stats:global', stats);
 }
 
@@ -190,7 +221,8 @@ async function bumpUserDownloads(env, userId) {
 
 async function ensureWebhook(env, origin, force = false) {
   const now = Date.now();
-  const fresh = !force && webhookCache.origin === origin && now - webhookCache.checkedAt < 5 * 60_000;
+  const fresh =
+    !force && webhookCache.origin === origin && now - webhookCache.checkedAt < 5 * 60_000;
   if (fresh) return webhookCache.info;
 
   const info = await tg(env, 'getWebhookInfo');
@@ -225,7 +257,6 @@ export default {
     const url = new URL(request.url);
     try {
       if (request.method === 'POST' && (url.pathname === '/' || url.pathname === '/webhook')) {
-        // Update dari Telegram. Verifikasi secret bila dikonfigurasi.
         if (env.WEBHOOK_SECRET) {
           const got = request.headers.get('x-telegram-bot-api-secret-token');
           if (got !== env.WEBHOOK_SECRET) {
@@ -266,10 +297,9 @@ function statusPage(env, origin, info, forced) {
   const webhookUrl = info?.url || '-';
   const ok = webhookUrl === `${origin}/`;
   const lastError = info?.last_error_message
-    ? `${escapeHtml(info.last_error_message)} (${info.last_error_date ?? '-'})`
+    ? `${escapeHtml(info.last_error_message)}`
     : 'tidak ada';
   const pending = info?.pending_update_count ?? 0;
-  const me = env.BOT_TOKEN ? null : null; // getMe dipanggil async di bawah bila perlu
 
   const html = `<!doctype html>
 <html lang="id"><head><meta charset="utf-8">
@@ -289,7 +319,7 @@ function statusPage(env, origin, info, forced) {
   .ok{color:#38e08a}.bad{color:#ff5f6d}
   code{background:#0f1a2e;padding:2px 6px;border-radius:6px;color:#9fdcff;word-break:break-all}
 </style></head><body><div class="card">
-<h1>&#127916; ApexDrama Video Downloader</h1>
+<h1>&#127916; ApexDrama Bot</h1>
 <div class="sub">Bot Telegram di Cloudflare Workers ${forced ? '&mdash; webhook dipaksa diset ulang' : ''}</div>
 <div class="row"><span>Token bot</span><b class="${configured ? 'ok' : 'bad'}">${configured ? 'terpasang' : 'BELUM diset'}</b></div>
 <div class="row"><span>Webhook</span><b class="${ok ? 'ok' : 'bad'}">${ok ? 'aktif' : 'belum aktif'}</b></div>
@@ -297,7 +327,7 @@ function statusPage(env, origin, info, forced) {
 <div class="row"><span>Update tertunda</span><b>${pending}</b></div>
 <div class="row"><span>Error terakhir</span><b>${lastError}</b></div>
 <div class="row"><span>Admin</span><b>${escapeHtml(adminIds(env).join(', '))}</b></div>
-<div class="row"><span>Penyimpanan</span><b>${env.KV ? 'Cloudflare KV' : 'memori (opsional pasang KV)'}</b></div>
+<div class="row"><span>Penyimpanan</span><b>${env.KV ? 'Cloudflare KV (permanen)' : 'memori — pasang KV supaya katalog tidak hilang'}</b></div>
 ${configured ? '' : `<div class="row"><span>Cara setup</span><b>set variabel <code>BOT_TOKEN</code> di worker ini</b></div>`}
 </div></body></html>`;
 
@@ -317,12 +347,12 @@ async function handleUpdate(update, env) {
       return;
     }
     const msg = update.message;
-    if (!msg || !msg.text) return;
+    if (!msg) return;
     const chatId = msg.chat.id;
     const from = msg.from;
-    const text = msg.text.trim();
 
     await registerUser(env, from);
+    const admin = isAdmin(env, from?.id);
 
     if (await isBanned(env, from?.id)) {
       await tg(env, 'sendMessage', {
@@ -331,8 +361,7 @@ async function handleUpdate(update, env) {
       });
       return;
     }
-
-    if (!isAdmin(env, from?.id) && (await maintenanceOn(env))) {
+    if (!admin && (await maintenanceOn(env))) {
       await tg(env, 'sendMessage', {
         chat_id: chatId,
         text: '\u{1F527} Bot sedang maintenance sebentar. Coba lagi nanti ya.',
@@ -340,102 +369,129 @@ async function handleUpdate(update, env) {
       return;
     }
 
-    if (text.startsWith('/')) {
-      await handleCommand(env, msg, text);
+    // Admin mengirim video/document → alur tambah episode katalog.
+    if (admin && (msg.video || isVideoDocument(msg.document))) {
+      await handleAdminVideo(env, msg);
       return;
     }
-    if (/^https?:\/\//i.test(text)) {
-      await processLink(env, chatId, from, text);
+
+    const text = (msg.text || '').trim();
+    if (!text) {
+      if (!admin) {
+        await tg(env, 'sendMessage', {
+          chat_id: chatId,
+          text: 'Gunakan tombol di bawah ini ya \u{1F447}',
+          reply_markup: mainKeyboard(false),
+        });
+      }
       return;
     }
-    await tg(env, 'sendMessage', {
-      chat_id: chatId,
-      text:
-        'Kirim <b>link video</b> (TikTok / Douyin / direct .mp4) atau ketik /help.',
-      parse_mode: 'HTML',
-    });
-  } catch (err) {
-    // Jangan pernah balas 500 ke Telegram — cukup log lewat error stats.
+
+    // Lanjutan alur tambah episode (jawaban ForceReply admin).
+    if (admin) {
+      const done = await continueAdminFlow(env, msg, text);
+      if (done) return;
+    }
+
+    await routeText(env, msg, text, admin);
+  } catch (_) {
+    // Jangan pernah balas 500 ke Telegram.
     await bumpStats(env, 'errors');
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Perintah                                                            */
-/* ------------------------------------------------------------------ */
+function isVideoDocument(doc) {
+  return Boolean(doc && doc.mime_type && doc.mime_type.startsWith('video/'));
+}
 
-async function handleCommand(env, msg, text) {
+function isButtonLabel(text) {
+  return [BTN_DOWNLOAD, BTN_DRAMA, BTN_APK, BTN_HELP, BTN_ADMIN, BTN_STATS].includes(text);
+}
+
+async function routeText(env, msg, text, admin) {
   const chatId = msg.chat.id;
-  const from = msg.from;
-  const [cmdRaw, ...rest] = text.split(/\s+/);
-  const cmd = cmdRaw.split('@')[0].toLowerCase();
-  const arg = rest.join(' ').trim();
-  const admin = isAdmin(env, from?.id);
 
-  switch (cmd) {
+  // Tombol reply keyboard (utama) & alias perintah lama.
+  switch (text) {
+    case BTN_DOWNLOAD:
+    case '/download':
+      await sendDownloadHelp(env, chatId);
+      return;
+    case BTN_DRAMA:
+    case '/drama':
+      await sendCatalog(env, chatId);
+      return;
+    case BTN_APK:
+    case '/apk':
+      await sendApkMenu(env, chatId);
+      return;
+    case BTN_HELP:
+    case '/help':
     case '/start':
       await sendStart(env, chatId, admin);
       return;
-    case '/help':
-      await sendHelp(env, chatId);
-      return;
-    case '/id':
-      await tg(env, 'sendMessage', {
-        chat_id: chatId,
-        text: `ID Telegram Anda: <code>${from?.id}</code>`,
-        parse_mode: 'HTML',
-      });
-      return;
+    case BTN_ADMIN:
     case '/admin':
       if (admin) await sendAdminPanel(env, chatId);
       return;
+    case BTN_STATS:
     case '/stats':
       if (admin) await sendStats(env, chatId);
       return;
-    case '/users':
-      if (admin) await sendUsers(env, chatId, arg);
-      return;
-    case '/broadcast':
-      if (admin) await doBroadcast(env, chatId, arg || (msg.reply_to_message?.text ?? ''));
-      return;
-    case '/ban':
-      if (admin) await doBan(env, chatId, arg, true);
-      return;
-    case '/unban':
-      if (admin) await doBan(env, chatId, arg, false);
-      return;
-    case '/maintenance':
-      if (admin) await doMaintenance(env, chatId, arg);
-      return;
-    case '/webhook':
-      if (admin) await sendWebhookInfo(env, chatId);
-      return;
-    default:
+  }
+
+  // Alias admin lain (tetap didukung walau UI-nya tombol).
+  if (admin && text.startsWith('/')) {
+    const [cmdRaw, ...rest] = text.split(/\s+/);
+    const cmd = cmdRaw.split('@')[0].toLowerCase();
+    const arg = rest.join(' ').trim();
+    if (cmd === '/users') return sendUsers(env, chatId, arg);
+    if (cmd === '/broadcast') return doBroadcast(env, chatId, arg);
+    if (cmd === '/ban') return doBan(env, chatId, arg, true);
+    if (cmd === '/unban') return doBan(env, chatId, arg, false);
+    if (cmd === '/maintenance') return doMaintenance(env, chatId, arg);
+    if (cmd === '/webhook') return sendWebhookInfo(env, chatId);
+    if (cmd === '/id') {
       await tg(env, 'sendMessage', {
         chat_id: chatId,
-        text: 'Perintah tidak dikenal. Ketik /help untuk daftar perintah.',
+        text: `ID Telegram Anda: <code>${msg.from?.id}</code>`,
+        parse_mode: 'HTML',
       });
+      return;
+    }
   }
+
+  // Link video → unduh TikTok/direct.
+  if (/^https?:\/\//i.test(text)) {
+    await processLink(env, chatId, msg.from, text);
+    return;
+  }
+
+  await tg(env, 'sendMessage', {
+    chat_id: chatId,
+    text: 'Pakai tombol di bawah \u{1F447} — atau kirim link video / video untuk admin.',
+    reply_markup: mainKeyboard(admin),
+  });
 }
 
+/* ------------------------------------------------------------------ */
+/* Menu utama & bantuan                                                */
+/* ------------------------------------------------------------------ */
+
 async function sendStart(env, chatId, admin) {
-  const buttons = {
-    inline_keyboard: [
-      [
-        { text: '\u{1F4E5} Cara Pakai', callback_data: 'help' },
-        { text: admin ? '\u{1F6E0} Panel Admin' : '\u{1F4CA} Info', callback_data: admin ? 'ad:panel' : 'help' },
-      ],
-    ],
-  };
   await tg(env, 'sendMessage', {
     chat_id: chatId,
     text:
-      '\u{1F3AC} <b>ApexDrama Video Downloader</b>\n\n' +
-      'Kirim <b>link TikTok / Douyin</b> — saya kirim videonya siap unggah (HD, tanpa watermark bila tersedia).\n' +
-      'Bisa juga <b>link direct .mp4</b>.\n\n' +
+      '\u{1F3AC} <b>Selamat datang di ApexDrama Bot!</b>\n\n' +
+      'Semua fitur lewat TOMBOL di bawah \u{2014} tanpa perintah:\n' +
+      '\u{2022} <b>\u{1F4E5} Download Video</b> \u2014 kirim link TikTok/Douyin, bot balas videonya\n' +
+      '\u{2022} <b>\u{1F3AC} Drama ApexDrama</b> \u2014 nonton & unduh episode drama\n' +
+      '\u{2022} <b>\u{1F4F1} Unduh APK</b> \u2014 APK ApexDrama versi terbaru\n' +
+      '\u{2022} <b>\u{2139}\u{FE0F} Bantuan</b> \u2014 cara pakai\n' +
+      (admin ? '\u{2022} <b>\u{1F6E0} Panel Admin</b> \u2014 kelola bot & katalog\n' : '\n') +
       '\u{1F4CC} @RiswanTSM \u{2022} Episode \u00A9 RiswanTSM',
     parse_mode: 'HTML',
-    reply_markup: buttons,
+    reply_markup: mainKeyboard(admin),
   });
 }
 
@@ -443,20 +499,372 @@ async function sendHelp(env, chatId) {
   await tg(env, 'sendMessage', {
     chat_id: chatId,
     text:
-      '\u{2753} <b>Cara pakai</b>\n\n' +
-      '1. Salin link video TikTok / Douyin (contoh: <code>https://vt.tiktok.com/xxxx</code>)\n' +
-      '2. Tempel ke chat ini, kirim\n' +
-      '3. Bot balas videonya — HD tanpa watermark bila tersedia\n\n' +
-      '<b>Perintah:</b>\n' +
-      '/start \u2014 mulai\n/help \u2014 bantuan\n/id \u2014 lihat ID Telegram Anda\n\n' +
-      '<b>Admin:</b> /admin, /stats, /users, /broadcast &lt;teks&gt;, /ban &lt;id&gt;, ' +
-      '/unban &lt;id&gt;, /maintenance on|off, /webhook',
+      '\u{2753} <b>Cara pakai (semua lewat tombol)</b>\n\n' +
+      '\u{1F4E5} <b>Download Video</b>: ketuk tombolnya, lalu kirim link TikTok / Douyin / direct .mp4. ' +
+      'Bot balas video HD tanpa watermark bila tersedia.\n\n' +
+      '\u{1F3AC} <b>Drama ApexDrama</b>: ketuk tombolnya \u2192 pilih drama \u2192 pilih episode \u2192 video langsung dikirim.\n\n' +
+      '\u{1F4F1} <b>Unduh APK</b>: ketuk tombolnya \u2192 pilih varian HP \u2192 APK terbaru langsung terkirim.\n\n' +
+      '\u{1F4CC} @RiswanTSM \u{2022} Episode \u00A9 RiswanTSM',
+    parse_mode: 'HTML',
+    reply_markup: mainKeyboard(false),
+  });
+}
+
+async function sendDownloadHelp(env, chatId) {
+  await tg(env, 'sendMessage', {
+    chat_id: chatId,
+    text:
+      '\u{1F4E5} <b>Download Video</b>\n\n' +
+      'Sekarang <b>kirim link</b> videonya ke chat ini:\n' +
+      '\u{2022} TikTok / Douyin (contoh: <code>https://vt.tiktok.com/xxxx</code>)\n' +
+      '\u{2022} Direct link .mp4\n\n' +
+      'Bot langsung balas videonya \u{1F3AC}',
     parse_mode: 'HTML',
   });
 }
 
 /* ------------------------------------------------------------------ */
-/* Unduhan video                                                       */
+/* Katalog drama (pengguna)                                            */
+/* ------------------------------------------------------------------ */
+
+async function getDramas(env) {
+  return getJson(env, 'dramas:index', []);
+}
+
+async function getDrama(env, name) {
+  return getJson(env, `drama:${name}`, null);
+}
+
+async function sendCatalog(env, chatId) {
+  const dramas = await getDramas(env);
+  if (!dramas.length) {
+    await tg(env, 'sendMessage', {
+      chat_id: chatId,
+      text:
+        '\u{1F3AC} <b>Drama ApexDrama</b>\n\nKatalog masih kosong. Admin bisa menambahkannya lewat Panel Admin.',
+      parse_mode: 'HTML',
+    });
+    return;
+  }
+  const rows = dramas.slice(0, 50).map((name, i) => [
+    { text: `\u{1F3AC} ${name}`, callback_data: `drama:${i}` },
+  ]);
+  await tg(env, 'sendMessage', {
+    chat_id: chatId,
+    text: `\u{1F3AC} <b>Drama ApexDrama</b> (${dramas.length})\n\nPilih drama:`,
+    parse_mode: 'HTML',
+    reply_markup: { inline_keyboard: rows },
+  });
+}
+
+async function sendEpisodes(env, chatId, idx) {
+  const dramas = await getDramas(env);
+  const name = dramas[idx];
+  if (name === undefined) return;
+  const drama = (await getDrama(env, name)) || { episodes: {} };
+  const numbers = Object.keys(drama.episodes || {})
+    .map(Number)
+    .sort((a, b) => a - b);
+  if (!numbers.length) {
+    await tg(env, 'sendMessage', {
+      chat_id: chatId,
+      text: `\u{1F3AC} <b>${escapeHtml(name)}</b> belum punya episode.`,
+      parse_mode: 'HTML',
+    });
+    return;
+  }
+  const rows = [];
+  for (let i = 0; i < numbers.length; i += 5) {
+    rows.push(
+      numbers
+        .slice(i, i + 5)
+        .map((n) => ({
+          text: `Ep ${n}`,
+          callback_data: `ep:${idx}:${n}`,
+        })),
+    );
+  }
+  rows.push([{ text: '\u{2B05} Daftar Drama', callback_data: 'cat' }]);
+  await tg(env, 'sendMessage', {
+    chat_id: chatId,
+    text: `\u{1F3AC} <b>${escapeHtml(name)}</b> \u2014 ${numbers.length} episode. Pilih episode:`,
+    parse_mode: 'HTML',
+    reply_markup: { inline_keyboard: rows },
+  });
+}
+
+async function sendEpisodeVideo(env, chatId, userId, idx, n) {
+  const dramas = await getDramas(env);
+  const name = dramas[idx];
+  if (name === undefined) return;
+  const drama = (await getDrama(env, name)) || { episodes: {} };
+  const fileId = drama.episodes?.[String(n)];
+  if (!fileId) {
+    await tg(env, 'sendMessage', { chat_id: chatId, text: 'Episode tidak ditemukan.' });
+    return;
+  }
+  await tg(env, 'sendChatAction', { chat_id: chatId, action: 'upload_video' });
+  const sent = await tg(env, 'sendVideo', {
+    chat_id: chatId,
+    video: fileId,
+    caption:
+      `\u{1F3AC} <b>${escapeHtml(name)}</b> \u2014 Episode ${n}\n\n` +
+      `\u{1F4CC} Episode ${n} \u00A9 RiswanTSM`,
+    parse_mode: 'HTML',
+    reply_markup: {
+      inline_keyboard: [
+        [{ text: '\u{1F3AC} Episode Lain', callback_data: `drama:${idx}` }],
+      ],
+    },
+  });
+  if (sent.ok) {
+    await bumpStats(env, 'drama');
+    await bumpUserDownloads(env, userId);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Alur admin: tambah episode katalog lewat video                      */
+/* ------------------------------------------------------------------ */
+
+async function handleAdminVideo(env, msg) {
+  const chatId = msg.chat.id;
+  const adminId = msg.from?.id;
+  const fileId = msg.video?.file_id || msg.document?.file_id;
+  const caption = (msg.caption || '').trim();
+
+  // Format cepat: "Nama Drama | 3" / "Nama Drama ep 3" → langsung simpan.
+  const parsed = caption.match(/^(.+?)\s*(?:\||-|\u2013|\bep\b|\beps\b|\bepisode\b)\s*(\d{1,4})\s*$/i);
+  if (parsed) {
+    const name = parsed[1].trim();
+    const n = Number(parsed[2]);
+    await saveEpisode(env, chatId, name, n, fileId, adminId);
+    return;
+  }
+
+  // Tanpa format → tanya drama dulu (tombol), lalu nomor episode (reply).
+  const dramas = await getDramas(env);
+  const rows = dramas.slice(0, 40).map((name, i) => [
+    { text: `\u{1F3AC} ${name}`, callback_data: `vset:${i}` },
+  ]);
+  rows.push([{ text: '\u{2795} Drama Baru', callback_data: 'vnew' }]);
+  await putJson(env, `pending:${adminId}`, { fileId, step: 'drama' });
+  await tg(env, 'sendMessage', {
+    chat_id: chatId,
+    text:
+      '\u{2795} <b>Tambah Episode</b>\n\nVideo diterima. Pilih drama untuk video ini ' +
+      '(atau buat drama baru). Tips: lain kali sertakan caption ' +
+      '<code>Nama Drama | 3</code> biar langsung tersimpan.',
+    parse_mode: 'HTML',
+    reply_markup: { inline_keyboard: rows, force_reply: false },
+  });
+}
+
+async function continueAdminFlow(env, msg, text) {
+  const adminId = msg.from?.id;
+  // Tombol reply keyboard & perintah selalu menang atas alur tertunda —
+  // admin tidak boleh "terjebak" di dalam alur.
+  if (text.startsWith('/') || isButtonLabel(text)) return false;
+  const pending = await getJson(env, `pending:${adminId}`, null);
+  if (!pending) return false;
+  const chatId = msg.chat.id;
+
+  if (pending.step === 'broadcast') {
+    await store.del(env, `pending:${adminId}`);
+    await doBroadcast(env, chatId, text);
+    return true;
+  }
+  if (pending.step === 'dramaName') {
+    const name = text.slice(0, 80).trim();
+    await putJson(env, `pending:${adminId}`, {
+      fileId: pending.fileId,
+      step: 'episode',
+      drama: name,
+    });
+    await tg(env, 'sendMessage', {
+      chat_id: chatId,
+      text: `Drama <b>${escapeHtml(name)}</b>. Sekarang <b>balas pesan ini</b> dengan nomor episode (contoh: <code>3</code>).`,
+      parse_mode: 'HTML',
+      reply_markup: { force_reply: true, input_field_placeholder: 'Nomor episode' },
+    });
+    return true;
+  }
+  if (pending.step === 'episode') {
+    const n = Number(text.replace(/[^0-9]/g, ''));
+    if (!n || n <= 0) {
+      await tg(env, 'sendMessage', {
+        chat_id: chatId,
+        text: 'Nomor episode harus angka. Balas lagi dengan angka (contoh: <code>3</code>).',
+        parse_mode: 'HTML',
+        reply_markup: { force_reply: true, input_field_placeholder: 'Nomor episode' },
+      });
+      return true;
+    }
+    await store.del(env, `pending:${adminId}`);
+    await saveEpisode(env, chatId, pending.drama, n, pending.fileId, adminId);
+    return true;
+  }
+  return false;
+}
+
+async function saveEpisode(env, chatId, name, n, fileId, adminId) {
+  const dramas = await getDramas(env);
+  if (!dramas.includes(name)) {
+    dramas.push(name);
+    await putJson(env, 'dramas:index', dramas);
+  }
+  const key = `drama:${name}`;
+  const drama = (await getDrama(env, key)) || { episodes: {} };
+  drama.episodes[String(n)] = fileId;
+  await putJson(env, key, drama);
+  await tg(env, 'sendMessage', {
+    chat_id: chatId,
+    text:
+      `\u{2705} Tersimpan: <b>${escapeHtml(name)}</b> \u2014 Episode ${n}\n` +
+      `Katalog kini: ${dramas.length} drama. Pengguna bisa langsung lihat lewat tombol \u{1F3AC} Drama ApexDrama.`,
+    parse_mode: 'HTML',
+  });
+}
+
+async function handleAdminVideoPick(env, cb, idx, isNew) {
+  const adminId = cb.from?.id;
+  const pending = await getJson(env, `pending:${adminId}`, null);
+  const chatId = cb.message?.chat?.id;
+  if (!pending || !pending.fileId) {
+    await tg(env, 'answerCallbackQuery', {
+      callback_query_id: cb.id,
+      text: 'Kirim video dulu ke chat ini.',
+    });
+    return;
+  }
+  if (isNew) {
+    await putJson(env, `pending:${adminId}`, { fileId: pending.fileId, step: 'dramaName' });
+    await tg(env, 'sendMessage', {
+      chat_id: chatId,
+      text: 'Balas pesan ini dengan <b>nama drama baru</b>:',
+      parse_mode: 'HTML',
+      reply_markup: { force_reply: true, input_field_placeholder: 'Nama drama' },
+    });
+  } else {
+    const dramas = await getDramas(env);
+    const name = dramas[idx];
+    if (name === undefined) {
+      await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id });
+      return;
+    }
+    await putJson(env, `pending:${adminId}`, {
+      fileId: pending.fileId,
+      step: 'episode',
+      drama: name,
+    });
+    await tg(env, 'sendMessage', {
+      chat_id: chatId,
+      text: `Drama <b>${escapeHtml(name)}</b>. Balas pesan ini dengan <b>nomor episode</b> (contoh: <code>3</code>).`,
+      parse_mode: 'HTML',
+      reply_markup: { force_reply: true, input_field_placeholder: 'Nomor episode' },
+    });
+  }
+  await tg(env, 'answerCallbackQuery', { callback_query_id: cb.id });
+}
+
+/* ------------------------------------------------------------------ */
+/* Unduh APK ApexDrama                                                 */
+/* ------------------------------------------------------------------ */
+
+async function fetchLatestRelease() {
+  try {
+    const res = await fetch(RELEASES_API, {
+      headers: { Accept: 'application/vnd.github+json' },
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (_) {
+    return null;
+  }
+}
+
+function apkChoices(release) {
+  const assets = (release?.assets || []).filter((a) => /\.apk$/i.test(a.name));
+  return assets.map((a) => {
+    const isArm64 = /arm64/i.test(a.name);
+    const isArm32 = /armeabi|arm32/i.test(a.name);
+    const label = isArm64
+      ? `\u{1F4F1} HP Modern (arm64) \u2014 ${mb(a.size)}`
+      : isArm32
+        ? `\u{1F4F1} HP Lama (arm32) \u2014 ${mb(a.size)}`
+        : `\u{1F4F1} ${a.name} \u2014 ${mb(a.size)}`;
+    return { label, name: a.name, url: a.browser_download_url, size: a.size };
+  });
+}
+
+function mb(bytes) {
+  return `${(Number(bytes || 0) / 1024 / 1024).toFixed(1)} MB`;
+}
+
+async function sendApkMenu(env, chatId) {
+  const release = await fetchLatestRelease();
+  if (!release || !Array.isArray(release.assets)) {
+    await tg(env, 'sendMessage', {
+      chat_id: chatId,
+      text: `\u{1F4F1} Unduh APK ApexDrama:\n${RELEASES_PAGE}`,
+      disable_web_page_preview: true,
+    });
+    return;
+  }
+  const choices = apkChoices(release);
+  const rows = choices.map((c, i) => [{ text: c.label, callback_data: `apk:${i}` }]);
+  rows.push([{ text: '\u{1F310} Semua versi (GitHub)', url: RELEASES_PAGE }]);
+  await tg(env, 'sendMessage', {
+    chat_id: chatId,
+    text:
+      `\u{1F4F1} <b>ApexDrama ${escapeHtml(release.tag_name || '')}</b>\n` +
+      `Rilis terbaru \u2014 pilih varian sesuai HP Anda:`,
+    parse_mode: 'HTML',
+    reply_markup: { inline_keyboard: rows },
+  });
+}
+
+async function sendApkFile(env, chatId, userId, index) {
+  const release = await fetchLatestRelease();
+  const choices = apkChoices(release || {});
+  const pick = choices[index];
+  if (!pick) {
+    await tg(env, 'sendMessage', { chat_id: chatId, text: 'Varian APK tidak ditemukan.' });
+    return;
+  }
+  await tg(env, 'sendChatAction', { chat_id: chatId, action: 'upload_document' });
+  if (pick.size > TELEGRAM_FILE_LIMIT) {
+    await tg(env, 'sendMessage', {
+      chat_id: chatId,
+      text: `\u{1F4E5} <b>ApexDrama</b> (${mb(pick.size)})\nFile melebihi batas kirim Telegram. Unduh langsung:\n${pick.url}`,
+      parse_mode: 'HTML',
+      disable_web_page_preview: true,
+    });
+    return;
+  }
+  const sent = await tg(env, 'sendDocument', {
+    chat_id: chatId,
+    document: pick.url,
+    caption:
+      `\u{1F4F1} <b>ApexDrama</b> \u2014 ${escapeHtml(pick.name)}\n` +
+      `Pasang: buka file \u2192 izinkan sumber tidak dikenal \u2192 pasang.\n\n` +
+      `\u{1F4CC} @RiswanTSM`,
+    parse_mode: 'HTML',
+  });
+  if (sent.ok) {
+    await bumpStats(env, 'apk');
+    await bumpUserDownloads(env, userId);
+  } else {
+    await tg(env, 'sendMessage', {
+      chat_id: chatId,
+      text: `\u{1F4E5} Gagal kirim file, unduh langsung:\n${pick.url}`,
+      disable_web_page_preview: true,
+    });
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Unduhan TikTok / direct (tetap didukung)                            */
 /* ------------------------------------------------------------------ */
 
 function detectPlatform(link) {
@@ -526,9 +934,7 @@ async function sendTiktok(env, chatId, from, link) {
     `\u{1F4E6} Kualitas: ${quality}\n\n` +
     `\u{1F4CC} @RiswanTSM \u{2022} Episode \u00A9 RiswanTSM`;
 
-  // Simpan job untuk tombol varian (callback_data cuma muat 64 byte).
-  const job = { chatId, userId: from?.id, hd, nowm, wm, music, title, author };
-  await putJson(env, `job:${from?.id}`, job);
+  await putJson(env, `job:${from?.id}`, { chatId, userId: from?.id, hd, nowm, wm, music, title, author });
 
   const keyboard = {
     inline_keyboard: [
@@ -581,7 +987,6 @@ async function sendVideoByUrl(env, chatId, url, caption, keyboard) {
   const sent = await tg(env, 'sendVideo', payload);
   if (sent.ok) return true;
 
-  // Fallback: unduh lalu unggah sebagai file (bila ukuran masih masuk akal).
   try {
     const head = await fetch(url, { method: 'GET' });
     if (!head.ok) return false;
@@ -652,6 +1057,27 @@ async function handleCallback(cb, env) {
       await sendHelp(env, chatId);
       return;
     }
+    if (data === 'cat') {
+      await answer();
+      await sendCatalog(env, chatId);
+      return;
+    }
+    if (data.startsWith('drama:')) {
+      await answer();
+      await sendEpisodes(env, chatId, Number(data.slice(6)));
+      return;
+    }
+    if (data.startsWith('ep:')) {
+      const [, idx, n] = data.split(':');
+      await answer('Mengirim episode...');
+      await sendEpisodeVideo(env, chatId, fromId, Number(idx), Number(n));
+      return;
+    }
+    if (data.startsWith('apk:')) {
+      await answer('Mengambil APK...');
+      await sendApkFile(env, chatId, fromId, Number(data.slice(4)));
+      return;
+    }
     if (data === 'dl:wm' || data === 'dl:music') {
       const job = await getJson(env, `job:${fromId}`, null);
       if (!job) {
@@ -687,6 +1113,12 @@ async function handleCallback(cb, env) {
       return;
     }
 
+    // ---- alur admin: pilih drama untuk video yang dikirim ----
+    if (data === 'vnew' || data.startsWith('vset:')) {
+      await handleAdminVideoPick(env, cb, Number(data.slice(5)), data === 'vnew');
+      return;
+    }
+
     // ---- panel admin ----
     if (!isAdmin(env, fromId)) {
       await answer('Khusus admin.');
@@ -699,8 +1131,7 @@ async function handleCallback(cb, env) {
     }
     if (data === 'ad:stats') {
       await answer();
-      const lines = await statsLines(env);
-      await tg(env, 'sendMessage', { chat_id: chatId, text: lines, parse_mode: 'HTML' });
+      await sendStats(env, chatId);
       return;
     }
     if (data === 'ad:users') {
@@ -713,10 +1144,12 @@ async function handleCallback(cb, env) {
       await tg(env, 'sendMessage', {
         chat_id: chatId,
         text:
-          '\u{1F4E2} <b>Broadcast</b>\n\nKirim perintah:\n<code>/broadcast Halo semua!</code>\n\n' +
-          'Pesan dikirim ke semua pengguna yang pernah /start (maks 5000).',
+          '\u{1F4E2} <b>Broadcast</b>\n\nBalas pesan ini dengan isi pengumuman, ATAU ketik:\n<code>/broadcast Halo semua!</code>\n\nDikirim ke semua pengguna (maks 5000).',
         parse_mode: 'HTML',
+        reply_markup: { force_reply: true, input_field_placeholder: 'Isi pengumuman' },
       });
+      // Tandai pending broadcast: jawaban berikutnya dari admin = isi broadcast.
+      await putJson(env, `pending:${fromId}`, { step: 'broadcast' });
       return;
     }
     if (data === 'ad:maint') {
@@ -753,6 +1186,22 @@ async function handleCallback(cb, env) {
       await sendBanList(env, chatId);
       return;
     }
+    if (data === 'ad:manage') {
+      await answer();
+      await sendManageDramas(env, chatId);
+      return;
+    }
+    if (data.startsWith('adm:drama:')) {
+      await answer();
+      await sendManageEpisodes(env, chatId, Number(data.slice(10)));
+      return;
+    }
+    if (data.startsWith('del:')) {
+      const [, idx, n] = data.split(':');
+      await answer('Episode dihapus');
+      await deleteEpisode(env, chatId, Number(idx), Number(n));
+      return;
+    }
     if (data.startsWith('unban:')) {
       const id = data.slice(6);
       await doBan(env, chatId, id, false);
@@ -766,12 +1215,13 @@ async function handleCallback(cb, env) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Fitur admin                                                         */
+/* Panel admin                                                         */
 /* ------------------------------------------------------------------ */
 
 async function sendAdminPanel(env, chatId) {
   const maint = (await maintenanceOn(env)) ? 'AKTIF' : 'MATI';
   const bans = await getJson(env, 'bans:index', []);
+  const dramas = await getDramas(env);
   const keyboard = {
     inline_keyboard: [
       [
@@ -783,18 +1233,21 @@ async function sendAdminPanel(env, chatId) {
         { text: `\u{1F527} Maintenance: ${maint}`, callback_data: 'ad:maint' },
       ],
       [
-        { text: '\u{1F310} Webhook', callback_data: 'ad:webhook' },
+        { text: `\u{1F3AC} Kelola Drama (${dramas.length})`, callback_data: 'ad:manage' },
         { text: `\u{1F6AB} Banned (${bans.length})`, callback_data: 'ad:banlist' },
+      ],
+      [
+        { text: '\u{1F310} Webhook', callback_data: 'ad:webhook' },
       ],
     ],
   };
   await tg(env, 'sendMessage', {
     chat_id: chatId,
     text:
-      '\u{1F6E0} <b>Panel Admin</b>\n\nSemua kontrol ada di tombol ini, atau pakai perintah:\n' +
-      '<code>/stats</code> \u{2022} <code>/users</code> \u{2022} <code>/broadcast &lt;teks&gt;</code>\n' +
-      '<code>/ban &lt;id&gt;</code> \u{2022} <code>/unban &lt;id&gt;</code> \u{2022} ' +
-      '<code>/maintenance on|off</code> \u{2022} <code>/webhook</code>',
+      '\u{1F6E0} <b>Panel Admin</b>\n\n' +
+      '\u{2795} <b>Tambah episode</b>: langsung kirim/forward video ke chat ini ' +
+      '(caption <code>Nama Drama | 3</code> = langsung simpan).\n\n' +
+      'Semua kontrol lewat tombol di bawah:',
     parse_mode: 'HTML',
     reply_markup: keyboard,
   });
@@ -805,23 +1258,39 @@ async function statsLines(env) {
     downloads: 0,
     tiktok: 0,
     direct: 0,
+    drama: 0,
+    apk: 0,
     errors: 0,
   });
   const users = await getJson(env, 'users:index', []);
   const bans = await getJson(env, 'bans:index', []);
+  const dramas = await getDramas(env);
+  let episodes = 0;
+  for (const name of dramas) {
+    const d = (await getDrama(env, name)) || { episodes: {} };
+    episodes += Object.keys(d.episodes || {}).length;
+  }
   return (
     `\u{1F4CA} <b>Statistik Bot</b>\n\n` +
     `\u{1F465} Pengguna: <b>${users.length}</b>\n` +
     `\u{2B07} Total unduhan: <b>${stats.downloads || 0}</b>\n` +
     `   \u{2022} TikTok/Douyin: ${stats.tiktok || 0}\n` +
     `   \u{2022} Direct: ${stats.direct || 0}\n` +
+    `   \u{2022} Episode drama: ${stats.drama || 0}\n` +
+    `   \u{2022} APK: ${stats.apk || 0}\n` +
+    `\u{1F3AC} Katalog: ${dramas.length} drama / ${episodes} episode\n` +
     `\u{1F6AB} Diblokir: ${bans.length}\n` +
     `\u{26A0}\u{FE0F} Error: ${stats.errors || 0}`
   );
 }
 
 async function sendStats(env, chatId) {
-  await tg(env, 'sendMessage', { chat_id: chatId, text: await statsLines(env), parse_mode: 'HTML' });
+  await tg(env, 'sendMessage', {
+    chat_id: chatId,
+    text: await statsLines(env),
+    parse_mode: 'HTML',
+    reply_markup: mainKeyboard(true),
+  });
 }
 
 async function sendUsers(env, chatId, arg) {
@@ -850,7 +1319,7 @@ async function doBroadcast(env, chatId, text) {
   if (!text) {
     await tg(env, 'sendMessage', {
       chat_id: chatId,
-      text: '\u{1F4E2} Pakai: <code>/broadcast &lt;pesan Anda&gt;</code>',
+      text: '\u{1F4E2} Pakai: <code>/broadcast &lt;pesan Anda&gt;</code> atau tombol Broadcast di panel.',
       parse_mode: 'HTML',
     });
     return;
@@ -925,7 +1394,8 @@ async function sendBanList(env, chatId) {
 }
 
 async function doMaintenance(env, chatId, arg) {
-  const want = arg.toLowerCase() === 'on' ? true : arg.toLowerCase() === 'off' ? false : !(await maintenanceOn(env));
+  const want =
+    arg.toLowerCase() === 'on' ? true : arg.toLowerCase() === 'off' ? false : !(await maintenanceOn(env));
   await store.put(env, 'config:maintenance', want ? '1' : '0');
   await tg(env, 'sendMessage', {
     chat_id: chatId,
@@ -944,8 +1414,87 @@ async function sendWebhookInfo(env, chatId) {
       `URL: <code>${escapeHtml(info?.url || '-')}</code>\n` +
       `Pending: ${info?.pending_update_count ?? 0}\n` +
       `Error terakhir: ${escapeHtml(info?.last_error_message || 'tidak ada')}\n\n` +
-      'Buka tombol \u{1F310} Webhook di panel untuk menyegarkan, atau buka ' +
-      `<code>${escapeHtml(origin)}/setwebhook</code> di browser.`,
+      'Tombol \u{1F310} Webhook di panel juga bisa menyegarkan.',
     parse_mode: 'HTML',
   });
+}
+
+/* ------------------------------------------------------------------ */
+/* Kelola drama (admin)                                                */
+/* ------------------------------------------------------------------ */
+
+async function sendManageDramas(env, chatId) {
+  const dramas = await getDramas(env);
+  if (!dramas.length) {
+    await tg(env, 'sendMessage', {
+      chat_id: chatId,
+      text:
+        '\u{1F3AC} <b>Kelola Drama</b>\n\nKatalog kosong. Kirim video ke chat ini untuk menambah episode ' +
+        '(caption <code>Nama Drama | 3</code>).',
+      parse_mode: 'HTML',
+    });
+    return;
+  }
+  const rows = dramas.slice(0, 40).map((name, i) => [
+    { text: `\u{1F3AC} ${name}`, callback_data: `adm:drama:${i}` },
+  ]);
+  await tg(env, 'sendMessage', {
+    chat_id: chatId,
+    text: '\u{1F3AC} <b>Kelola Drama</b> \u2014 pilih drama untuk lihat/hapus episode:',
+    parse_mode: 'HTML',
+    reply_markup: { inline_keyboard: rows },
+  });
+}
+
+async function sendManageEpisodes(env, chatId, idx) {
+  const dramas = await getDramas(env);
+  const name = dramas[idx];
+  if (name === undefined) return;
+  const drama = (await getDrama(env, name)) || { episodes: {} };
+  const numbers = Object.keys(drama.episodes || {})
+    .map(Number)
+    .sort((a, b) => a - b);
+  const rows = [];
+  for (let i = 0; i < numbers.length; i += 5) {
+    rows.push(
+      numbers.slice(i, i + 5).map((n) => ({
+        text: `\u{1F5D1} Ep ${n}`,
+        callback_data: `del:${idx}:${n}`,
+      })),
+    );
+  }
+  rows.push([{ text: '\u{2B05} Daftar Drama', callback_data: 'ad:manage' }]);
+  await tg(env, 'sendMessage', {
+    chat_id: chatId,
+    text:
+      `\u{1F3AC} <b>${escapeHtml(name)}</b> \u2014 ${numbers.length} episode.\n` +
+      'Ketuk episode untuk MENGHAPUS dari katalog:',
+    parse_mode: 'HTML',
+    reply_markup: { inline_keyboard: rows },
+  });
+}
+
+async function deleteEpisode(env, chatId, idx, n) {
+  const dramas = await getDramas(env);
+  const name = dramas[idx];
+  if (name === undefined) return;
+  const key = `drama:${name}`;
+  const drama = (await getDrama(env, key)) || { episodes: {} };
+  delete drama.episodes[String(n)];
+  await putJson(env, key, drama);
+  if (!Object.keys(drama.episodes).length) {
+    await store.del(env, key);
+    await putJson(
+      env,
+      'dramas:index',
+      dramas.filter((d) => d !== name),
+    );
+    await tg(env, 'sendMessage', {
+      chat_id: chatId,
+      text: `\u{1F5D1} Episode ${n} dihapus \u2014 drama <b>${escapeHtml(name)}</b> kosong, ikut dihapus dari katalog.`,
+      parse_mode: 'HTML',
+    });
+    return;
+  }
+  await tg(env, 'sendMessage', { chat_id: chatId, text: `\u{1F5D1} Episode ${n} dihapus dari <b>${escapeHtml(name)}</b>.`, parse_mode: 'HTML' });
 }
