@@ -4,16 +4,20 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter/services.dart';
 
-/// Bakar watermark banner "Episode N © RiswanTSM" di BAGIAN TENGAH-ATAS
-/// video (pusat banner ±19% dari tepi atas, ikut nomor episode) ke dalam
-/// file (Android, Media3 Transformer di sisi native — lihat
-/// android/.../WatermarkBurner.kt).
+/// Bakar DUA watermark ke video hasil unduhan (siap upload TikTok):
+/// banner "Episode N © RiswanTSM" bergaya ber-glow biru neon di
+/// BAWAH-TENGAH (pusat banner ±88,5% dari tepi atas, ikut nomor episode)
+/// dan watermark TikTok "TikTok @RiswanTSM" putih di POJOK KANAN-BAWAH
+/// (pusat blok ±94,3% tinggi — di bawah kolom tombol TikTok dan di atas
+/// caption paling bawah). Pemangasan ke file (Android, Media3 Transformer
+/// di sisi native — lihat android/.../WatermarkBurner.kt).
 ///
 /// Posisi & format SAMA PERSIS dengan overlay pemutar: banner bergaya
 /// (mahkota biru di atas teks, garis sayap biru di kiri-kanan, isi putih
-/// + merek biru muda, garis glow biru di bawah) pas di bagian tengah
-/// seperti gambar referensi (permintaan pengguna: "Episode 1 © RiswanTSM"
-/// di tengah gaya banner, rapih, sama di APK dan di galeri).
+/// + merek biru neon, garis glow biru di bawah) plus blok TikTok — sesuai
+/// gambar referensi (permintaan pengguna: "Episode 1 © RiswanTSM" di bawah
+/// gaya banner, TikTok @RiswanTSM kanan-bawah, rapih, sama di APK dan di
+/// galeri).
 ///
 /// Permintaan bakar saat masih ada render berjalan TIDAK ditolak di sisi
 /// native — masuk antrean — sehingga watermark TIDAK PERNAH hilang sambil

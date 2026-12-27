@@ -1,0 +1,78 @@
+# Deploy otomatis bot Telegram (Cloudflare Worker) + set webhook.
+# Berjalan setiap kali folder telegram-bot/ berubah di main, atau manual.
+#
+# Secret GitHub yang dipakai (Settings → Secrets and variables → Actions):
+# - CLOUDFLARE_API_TOKEN  (wajib — token dengan izin Workers Scripts:Edit)
+# - CLOUDFLARE_ACCOUNT_ID (wajib — Account ID Cloudflare)
+# - TELEGRAM_BOT_TOKEN    (opsional — token bot; kalau kosong, dipakai var
+#                           worker yang sudah tersimpan di Cloudflare)
+# - TELEGRAM_ADMIN_ID     (opsional — default bot: 7545471466)
+name: Deploy Bot Telegram
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'telegram-bot/**'
+      - '.github/workflows/deploy-bot.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-bot
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cek secrets Cloudflare
+        id: check
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ]; then
+            echo "ready=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=no" >> "$GITHUB_OUTPUT"
+            echo "::notice::Secret CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID belum diisi — deploy dilewati. Isi di Settings → Secrets → Actions, lalu jalankan ulang workflow ini."
+          fi
+
+      - name: Deploy ke Cloudflare Workers (wrangler)
+        if: steps.check.outputs.ready == 'yes'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: telegram-bot
+          command: deploy --var BOT_TOKEN:${{ secrets.TELEGRAM_BOT_TOKEN }} --var ADMIN_ID:${{ secrets.TELEGRAM_ADMIN_ID }}
+
+      - name: Set webhook otomatis
+        if: steps.check.outputs.ready == 'yes'
+        env:
+          TGTOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          sleep 5
+          # Webhook juga di-set otomatis oleh worker saat URL dibuka; langkah
+          # ini memastikan webhook aktif tepat setelah deploy.
+          if [ -n "$TGTOKEN" ]; then
+            curl -sS "https://api.telegram.org/bot${TGTOKEN}/setWebhook" \
+              --data-urlencode "url=https://apkdrama.evoslemon832.workers.dev/" \
+              --data-urlencode 'allowed_updates=["message","callback_query"]' \
+              --data-urlencode "drop_pending_updates=false" | tee /dev/stderr | grep -q '"ok":true'
+          else
+            echo "TELEGRAM_BOT_TOKEN kosong — webhook akan di-set otomatis saat https://apkdrama.evoslemon832.workers.dev/ dibuka."
+          fi
+
+      - name: Verifikasi webhook
+        if: steps.check.outputs.ready == 'yes'
+        env:
+          TGTOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          sleep 3
+          if [ -n "$TGTOKEN" ]; then
+            curl -sS "https://api.telegram.org/bot${TGTOKEN}/getWebhookInfo"
+          fi

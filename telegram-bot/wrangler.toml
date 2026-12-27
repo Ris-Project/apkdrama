@@ -1,0 +1,16 @@
+# Konfigurasi Cloudflare Worker untuk bot Telegram ApexDrama.
+# Deploy: npx wrangler deploy --var BOT_TOKEN:<token> --var ADMIN_ID:<id>
+# (workflow deploy-bot.yml melakukannya otomatis dari GitHub Secrets —
+#  token bot TIDAK pernah ditulis di repo ini.)
+
+name = "apkdrama"
+main = "worker.js"
+compatibility_date = "2025-09-01"
+
+# Opsional tapi disarankan: data (pengguna, statistik, ban, maintenance)
+# jadi permanen. Buat namespace: npx wrangler kv namespace create KV
+# lalu isi id di bawah dan hapus tanda komentar:
+#
+# [[kv_namespaces]]
+# binding = "KV"
+# id = "ISI_ID_NAMESPACE_KV"
