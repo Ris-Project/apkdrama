@@ -49,7 +49,7 @@ void main() {
       final String notes = UpdateNotes.sanitize(
         '- Lihat [halaman rilis](https://github.com/x) untuk detail, screenshot ![preview](https://img/x.png) sudah siap',
       );
-      expect(notes, '- 详见 发布页，截图 已就绪');
+      expect(notes, '- Lihat halaman rilis untuk detail, screenshot sudah siap');
     });
 
     test('Alamat telanjang dan ekor signature dibersihkan, baris Full Changelog dibuang seluruhnya', () {
