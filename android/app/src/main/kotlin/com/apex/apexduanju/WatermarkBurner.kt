@@ -37,15 +37,12 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Membakar (burn-in) DUA watermark ke video hasil unduhan, siap upload
- * TikTok (permintaan pengguna):
- * 1. Banner episode "Episode N © RiswanTSM" bergaya (mahkota di atas teks,
- *    garis sayap biru kiri-kanan, teks ber-glow biru neon, garis glow di
- *    bawah) di BAWAH-TENGAH frame (pusat banner ±88,5% dari tepi atas);
- * 2. Watermark TikTok (logo note TikTok + "TikTok" + "@RiswanTSM" putih) di
- *    POJOK KANAN-BAWAH (tepi kanan blok ±97% lebar, pusat ±94,3% tinggi) —
- *    sengaja di bawah kolom tombol TikTok (suka/komentar/bagikan) dan di
- *    atas caption paling bawah supaya keduanya tidak tertutup UI TikTok.
+ * Membakar (burn-in) watermark ke video hasil unduhan (permintaan
+ * pengguna): banner episode "Episode N © RiswanTSM" bergaya (mahkota di
+ * atas teks, garis sayap biru kiri-kanan, teks ber-glow biru neon, garis
+ * glow di bawah) di BAWAH-TENGAH frame (pusat banner ±88,5% dari tepi
+ * atas). Watermark TikTok "TikTok @RiswanTSM" DIHAPUS TOTAL atas
+ * permintaan pengguna — hanya banner episode yang tersisa.
  * Posisi & format SAMA dengan overlay pemutar.
  *
  * Pemutar menampilkan watermark sebagai overlay Flutter — itu hanya lapisan
@@ -55,8 +52,8 @@ import java.util.concurrent.ConcurrentHashMap
  * - hard-accelerated (MediaCodec encode/decode), tanpa FFmpeg sehingga APK
  *   hanya bertambah beberapa MB, bukan 100+ MB;
  * - audio ikut diteruskan (transcode AAC standar);
- * - dua bitmap kecil (banner episode + blok TikTok), masing-masing
- *   dianchor ke posisinya — hemat memori dibanding bitmap satu frame penuh.
+ * - satu bitmap kecil (banner episode) dianchor ke posisinya — hemat
+ *   memori dibanding bitmap satu frame penuh.
  *
  * PENTING — konvensi anchor Media3: `StaticOverlaySettings` memakai
  * Normalised Device Coordinates, rentang -1..1 dengan y=1 itu ATAS
@@ -133,9 +130,8 @@ object WatermarkBurner {
      * Mulai membakar watermark: [input] dirender ulang menjadi [output].
      *
      * [text] adalah SATU baris watermark (mis. "Episode 1 © RiswanTSM") yang
-     * dirender sebagai banner episode di BAWAH-TENGAH frame (dengan watermark
-     * TikTok di kanan-bawah); kosong → tidak ada
-     * watermark untuk dibakar (langsung `false`, pemanggil memakai file
+     * dirender sebagai banner episode di BAWAH-TENGAH frame; kosong → tidak
+     * ada watermark untuk dibakar (langsung `false`, pemanggil memakai file
      * asli). Bila masih ada export berjalan, permintaan masuk antrean FIFO
      * dan [result] dijawab begitu giliran tiba dan prosesnya selesai —
      * tidak pernah ditolak. Harus dipanggil di main thread (MethodChannel
@@ -203,30 +199,17 @@ object WatermarkBurner {
             }
         }
         try {
-            // Dua watermark: banner episode (bawah-tengah) + blok TikTok
-            // (kanan-bawah). Anchor memakai NDC (-1..1, y=1 = ATAS — lihat
-            // doc kelas): y = 1 - 2×fraksi_dari_tepi_atas.
-            // - Banner: overlay (0,0) = pusat bitmap; background y di pusat
-            //   banner (88,5% dari atas → -0,77).
-            // - TikTok: overlay (1,0) = kanan-tengah bitmap; background
-            //   (0,94 = 97% lebar, -0,886 = 94,3% tinggi).
-            val (bannerBitmap, tiktokBitmap) =
-                buildWatermarkBitmaps(request.input, request.text)
+            // Banner episode (bawah-tengah). Anchor memakai NDC (-1..1,
+            // y=1 = ATAS — lihat doc kelas): y = 1 - 2×fraksi_dari_tepi_atas.
+            // Overlay (0,0) = pusat bitmap; background y di pusat banner
+            // (88,5% dari atas → -0,77).
+            val bannerBitmap = buildWatermarkBitmap(request.input, request.text)
             val bannerAnchorY = 1f - 2f * BANNER_CENTER_Y_FRACTION
-            val tiktokAnchorX = -1f + 2f * TIKTOK_RIGHT_FRACTION
-            val tiktokAnchorY = 1f - 2f * TIKTOK_CENTER_Y_FRACTION
             val bannerOverlay = BitmapOverlay.createStaticBitmapOverlay(
                 bannerBitmap,
                 StaticOverlaySettings.Builder()
                     .setBackgroundFrameAnchor(0f, bannerAnchorY)
                     .setOverlayFrameAnchor(0f, 0f)
-                    .build()
-            )
-            val tiktokOverlay = BitmapOverlay.createStaticBitmapOverlay(
-                tiktokBitmap,
-                StaticOverlaySettings.Builder()
-                    .setBackgroundFrameAnchor(tiktokAnchorX, tiktokAnchorY)
-                    .setOverlayFrameAnchor(1f, 0f)
                     .build()
             )
             val bitrate = readBitrateBps(request.input)
@@ -260,7 +243,7 @@ object WatermarkBurner {
                         /* audioProcessors= */ emptyList(),
                         /* videoEffects= */ listOf(
                             OverlayEffect(
-                                listOf<TextureOverlay>(bannerOverlay, tiktokOverlay)
+                                listOf<TextureOverlay>(bannerOverlay)
                             )
                         ),
                     )
@@ -396,36 +379,22 @@ object WatermarkBurner {
      *  (bawah-tengah, seperti gambar referensi TikTok). */
     private const val BANNER_CENTER_Y_FRACTION = 0.885f
 
-    /** Watermark TikTok: tepi kanan blok di 97% lebar frame, pusat blok di
-     *  94,3% tinggi (pojok kanan-bawah — di bawah kolom tombol TikTok yang
-     *  berakhir ±91% tinggi, di atas caption paling bawah). */
-    private const val TIKTOK_RIGHT_FRACTION = 0.97f
-    private const val TIKTOK_CENTER_Y_FRACTION = 0.943f
-
-    /** Handle TikTok di bawah logo (senada akun upload). */
-    private const val TIKTOK_HANDLE = "@RiswanTSM"
-
     /** Warna biru NEON merek "RiswanTSM" — lebih tajam dari sebelumnya
-     *  agar menonjol saat video diunggah ke TikTok (permintaan pengguna). */
+     *  agar menonjol di video apa pun (permintaan pengguna). */
     private val BRAND_BLUE: Int = 0xFF40E5FF.toInt()
     private val NEON_EDGE: Int = 0xFF0FB0E8.toInt()
     private val NEON_WING: Int = 0xFF4FE9FF.toInt()
     private val NEON_GLOW: Int = 0xFF3EE1FF.toInt()
 
     /**
-     * Kedua bitmap watermark (SAMA PERSIS dengan overlay pemutar):
-     * 1. banner episode bergaya — kotak pas di sekeliling banner, dianchor
-     *    pusat ke bawah-tengah frame oleh pemanggil;
-     * 2. blok watermark TikTok — dianchor kanan-tengah ke pojok kanan-bawah.
-     * Gaya & posisi identik dengan `_watermarkBanner` dan `_tiktokWatermark`
-     * di pemutar (lib/screens/player_screen.dart).
+     * Bitmap watermark (SAMA PERSIS dengan overlay pemutar): banner episode
+     * bergaya — kotak pas di sekeliling banner, dianchor pusat ke
+     * bawah-tengah frame oleh pemanggil. Gaya & posisi identik dengan
+     * `_watermarkBanner` di pemutar (lib/screens/player_screen.dart).
      */
-    private fun buildWatermarkBitmaps(input: String, text: String): Pair<Bitmap, Bitmap> {
+    private fun buildWatermarkBitmap(input: String, text: String): Bitmap {
         val (frameW, frameH) = readVideoSize(input)
-        return Pair(
-            buildBannerBitmap(frameW, frameH, text),
-            buildTiktokBitmap(frameW, frameH),
-        )
+        return buildBannerBitmap(frameW, frameH, text)
     }
 
     /**
@@ -593,127 +562,6 @@ object WatermarkBurner {
             Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE },
         )
         return bitmap
-    }
-
-    /**
-     * Bitmap watermark TikTok: logo note TikTok (3 lapis cyan-merah-putih)
-     * + teks "TikTok" putih tebal di baris atas, handle "@RiswanTSM" putih
-     * rata kanan di baris bawah — meniru watermark bawaan TikTok agar
-     * terlihat natural di feed (permintaan "TikTok @RiswanTSM di bagian
-     * kanan bawah"). Ukuran mengikuti sisi pendek video.
-     */
-    private fun buildTiktokBitmap(frameW: Int, frameH: Int): Bitmap {
-        val shortSide = minOf(frameW, frameH)
-        val logoFs = (shortSide * 0.026f).coerceIn(13f, 72f)
-        val handleFs = logoFs * 0.76f
-        val logoPaint =
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                textSize = logoFs
-                typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
-                color = Color.WHITE
-                letterSpacing = 0.02f
-                setShadowLayer(
-                    logoFs * 0.22f,
-                    logoFs * 0.05f,
-                    logoFs * 0.08f,
-                    Color.argb(190, 0, 0, 0),
-                )
-            }
-        val handlePaint =
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                textSize = handleFs
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                color = Color.WHITE
-                letterSpacing = 0.02f
-                setShadowLayer(
-                    handleFs * 0.22f,
-                    handleFs * 0.05f,
-                    handleFs * 0.08f,
-                    Color.argb(190, 0, 0, 0),
-                )
-            }
-
-        val noteW = logoFs * 1.18f
-        val noteH = noteW * 0.9f
-        val gap = logoFs * 0.22f
-        val logoText = "TikTok"
-        val logoTextW = logoPaint.measureText(logoText)
-        val handleW = handlePaint.measureText(TIKTOK_HANDLE)
-        val logoMetrics = logoPaint.fontMetrics
-        val handleMetrics = handlePaint.fontMetrics
-        val logoRowH = -logoMetrics.ascent + logoMetrics.descent
-        val handleRowH = -handleMetrics.ascent + handleMetrics.descent
-        val rowGap = logoFs * 0.14f
-        val blockW = maxOf(noteW + gap + logoTextW, handleW)
-        val blockH = logoRowH + rowGap + handleRowH
-        val pad = logoFs * 0.5f
-        val width = (blockW + pad * 2f).toInt().coerceAtLeast(1)
-        val height = (blockH + pad * 2f).toInt().coerceAtLeast(1)
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val rightEdge = width - pad
-
-        // Baris logo: note TikTok + teks "TikTok" (rata kanan).
-        val logoTop = pad
-        val logoBaseline = logoTop - logoMetrics.ascent
-        val noteLeft = rightEdge - blockW
-        val noteTop = logoTop + (logoRowH - noteH) / 2f
-        drawTiktokNote(canvas, noteLeft, noteTop, noteW, noteH)
-        canvas.drawText(logoText, noteLeft + noteW + gap, logoBaseline, logoPaint)
-
-        // Baris handle "@RiswanTSM" rata kanan di bawahnya.
-        val handleBaseline = logoTop + logoRowH + rowGap - handleMetrics.ascent
-        canvas.drawText(TIKTOK_HANDLE, rightEdge - handleW, handleBaseline, handlePaint)
-        return bitmap
-    }
-
-    /**
-     * Logo note TikTok: batang vertikal + kait melengkung ke kanan +
-     * lingkaran di pangkal, digambar 3 lapis — offset cyan ke kiri-atas,
-     * offset merah ke kanan-bawah, inti putih di tengah (ciri khas logo
-     * TikTok). Digambar dalam kotak kertas 100 x 100.
-     */
-    private fun drawTiktokNote(canvas: Canvas, left: Float, top: Float, w: Float, h: Float) {
-        fun fx(u: Float) = left + u / 100f * w
-        fun fy(v: Float) = top + v / 100f * h
-        val stem =
-            Path().apply {
-                moveTo(fx(44f), fy(14f))
-                lineTo(fx(44f), fy(66f))
-            }
-        val hook =
-            Path().apply {
-                moveTo(fx(44f), fy(14f))
-                quadTo(fx(76f), fy(4f), fx(80f), fy(34f))
-            }
-        val circleX = fx(30f)
-        val circleY = fy(78f)
-        val circleR = w * 0.15f
-        val strokeW = w * 0.16f
-        fun layer(color: Int, dx: Float, dy: Float) {
-            canvas.save()
-            canvas.translate(dx, dy)
-            val stroke =
-                Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    this.color = color
-                    style = Paint.Style.STROKE
-                    strokeWidth = strokeW
-                    strokeCap = Paint.Cap.ROUND
-                    strokeJoin = Paint.Join.ROUND
-                }
-            canvas.drawPath(stem, stroke)
-            canvas.drawPath(hook, stroke)
-            canvas.drawCircle(
-                circleX, circleY, circleR,
-                Paint(stroke).apply { style = Paint.Style.FILL },
-            )
-            canvas.restore()
-        }
-
-        // Cyan ke kiri-atas, merah ke kanan-bawah, inti putih di tengah.
-        layer(0xFF25F4EE.toInt(), -w * 0.055f, -w * 0.055f)
-        layer(0xFFFE2C55.toInt(), w * 0.055f, w * 0.055f)
-        layer(Color.WHITE, 0f, 0f)
     }
 
     /**

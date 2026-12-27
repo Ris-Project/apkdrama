@@ -1,8 +1,10 @@
 # Bot Telegram ApexDrama
 
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Ris-Project/apkdrama/tree/main/telegram-bot)
+
 Bot Telegram **semua lewat tombol** (tanpa perintah slash) yang jalan di
-**Cloudflare Workers** — webhook di-set **otomatis**, dan **tanpa
-CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID**.
+**Cloudflare Workers** — webhook di-set **otomatis**, deploy **otomatis**, dan
+**tanpa CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID**.
 
 ## Fitur
 
@@ -24,26 +26,58 @@ CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID**.
 - Tombol 📊 Statistik, alias perintah lama tetap jalan (`/stats`, `/users`,
   `/broadcast`, `/ban`, `/unban`, `/maintenance`, `/webhook`).
 
-## Cara pasang (TANPA token Cloudflare)
+## Deploy OTOMATIS (tanpa token Cloudflare)
 
-1. Buka **Cloudflare Dashboard → Workers & Pages → apkdrama → Edit code**
-   (atau buat worker bernama `apkdrama`), lalu **paste seluruh isi
-   `worker.js`** → Deploy.
-2. **Settings → Variables and Secrets** → tambah:
-   - `BOT_TOKEN` = token dari @BotFather (secret)
-   - `ADMIN_ID` = `7545471466` (opsional — sudah jadi default)
+Pasang **SEKALI** — setelah itu semua perubahan bot di repo ter-deploy
+sendiri, tidak pernah perlu paste manual lagi. Pilih salah satu jalur:
+
+### Jalur A — tombol "Deploy to Cloudflare" (paling cepat, 1 klik)
+
+1. Klik tombol di atas → login Cloudflare → halaman setup memakai
+   subdirektori `telegram-bot/` ini sebagai root dan **menanyakan secret
+   `BOT_TOKEN`** (token dari @BotFather) — isikan di sana.
+2. Klik **Deploy**. Worker bernama `apkdrama` terbuat di akun Anda →
+   `https://apkdrama.evoslemon832.workers.dev/` langsung hidup.
+3. Buka sekali `https://apkdrama.evoslemon832.workers.dev/` — **webhook
+   ter-set otomatis** (atau biarkan workflow harian yang men-set-nya).
+
+Catatan: jalur ini membuat salinan repo di akun GitHub Anda (cara kerja
+setup tombol). Supaya deploy mengikuti repo `Ris-Project/apkdrama` ini
+langsung, pakai Jalur B.
+
+### Jalur B — Workers Builds "Connect to Git" (deploy dari repo ini, DISARANKAN)
+
+1. Cloudflare Dashboard → **Workers & Pages → Create → Workers → Connect to
+   Git** → pilih repo `Ris-Project/apkdrama` (branch `main`).
+2. Pengaturan build: **Root directory = `telegram-bot`**, deploy command
+   default `npx wrangler deploy` (tidak perlu build command).
+3. Kalau diminta, tambah secret `BOT_TOKEN` (Settings → Variables and
+   Secrets); `ADMIN_ID` opsional — default sudah `7545471466`.
+4. **Deploy.** Selesai — **setiap push yang menyentuh `telegram-bot/`
+   otomatis ter-deploy** ke `apkdrama.evoslemon832.workers.dev`, tanpa
+   CLOUDFLARE_API_TOKEN sama sekali.
+
+### Jalur C — paste manual (cadangan)
+
+1. **Workers & Pages → apkdrama → Edit code** (atau buat worker bernama
+   `apkdrama`), paste seluruh isi `worker.js` → Deploy.
+2. **Settings → Variables and Secrets** → tambah `BOT_TOKEN` = token dari
+   @BotFather (secret); `ADMIN_ID` opsional (default `7545471466`).
 3. Buka `https://apkdrama.evoslemon832.workers.dev/` sekali di browser —
-   **webhook ter-set otomatis** (atau biarkan workflow yang men-set-nya).
+   **webhook ter-set otomatis**.
 
-Selesai. Setelah itu semua perubahan bot di repo diikuti workflow
-**Test Bot Telegram** (test respon + auto set webhook + notifikasi ke chat
-admin) — tidak butuh secret Cloudflare sama sekali.
+> File `.dev.vars.example` berisi daftar secret yang diminta halaman setup
+> (Jalur A). Untuk `wrangler dev` di lokal, salin jadi `.dev.vars`
+> (tidak di-commit).
 
 ## Workflow Test Bot Telegram (`.github/workflows/bot-check.yml`)
 
 - **Tes respon bot** (`getMe`) — gagal = workflow merah.
+- **Cek worker hidup** (`GET /` worker harus jawab 200) — kalau worker belum
+  terpasang (404), workflow kirim pesan Telegram ke admin berisi langkah
+  pemasangan sekali-klik lalu merah supaya jelas terlihat.
 - **Auto set webhook** ke `https://apkdrama.evoslemon832.workers.dev/`.
-- **Cek status webhook** + kirim notifikasi ke chat admin.
+- **Cek status webhook** + kirim notifikasi "bot online" ke chat admin.
 - Jalan otomatis: setiap push yang menyentuh `telegram-bot/`, harian jam
   09:00 WIB, dan manual via *Run workflow*.
 - Secret yang dipakai hanya `TELEGRAM_BOT_TOKEN` + `TELEGRAM_ADMIN_ID`

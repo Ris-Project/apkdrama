@@ -3949,14 +3949,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     );
   }
 
-  /// Dua watermark (permintaan pengguna, siap upload TikTok):
-  /// 1. Banner "Episode N © RiswanTSM" bergaya di BAWAH-TENGAH area video
-  ///    (pusat banner ±88,5% dari tepi atas) dengan teks ber-glow biru neon
-  ///    agar menonjol;
-  /// 2. Watermark TikTok (logo note + "TikTok" + "@RiswanTSM" putih) di
-  ///    POJOK KANAN-BAWAH (pusat blok ±94,3% tinggi, rata kanan) — sengaja
-  ///    di bawah kolom tombol TikTok (suka/komentar/bagikan) dan di atas
-  ///    caption paling bawah supaya tidak tertutup UI TikTok.
+  /// Watermark (permintaan pengguna): banner "Episode N © RiswanTSM"
+  /// bergaya di BAWAH-TENGAH area video (pusat banner ±88,5% dari tepi
+  /// atas) dengan teks ber-glow biru neon agar menonjol. Watermark TikTok
+  /// "TikTok @RiswanTSM" DIHAPUS TOTAL atas permintaan pengguna — hanya
+  /// banner episode yang tersisa.
   /// Mengikuti nomor episode yang sedang diputar; tampilan SAMA PERSIS
   /// dengan watermark yang dibakar ke video galeri. Di semua mode pemutar:
   /// potret, layar penuh, TV, maupun desktop; IgnorePointer supaya tidak
@@ -3969,30 +3966,16 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         videoHeight: _videoHeight,
       ),
       child: IgnorePointer(
-        child: Stack(
-          children: <Widget>[
-            Align(
-              // Bawah-tengah seperti gambar referensi: pusat banner ±88,5%
-              // dari tepi atas area video (Alignment.y -1 = tepi atas,
-              // 1 = tepi bawah; y = 2 × 0,885 - 1 = 0,77).
-              alignment: const Alignment(0, 0.77),
-              child: _watermarkBanner(
-                // Ikut episode aktif: berganti otomatis saat pindah episode
-                // (semua jalur ganti episode mengubah _episode via setState).
-                WatermarkBurn.watermarkLine(_episode),
-              ),
-            ),
-            Align(
-              // Pojok kanan-bawah: pusat blok ±94,3% tinggi (y = 2 × 0,943
-              // - 1 = 0,886), rata kanan dengan margin kecil — jauh dari
-              // tombol TikTok di sisi kanan dan caption paling bawah.
-              alignment: const Alignment(1, 0.886),
-              child: Padding(
-                padding: const EdgeInsets.only(right: 16),
-                child: _tiktokWatermark(),
-              ),
-            ),
-          ],
+        child: Align(
+          // Bawah-tengah seperti gambar referensi: pusat banner ±88,5%
+          // dari tepi atas area video (Alignment.y -1 = tepi atas,
+          // 1 = tepi bawah; y = 2 × 0,885 - 1 = 0,77).
+          alignment: const Alignment(0, 0.77),
+          child: _watermarkBanner(
+            // Ikut episode aktif: berganti otomatis saat pindah episode
+            // (semua jalur ganti episode mengubah _episode via setState).
+            WatermarkBurn.watermarkLine(_episode),
+          ),
         ),
       ),
     );
@@ -4028,7 +4011,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                 ..color = const Color(0xD9000A1E),
         );
     // Lapisan isi putih + GLOW BIRU NEON (halo biru terang di sekeliling
-    // inti teks supaya menonjol di video apa pun saat diunggah ke TikTok).
+    // inti teks supaya menonjol di video apa pun).
     final TextStyle fillWhite =
         base.copyWith(
           color: Colors.white,
@@ -4111,59 +4094,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  /// Watermark TikTok ala watermark bawaan TikTok: logo note tiga lapis
-  /// (cyan-merah-putih) + teks "TikTok" tebal putih, dan handle
-  /// "@RiswanTSM" rata kanan di bawahnya — pasangan watermark banner
-  /// episode (kanan-bawah, bebas tombol TikTok & caption).
-  Widget _tiktokWatermark() {
-    const List<Shadow> shadow = <Shadow>[
-      Shadow(blurRadius: 4, offset: Offset(0, 1.2), color: Color(0xCC000000)),
-    ];
-    const TextStyle logoStyle = TextStyle(
-      fontSize: 11.5,
-      fontWeight: FontWeight.w900,
-      letterSpacing: 0.2,
-      color: Colors.white,
-      height: 1.0,
-      shadows: shadow,
-    );
-    const TextStyle handleStyle = TextStyle(
-      fontSize: 9,
-      fontWeight: FontWeight.w700,
-      letterSpacing: 0.2,
-      color: Colors.white,
-      height: 1.1,
-      shadows: shadow,
-    );
-    // FittedBox scaleDown: di jendela mungil (mini player Windows 208x156,
-    // area video tinggal ±88 px) blok TikTok menyusut proporsional — tidak
-    // pernah overflow, seperti banner episode.
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: <Widget>[
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: <Widget>[
-              const SizedBox(
-                width: 13,
-                height: 12,
-                child: CustomPaint(painter: _TiktokNotePainter()),
-              ),
-              const SizedBox(width: 3),
-              const Text('TikTok', style: logoStyle),
-            ],
-          ),
-          const SizedBox(height: 1),
-          const Text('@RiswanTSM', style: handleStyle),
-        ],
       ),
     );
   }
@@ -7928,58 +7858,6 @@ class _WatermarkGlowPainter extends CustomPainter {
       size.height * 0.34,
       Paint()..color = Colors.white,
     );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-/// Logo note TikTok tiga lapis (offset cyan ke kiri-atas, offset merah ke
-/// kanan-bawah, inti putih di tengah) — senada bitmap burner di
-/// WatermarkBurner.kt (drawTiktokNote, kotak kertas 100 x 90).
-class _TiktokNotePainter extends CustomPainter {
-  /// Konst supaya bisa dipakai di dalam `const SizedBox` pada
-  /// `_tiktokWatermark` (tanpa ini build gagal: const_with_non_const).
-  const _TiktokNotePainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Kotak gambar 100 x 90 dipetakan ke ukuran widget.
-    double x(double v) => v * size.width / 100;
-    double y(double v) => v * size.height / 90;
-
-    void layer(Color color, double dx, double dy) {
-      canvas.save();
-      canvas.translate(dx, dy);
-      final Paint stroke =
-          Paint()
-            ..color = color
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = size.width * 0.16
-            ..strokeCap = StrokeCap.round
-            ..strokeJoin = StrokeJoin.round;
-      final Path stem =
-          Path()
-            ..moveTo(x(44), y(14))
-            ..lineTo(x(44), y(66));
-      final Path hook =
-          Path()
-            ..moveTo(x(44), y(14))
-            ..quadraticBezierTo(x(76), y(4), x(80), y(34));
-      canvas.drawPath(stem, stroke);
-      canvas.drawPath(hook, stroke);
-      canvas.drawCircle(
-        Offset(x(30), y(78)),
-        size.width * 0.15,
-        Paint()..color = color,
-      );
-      canvas.restore();
-    }
-
-    // Cyan ke kiri-atas, merah ke kanan-bawah, inti putih di tengah.
-    layer(const Color(0xFF25F4EE), -size.width * 0.055, -size.width * 0.055);
-    layer(const Color(0xFFFE2C55), size.width * 0.055, size.width * 0.055);
-    layer(Colors.white, 0, 0);
   }
 
   @override

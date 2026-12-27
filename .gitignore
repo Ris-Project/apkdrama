@@ -69,3 +69,7 @@ app.*.map.json
 
 # Artefak packaging macOS
 /macos/Flutter/ephemeral/
+
+# Variabel lokal Cloudflare Worker (telegram-bot) — tidak di-commit
+telegram-bot/.dev.vars
+.dev.vars

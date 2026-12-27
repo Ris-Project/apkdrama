@@ -30,8 +30,8 @@ final GlobalKey<ScaffoldMessengerState> galleryMessengerKey =
 /// - SEBELUM disalin ke galeri, episode unduhan baru dirender ulang sekali
 ///   dengan watermark dibakar ke gambar ([WatermarkBurn], Media3
 ///   Transformer): banner "Episode `<n>` © RiswanTSM" bergaya (mahkota,
-///   sayap, glow biru neon) di bawah-tengah gambar video + watermark TikTok
-///   "@RiswanTSM" di kanan-bawah — posisi & format
+///   sayap, glow biru neon) di bawah-tengah gambar video — posisi &
+///   format
 ///   sama dengan overlay pemutar. Overlay pemutar tidak ikut tersimpan di
 ///   file, jadi tanpa langkah ini video di galeri tidak berwatermark. Gagal
 ///   membakar (codec tidak didukung, storage penuh) TIDAK menggagalkan
@@ -168,7 +168,7 @@ class GalleryExporter {
   /// [burnWatermark] true (default) untuk episode unduhan baru: file dirender
   /// ulang sekali dengan watermark dibakar ke gambar sebelum masuk galeri —
   /// banner "Episode `<n>` © RiswanTSM" bergaya di bawah-tengah gambar video
-  /// plus watermark TikTok di kanan-bawah (posisi sama dengan overlay
+  /// (posisi sama dengan overlay
   /// pemutar, ikut [episodeNumber]). false hanya bila pemanggil sengaja mau file asli.
   ///
   /// Bila [filePath] sedang diproses jalur lain (lihat [_inFlight]),
@@ -209,7 +209,7 @@ class GalleryExporter {
       return false;
     }
     // Bakar watermark ke file sementara: banner "Episode N
-    // © RiswanTSM" di bawah-tengah + watermark TikTok di kanan-bawah; bila
+    // © RiswanTSM" di bawah-tengah; bila
     // gagal (platform lain, codec,
     // storage) galeri tetap menerima file asli — ekspor tidak pernah gagal
     // hanya karena watermark.

@@ -1,0 +1,9 @@
+# Secret yang diminta halaman setup tombol "Deploy to Cloudflare" (Jalur A
+# di README). Untuk `wrangler dev` di lokal, salin file ini jadi `.dev.vars`
+# dan isi nilai sungguhan — `.dev.vars` tidak di-commit.
+
+# Token bot dari @BotFather (WAJIB).
+BOT_TOKEN=isikan-token-dari-BotFather
+
+# ID chat admin Telegram (opsional — default sudah 7545471466).
+ADMIN_ID=7545471466
