@@ -1,11 +1,11 @@
-/// 推荐轮转：用稳定的字符串哈希决定从候选池的哪里开始取，
-/// 让「同一部剧的结果稳定、不同剧看到不同的一组」。
+/// Rotasi rekomendasi: hash string yang stabil menentukan mulai dari mana di pool kandidat,
+/// membuat "hasil untuk drama yang sama stabil, drama berbeda melihat set yang berbeda".
 library;
 
-/// FNV-1a：跨进程稳定的字符串哈希。
+/// FNV-1a: hash string yang stabil antar proses.
 ///
-/// `String.hashCode` 不保证跨运行一致，用它做轮转起点会让同一部剧
-/// 在不同次启动后看到完全不同的推荐。
+/// `String.hashCode` tidak menjamin konsisten antar eksekusi, memakainya sebagai titik awal rotasi membuat drama yang sama
+/// melihat rekomendasi yang benar-benar berbeda setelah start yang berbeda.
 int stableHash(String value) {
   int hash = 0x811c9dc5;
   for (final int unit in value.codeUnits) {
@@ -14,7 +14,7 @@ int stableHash(String value) {
   return hash;
 }
 
-/// 以 [seed] 的哈希为起点，把 [pool] 环形展开（长度不变）。
+/// Menjadikan hash [seed] sebagai titik awal, meng-unwrap [pool] secara melingkar (panjang tidak berubah).
 List<T> rotateFrom<T>(List<T> pool, String seed) {
   if (pool.isEmpty) {
     return const <Never>[];
@@ -25,8 +25,8 @@ List<T> rotateFrom<T>(List<T> pool, String seed) {
   ];
 }
 
-/// 从 [lastIndex] 的下一条开始环形重排，用于「接着上次往下刷」的连续流；
-/// [lastIndex] 为负（没有记忆点）或越界（内容换过了）时退回 [rotateFrom]。
+/// Mengatur ulang melingkar mulai dari entri setelah [lastIndex], untuk aliran kontinu "lanjut menggeser dari terakhir kali";
+/// [lastIndex] negatif (belum ada titik ingatan) atau keluar batas (isinya sudah berganti) kembali ke [rotateFrom].
 List<T> resumeFrom<T>(
   List<T> items, {
   required int lastIndex,

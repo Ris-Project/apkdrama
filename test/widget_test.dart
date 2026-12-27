@@ -16,7 +16,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        // 固定 mock 数据源，避免测试环境触碰网络与原生 SDK。
+        // Gunakan sumber data mock yang tetap, hindari tes lingkungan menyentuh jaringan dan SDK native.
         overrides: [
           catalogRepositoryProvider.overrideWithValue(MockCatalogRepository()),
           playbackRepositoryProvider
@@ -26,7 +26,7 @@ void main() {
         child: const ApexApp(),
       ),
     );
-    // 推进假时钟让 mock 仓库的延迟数据落地（pumpAndSettle 不推进无帧时段）。
+    // Dorong jam palsu agar data tertunda dari repositori mock terealisasikan (pumpAndSettle tidak maju saat tidak ada frame).
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
 
@@ -66,7 +66,7 @@ void main() {
 
     await tester.tap(find.text('Saya'));
     await tester.pumpAndSettle();
-    // 会员体系未上线：入口按 _showMembershipEntry 隐藏。
+    // Sistem anggota belum diluncurkan: masuk disembunyikan berdasarkan _showMembershipEntry.
     expect(find.text('Member VIP'), findsNothing);
     expect(find.text('Aktifkan Member'), findsNothing);
     expect(find.text('Riwayat Tontonan'), findsOneWidget);
@@ -92,8 +92,8 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        // 与首个用例一致的 mock 数据源；榜单仓库走 MockRankRepository，
-        // Tab 与条目均来自 rankPageProvider 的真实数据流。
+        // mock data source yang konsisten dengan use case pertama; repository ranking menggunakan MockRankRepository,
+        // Tab dan item berasal dari data stream nyata dari rankPageProvider.
         overrides: [
           catalogRepositoryProvider.overrideWithValue(MockCatalogRepository()),
           playbackRepositoryProvider
@@ -106,14 +106,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
 
-    // 榜单已降为子页面：从首页右上角的榜单入口进入。
+    // Papan peringkat telah menjadi sub-halaman: masuk melalui pintu papan peringkat di pojok kanan atas halaman utama.
     await tester.tap(find.byTooltip('Peringkat'));
     await tester.pumpAndSettle();
-    // Tab 来自 RankPage.tabs，默认选中 selected==true 的「热播榜」。
+    // Tab dari RankPage.tabs, secara default dipilih yang"papan peringkat tren"dengan selected==true.
     expect(find.text('Peringkat Terpopuler'), findsOneWidget);
     expect(find.text('Peringkat Drama Baru'), findsOneWidget);
     expect(find.text('Peringkat Tamat'), findsOneWidget);
-    // 条目已渲染：第 1 名的名次文本存在。
+    // Item sudah dirender: teks peringkat untuk tempat ke-1 ada.
     expect(find.text('1'), findsOneWidget);
 
     await tester.tap(find.text('Peringkat Drama Baru'));

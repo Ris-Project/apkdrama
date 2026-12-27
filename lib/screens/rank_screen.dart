@@ -18,7 +18,7 @@ import 'drama_detail_screen.dart';
 class RankScreen extends ConsumerStatefulWidget {
   const RankScreen({super.key, this.showBack = true});
 
-  /// 从首页 push 进入时显示返回；作为桌面一级页签时由 AppShell 传 false。
+  /// Tampilkan tombol kembali saat masuk lewat push dari beranda; sebagai tab utama desktop, AppShell mengirim false.
   final bool showBack;
 
   @override
@@ -26,18 +26,18 @@ class RankScreen extends ConsumerStatefulWidget {
 }
 
 class _RankScreenState extends ConsumerState<RankScreen> {
-  /// 默认请求：[contentId, boardId] 均传空串，由服务端选默认分类与榜单。
+  /// Permintaan default: [contentId, boardId] dikirim sebagai string kosong, server memilih kategori dan papan peringkat default.
   static const List<String> _initialIds = <String>['', ''];
 
   List<String> _ids = _initialIds;
 
-  /// 最近一次拿到的 Tab 菜单：切分类重新加载时保持 Tab 条不闪空。
+  /// Tab menu terakhir yang didapat: saat reload kategori, hindari Tab bar berkedip kosong.
   List<RankTab> _tabs = const <RankTab>[];
 
-  /// contentId → 最近一次服务端返回的 boardId，切回看过的分类时先按它高亮。
+  /// contentId → boardId terakhir yang dikembalikan server, saat kembali ke kategori yang sudah dilihat, sorot terlebih dahulu berdasarkan ini.
   final Map<String, String> _knownBoards = <String, String>{};
 
-  /// boardId → 该榜是否为演员榜，用于切换加载期间的骨架形状。
+  /// boardId → apakah peringkat ini adalah peringkat aktor, untuk mengubah bentuk kerangka saat memuat.
   final Map<String, bool> _actorBoards = <String, bool>{};
 
   AsyncValue<RankPage> get _pageAsync => ref.watch(rankPageProvider(_ids));
@@ -49,7 +49,7 @@ class _RankScreenState extends ConsumerState<RankScreen> {
             ref.read(rankPageProvider(_ids)).isLoading)) {
       return;
     }
-    // boardId 留空：让服务端返回该分类的默认榜单。
+    //boardId dibiarkan kosong: biarkan server mengembalikan peringkat default untuk kategori tersebut.
     setState(() => _ids = <String>[contentId, '']);
   }
 
@@ -101,7 +101,7 @@ class _RankScreenState extends ConsumerState<RankScreen> {
     final String pendingBoard = _ids[1].isNotEmpty || boards.isEmpty
         ? _ids[1]
         : boards[boardIndex].boardId;
-    // 加载期间沿用上次记住的榜类型；服务端不回 boardId 时按分类记。
+    // Selama muat terus pakai tipe leaderboard terakhir; saat server tidak kembalikan boardId, catat per kategori.
     final bool actorSkeleton =
         _actorBoards[pendingBoard.isNotEmpty ? pendingBoard : pendingContent] ??
         false;
@@ -171,7 +171,7 @@ class _RankScreenState extends ConsumerState<RankScreen> {
     );
   }
 
-  /// 记下服务端返回的菜单、真实选中 ID 与该榜类型，供切分类时占位使用。
+  /// Simpan menu, ID yang benar-benar dipilih, dan jenis peringkat yang dikembalikan server, untuk digunakan sebagai placeholder saat beralih kategori.
   void _remember(RankPage page) {
     if (page.tabs.isNotEmpty) {
       _tabs = page.tabs;
@@ -181,7 +181,7 @@ class _RankScreenState extends ConsumerState<RankScreen> {
     if (page.boardId.isNotEmpty) {
       _knownBoards[page.contentId] = page.boardId;
     }
-    // 服务端不回 boardId 时（Mock、默认榜）按分类记，骨架才能沿用上次形状。
+    // Jika server tidak mengembalikan boardId (Mock, default leaderboard), kelompokkan per kategori agar skeleton bisa menggunakan bentuk sebelumnya.
     final String key = page.boardId.isNotEmpty ? page.boardId : page.contentId;
     if (key.isNotEmpty) {
       _actorBoards[key] = actor;
@@ -198,13 +198,13 @@ class _RankScreenState extends ConsumerState<RankScreen> {
     );
   }
 
-  /// 榜单主体：切分类/首载骨架，错误重试，空数据，正常列表。
+  /// Badan papan peringkat: ganti kategori/skeleton awal, error retry, data kosong, daftar normal.
   List<Widget> _bodySlivers(
     AsyncValue<RankPage> pageAsync,
     double horizontal,
     bool actorSkeleton,
   ) {
-    // 切分类时 provider 换 key 重新加载：旧条目不再展示，只留 Tab 条。
+    // Saat mengubah kategori, provider mengganti key untuk memuat ulang: item lama tidak ditampilkan, hanya menyisakan Tab.
     if (pageAsync.isLoading && !pageAsync.hasValue) {
       return <Widget>[
         RankSkeletonSliver(
@@ -230,7 +230,7 @@ class _RankScreenState extends ConsumerState<RankScreen> {
       ];
     }
 
-    // 缺剧集数据的短剧行打不开详情，直接隐藏；演员行按自身类型渲染。
+    // Baris drama pendek tanpa data episode tidak bisa membuka detail, disembunyikan langsung; baris aktor dirender berdasarkan tipe sendiri.
     final List<RankEntry> entries =
         pageAsync.value?.entries ?? const <RankEntry>[];
     final List<RankEntry> rows = entries

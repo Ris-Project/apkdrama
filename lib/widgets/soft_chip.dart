@@ -19,7 +19,7 @@ class SoftChip extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  /// 长按动作（搜索历史用来删单条）；为空时不注册长按手势。
+  /// Aksi tekan lama (untuk menghapus item di riwayat pencarian); tidak mendaftar gesture jika kosong.
   final VoidCallback? onLongPress;
   final bool dense;
 

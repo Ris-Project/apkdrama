@@ -1,15 +1,15 @@
 part of 'cast_controller.dart';
 
-/// 会话里与设备状态打交道的部分：轮询、起播后的 Seek 时机、播完判定、
-/// 控制指令失败的处理。
+/// Bagian dalam sesi yang berurusan dengan status perangkat: polling, timing Seek setelah start, penilaian selesai,
+/// Penanganan kegagalan perintah kontrol.
 ///
-/// 这里的每个方法都在 await 之后校验「会话还是不是我的」：一次轮询 / 起播
-/// 可能挂在设备的响应上好几秒，期间用户可能已经结束投屏、换集或退出页面，
-/// 晚回来的结果不能再去驱动设备或改状态。
+/// Setiap metode di sini memvalidasi "sesi masih milikku" setelah await: satu polling / start
+/// Bisa menggantung beberapa detik pada respons perangkat, selama itu pengguna mungkin sudah mengakhiri casting, ganti episode atau keluar halaman,
+/// Hasil yang datang terlambat tidak bo lagi menggerakkan perangkat atau mengubah status.
 extension on CastController {
-  /// 面板上的播放控制：指令失败（设备拒绝 / 超时）统一落到 error 态。
-/// 会话内部的小工具：进入连接态、收拾本地资源。
-  /// 进入「连接中」：重置这一集的状态并让面板跟着刷新。
+  /// Kontrol pemutaran di panel: jika gagal (perangkat menolak / timeout), semua berakhir ke status error.
+/// Util kecil di dalam sesi: masuk keadaan tersambung, membereskan resource lokal.
+  /// Masuk ke 'Menghubungkan': reset status episode ini dan biarkan panel diperbarui secara otomatis.
   void _beginEpisode(int episode, Duration position, Duration duration, String title) {
     _pollTimer?.cancel();
     _busy = true;
@@ -37,8 +37,8 @@ extension on CastController {
     await _proxy.stop();
   }
 
-  /// 把地址交给设备并起播；每一步回来都确认没有被作废——被停止之后设备
-  /// 对应的代理已经关了，不能再让它开始播或跳转。
+  /// Berikan alamat ke perangkat dan mulai pemutaran; setiap langkah kembali pastikan tidak dibatalkan - setelah dihentikan perangkat
+  /// proxy yang bersangkutan sudah dimatikan, tidak bisa memulai pemutaran atau melompat lagi.
   Future<void> _launchOnDevice(
     CastTransport transport,
     String url,
@@ -57,8 +57,8 @@ extension on CastController {
     await _seekWhenPlaying(transport, position, generation);
   }
 
-  /// 发一条控制指令。失败只在「这条指令还属于当前会话」时才算数：换集后
-  /// 上一集那条挂起的暂停 / 拖动才失败，是意料之中的，不能把新一集打成出错。
+  /// Kirim instruksi kontrol. Gagal hanya dihitung jika 'instruksi ini masih dalam sesi saat ini': setelah berpindah episode.
+  /// Gagal hanya pada jeda / geser episode sebelumnya, itu diperkirakan, jadi episode baru tidak boleh dianggap error.
   Future<void> _send(Future<void> Function(CastTransport transport) command) async {
     if (_phase != CastPhase.casting || _busy) {
       return;
@@ -77,7 +77,7 @@ extension on CastController {
     }
   }
 
-  /// 这一代会话仍然有效，且 [transport] 还是当前在用的控制端。
+  /// Sesi ini masih valid, dan [transport] masih merupakan kontrol yang sedang digunakan.
   bool _current(int generation, CastTransport transport) =>
       !_stale(generation) && identical(_transport, transport);
 
@@ -100,8 +100,8 @@ extension on CastController {
     _notify();
   }
 
-  /// 电视刚起播时处于过渡态，这时发的 Seek 会被部分设备忽略：
-  /// 等它报告 PLAYING 再发，最多等 10 秒。
+  /// Saat TV baru mulai diputar, dalam kondisi transisi: permintaan Seek pada beberapa perangkat akan diabaikan:
+  /// Tunggu hingga melaporkan PLAYING, maksimal tunggu 10 detik.
   Future<void> _seekWhenPlaying(
     CastTransport transport,
     Duration target,
@@ -116,7 +116,7 @@ extension on CastController {
           return;
         }
       } catch (_) {
-        // 查不到状态就继续等下一轮。
+        // Tidak ketemu status lanjutkan tunggu putaran berikutnya.
       }
       if (_stale(generation)) {
         return;
@@ -131,8 +131,8 @@ extension on CastController {
       return;
     }
     final int generation = _generation;
-    // 查询期间被停止 / 换集：这次的结果整个作废（取消计时器拦不住已经在
-    // 等设备回话的那一轮）。
+    // Dihentikan / pergantian episode selama kueri: hasil ini dibatalkan seluruhnya (pembatalan timer tidak bisa mencegah yang sudah
+    // (pada putaran yang menunggu respons perangkat).
     bool live() =>
         _current(generation, transport) && !_busy && _phase == CastPhase.casting;
     _polling = true;
@@ -150,7 +150,7 @@ extension on CastController {
         _position = reported;
       }
     } catch (_) {
-      // 偶发失败（设备忙、网络抖动）不算断开；连续失败才提示。
+      // Kegagalan sporadis (device sibuk, jaringan fluktuatif) tidak dianggap disconnect; baru notifikasi setelah gagalan beruntun.
       if (live() && ++_failures == 3) {
         _errorMessage = 'Koneksi ke TV terputus, pastikan TV menyala dan berada di Wi-Fi yang sama';
         _notify();
@@ -160,8 +160,8 @@ extension on CastController {
       _polling = false;
     }
     _failures = 0;
-    // 设备拖动进度时会主动掐断一次连接，回源侧看到的是一次瞬断：
-    // 连续两轮都报错才当作「地址已过期」提示出来。
+    // Saat perangkat menggeser progress, akan memutus koneksi sekali, sumber melihatnya sebagai disconnect singkat:
+    // Hanya setelah dua putaran berturut-turut error baru ditampilkan 'Alamat sudah kedaluwarsa'.
     _upstreamErrorTicks = _proxy.lastError == null ? 0 : _upstreamErrorTicks + 1;
     _errorMessage = _proxy.lastError != null && _upstreamErrorTicks >= 2
         ? _proxy.lastError!
@@ -170,9 +170,9 @@ extension on CastController {
     _notify();
   }
 
-  /// 进度越过本集时长也算播完：有的设备播完不报「停止」（会循环播放的
-  /// 电视、测试接收器），只靠状态判定会永远连不上下一集。留 1 秒余量，
-  /// 防止服务端给的时长比实际略短而掐掉片尾。
+  /// Jika progres melewati durasi episode ini juga dianggap selesai: beberapa perangkat tidak melaporkan 'berhenti' (akan memutar ulang
+  /// TV, uji penerima), hanya mengandalkan status akan membuat episode berikutnya tidak terhubung. Beri sisa 1 detik,
+  /// Mencegah durasi yang diberikan server sedikit lebih pendek dari yang sebenarnya sehingga bagian akhir terpotong.
   void _applyState(String state) {
     final bool pastEnd = _duration > Duration.zero &&
         _position >= _duration + const Duration(seconds: 1);
@@ -209,9 +209,9 @@ extension on CastController {
       unawaited(playEpisode(_episode + 1));
       return;
     }
-    // 没播完就停了，而且本机这边回源一直在报错：是地址失效把设备断流了，
-    // 不是用户在设备上按了停止。转成出错态——保留当前位置，面板给「重试」
-    // （重新取址续播）。
+    // Berhenti sebelum selesai diputar, dan sumber di sisi mesin terus melaporkan error: alamat tidak valid memutus aliran perangkat,
+    // Bukan pengguna yang menekan tombol stop di perangkat. Ubah ke status error—pertahankan posisi saat ini, panel beri 'coba lagi'
+    // (ambil alamat ulang untuk melanjutkan pemutaran).
     if (!ended && _upstreamErrorTicks >= 2 && _proxy.lastError != null) {
       _fail(StateError(_proxy.lastError!));
       return;

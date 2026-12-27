@@ -27,17 +27,17 @@ import '../widgets/soft_chip.dart';
 import '../widgets/tv_search_keyboard.dart';
 import 'drama_detail_screen.dart';
 
-/// 搜索页入口：压栈全屏搜索页。
+/// Pintu masuk halaman pencarian: push halaman pencarian layar penuh.
 Future<void> openSearch(BuildContext context) {
   return Navigator.of(
     context,
   ).push(MaterialPageRoute<void>(builder: (BuildContext _) => const SearchScreen()));
 }
 
-/// 搜索页三态：
-/// 1. 未输入 → [searchHomeProvider]（猜你想搜 + 热搜榜）；
-/// 2. 输入中（350ms debounce 后）→ [suggestProvider] 联想词；
-/// 3. 已提交 → [searchResultProvider] 结果网格。
+/// Tiga keadaan halaman pencarian:
+/// 1. Belum mengetik → [searchHomeProvider] (rekomendasi pencarian + daftar pencarian populer);
+/// 2. Sedang mengetik (setelah 350ms debounce) → kata saran [suggestProvider];
+/// 3. Sudah dikirim → grid hasil [searchResultProvider].
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
 
@@ -52,35 +52,35 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focusNode = FocusNode();
 
-  /// 联想词条目的焦点节点（按行号缓存，首行带 debugLabel 供测试断言）：
-  /// 电视键盘的「搜索」键把焦点移交到这里，不直接提交第一位候选。
+  /// Node fokus untuk item saran (cache berdasarkan nomor baris, baris pertama memiliki debugLabel untuk uji asersi):
+  /// Tombol 'cari' di keyboard TV memindahkan fokus di sini, tidak langsung mengirimkan kandidat pertama.
   final Map<int, FocusNode> _suggestFocusNodes = <int, FocusNode>{};
 
-  /// 上一次输入法是否弹起。
+  /// Apakah keyboard terakhir kali muncul.
   ///
-  /// 遥控器/键盘场景下，输入法收起后输入框仍持有焦点，方向键会被它吃掉，
-  /// 导致推荐列表、联想项都选不中。这里监听窗口 insets：输入法从"Terangkat"
-  /// 变回"Tutup"时主动 unfocus，把方向键交还给页面。
+  /// Dalam skenario remote/keyboard, setelah keyboard disembunyikan, input box masih memegang fokus, tombol arah akan diserapnya,
+  /// menyebabkan daftar rekomendasi dan saran tidak bisa dipilih. Di sini dipantau insets jendela: keyboard dari "Terangkat"
+  /// Saat kembali ke "Tutup", lakukan unfokus secara aktif untuk mengembalikan kontrol tombol arah ke halaman.
   bool _imeVisible = false;
 
-  /// 输入框草稿（每次按键都更新）。
+  /// Draf kotak input (diperbarui setiap tekan tombol).
   String _draft = '';
 
-  /// debounce 落地后的联想前缀；空串一律不请求。
+  /// awalan saran setelah debounce; string kosong tidak pernah diminta.
   String _suggestQuery = '';
 
-  /// 已提交的搜索词；与草稿一致时展示结果态。
+  /// Kata pencarian yang sudah dikirim; saat sama dengan draft, tampilkan keadaan hasil.
   String _committed = '';
 
   Timer? _debounce;
 
-  /// 追加的后续页（第一页来自 [searchResultProvider]）。
+  /// Halaman tambahan yang ditambahkan (halaman pertama berasal dari [searchResultProvider]).
   List<Drama> _more = const <Drama>[];
   String _moreCursor = '';
   bool _moreHasMore = false;
   bool _loadingMore = false;
 
-  /// [_more] 属于哪个关键词；换词后不再套用，避免结果串味。
+  /// [_more] termasuk kata kunci mana; setelah diganti, tidak diterapkan lagi untuk menghindari hasil yang tidak sesuai.
   String _moreFor = '';
 
   @override
@@ -103,10 +103,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
     _focusNode.addListener(_onSearchFocusChange);
   }
 
-  /// 电视遥控模式下，搜索框一拿到焦点就强制调起系统输入法（issue #135）：
-  /// 电视上光聚焦不弹键盘，Flutter 的隐式调起也经常不弹，必须走原生
-  /// SHOW_FORCED。已经弹着时不再重复调起；调起失败（insets 一直为 0）
-  /// 时 didChangeMetrics 不会误判成「已收起」，焦点也不会被扔掉。
+  /// Dalam mode remote TV, saat kotak pencarian mendapatkan fokus, sistem input dipaksa muncul (issue #135):
+  /// Saat fokus cahaya di TV tidak memunculkan keyboard, pemanggilan implisit Flutter juga sering tidak munculkan, harus melalui native
+  /// SHOW_FORCED. Jika sudah tampil tidak dipanggil lagi; gagal dipanggil (insets selalu 0)
+  /// Saat didChangeMetrics tidak akan salah dianggap 'telah disusun', dan fokus tidak akan hilang.
   void _onSearchFocusChange() {
     if (!tvControlModeNotifier.value || !_focusNode.hasFocus || _imeVisible) {
       return;
@@ -118,9 +118,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
     });
   }
 
-  /// 输入框已聚焦（autofocus 或方向键移入）时按遥控器「确定」键再调起：
-  /// 此时焦点没变、Tap 不会重发，确定键事件冒泡到输入框外层这里接住。
-  /// 输入法已经弹着时放行，交给输入法窗口自己处理按键。
+  /// Kotak input sudah fokus (autofocus atau pindah dengan tombol arah) saat tekan tombol 'OK' remote lagi:
+  /// Saat ini fokus tidak berubah, Tap tidak akan dikirim ulang, pastikan event tombol menyebar ke lapisan luar input box di sini untuk ditangkap.
+  /// Izinkan jika keyboard sudah muncul, biarkan jendela keyboard sendiri menangani tombol.
   KeyEventResult _handleTvConfirmKey(FocusNode node, KeyEvent event) {
     if (!tvControlModeNotifier.value || _imeVisible) {
       return KeyEventResult.ignored;
@@ -138,8 +138,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
     return KeyEventResult.handled;
   }
 
-  /// 输入法收起后把焦点还给页面：否则方向键一直被输入框占着，
-  /// 联想/推荐列表一个都选不中。
+  /// Setelah keyboard ditutup, kembalikan fokus ke halaman: jika tidak, tombol arah akan tetap dipegang oleh kotak input,
+  /// Tidak bisa memilih satu pun dari daftar saran/autocomplete.
   @override
   void didChangeMetrics() {
     super.didChangeMetrics();
@@ -162,7 +162,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
     final String text = value.trim();
     _debounce?.cancel();
     if (text.isEmpty) {
-      // 空串不请求联想词，直接回到首页态。
+      // String kosong tidak meminta saran kata, langsung kembali ke keadaan halaman utama.
       if (_draft.trim().isNotEmpty || _suggestQuery.isNotEmpty) {
         setState(() {
           _draft = '';
@@ -189,8 +189,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
     _moreFor = '';
   }
 
-  /// 加载下一页并追加。游标取自当前关键词的最新一页响应，
-  /// 换词后旧请求返回会因 [_moreFor] / [_committed] 不一致被丢弃。
+  /// Muat halaman berikutnya dan tambahkan. Kursor diambil dari respons terbaru berdasarkan kata kunci saat ini,
+  /// Setelah mengganti kata, permintaan lama akan dibuang karena [_moreFor] / [_committed] tidak konsisten.
   Future<void> _loadMore(String query, SearchPage page) async {
     if (_loadingMore) {
       return;
@@ -243,7 +243,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
     }
     _debounce?.cancel();
     _focusNode.unfocus();
-    // 记进本地历史：手动回退、点热搜联想词都汇流到这里，单点即可覆盖。
+    // Masuk ke riwayat lokal: manual fallback, klik kata saran pencarian populer mengalir ke sini, klik tunggal bisa menimpa.
     unawaited(recordSearchKeyword(text));
     setState(() {
       _committed = text;
@@ -257,10 +257,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
     });
   }
 
-  /// 清空输入回到首页态（也是空结果的兜底动作）。
+  /// Kosongkan input dan kembali ke keadaan beranda (juga sebagai fallback untuk hasil kosong).
   void _clear() {
     _debounce?.cancel();
-    // 电视键盘布局下文本框不在树上，焦点留在键盘上即可，不要抢回去。
+    // Dalam tata letak keyboard TV, kotak teks tidak ada di pohon, cukup biarkan fokus di keyboard, jangan rebut kembali.
     if (!tvControlModeNotifier.value) {
       _focusNode.requestFocus();
     }
@@ -273,7 +273,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
     });
   }
 
-  /// 热词条目直跳详情：用候选词构造最小 Drama，缺失字段 UI 自动隐藏。
+  /// Entri pencarian populer langsung ke detail: membangun Drama minimal dari kata kandidat, field yang hilang disembunyikan oleh UI secara otomatis.
   void _openCandidate(SearchCandidate candidate) {
     final Drama drama = Drama(
       id: candidate.seriesId,
@@ -295,7 +295,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
   @override
   Widget build(BuildContext context) {
     final double horizontal = horizontalFormPadding(context, maxWidth: 920);
-    // 电视键盘布局的右栏只占键盘之外的宽度，右栏内边距与结果网格按右栏算。
+    // Kolom kanan tata letak keyboard TV hanya mengambil lebar di luar keyboard, padding dalam kolom kanan dan grid hasil dihitung berdasarkan kolom kanan.
     final bool tvMode = tvControlModeNotifier.value;
     final double sliverHorizontal = tvMode ? 0 : horizontal;
     final double contentWidth = tvMode
@@ -308,8 +308,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
         ? _suggestSlivers(sliverHorizontal)
         : _homeSlivers(sliverHorizontal);
 
-    // 电视遥控布局：左边全拼键盘、右边复用同一套三态结果区（issue #135
-    // 后续）。拼音串只能喂联想接口拿中文候选词再搜，不能直喂搜索接口。
+    // Tata letak remote TV: sisi kiri keyboard pinyin penuh, sisi kanan menggunakan kembali area hasil tiga status yang sama (issue #135
+    // Lanjutan). String pinyin hanya bisa digunakan untuk mendapatkan kandidata kata Tiongkok dari antarmuka saran, tidak bisa langsung digunakan untuk antarmuka pencarian.
     if (tvMode) {
       return _buildTvLayout(context, horizontal, bodySlivers);
     }
@@ -330,7 +330,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
     );
   }
 
-  // ---------------------------------------------------------- 电视遥控布局。
+  // ---------------------------------------------------------- Tata letak remote TV.
 
   void _tvAppend(String ch) {
     final String text = _controller.text + ch;
@@ -355,11 +355,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
     _onChanged(next);
   }
 
-  /// 键盘上的「搜索」键：只把焦点移交到右侧第一条候选词，不直接搜索。
+  /// Tombol 'cari' di keyboard: hanya pindahkan fokus ke kandidat pertama di sebelah kanan, tidak langsung mencari.
   ///
-  /// 拼音串不能喂搜索接口，而联想第一位常是一部具体剧名（如拼 zongcai
-  /// 时第一位是某部总裁剧全名），直接提交会搜偏；由用户按确定选中
-  /// 哪条候选词再搜。联想还没落地时不做事，等防抖出结果。
+  /// String pinyin tidak bisa digunakan untuk pencarian, tetapi saran pertama sering judul drama spesifik (misal, mengetik zongcai
+  /// jika posisi pertama adalah nama lengkap drama seorang CEO, pengiriman langsung akan menyebabkan pencarian yang tidak akurat; pengguna harus menentukan pilihannya
+  /// Kata kandidat mana yang dicari lagi. Saug belum terimplementasi, tidak melakukan apa-apa, tunggu hasil debouncing.
   void _tvFocusFirstCandidate() {
     if (_showResults) {
       return;
@@ -468,7 +468,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
                 borderRadius: BorderRadius.circular(21),
                 border: Border.all(color: colors.hairline, width: 0.8),
               ),
-              // 外层 Focus 只接确定键冒泡（电视调起输入法），自己不请求焦点。
+              // Focus luar hanya meneruskan tombol konfirmasi (memunculkan keyboard TV), tidak meminta fokus sendiri.
               child: Focus(
                 canRequestFocus: false,
                 onKeyEvent: _handleTvConfirmKey,
@@ -534,11 +534,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
     );
   }
 
-  // ---------------------------------------------------------------- 首页态。
+  // ---------------------------------------------------------------- Mode beranda.
 
   List<Widget> _homeSlivers(double horizontal) {
     final AsyncValue<SearchHome> async = ref.watch(searchHomeProvider);
-    // 历史是本地数据，不受热搜接口成败影响，因此放在 async.when 之外。
+    // Riwayat adalah data lokal, tidak terpengaruh oleh kegagalan API pencarian populer, jadi diletakkan di luar async.when.
     return <Widget>[..._historySlivers(horizontal), ...async.when(
       loading: () => <Widget>[
         SliverToBoxAdapter(
@@ -634,9 +634,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
     )];
   }
 
-  /// 搜索历史：本地数据，排在「猜你想搜」之前（用户自己的痕迹优先于推荐）。
+  /// Riwayat pencarian: data lokal, muncul sebelum "rekomendasi pencarian" (jejak pengguna diutamakan dari rekomendasi).
   ///
-  /// 为空时整段不渲染，不留占位。
+  /// Saat kosong, seluruh blok tidak dirender, tidak dibiarkan kosong.
   List<Widget> _historySlivers(double horizontal) {
     return <Widget>[
       SliverToBoxAdapter(
@@ -693,11 +693,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
     ];
   }
 
-  // -------------------------------------------------------------- 联想词态。
+  // -------------------------------------------------------------- Mode saran kata.
 
   List<Widget> _suggestSlivers(double horizontal) {
     if (_suggestQuery.isEmpty) {
-      // debounce 等待窗口：先出骨架，不发请求。
+      // debounce wait for window: show skeleton first, no request.
       return <Widget>[
         SliverToBoxAdapter(
           child: Padding(
@@ -771,7 +771,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
     );
   }
 
-  // ---------------------------------------------------------------- 结果态。
+  // ---------------------------------------------------------------- Mode hasil pencarian.
 
   List<Widget> _resultSlivers(double horizontal, double contentWidth) {
     final AsyncValue<SearchPage> async = ref.watch(
@@ -813,8 +813,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
           if (chained) ..._more,
         ];
         final bool hasMore = chained ? _moreHasMore : page.hasMore;
-        // 官方一页里混着「标题命中」和「猜你喜欢」，拆开渲染，
-        // 避免同类推荐把真正搜到的剧挤下去。
+        // Dalam satu halaman resmi, ada 'judul cocok' dan 'rekomendasi untukmu', dipisah untuk dirender,
+        // Hindari rekomendasi sejenis mendorong drama yang benar-benar dicari turun.
         final SearchResultGroups groups = groupSearchResults(
           results,
           _committed,
@@ -899,7 +899,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
     );
   }
 
-  /// 结果网格（命中 / 猜你喜欢共用同一套卡片规格）。
+  /// Grid hasil (hit / rekomendasi Anda) menggunakan format kartu yang sama.
   Widget _resultGrid({
     required double horizontal,
     required List<Drama> items,
@@ -952,7 +952,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
   }
 }
 
-/// 热搜榜条目：名次 + 标题 + 右侧 score；1-3 名用品牌色系高亮。
+/// Entri daftar pencarian populer: peringkat + judul + score di kanan; peringkat 1-3 di-highlight pakai rona warna brand.
 class _HotRow extends StatelessWidget {
   const _HotRow({
     required this.rank,
@@ -1046,14 +1046,14 @@ class _HotRow extends StatelessWidget {
   }
 }
 
-/// 联想词条目：点击即提交搜索。
+/// Entri kata saran: klik langsung mengirim pencarian.
 class _SuggestRow extends StatelessWidget {
   const _SuggestRow({required this.word, required this.onTap, this.focusNode});
 
   final String word;
   final VoidCallback onTap;
 
-  /// 遥控焦点节点：电视键盘「搜索」键把焦点移交到首行用。
+  /// Node fokus remote: Tombol 'cari' keyboard TV digunakan untuk memindahkan fokus ke baris pertama.
   final FocusNode? focusNode;
 
   @override
@@ -1098,7 +1098,7 @@ class _SuggestRow extends StatelessWidget {
   }
 }
 
-/// 首页态骨架：chip 流 + 热搜行的占位。
+/// Skeleton keadaan beranda: aliran chip + placeholder baris pencarian populer.
 class _HomeSkeleton extends StatelessWidget {
   const _HomeSkeleton();
 
@@ -1112,7 +1112,7 @@ class _HomeSkeleton extends StatelessWidget {
         const SizedBox(height: 12),
         SizedBox(
           height: 36,
-          // 与真实 chip 流一致横向可滚，窄屏不溢出。
+          // Konsisten dengan chip flow yang sebenarnya untuk horizontal scrollable, tidak overflow di layar sempit.
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -1137,7 +1137,7 @@ class _HomeSkeleton extends StatelessWidget {
   }
 }
 
-/// 联想词态骨架。
+/// Skeleton keadaan kata saran.
 class _SuggestSkeleton extends StatelessWidget {
   const _SuggestSkeleton();
 
@@ -1162,7 +1162,7 @@ class _SuggestSkeleton extends StatelessWidget {
   }
 }
 
-/// 结果网格骨架（与 DramaCard 同构的海报占位）。
+/// Skeleton grid hasil (placeholder poster isomorf dengan DramaCard).
 class _ResultSkeleton extends StatelessWidget {
   const _ResultSkeleton();
 

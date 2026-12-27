@@ -10,8 +10,8 @@ import 'package:apexduanju/providers/data_providers.dart';
 import 'package:apexduanju/screens/settings_screen.dart';
 import 'package:apexduanju/theme/app_theme.dart';
 
-/// SDK 调试入口的展示条件：昵称是「上玄」且该构建带 SDK 桥。
-/// Linux 与其他平台同一套判据（早先按 Platform.isLinux 直接隐藏）。
+/// Syarat tampil pintu masuk debug SDK: nickname "Shangxuan" dan build ini membawa bridge SDK.
+/// Linux dan platform lain memakai set kriteria yang sama (dulu langsung disembunyikan menurut Platform.isLinux).
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -67,21 +67,21 @@ void main() {
     }
   }
 
-  testWidgets('Linux 上有 SDK 桥时，调试昵称能看到 SDK 调试入口', (WidgetTester tester) async {
+  testWidgets('Di Linux saat ada bridge SDK, nickname debug bisa melihat pintu masuk debug SDK', (WidgetTester tester) async {
     await runOnLinux(tester, () async {
       await pumpSettings(tester, sdkAvailable: true, nickname: 'Shangxuan');
       expect(find.text('Debug SDK'), findsOneWidget);
     });
   });
 
-  testWidgets('没有 SDK 桥的构建即使昵称匹配也不显示调试入口', (WidgetTester tester) async {
+  testWidgets('Build tanpa bridge SDK walau nickname cocok tidak menampilkan pintu masuk debug', (WidgetTester tester) async {
     await runOnLinux(tester, () async {
       await pumpSettings(tester, sdkAvailable: false, nickname: 'Shangxuan');
       expect(find.text('Debug SDK'), findsNothing);
     });
   });
 
-  testWidgets('昵称不匹配时仍隐藏调试入口', (WidgetTester tester) async {
+  testWidgets('Nickname tidak cocok tetap menyembunyikan pintu masuk debug', (WidgetTester tester) async {
     await runOnLinux(tester, () async {
       await pumpSettings(tester, sdkAvailable: true, nickname: 'Sahabat Drama');
       expect(find.text('Debug SDK'), findsNothing);

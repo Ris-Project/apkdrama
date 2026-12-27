@@ -1,15 +1,15 @@
-# 构建未签名 iOS IPA 并作为 artifact 上传（不发布 Release）。
+# Bangun iOS IPA yang tidak ditandatangani dan unggah sebagai artifact (tidak merilis ke Release).
 #
-# 手动触发：Actions -> Build iOS IPA (unsigned) -> Run workflow。
-# 用途：Windows / Linux 上编不了 iOS，这是唯一能产出 IPA 的通路；
-# 产物未签名，需 AltStore / SideStore / Sideloadly 自签安装。
+# Diaktifkan manual: Actions -> Build iOS IPA (unsigned) -> Jalankan workflow.
+# Tujuan: Tidak bisa build iOS di Windows/Linux, ini satu-satunya cara untuk menghasilkan IPA;
+# Produk belum ditandatangani, perlu ditandatangani dan diinstal sendiri melalui AltStore / SideStore / Sideloadly.
 #
-# 注意：iOS 的播放链路（media_kit + 内容密钥解密）尚未在真机验证，
-# 能出包不等于能播放。
+# Catatan: Rantai pemutaran iOS (media_kit + dekripsi kunci konten) belum diuji di perangkat nyata,
+# Bisa build tidak sama dengan bisa diputar.
 #
-# 本工作流改造自本仓库 fork alexchan2001/open-apex-drama 的版本：
-# 版本号改为从 pubspec.yaml 读取（不再硬编码），Podfile 已入库，
-# 因此删掉了「缺失时现场生成 Podfile」那一步。
+# Workflow ini dimodifikasi dari versi fork repositori ini alexchan2001/open-apex-drama:
+# Nomor versi diubah untuk dibaca dari pubspec.yaml (tidak lagi hardcode), Podfile sudah masuk ke repo,
+# Oleh karena itu, langkah 'menghasilkan Podfile secara langsung jika hilang' telah dihapus.
 
 name: Build iOS IPA (unsigned)
 
@@ -25,8 +25,8 @@ env:
 jobs:
   ios:
     name: Build unsigned iOS IPA
-    # macos-latest 的 arm64 池容量不足时，job 排队 15 分钟拿不到跑机就会失败；
-    # 钉死 macos-15 换一个更稳的跑机池。
+    # Ketika kapasitas pool arm64 di macos-latest tidak mencukupi, job akan antri 15 menit; jika tidak dapat mesin eksekusi, akan gagal;
+    # Kunci macos-15 dan ganti dengan pool mesin eksekusi yang lebih stabil.
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -39,8 +39,8 @@ jobs:
 
       - run: flutter pub get
 
-      # pubspec 的 version 形如 1.5.1+151，取加号前的部分做文件名。
-      # 注意用块标量：sed 表达式里的「: 」在未加引号的 YAML 标量中不合法。
+      # Versi di pubspec berbentuk 1.5.1+151, ambil bagian sebelum tanda plus untuk nama file.
+      # Perhatikan penggunaan blok skalar: ekspresi sed ': ' tidak valid dalam YAML skalar tanpa kutip.
       - name: Read app version
         id: version
         run: |

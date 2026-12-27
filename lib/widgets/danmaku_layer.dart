@@ -9,12 +9,12 @@ import '../models/danmaku_cue.dart';
 
 part 'danmaku_layer_painter.dart';
 
-/// 弹幕层：按播放位置把弹幕从右往左推过去，或固定在顶部/底部显示。
+/// Layer danmaku: berdasarkan posisi pemutaran mendorong danmaku dari kanan ke kiri, atau tampil tetap di atas/bawah.
 ///
-/// 位置来自 [position]（播放器的位置流），两次位置更新之间用 Ticker 线性
-/// 补间——media_kit 的 position 大约几百毫秒才推一次，直接按它画会一跳一跳。
-/// [playing] 为 false 时停止推进，保证暂停后弹幕与视频进度一起停住。
-/// 只负责画，开关与数据加载由调用方控制。
+/// Posisi berasal dari [position] (stream posisi pemutar), di antara dua pembaruan posisi dilengkapi linear dengan Ticker
+/// interupsi — position media_kit baru didorong sekitar tiap ratusan milidetik, menggambar langsung menurut itu akan tersentak-sentak.
+/// Saat [playing] false berhenti memajukan, memastikan setelah pause danmaku dan progres video berhenti bersama.
+/// Hanya bertugas menggambar, toggle dan pemuatan data dikendalikan pemanggil.
 class DanmakuLayer extends StatefulWidget {
   const DanmakuLayer({
     super.key,
@@ -27,34 +27,34 @@ class DanmakuLayer extends StatefulWidget {
     this.rate = 1.0,
   });
 
-  /// 整集弹幕，按出现时间粗略排序（顺序不影响绘制，只影响轨道分配的观感）。
+  /// Seluruh danmaku episode, diurut kasar berdasarkan waktu muncul (urutan tidak mempengaruhi rendering, hanya penampilan aloksi trek).
   final List<DanmakuCue> cues;
 
-  /// 播放器当前进度。
+  /// Pemutar kemajuan saat ini.
   final ValueListenable<Duration> position;
 
-  /// 是否正在播放；暂停时弹幕停住，恢复后继续对齐进度。
+  /// Apakah sedang diputar; saat jeda, danmaku berhenti, setelah dipulihkan lanjutkan sinkronisasi.
   final ValueListenable<bool> playing;
 
-  /// 一条弹幕从右边缘走到左边缘外所需时间；顶部/底部弹幕的停留时长也用它。
+  /// Waktu yang dibutuhkan untuk satu barisan danmaku bergerak dari tepi kanan ke luar tepi kiri; durasi tinggal danmaku atas/bawah juga menggunakan ini.
   final Duration travel;
 
   final double fontSize;
 
-  /// 出现位置：滚动 / 顶部 / 底部。
+  /// Posisi tampilan: scroll / atas / bawah.
   final DanmakuArea area;
 
-  /// 当前播放倍速：补间按倍速推进，避免高倍速下弹幕落后进度条。
+  /// Kecepatan putar saat ini: interpolasi berdasarkan kecepatan putar untuk menghindari komentar berjalan tertinggal dari progress bar pada kecepatan tinggi.
   final double rate;
 
   @override
   State<DanmakuLayer> createState() => _DanmakuLayerState();
 }
 
-/// 计算弹幕层应占的矩形：按视频宽高做 contain 适配并居中。
+/// Menghitung rect yang harus ditempati layer danmaku: adaptasi contain menurut lebar-tinggi video dan rata tengah.
 ///
-/// 竖屏手机上下有黑边，弹幕只画在画面内，避免落到状态栏、标题栏或
-/// 控制栏上；视频尺寸未知时退回整个可用区域。
+/// Ponsel potret atas-bawah ada letterbox, danmaku hanya digambar dalam area gambar, menghindari jatuh ke status bar, title bar atau
+/// di control bar; saat ukuran video tidak diketahui fallback ke seluruh area tersedia.
 Rect danmakuVideoRect({
   required Size area,
   required int videoWidth,
@@ -74,10 +74,10 @@ Rect danmakuVideoRect({
   );
 }
 
-/// 计算某一帧的弹幕时钟。
+/// Menghitung jam danmaku untuk satu frame.
 ///
-/// 暂停时停在最近一次真实播放位置 [base]，不再按流逝时间外推——这是
-/// 「暂停后弹幕还在滚」的根因修复点。
+/// Saat pause berhenti di posisi pemutaran nyata terakhir [base], tidak lagi ekstrapolasi menurut waktu berlalu — ini
+/// Titik perbaikan akar "setelah pause danmaku masih berjalan".
 @visibleForTesting
 Duration danmakuClockAt({
   required Duration base,
@@ -95,7 +95,7 @@ Duration danmakuClockAt({
   return pos.isNegative ? Duration.zero : pos;
 }
 
-/// 位置更新后的偏差在 [window] 内线性补齐：0 表示刚开始，1 表示已追平。
+/// Deviasi setelah pembaruan posisi dilengkapi linear dalam [window]: 0 berarti baru mulai, 1 berarti sudah menyusul.
 @visibleForTesting
 double danmakuCorrectionProgress({
   required Duration startedAt,
@@ -116,20 +116,20 @@ class _DanmakuLayerState extends State<DanmakuLayer>
     with SingleTickerProviderStateMixin {
   late final Ticker _ticker = createTicker(_onTick);
 
-  /// 补间后的播放位置，驱动重绘。
+  /// Posisi pemutaran setelah interpolasi, memicu redraw.
   final ValueNotifier<Duration> _clock = ValueNotifier<Duration>(Duration.zero);
 
-  /// 最近一次来自播放器的真实位置，以及当时的 ticker 时间。
+  /// Posisi terakhir dari pemutar, dan waktu ticker saat itu.
   Duration _base = Duration.zero;
   Duration _baseAtTick = Duration.zero;
   Duration _tickNow = Duration.zero;
 
-  /// 位置更新与补间时钟的小幅偏差，在 [_correctionWindow] 内线性补齐，
-  /// 避免每 500ms 的位置事件把弹幕瞬移回播放器位置。
+  /// deviasi kecil antara update posisi dan clock tween, diperbaiki secara linier dalam [_correctionWindow],
+  /// Hindari peristiwa posisi setiap 500ms yang membuat komentar berjalan (danmaku) melompat kembali ke posisi pemutar.
   Duration _correction = Duration.zero;
   Duration _correctionStartedAtTick = Duration.zero;
 
-  /// 偏差超过该值视为用户跳转进度，直接对齐。
+  /// Jika deviasi melebihi nilai ini, dianggap pengguna melompat progress, langsungs sejajarkan.
   static const Duration _hardSeekThreshold = Duration(seconds: 1);
   static const Duration _correctionWindow = Duration(milliseconds: 300);
 
@@ -143,13 +143,13 @@ class _DanmakuLayerState extends State<DanmakuLayer>
   double? _preparedFontSize;
   Duration? _preparedTravel;
 
-  /// 同一轨道内两条滚动弹幕的最小水平间距（像素）。
+  /// Jarak horizontal minimum antara dua pesan `danmaku` yang menggulir di jalur yang sama (dalam piksel).
   static const double _laneGapPx = 24;
 
-  /// 弹幕只占视频顶部/底部这一比例的区域，不铺满画面。
+  /// Area yang digunakan oleh danmaku (komentar berjalan) hanya memenuhi proporsi bagian atas/bawah video, tidak mengisi seluruh layar.
   static const double _laneBandFraction = 0.35;
 
-  /// 单侧最多几条轨道。
+  /// Maksimal beberapa trek di satu sisi.
   static const int _maxLanes = 5;
 
   @visibleForTesting
@@ -187,7 +187,7 @@ class _DanmakuLayerState extends State<DanmakuLayer>
       _onPlayingChanged();
     }
     if (oldWidget.rate != widget.rate) {
-      // 倍速切换时按真实位置重新起算，避免沿用旧速率的时间差。
+      // Saat ganti kecepatan mulai ulang dari posisi aktual, hindari perbedaan waktu karena kecepatan lama.
       _base = widget.position.value;
       _baseAtTick = _tickNow;
       _correction = Duration.zero;
@@ -208,7 +208,7 @@ class _DanmakuLayerState extends State<DanmakuLayer>
     final Duration current = _clock.value;
     final Duration drift = target - current;
 
-    // 暂停或用户跳转进度：直接对齐，弹幕应立刻跟到新位置。
+    // Jeda atau user loncat progress: langsung sejajarkan, danmaku harus langsung ke posisi baru.
     if (!widget.playing.value || drift.abs() > _hardSeekThreshold) {
       _base = target;
       _baseAtTick = _tickNow;
@@ -217,15 +217,15 @@ class _DanmakuLayerState extends State<DanmakuLayer>
       return;
     }
 
-    // 正常播放中的小幅偏差：保留当前补间位置，把误差摊到接下来
-    // 300ms 里，避免每次 position 更新（约 500ms）都瞬移一下。
+    // Deviasi kecil saat pemutaran normal: pertahankan posisi tween saat ini, distribusi kesalahan ke
+    // Dalam 300ms, hindari teleportasi pada setiap pembaruan posisi (sekitar 500ms).
     _base = current;
     _baseAtTick = _tickNow;
     _correction = drift;
     _correctionStartedAtTick = _tickNow;
   }
 
-  /// 播放/暂停切换时把补间基准对齐到真实位置，避免恢复播放时跳一下。
+  /// Saakn beralih antara putar/jeda, atur titik acuan tween ke posisi aktual untuk menghindari loncatan saat pemutaran dilanjutkan.
   void _onPlayingChanged() {
     _base = widget.position.value;
     _baseAtTick = _tickNow;
@@ -237,8 +237,8 @@ class _DanmakuLayerState extends State<DanmakuLayer>
 
   void _onTick(Duration elapsed) {
     _tickNow = elapsed;
-    // 暂停时不推进：position 流不再推送，若继续按流逝时间外推，
-    // 弹幕就会脱离视频进度条一直滚。冻结在最近一次真实位置上。
+    // Saat jeda tidak di-advance: position stream tidak lagi di-push, kalau lanjut pakai ekstrapolasi berdasarkan waktu berlalu,
+    // Danmaku akan terus bergulir terlepas dari progress bar video. Membeku di posisi terakhir yang valid.
     if (!widget.playing.value) {
       _baseAtTick = elapsed;
       _clock.value = _base;
@@ -254,8 +254,8 @@ class _DanmakuLayerState extends State<DanmakuLayer>
     _clock.value = _applyCorrection(pos, elapsed);
   }
 
-  /// 把位置更新时的偏差在 [_correctionWindow] 内线性吃掉；补完后把
-  /// 误差并入基准，避免下一帧又跳回去。
+  /// Asumsikan perbedaan pembaruan posisi dalam [_correctionWindow]; setelah selesai,
+  /// Kesalahan dimasukkan ke dalam acuan untuk menghindari frame berikutnya melompat kembali.
   Duration _applyCorrection(Duration pos, Duration tickNow) {
     final Duration correction = _correction;
     if (correction == Duration.zero) {
@@ -304,7 +304,7 @@ class _DanmakuLayerState extends State<DanmakuLayer>
     );
   }
 
-  /// 预排文本尺寸与轨道；尺寸、数据或渲染参数变化时才重算。
+  /// Ukuran teks prasusun dan trek; dihitung ulang hanya saat ukuran, data, atau parameter rendering berubah.
   void _ensurePrepared(Size size) {
     if (_preparedSize == size &&
         identical(_preparedCues, widget.cues) &&
@@ -355,7 +355,7 @@ class _DanmakuLayerState extends State<DanmakuLayer>
         continue;
       }
 
-      // 找一条真正能放下的轨道；全满就丢弃这一条，绝不强行叠字。
+      // Cari satu track yang benar-benar bisa diputar; kalau penuh, buang track ini, jangan paksa teks bertumpuk.
       int lane = -1;
       for (int i = 0; i < lanes; i++) {
         final _Lane state = laneStates[i];
@@ -364,14 +364,14 @@ class _DanmakuLayerState extends State<DanmakuLayer>
           break;
         }
         if (fixed) {
-          // 停留式弹幕占满整个显示时长。
+          // Danmaku statis mengisi seluruh durasi tampilan.
           if (cue.offsetMs - state.startMs >= travelMs) {
             lane = i;
             break;
           }
         } else {
-          // 按文字宽度和速度算：上一条的尾巴至少离开右边距 [_laneGapPx]
-          // 才允许下一条进入，避免长弹幕在右侧撞在一起。
+          // Dihitung berdasarkan lebar teks dan kecepatan: ekor item sebelumnya harus minimal keluar dari margin kanan [_laneGapPx]
+          // baru memperbolehkan entry berikutnya, hindari danmaku panjang bertabrakan di sisi kanan.
           final double clearMs =
               (state.width + _laneGapPx) *
               travelMs /

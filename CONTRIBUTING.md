@@ -1,131 +1,131 @@
-# 贡献指南
+# Panduan kontribusi
 
-感谢愿意为 ApexDrama 出力！本文件是贡献规范的唯一详细来源：开发环境、本地运行、
-分支与提交规范、PR 要求与代码约定都以这里为准。README 首页只保留摘要并链接到本文件，
-请不要在两处重复维护细则。完整的构建、签名、打包与版本规则见 [docs/build.md](docs/build.md)。
+Terima kasih sudah mau berkontribusi untuk ApexDrama! File ini adalah satu-satunya sumber detail aturan kontribusi: lingkungan pengembangan, menjalankan lokal,
+Aturan branch dan commit, syarat PR dan kesepakatan kode semuanya mengacu di sini. Beranda README hanya menyisakan ringkasan dan menautkan ke file ini,
+Tolong jangan memelihara rincian di dua tempat secara bersamaan. Aturan lengkap build, tanda tangan, packaging dan versi lihat [docs/build.md](docs/build.md).
 
-## 快速开始
+## Memulai Cepat
 
-欢迎任何形式的贡献：修 Bug、加功能、改进文档、补充测试。动手前请先开一个 Issue
-说明你想做什么，避免和别人重复劳动。
+Kontribusi bentuk apa pun diterima: perbaiki bug, tambah fitur, perbaiki dokumentasi, tambah test. Sebelum mulai tolong buka satu Issue dulu
+Jelaskan apa yang ingin kamu lakukan, menghindari kerja dua kali dengan orang lain.
 
-### 开发环境
+### Lingkungan pengembangan
 
-| 项目 | 要求 |
+| Proyek | Persyaratan |
 |---|---|
-| Flutter | 稳定版，Dart SDK `^3.13.7`（以 `pubspec.yaml` 为准），CI 使用 3.47.9 |
-| Android | Android SDK 与构建工具链，JDK 17；`flutter doctor` 全绿即可 |
-| Windows | Visual Studio 2022，勾选「使用 C++ 的桌面开发」工作负载 |
-| iOS / macOS | Mac + 完整 Xcode + CocoaPods；macOS SDK 静态库构建还需要 Go |
-| Linux | Flutter Linux 桌面工具链、GTK 3 开发库、libmpv，以及 Go（构建期编 SDK 原生桥） |
-| Git | 依赖里有 git 仓库形式的 SDK，需要能访问 GitHub |
+| Flutter | versi stabil, Dart SDK `^3.13.7` (mengacu `pubspec.yaml`), CI memakai 3.47.9 |
+| Android | Android SDK dan toolchain build, JDK 17; `flutter doctor` semua hijau cukup |
+| Windows | Visual Studio 2022, centang workload "Desktop development with C++" |
+| iOS / macOS | Mac + Xcode lengkap + CocoaPods; build static library SDK macOS juga butuh Go |
+| Linux | toolchain desktop Flutter Linux, dev library GTK 3, libmpv, serta Go (saat build meng-compile bridge native SDK) |
+| Git | dependensi ada SDK berbentuk repo git, harus bisa mengakses GitHub |
 
-安装好 Flutter 后先确认环境：
+Setelah Flutter terinstal, verifikasi dulu lingkungannya:
 
 ```bash
 flutter doctor
 ```
 
-### 本地运行
+### Menjalankan lokal
 
 ```bash
 git clone https://github.com/Sxuan-Coder/open-apex-drama.git
 cd open-apex-drama
-flutter pub get          # 拉取依赖（含 git 依赖的 SDK 与预编译原生库）
-flutter run              # 调试运行，有多个设备时会让你选
-flutter run -d windows   # 只跑 Windows 桌面版
-flutter run -d linux     # 只跑 Linux 桌面版（需 GTK 3 / libmpv / Go）
-flutter run --dart-define=USE_MOCK=true   # 用内置假数据启动，不连真实接口
+flutter pub get          # menarik dependensi (termasuk SDK git dependency dan native library pra-compile)
+flutter run              # menjalankan debug, bila ada banyak perangkat akan diminta memilih
+flutter run -d windows   # hanya menjalankan versi desktop Windows
+flutter run -d linux     # hanya menjalankan versi desktop Linux (butuh GTK 3 / libmpv / Go)
+flutter run --dart-define=USE_MOCK=true   # start dengan data palsu bawaan, tidak menyambung API nyata
 ```
 
-SDK 通过 git 依赖自动拉取，无需额外步骤；构建签名等细节见 [docs/build.md](docs/build.md)。
+SDK ditarik otomatis sebagai dependensi git, tanpa langkah ekstra; detail build dan tanda tangan lihat [docs/build.md](docs/build.md).
 
-## 提交 PR 前必须通过
+## Wajib Lulus Sebelum Submit PR
 
 ```bash
-flutter analyze          # 静态检查，必须零 issue
-flutter test             # 全部单元 / widget 测试
+flutter analyze          # pemeriksaan statis, wajib nol issue
+flutter test             # seluruh unit / widget test
 ```
 
-PR 里请写清你实际跑过的验证：命令、结果，以及没验证到的部分。只跑了其中一项时，
-请在 PR 描述里说明，不要默认写“已验证”。
+Di PR tolong tulis jelas verifikasi yang benar-benar kamu jalankan: perintah, hasil, dan bagian yang belum terverifikasi. Baru menjalankan satu saja dari
+Tolong jelaskan di deskripsi PR, jangan default menulis "sudah diverifikasi".
 
-## 分支与提交约定
+## Branch dan Konvensi Commit
 
-- 从最新的 `master` 拉功能分支，不要直接在 `master` 上提交。按改动类型加前缀：
-  `feat/`（新功能）、`fix/`（修 Bug）、`docs/`（文档）、`refactor/`（重构）、
-  `test/`（测试）、`chore/`（杂项）。
-- 大功能必须收在一个独立分支上完成，不要长期并行多条功能分支改同一批文件；
-  合并后先把本地 `master` 对齐远端，再开下一个分支或需求。
-- Commit 使用语义化格式 `<type>(scope): <摘要>`，例如 `feat(player): 支持长按临时倍速`；
-  摘要用中文、动词开头，一个 commit 只做一件事。
-- 一个 PR 聚焦一件事，粒度尽量细；大功能请拆成多个可以独立合并的小 PR，
-  大改动先开 Issue 讨论。
+- Tarik branch fitur dari `master` terbaru, jangan commit langsung di `master`. Beri prefix menurut jenis perubahan:
+  `feat/` (fitur baru), `fix/` (perbaikan bug), `docs/` (dokumentasi), `refactor/` (refaktorisasi),
+  `test/` (tes), `chore/` (tambahan).
+- Fitur besar harus diselesaikan dalam satu branch terpisah, jangan lama-lama memparalelkan beberapa branch fitur mengubah file yang sama;
+  Setelah merge, sinkronkan lokal `master` dengan remote dulu, baru buka branch atau requirement berikutnya.
+- Commit gunakan format semantik `<type>(scope): <ringkasan>`, contoh `feat(player): dukukan tekan lama untuk kecepatan putar sementara`; 
+  Ringkasan dalam bahasa Mandarin, dimulai dengan kata kerja, satu commit hanya satu hal.
+- Satu PR fokus satu hal, granularitas seringkat mungkin; fitur besar silakan dipecah jadi beberapa PR kecil yang bisa digabung independen,
+  Perubahan besar dibuka dengan Issue untuk diskusi.
 
-## 贡献流程与合并门禁
+## Proses Kontribusi & Persyaratan Merge
 
-1. **Fork** 本仓库，然后 clone 到本地。
-2. **新开分支**：从最新的 `master` 拉出并按上节命名。
-3. **提交**：按上节的语义化格式写 commit。
-4. **提 PR**：合并目标为 `master`。如果这个 PR 要关闭某个 Issue，在描述里写
-   `Closes #编号`，否则合并后 Issue 不会自动关闭，看板会失真。
-5. **等待 CI**：`flutter analyze` 与 `flutter test` 全绿后由维护者合并。
+1. **Fork** repo ini, lalu clone ke lokal.
+2. **Buat branch baru**: tarik dari `master` terbaru dan beri nama menurut bagian di atas.
+3. **Commit**: tulis commit dengan format semantik di bagian atas.
+4. **Buka PR**: target merge `master`. Kalau PR ini menutup suatu Issue, tulis di deskripsi
+   `Closes #nomor`, Issue tidak akan otomatis ditutup setelah merge, papan kerja akan menjadi tidak akurat.
+5. **Tunggu CI**: setelah `flutter analyze` dan `flutter test` semua hijau, maintainer yang merge.
 
-仓库级硬门禁（与 [AGENTS.md](AGENTS.md) 一致）：
+Gerbang keras level repo (konsisten dengan [AGENTS.md](AGENTS.md)):
 
-- 单次改动（`git diff --stat` 新增 + 删除行数合计）**超过 400 行必须走 PR**，
-  不能直接推 `master`。
-- 合并使用 **merge commit，不用 squash**，保留分支历史。
+- Perubahan tunggal (total baris tambah + hapus pada `git diff --stat`) **lebih dari 400 baris wajib lewat PR**,
+  tidak bisa push langsung ke `master`.
+- Merge memakai **merge commit, bukan squash**, demi mempertahankan riwayat branch.
 
-## PR 描述格式
+## Format Deskripsi PR
 
-PR 描述固定分三块，**可以附图片或 GIF 辅助说明**（界面改动建议带上前后对比截图）。
+Deskripsi PR tetap terbagi tiga blok, **boleh melampirkan gambar atau GIF sebagai bantuan** (perubahan UI disarankan menyertakan screenshot sebelum-sesudah).
 
 ```markdown
 ## Why to do
 
-为什么要做这个改动？说明背景和要解决的问题，例如：
-- 用户反馈横屏时容易误触
-- Issue #123：选集面板点不中
+Mengapa perubahan ini dilakukan? Jelaskan latar belakang dan masalah yang mau diselesaikan, misalnya:
+- Umpan balik pengguna: saat mode lanskap sering salah sentuh
+- Issue #123: panel pemilihan episode tidak bisa diklik
 
 ## How to do
 
-怎么做的？说明实现思路和改了哪些地方，例如：
-- 新增控制层锁定状态，锁定后屏蔽手势
-- 改动文件：`lib/screens/player_screen.dart`、`lib/widgets/...`
+Bagaimana melakukannya? Jelaskan ide implementasi dan bagian mana yang diubah, misalnya:
+- Menambah status lock lapisan kontrol, setelah terkunci gestur diblokir
+- File yang berubah: `lib/screens/player_screen.dart`, `lib/widgets/...`
 
 ## How to test
 
-怎么验证的？写清实际跑过的命令和结果，没验证到的也要说明，例如：
-- `flutter analyze` 零 issue
-- `flutter test` 全量通过
-- Android 模拟器实测：锁定后手势不响应（见下图）
-- iOS 模拟器实测：播放与基本使用正常
+Bagaimana memverifikasinya? Tulis jelas perintah dan hasil yang benar-benar dijalankan, bagian yang belum terverifikasi juga dijelaskan, misalnya:
+- `flutter analyze` nol issue
+- `flutter test` lulus semua
+- Pengujian di Android emulator: setelah kunci, gesture tidak merespons (lihat gambar di bawah) 
+- Teruji di simulator iOS: pemutar dan pemakaian dasar normal
 ```
 
-## 代码约定
+## Konvensi Kode
 
-- 行文与注释中平台一律称「水果」，不直接点名；SDK 相关表述用「端侧 SDK」「水果端 SDK」
-- UI 文案中文，代码标识符英文
-- 主题色使用 `lib/theme/app_colors.dart` 的语义化令牌（ThemeExtension），
-  通过 `context.colors` 取值，不写死颜色
-- 界面层不要直接引用底层 SDK，数据访问统一走仓库层
-- 新增用户可见的行为变化时，请同时补充或更新对应的测试
-- 不引入任何签名材料（keystore / key.properties / 密码）、密钥、本机绝对路径——
-  `.gitignore` 会拦截 `*.jks` / `*.keystore` / `key.properties`，PR 里也不允许出现
+- Dalam teks dan komentar, platform selalu disebut "buah", tidak menyebut langsung; istilah SDK memakai "SDK sisi perangkat", "SDK sisi buah"
+- Teks UI bahasa Mandarin, identifier kode bahasa Inggris
+- Warna tema memakai token semantik dari `lib/theme/app_colors.dart` (ThemeExtension),
+  Ambil nilai dari `context.colors`,  jangan hardcode color
+- Layer UI jangan langsung mengakses SDK lapisan bawah, akses data diseragamkan lewat repository layer
+- Saat menambah perubahan perilaku yang terlihat pengguna, tolong tambahkan atau perbarui test yang sesuai bersamaan
+- Tidak memasukkan materi tanda tangan apa pun (keystore / key.properties / kata sandi), kunci, path absolut mesin —
+  `.gitignore` akan memblokir `*.jks` / `*.keystore` / `key.properties`, tidak diizinkan di PR
 
 
-## SDK 版本
+## Versi SDK
 
-SDK（`openhongguo`）是 git 依赖，指向维护者的 fork，`ref` 锁定 commit。
-贡献者**不需要**也不应该改动该依赖的 `ref`；如果 PR 依赖 SDK 的新能力，
-请在 PR 描述里说明，由维护者同步 fork 后更新。
+SDK (`openhongguo`) adalah dependensi git, menunjuk fork maintainer, `ref` dikunci ke commit.
+Kontributor **tidak perlu** dan tidak seharusnya mengubah `ref` dependensi ini; kalau PR bergantung kemampuan baru SDK,
+Tolong jelaskan di deskripsi PR, maintainer akan menyinkronkan fork lalu memperbarui.
 
-## 发版
+## Rilis
 
-发版由维护者执行：推送 `v*.*.*` tag 后由 CI 自动构建各平台安装包并发布到本仓
-Release，贡献者无需关心。版本号规则见 [docs/build.md](docs/build.md)。
+Rilis dieksekusi maintainer: setelah push tag `v*.*.*` CI otomatis membangun paket instalasi tiap platform dan merilis ke repo ini
+Release, kontributor tak perlu peduli. Aturan nomor versi lihat [docs/build.md](docs/build.md).
 
-## 协议
+## Protokol
 
-提交即表示你同意以 [AGPL-3.0](LICENSE) 授权你的贡献。
+Meng-commit berarti kamu setuju meng-licensikan kontribusimu dengan [AGPL-3.0](LICENSE).

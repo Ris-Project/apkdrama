@@ -16,10 +16,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_platform_player.dart';
 
-/// 桌面 → 键的二义判定回归：点按 = 快进 5 秒，长按 = 临时倍速（松手恢复）。
+/// Regresi ambiguitas tombol → desktop: ketuk = maju 5 detik, tekan lama = kecepatan sementara (lepas memulihkan).
 ///
-/// widget 测试里 defaultTargetPlatform 默认是 Android，→ 键逻辑只在桌面
-/// 注册，所以每个用例显式覆盖为 Windows。
+/// Di widget test defaultTargetPlatform default-nya Android, → logika tombol hanya di desktop
+/// pendaftaran, jadi tiap test case eksplisit menimpanya menjadi Windows.
 void main() {
   final Drama drama = mockFeatured.first;
   late List<FakePlatformPlayer> created;
@@ -32,8 +32,8 @@ void main() {
   FakePlatformPlayer? currentPlayer() =>
       created.isEmpty ? null : created.last;
 
-  /// 桌面环境下的用例执行器：widget 测试默认 Android，这里覆盖为 Windows
-  /// 并保证用例结束前复位（foundation 的 invariant 检查先于 tearDown）。
+  /// Eksekutor kasus uji di lingkungan desktop: widget tes default Android, di sini ditutupi dengan Windows
+  /// Dan pastikan di-reset sebelum akujian selesai (foundation invariant check sebelum tearDown).
   Future<void> runDesktop(
     WidgetTester tester,
     Future<void> Function() body,
@@ -77,7 +77,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('点按 → 快进 5 秒，不进临时倍速', (WidgetTester tester) async {
+  testWidgets('Ketuk → maju 5 detik, tidak masuk kecepatan sementara', (WidgetTester tester) async {
     await runDesktop(tester, () async {
       await pumpDesktopPlayer(tester);
       final FakePlatformPlayer player = currentPlayer()!;
@@ -90,29 +90,29 @@ void main() {
       expect(player.calls, contains('seek:0:00:05.000000'));
       expect(player.calls.where((String c) => c.startsWith('rate:')),
           everyElement('rate:1.0'));
-      // 放完预取下一集的延时定时器，避免「Timer still pending」。
+      // Hapus timer penundaan prefetch episode berikutnya untuk menghindari 'Timer still pending'.
       await tester.pump(const Duration(seconds: 3));
     });
   });
 
-  testWidgets('长按 → 进入临时 2x，松手恢复原速', (WidgetTester tester) async {
+  testWidgets('Tekan lama → masuk 2x sementara, lepas pulih kecepatan semula', (WidgetTester tester) async {
     await runDesktop(tester, () async {
       await pumpDesktopPlayer(tester);
       final FakePlatformPlayer player = currentPlayer()!;
 
       await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
-      // 未过 450ms 阈值：不应提前进倍速，也不应提前快进。
+      // Jika belum mencapai ambang 450ms: tidak boleh masuk ke mode kecepatan putar lebih cepat atau maju cepat.
       await tester.pump(const Duration(milliseconds: 200));
       expect(player.calls.where((String c) => c.startsWith('rate:')),
           everyElement('rate:1.0'));
       expect(player.calls.where((String c) => c.startsWith('seek:')), isEmpty);
 
-      // 过阈值：临时 2x 生效，顶部提示出现。
+      // Melebihi ambang: 2x sementara aktif, notifikasi muncul di atas.
       await tester.pump(const Duration(milliseconds: 400));
       expect(player.calls, contains('rate:2.0'));
       expect(find.text('Berputar 2x'), findsOneWidget);
 
-      // 松手：恢复用户原倍速（默认 1.0），提示消失。
+      // Lepas jari: kembalikan kecepatan putar asli pengguna (default 1.0), pesan menghilang.
       await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
       await tester.pump(const Duration(milliseconds: 100));
       final List<String> rates =
@@ -120,12 +120,12 @@ void main() {
       expect(rates, contains('rate:2.0'));
       expect(rates.last, 'rate:1.0');
       expect(find.text('Berputar 2x'), findsNothing);
-      // 长按不产生快进。
+      // Tekan lama tidak menghasilkan pemutaran cepat.
       expect(player.calls.where((String c) => c.startsWith('seek:')), isEmpty);
     });
   });
 
-  testWidgets('当前 3x 时长按升到下一档 4x，松手恢复 3x',
+  testWidgets('Saat 3x tekan lama naik ke tingkat berikutnya 4x, lepas kembali 3x',
       (WidgetTester tester) async {
     playbackRateNotifier.value = 3.0;
     addTearDown(() => playbackRateNotifier.value = kDefaultPlaybackRate);
@@ -144,12 +144,12 @@ void main() {
           player.calls.where((String c) => c.startsWith('rate:')).toList();
       expect(rates.last, 'rate:3.0');
       expect(player.calls.where((String c) => c.startsWith('seek:')), isEmpty);
-      // 放完预取下一集的延时定时器，避免「Timer still pending」。
+      // Hapus timer penundaan prefetch episode berikutnya untuk menghindari 'Timer still pending'.
       await tester.pump(const Duration(seconds: 3));
     });
   });
 
-  testWidgets('当前已是顶档 6x 时长按保持原速，松手不补点按快进',
+  testWidgets('Sudah di puncak 6x tekan lama tetap kecepatan semula, lepas tidak menambah ketukan maju cepat',
       (WidgetTester tester) async {
     playbackRateNotifier.value = 6.0;
     addTearDown(() => playbackRateNotifier.value = kDefaultPlaybackRate);
@@ -159,7 +159,7 @@ void main() {
 
       await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
       await tester.pump(const Duration(milliseconds: 500));
-      // 到顶后没有更高档位：全程保持 6x，绝不降回旧的 3x。
+      // Setelah mencapai tingkat tertinggi: tetap pada 6x secara keseluruhan, tidak akan turun ke 3x lama.
       expect(player.calls, contains('rate:6.0'));
       expect(player.calls, isNot(contains('rate:3.0')));
 
@@ -168,14 +168,14 @@ void main() {
       final List<String> rates =
           player.calls.where((String c) => c.startsWith('rate:')).toList();
       expect(rates.last, 'rate:6.0');
-      // 长按松手不能被结算成点按快进。
+      // Lepas tekan lama tidak boleh dianggap sebagai ketukan untuk pemutaran cepat.
       expect(player.calls.where((String c) => c.startsWith('seek:')), isEmpty);
-      // 放完预取下一集的延时定时器，避免「Timer still pending」。
+      // Hapus timer penundaan prefetch episode berikutnya untuk menghindari 'Timer still pending'.
       await tester.pump(const Duration(seconds: 3));
     });
   });
 
-  testWidgets('长按期间指示器时间随实际进度刷新', (WidgetTester tester) async {
+  testWidgets('Selama menekan, waktu indikator menyegarkan mengikuti progres nyata', (WidgetTester tester) async {
     await runDesktop(tester, () async {
       await pumpDesktopPlayer(tester);
       final FakePlatformPlayer player = currentPlayer()!;
@@ -183,11 +183,11 @@ void main() {
       await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Berputar 2x'), findsOneWidget);
-      // 长按起点 position=0，指示器此时应显示 00:00 / 02:00
-      // （假播放器剧集固定 2 分钟；控制栏里裸的 00:00 是别的文本）。
+      // Titik awal tekan lama position=0, indikator harus menampilkan 00:00 / 02:00
+      // (Episode pemutar palsu fixed 2 menit; 00:00 di kontrol bar adalah teks lain).
       expect(find.text('00:00 / 02:00'), findsOneWidget);
 
-      // 播放位置前进：指示器必须跟上，而不是停在长按起点（issue #88）。
+      // Posisi pemutaran maju: indikator harus mengikuti, bukan berhenti di titik awal tekan lama (issue #88).
       player.tickPosition(const Duration(seconds: 7));
       await tester.pump();
       expect(find.text('00:07 / 02:00'), findsOneWidget);
@@ -195,17 +195,17 @@ void main() {
 
       await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
       await tester.pump(const Duration(milliseconds: 100));
-      // 放完预取下一集的延时定时器，避免「Timer still pending」。
+      // Hapus timer penundaan prefetch episode berikutnya untuk menghindari 'Timer still pending'.
       await tester.pump(const Duration(seconds: 3));
     });
   });
 
-  testWidgets('音量条聚焦时长按 → 仍进临时倍速，不拉高音量', (WidgetTester tester) async {
+  testWidgets('Bar volume difokus tekan lama → tetap masuk kecepatan sementara, tidak menaikkan volume', (WidgetTester tester) async {
     await runDesktop(tester, () async {
       await pumpDesktopPlayer(tester);
       final FakePlatformPlayer player = currentPlayer()!;
 
-      // 桌面靠鼠标移动唤出控制栏，音量条只随控制栏一起构建。
+      // Desktop: kontrol bar muncul dengan mouse, volume bar hanya dibuat dengan kontrol bar.
       final TestGesture mouse = await tester.createGesture(
         kind: PointerDeviceKind.mouse,
       );
@@ -215,7 +215,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
-      // 音量条初始值 1.0，进度条此刻是 0.0，以此区分两条 Slider。
+      // Nilai awal volume 1.0, progress bar 0.0, untuk membedakan dua Slider.
       final Finder volumeSlider = find.byWidgetPredicate(
         (Widget w) => w is Slider && w.value == 1.0,
       );
@@ -228,23 +228,23 @@ void main() {
           .where((String c) => c.startsWith('volume:'))
           .length;
 
-      // 长按 →：焦点链上的音量条必须放行给页面的长按判定。
+      // Tekan lama →: slider volume dalam rantai fokus harus dilepaskan ke penekanan lama halaman.
       await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
       await tester.pump(const Duration(milliseconds: 500));
       expect(player.calls, contains('rate:2.0'));
       expect(find.text('Berputar 2x'), findsOneWidget);
-      // 不再有新的音量写入（拉到最满就是一串 volume: 调用）。
+      // Tidak lagi menulis volume baru (tarik ke maksimal hanya berurutan volume: panggilan).
       expect(
         player.calls.where((String c) => c.startsWith('volume:')).length,
         volumeCallsBefore,
       );
 
-      // 松手恢复，音量依旧没动过。
+      // Lepas jari untuk kembali, volume tetap tidak berubah.
       await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
       await tester.pump(const Duration(milliseconds: 100));
       expect(player.calls.where((String c) => c.startsWith('volume:')).length,
           volumeCallsBefore);
-      // 放完预取下一集的延时定时器，避免「Timer still pending」。
+      // Hapus timer penundaan prefetch episode berikutnya untuk menghindari 'Timer still pending'.
       await tester.pump(const Duration(seconds: 3));
     });
   });

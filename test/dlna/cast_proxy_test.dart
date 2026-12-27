@@ -11,7 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'cenc_test_support.dart';
 
 void main() {
-  group('CastProxyServer（加密流）', () {
+  group('CastProxyServer (stream terenkripsi)', () {
     const List<int> key = <int>[
       0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, //
       0x38, 0x39, 0x61, 0x62, 0x63, 0x64, 0x65, 0x66,
@@ -93,7 +93,7 @@ void main() {
       }
     }
 
-    test('整包与任意 Range 拉取都得到明文且头部无加密标记', () async {
+    test('Paket utuh maupun penarikan Range sembarang sama-sama mendapat plaintext dengan header tanpa penanda enkripsi', () async {
       final String url = await proxy.start(
         media: CastMedia(
           upstream: Uri.parse('http://127.0.0.1:${upstream.port}/video.mp4'),
@@ -126,7 +126,7 @@ void main() {
       expect(invalidRange.status, HttpStatus.requestedRangeNotSatisfiable);
     });
 
-    test('token 不匹配返回 404', () async {
+    test('Token tidak cocok mengembalikan 404', () async {
       final String url = await proxy.start(
         media: CastMedia(
           upstream: Uri.parse('http://127.0.0.1:${upstream.port}/video.mp4'),
@@ -140,7 +140,7 @@ void main() {
     });
   });
 
-  group('CastProxyServer（明文流）', () {
+  group('CastProxyServer (stream plaintext)', () {
     late HttpServer upstream;
     late CastProxyServer proxy;
     const String body = '0123456789abcdef';
@@ -183,7 +183,7 @@ void main() {
       return res;
     }
 
-    test('原样透传字节与 Range，并注入 UA', () async {
+    test('Meneruskan byte dan Range apa adanya, dan meng-inject UA', () async {
       final String url = await proxy.start(
         media: CastMedia(upstream: Uri.parse('http://127.0.0.1:${upstream.port}/v.mp4')),
         userAgent: 'RelayAgent/1.0',
@@ -195,8 +195,8 @@ void main() {
       expect(seenAgent, 'RelayAgent/1.0');
     });
 
-    test('主地址连不上时回退到备用地址', () async {
-      // 先找一个确定没人监听的端口当「已失效的主地址」。
+    test('Alamat utama tak terjangkau fallback ke alamat cadangan', () async {
+      // Cari dulu port yang pasti tidak dipantau sebagai 'alamat utama yang tidak berlaku'.
       final ServerSocket probe = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
       final int deadPort = probe.port;
       await probe.close();
@@ -213,8 +213,8 @@ void main() {
     });
   });
 
-  group('Range 请求头解析', () {
-    test('常见写法与非法写法', () {
+  group('Parse header permintaan Range', () {
+    test('Penulisan umum dan penulisan ilegal', () {
       expect(parseRangeHeader(null, 100), (start: 0, end: 99, valid: true));
       expect(parseRangeHeader('', 100), (start: 0, end: 99, valid: true));
       expect(parseRangeHeader('bytes=0-', 100), (start: 0, end: 99, valid: true));
@@ -229,8 +229,8 @@ void main() {
     });
   });
 
-  group('选流策略', () {
-    test('排除 bytevc2 与分段 DASH，明文优先于加密，同档 H.264 优先', () {
+  group('Strategi pemilihan stream', () {
+    test('Mengecualikan bytevc2 dan DASH tersegmentasi, plaintext diprioritaskan di atas terenkripsi, kualitas sama H.264 prioritas', () {
       const PlaybackBundle bundle = PlaybackBundle(
         episodeId: '1',
         contentKeyHex: '00112233445566778899aabbccddeeff',
@@ -245,7 +245,7 @@ void main() {
       expect(pickCastStream(bundle, preferred: '1080p')?.url, 'https://a/3');
     });
 
-    test('HLS（明文或加密）都不投：代理不转发分片，投上去必然失败', () {
+    test('HLS (plaintext maupun terenkripsi) sama-sama tidak di-cast: proxy tidak meneruskan segmen, dipaksa cast pasti gagal', () {
       const PlaybackBundle bundle = PlaybackBundle(
         episodeId: '1',
         contentKeyHex: '00112233445566778899aabbccddeeff',

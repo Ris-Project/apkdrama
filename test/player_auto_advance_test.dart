@@ -18,13 +18,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fake_clock.dart';
 import 'support/fake_platform_player.dart';
 
-/// 自动连播的「无感」回归：
+/// Regresi "tak terasa" auto maraton:
 ///
-/// - 片尾播放器只发 playing(false)、之后才发 completed(true)，不能把这次
-///   暂停当成用户暂停去唤出控制层，否则每次切集都会弹标题栏 + 进度条；
-/// - 过渡期间不出现加载圈；
-/// - 用户自己按暂停时控制层仍要常显；
-/// - 桌面端开播后就预解析下一集（P1），切集不再现场取址。
+/// - Di akhir video pemutar hanya mengirim playing(false), baru kemudian completed(true), jangan sampai ini
+///   pause diperlakukan sebagai pause pengguna dan memunculkan control layer, kalau tidak tiap ganti episode akan memunculkan title bar + progress bar;
+/// - Selama transisi tidak muncul loading circle;
+/// - Saat pengguna sendiri menekan pause, control layer tetap selalu tampil;
+/// - Desktop langsung pre-resolve episode berikutnya setelah mulai (P1), ganti episode tidak lagi ambil alamat saat itu juga.
 void main() {
   late List<FakePlatformPlayer> created;
   late FakeClock clock;
@@ -44,7 +44,7 @@ void main() {
     },
   );
 
-  /// mock 仓库带人为延迟，开流前还要等一帧再等 350ms：推进足够的时间。
+  /// mock repository dengan delay sengaja, sebelum membuka stream harus menunggu satu frame lalu 350ms: maju waktu yang cukup.
   Future<void> settle(WidgetTester tester) async {
     for (int i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 200));
@@ -52,7 +52,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// 桌面窗口尺寸：不走手机竖屏的上滑动画，链路最短。
+  /// Ukuran jendela desktop: tidak menggunakan animasi geser ke atas layar vertikal ponsel, jalur terpendek.
   Future<void> pumpPlayer(
     WidgetTester tester, {
     PlaybackRepository? playback,
@@ -79,14 +79,14 @@ void main() {
     await settle(tester);
   }
 
-  /// 控制层实际透明度：控制层隐藏时控件仍在树上，只是 opacity=0。
+  /// Opaktual lapisan kontrol: saat lapisan disembunyikan, kontrol masih ada di pohon, hanya saja opacity=0.
   double controlsOpacity(WidgetTester tester) {
     return tester
         .widget<AnimatedOpacity>(find.byKey(const Key('player-controls')))
         .opacity;
   }
 
-  test('安卓片头预取在剩 30 秒且当前集缓冲充足时开始', () {
+  test('Prefetch intro Android dimulai saat sisa 30 detik dan buffer episode saat ini cukup', () {
     bool eligible(int remaining, int ahead) => shouldPrefetchAndroidHead(
       remaining: Duration(seconds: remaining),
       bufferedAhead: Duration(seconds: ahead),
@@ -98,7 +98,7 @@ void main() {
     expect(eligible(1, 2), isFalse);
   });
 
-  test('片头暖存资格：加密渐进 MP4 可暖，HLS/DASH/bytevc2 不可', () {
+  test('Kelayakan simpanan intro hangat: MP4 progresif terenkripsi bisa dihangatkan, HLS/DASH/bytevc2 tidak', () {
     StreamInfo stream({
       String url = 'https://cdn.example.com/ep.mp4',
       String codec = 'bytevc1',
@@ -122,8 +122,8 @@ void main() {
 
     final Uri good = Uri.parse('https://cdn.example.com/ep.mp4');
     expect(canWarmEpisodeHead(stream: stream(), uri: good), isTrue);
-    // issue #149：加密 MP4 的字节在回环服务里原样转发，mpv 照常按
-    // decryption_key 解密，所以带密钥的流也要能暖，否则每次冷开流黑屏。
+    // issue #149: byte terenkripsi MP4 diteruskan apa adanya dalam layanan loop, mpv tetap memproses sesuai
+    //decryption_key dekripsi, jadi aliran dengan kunci juga harus dapat di-warm, jika tidak, setiap pembukaan aliran baru akan mengakibatkan layar hitam.
     expect(
       canWarmEpisodeHead(
         stream: stream(protectedStream: true, encryption: 'cenc-aes-ctr'),
@@ -139,12 +139,12 @@ void main() {
     );
     expect(canWarmEpisodeHead(stream: stream(), uri: null), isFalse, reason: 'Tidak ada uri');
     expect(can(stream(), uri: 'ftp://cdn.example.com/ep.mp4'), isFalse);
-    expect(can(stream(url: '')), isFalse, reason: '空地址无 uri 时不可暖');
+    expect(can(stream(url: '')), isFalse, reason: 'Alamat kosong tanpa uri tidak bisa dihangatkan');
   });
 
-  test('无缝预加载平台门禁：桌面开启，安卓与 iOS 不开', () {
-    // 安卓真机验证结论（issue #150 二轮）：纹理路提升的播放器整集停在
-    // vo=gpu + hwdec=no 软解（CPU ~92%），直开 embed 硬解仅 ~35%，故关闭。
+  test('Gerbang platform pra-muat mulus: desktop aktif, Android dan iOS tidak', () {
+    // Kesimpuan verifikasi perangkat Android nyata (issue #150 ronde kedua): pemutar jalur tekstur berhenti di seluruh episode
+    // vo=gpu + hwdec=no soft decode (CPU ~92%), hard decode embed langsung hanya ~35%, jadi dinonaktifkan. 
     expect(seamlessPreloadEnabledForPlatform(TargetPlatform.android), isFalse);
     expect(seamlessPreloadEnabledForPlatform(TargetPlatform.windows), isTrue);
     expect(seamlessPreloadEnabledForPlatform(TargetPlatform.macOS), isTrue);
@@ -152,7 +152,7 @@ void main() {
     expect(seamlessPreloadEnabledForPlatform(TargetPlatform.iOS), isFalse);
   });
 
-  test('安卓预加载首帧就绪：尺寸与时长都到位才算备好', () {
+  test('Pra-muat Android frame pertama siap: ukuran dan durasi keduanya baru dianggap siap', () {
     expect(
       preloadFirstFrameReady(width: 720, height: 1280, duration: const Duration(seconds: 60)),
       isTrue,
@@ -171,24 +171,24 @@ void main() {
     );
   });
 
-  test('黑帧判定：全黑帧判黑，任一采样像素够亮判非黑', () {
-    // 4x2 的纯黑 RGBA。
+  test('Penilaian frame hitam: frame hitam total dinilai hitam, piksel sampling mana pun cukup terang dinilai tidak hitam', () {
+    // RGBA murni hitam 4x2.
     final black = Uint8List(4 * 2 * 4);
     expect(frameMostlyBlack(rgba: black, width: 4, height: 2), isTrue);
-    // 混入一颗亮像素（采样步长在小图为 1，必然命中）。
+    // Sisipkan satu piksel terang (langkah sampling di gambar kecil adalah 1, pasti mengenai).
     final bright = Uint8List.fromList(black);
     bright[0] = 200;
     expect(frameMostlyBlack(rgba: bright, width: 4, height: 2), isFalse);
-    // 只有微光（< 阈值）仍视为黑，避免真机上死黑以外的噪声漏判。
+    // Hanya cahaya redam (< threshold) masih dianggap hitam, hindari noise detection palsu di luar layar hitam sebenarnya pada perangkat nyata.
     final dim = Uint8List.fromList(black);
     dim[4] = 4;
     expect(frameMostlyBlack(rgba: dim, width: 4, height: 2), isTrue);
-    // 无像素数据无法判定，不误判。
+    // Tidak ada data pixel, tidak bisa ditentukan, tidak salah deteksi.
     expect(frameMostlyBlack(rgba: Uint8List(0), width: 0, height: 0), isFalse);
     expect(frameMostlyBlack(rgba: Uint8List(4), width: 4, height: 2), isFalse);
   });
 
-  testWidgets('安卓竖屏自动下一集复用已出画的播放器并立即开流', (tester) async {
+  testWidgets('Auto episode berikutnya potret Android reuse pemutar yang sudah keluar gambar dan langsung mulai stream', (tester) async {
     await pumpPlayer(tester, size: const Size(390, 844));
     final player = created.single;
     player.emitVideoSize(360, 640);
@@ -201,7 +201,7 @@ void main() {
     await settle(tester);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
-  testWidgets('桌面全屏鼠标随控制层隐藏和唤醒', (tester) async {
+  testWidgets('Layar penuh desktop: mouse tersembunyi dan terbangun bersama control layer', (tester) async {
     const channel = MethodChannel('window_manager');
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(channel, (_) async => true);
@@ -225,9 +225,9 @@ void main() {
     expect(cursor(), isNot(SystemMouseCursors.none));
     await mouse.moveTo(tester.getCenter(find.byTooltip('Keluar Layar Penuh').first));
     await tester.pump(const Duration(seconds: 4));
-    expect(controlsOpacity(tester), 0, reason: '鼠标停在控制栏上不动，超时也应隐藏');
+    expect(controlsOpacity(tester), 0, reason: 'Mouse diam di control bar, timeout tetap harus tersembunyi');
     expect(cursor(), SystemMouseCursors.none);
-    // 移动鼠标重新唤出控制栏后，按钮仍可正常点击。
+    // Setelah menggerakkan mouse untuk memunculkan kembali bilah kontrol, tombol tetap dapat diklik dengan normal.
     await mouse.moveTo(tester.getCenter(find.byTooltip('Kualitas').first));
     await tester.pump();
     expect(controlsOpacity(tester), 1);
@@ -265,7 +265,7 @@ void main() {
     TargetPlatform.linux,
   }));
 
-  testWidgets('触屏点按全屏按钮后控制层超时自动隐藏', (tester) async {
+  testWidgets('Sentuhan ketuk tombol layar penuh, control layer timeout auto-hide', (tester) async {
     const channel = MethodChannel('window_manager');
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(channel, (_) async => true);
@@ -273,12 +273,12 @@ void main() {
     await pumpPlayer(tester);
     await created.single.play();
     await tester.pump();
-    // tester.tap 默认使用触屏指针，模拟触屏点按底部全屏按钮。
+    // tester.tap secara default menggunakan pointer layar sentuh, mensimulasikan tekan tombol layar penuh di bagian bawah. 
     await tester.tap(find.byTooltip('Layar Penuh').first);
     await tester.pumpAndSettle();
     expect(find.byTooltip('Keluar Layar Penuh'), findsWidgets);
 
-    // 合成鼠标停在控制栏区域不动，不应冻结自动隐藏计时。
+    // Mouse sintetis diam di area kontrol bar tidak boleh membekukan timer otomatis tersembunyi.
     final Offset position = tester.getCenter(find.byTooltip('Keluar Layar Penuh').first);
     final TestGesture mouse = await tester.createGesture(
       kind: PointerDeviceKind.mouse,
@@ -294,7 +294,7 @@ void main() {
     TargetPlatform.linux,
   }));
 
-  testWidgets('按住画面超过自动隐藏时间时控制层不隐藏', (tester) async {
+  testWidgets('Menahan gambar melewati waktu auto-hide, control layer tidak tersembunyi', (tester) async {
     await pumpPlayer(tester);
     await created.single.play();
     await tester.pump();
@@ -304,13 +304,13 @@ void main() {
       const Offset(640, 300),
     );
     await tester.pump(const Duration(seconds: 4));
-    expect(controlsOpacity(tester), 1, reason: '按压期间不自动隐藏控制层');
+    expect(controlsOpacity(tester), 1, reason: 'Selama ditekan control layer tidak auto-hide');
     await gesture.cancel();
     await tester.pump(const Duration(seconds: 4));
-    expect(controlsOpacity(tester), 0, reason: '松手/取消后恢复自动隐藏');
+    expect(controlsOpacity(tester), 0, reason: 'Setelah lepas/batal auto-hide pulih');
   });
 
-  testWidgets('桌面播放中退出全屏后控制层仍会超时隐藏', (tester) async {
+  testWidgets('Desktop saat memutar, setelah keluar layar penuh control layer tetap timeout tersembunyi', (tester) async {
     const channel = MethodChannel('window_manager');
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(channel, (_) async => true);
@@ -334,41 +334,41 @@ void main() {
     TargetPlatform.linux,
   }));
 
-  testWidgets('片尾自动连播不唤出控制层，也不闪加载圈', (WidgetTester tester) async {
+  testWidgets('Auto maraton akhir video tidak memunculkan control layer, juga tidak memunculkan loading circle', (WidgetTester tester) async {
     await pumpPlayer(tester);
     final FakePlatformPlayer player = created.single;
 
-    // 播放 4 秒让桌面控制层自动收起。
+    // Putar selama 4 detik agar kontrol desktop otomatis menyusut.
     await player.play();
     await tester.pump();
     await tester.pump(const Duration(seconds: 4));
     expect(controlsOpacity(tester), 0);
 
-    // 片尾前会尝试截最后一帧遮挡黑屏；假播放器不支持截图时必须静默跳过。
+    // Sebelum akhir video, akan mencoba memotong frame terakhir untuk menutupi layar hitam; pemutar palsu harus melewati ini tanpa suport jika tidak mendukung tangkapan layar.
     player.tickPosition(const Duration(minutes: 1, seconds: 59));
     await tester.pump();
     expect(tester.takeException(), isNull);
 
     player.emitEpisodeEnd();
     await tester.pump();
-    expect(controlsOpacity(tester), 0, reason: '片尾暂停不是用户暂停');
+    expect(controlsOpacity(tester), 0, reason: 'Pause akhir video bukan pause pengguna');
     expect(find.byType(CircularProgressIndicator), findsNothing);
 
-    // 整个过渡期都不该弹出来（含等待解析与固定 350ms 的窗口）。
+    // Selama seluruh periode transisi, tidak boleh muncul (termasuk menunggu parsing dan jendela tetap 350ms).
     await tester.pump(const Duration(milliseconds: 600));
     expect(controlsOpacity(tester), 0);
 
-    // 下一集真正开流后也保持收起。
+    // Setelah episode berikutnya benar-benar streaming, tetap ditutup.
     await settle(tester);
     expect(
       player.calls.where((String call) => call.startsWith('open:')),
       hasLength(2),
-      reason: '应已自动连播到下一集',
+      reason: 'Seharusnya sudah auto-maraton ke episode berikutnya',
     );
     expect(controlsOpacity(tester), 0);
   });
 
-  testWidgets('用户自己暂停仍然常显控制层', (WidgetTester tester) async {
+  testWidgets('Pengguna pause sendiri control layer tetap selalu tampil', (WidgetTester tester) async {
     await pumpPlayer(tester);
     final FakePlatformPlayer player = created.single;
 
@@ -382,18 +382,18 @@ void main() {
     expect(controlsOpacity(tester), greaterThan(0.5));
   });
 
-  testWidgets('桌面端开播后预解析下一集', (WidgetTester tester) async {
+  testWidgets('Desktop pre-resolve episode berikutnya setelah mulai', (WidgetTester tester) async {
     final _RecordingPlaybackRepository repo = _RecordingPlaybackRepository();
     await pumpPlayer(tester, playback: repo);
 
     expect(
       repo.resolved,
       contains('${mockHero.id}-ep2'),
-      reason: 'Windows 也应提前解析下一集，切集不再现场取址',
+      reason: 'Windows juga harus pre-resolve episode berikutnya, ganti episode tidak lagi ambil alamat saat itu juga',
     );
   });
 
-  testWidgets('连播启动失败超时后恢复控制层', (WidgetTester tester) async {
+  testWidgets('Start maraton gagal setelah timeout memulihkan control layer', (WidgetTester tester) async {
     final _HangingPlaybackRepository repo = _HangingPlaybackRepository();
     await pumpPlayer(tester, playback: repo);
     final FakePlatformPlayer player = created.single;
@@ -404,15 +404,15 @@ void main() {
 
     player.emitEpisodeEnd();
     await tester.pump();
-    expect(controlsOpacity(tester), 0, reason: '过渡期先收起');
+    expect(controlsOpacity(tester), 0, reason: 'Selama transisi sembunyikan dulu');
 
-    // 下一集取址永远不返回：10 秒兜底应把控制层放出来。
+    // Alamat untuk episode berikutnya tidak pernah kembali: fallback 10 detik harus menampilkan kontrol.
     await tester.pump(const Duration(seconds: 11));
     await tester.pump(const Duration(milliseconds: 250));
     expect(controlsOpacity(tester), greaterThan(0.5));
   });
 
-  test('片尾暂停的压制条件：只有确实会连播才压控制层', () {
+  test('Syarat penekanan pause akhir video: hanya menekan control layer bila memang akan maraton', () {
     bool suppress({
       bool autoPlay = true,
       bool sleep = false,
@@ -428,13 +428,13 @@ void main() {
     }
 
     expect(suppress(), isTrue);
-    expect(suppress(ended: false), isFalse, reason: '普通暂停');
-    expect(suppress(autoPlay: false), isFalse, reason: '关自动播放');
-    expect(suppress(sleep: true), isFalse, reason: '定时播完本集');
-    expect(suppress(last: true), isFalse, reason: '最后一集');
+    expect(suppress(ended: false), isFalse, reason: 'Pause biasa');
+    expect(suppress(autoPlay: false), isFalse, reason: 'Matikan autoplay');
+    expect(suppress(sleep: true), isFalse, reason: 'Timer putar sampai episode ini habis');
+    expect(suppress(last: true), isFalse, reason: 'Episode terakhir');
   });
 
-  test('预加载窗口：片尾 8 秒到 1 秒之间才启动', () {
+  test('Jendela pra-muat: baru dimulai antara 8 detik sampai 1 detik ke akhir video', () {
     bool start({
       Duration remaining = const Duration(seconds: 5),
       bool enabled = true,
@@ -474,7 +474,7 @@ void main() {
     expect(start(autoAdvance: false), isFalse);
   });
 
-  test('提升条件：预加载的必须是下一集', () {
+  test('Syarat promosi: yang di-pra-muat harus episode berikutnya', () {
     expect(
       shouldPromotePreload(
         hasPreload: true,
@@ -502,7 +502,7 @@ void main() {
   });
 }
 
-/// 下一集取址一直挂起，模拟连播启动时解析卡死。
+/// resolve episode berikutnya menggantung terus, mensimulasikan resolve macet saat start maraton.
 class _HangingPlaybackRepository extends MockPlaybackRepository {
   @override
   Future<PlaybackBundle> resolve(String episodeId) {
@@ -512,7 +512,7 @@ class _HangingPlaybackRepository extends MockPlaybackRepository {
   }
 }
 
-/// 记录被解析的分集 id，用来验证预取确实发生在桌面端。
+/// Mencatat id episode yang di-resolve, untuk memverifikasi prefetch memang terjadi di desktop.
 class _RecordingPlaybackRepository extends MockPlaybackRepository {
   final List<String> resolved = <String>[];
 

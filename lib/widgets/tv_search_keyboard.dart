@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import 'app_pill_button.dart';
 
-/// 电视搜索页左侧的应用内全拼键盘（issue #135 后续）。
+/// Keyboard full-pinyin dalam aplikasi di sisi kiri halaman pencarian TV (kelanjutan issue #135).
 ///
-/// 电视系统输入法在各盒子上叫不出来，故搜索页在遥控模式下改用本键盘：
-/// 逐键拼出拼音串后喂现有联想接口（搜索接口本身不认拼音整串，联想认
-/// 全拼与前缀），选中中文候选词再提交搜索。每个键都是可聚焦控件，
-/// 方向键遍历、确定键激活，焦点描边由全局 FocusRingOverlay 绘制。
+/// IM sistem TV tidak bisa dipanggil di berbagai box, jadi halaman pencarian di mode remote TV beralih ke keyboard ini:
+/// Merangkai string pinyin per tombol lalu memberikannya ke API saran yang ada (API pencarian sendiri tidak mengenali string pinyin penuh, saran mengenali
+/// penuh dan prefix), pilih kandidat teks Tionghoa baru kirim pencarian. Setiap tombol adalah kontrol fokusable,
+/// Traversal tombol arah, tombol OK mengaktifkan, outline fokus digambar oleh FocusRingOverlay global.
 class TvSearchKeyboard extends StatefulWidget {
   const TvSearchKeyboard({
     super.key,
@@ -19,10 +19,10 @@ class TvSearchKeyboard extends StatefulWidget {
     required this.onSearch,
   });
 
-  /// 当前查询显示（拼音草稿或已提交词）。
+  /// Pencarian saat ini (draf pinyin atau kata yang telah dikirim).
   final String query;
 
-  /// 追加一个字符（字母已转小写传入）。
+  /// Tambahkan satu karakter (huruf sudah dikonversi ke kecil sebelum dimasukkan).
   final ValueChanged<String> onAppend;
   final VoidCallback onDelete;
   final VoidCallback onClear;
@@ -40,7 +40,7 @@ class _TvSearchKeyboardState extends State<TvSearchKeyboard> {
     'UVWXYZ',
   ];
 
-  /// 首键焦点节点：进页把遥控焦点落在键盘上。
+  /// Node fokus tombol pertama: masuk ke halaman, fokus remote keyboard.
   final FocusNode _firstKeyFocus = FocusNode(debugLabel: 'search.tvKey.first');
 
   @override

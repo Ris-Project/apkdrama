@@ -1,6 +1,6 @@
 part of 'danmaku_layer.dart';
 
-/// 一条弹幕预排后的位置与已 layout 的文本。
+/// Posisi satu danmaku setelah pre-layout dan teksnya yang sudah di-layout.
 class _CueLayout {
   _CueLayout({required this.cue, required this.painter, required this.top});
 
@@ -11,14 +11,14 @@ class _CueLayout {
   double get width => painter.width;
 }
 
-/// 单条轨道的占用状态，用于按文字宽度做碰撞检测。
+/// Status okupansi satu jalur, untuk deteksi tabrakan berdasarkan lebar teks.
 class _Lane {
   bool occupied = false;
   int startMs = 0;
   double width = 0;
 }
 
-/// 弹幕绘制器：滚动弹幕从右往左，顶部/底部弹幕水平居中停留。
+/// Penggambar danmaku: danmaku scroll dari kanan ke kiri, danmaku atas/bawah berhenti rata tengah horizontal.
 class _DanmakuPainter extends CustomPainter {
   _DanmakuPainter({
     required this.layouts,
@@ -46,7 +46,7 @@ class _DanmakuPainter extends CustomPainter {
       }
       final double x;
       if (fixed) {
-        // 顶部/底部弹幕水平居中，停留 travel 时长后消失。
+        // Danmaku atas/bawah di tengah secara horizontal, menghilang setelah travel time.
         x = (size.width - layout.width) / 2;
       } else {
         final double progress = (ms - start) / travelMs;

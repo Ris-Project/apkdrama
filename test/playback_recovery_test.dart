@@ -13,20 +13,20 @@ void main() {
 
   setUp(() => recovery = PlaybackRecovery());
 
-  test('有备用地址时先走 backup，再 refresh，最后 stop', () {
+  test('Ada alamat cadangan: dulu backup, lalu refresh, terakhir stop', () {
     final StreamInfo stream = _stream(backup: 'https://cdn.example/b.m3u8');
     expect(recovery.next(stream), PlaybackRecoveryAction.backup);
     expect(recovery.next(stream), PlaybackRecoveryAction.refresh);
     expect(recovery.next(stream), PlaybackRecoveryAction.stop);
   });
 
-  test('没有备用地址时直接 refresh', () {
+  test('Tanpa alamat cadangan langsung refresh', () {
     final StreamInfo stream = _stream();
     expect(recovery.next(stream), PlaybackRecoveryAction.refresh);
     expect(recovery.next(stream), PlaybackRecoveryAction.stop);
   });
 
-  test('备用地址只尝试一次', () {
+  test('Alamat cadangan hanya dicoba sekali', () {
     final StreamInfo stream = _stream(backup: 'https://cdn.example/b.m3u8');
     recovery.next(stream);
     recovery.next(stream);
@@ -35,7 +35,7 @@ void main() {
     expect(recovery.next(stream), PlaybackRecoveryAction.backup);
   });
 
-  test('reset 后重新从 backup 开始', () {
+  test('Setelah reset mulai lagi dari backup', () {
     final StreamInfo stream = _stream(backup: 'https://cdn.example/b.m3u8');
     expect(recovery.next(stream), PlaybackRecoveryAction.backup);
     recovery.reset();

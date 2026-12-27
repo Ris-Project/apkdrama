@@ -16,9 +16,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fake_clock.dart';
 import 'support/fake_platform_player.dart';
 
-/// 用假的原生播放器驱动真实的播放页与「看剧」信息流，验证定时关闭在真实
-/// 播放链路上的行为：到点先停播再退页、进度不被归零、「播完本集」不连播、
-/// 以及从信息流进入时定时退出后信息流不恢复播放。
+/// Menggerakkan halaman putar nyata dan feed "Nonton Drama" dengan native player palsu, memverifikasi timer dalam kondisi nyata
+/// Perilaku di rantai pemutaran: saat waktunya berakhir hentikan pemutaran dulu baru keluar halaman, progres tidak di-nol-kan, "putar sampai episode ini habis" tidak maraton,
+/// Serta feed tidak memulihkan pemutaran setelah timer berakhir saat masuk dari feed.
 void main() {
   late FakeClock clock;
   late List<FakePlatformPlayer> created;
@@ -30,7 +30,7 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
 
-  /// 每次需要播放器时造一个假的，按创建顺序记下来。
+  /// Setiap kali dibutuhkan pemutar, buat palsu, catat berdasarkan urutan pembuatan.
   PlayerEnvironment environment() {
     return PlayerEnvironment(
       now: clock.now,
@@ -66,7 +66,7 @@ void main() {
     );
   }
 
-  /// mock 仓库带人为延迟，开流前还要等一帧再等 350ms：推进足够的时间。
+  /// mock repository dengan delay sengaja, sebelum membuka stream harus menunggu satu frame lalu 350ms: maju waktu yang cukup.
   Future<void> settle(WidgetTester tester, [int rounds = 10]) async {
     for (int i = 0; i < rounds; i++) {
       await tester.pump(const Duration(milliseconds: 200));
@@ -74,10 +74,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// 经真实入口打开播放页并等第一集开流完成，返回 `openPlayer` 的结果。
+  /// Buka halaman pemutaran melalui entri asli dan tunggu hingga episode pertama mulai streaming, kembalikan hasil dari `openPlayer`.
   ///
-  /// 固定 1280x720：最短边 ≥ 600 走桌面布局，播完后直接切集，没有竖屏的
-  /// 上滑动画与相邻集预取，链路最短。暂停后控制层常显，入口才点得到。
+  /// Tetap 1280x720: jika sisi terpendek ≥ 600, gunakan tata letak desktop, langsung beralih episode setelah selesai, tanpa mode potret.
+  /// Animasi geser atas dan pre-fetch episode berdekatan, jalur terpendek. Kontrol tetap tampil setelah jeda, hanya bisa diklik dari masukannya.
   Future<Future<bool>> openFullPlayer(WidgetTester tester) async {
     await pumpApp(tester, size: const Size(1280, 720), home: const _HostPage());
     final BuildContext context = tester.element(find.text(_HostPage.label));
@@ -89,7 +89,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await settle(tester);
-    expect(created, hasLength(1), reason: '第一集应已开流');
+    expect(created, hasLength(1), reason: 'Episode pertama seharusnya sudah mulai stream');
     await created.single.pause();
     await tester.pump();
     return result;
@@ -103,7 +103,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
   }
 
-  /// 观看记录里这部剧的「进度 / 时长」。
+  /// 'Progress / Durasi' drama ini di riwayat tonton.
   String recordedProgress() {
     final List<WatchSnapshot> history =
         container.read(historyProvider).value ?? const <WatchSnapshot>[];
@@ -116,7 +116,7 @@ void main() {
         .join(',');
   }
 
-  /// 手机竖屏布局下控制层播放 2 秒后自动隐藏：点一下画面把它唤出来。
+  /// Di layout mode potret ponsel, kontrol otomatis tersembunyi setelah 2 detik putar: sentuh layar untuk memunculkannya.
   Future<void> revealControls(WidgetTester tester) async {
     await tester.tapAt(tester.getCenter(find.byType(PlayerScreen)));
     await tester.pump(const Duration(milliseconds: 100));
@@ -134,18 +134,18 @@ void main() {
         player.emitEpisodeEnd();
         await tester.pump();
 
-        // 播完当刻（同一轮事件循环内）就停播，这时路由才刚开始退场。
+        // Hentikan pemutaran tepat pada waktunya (dalam event loop yang sama), saat navigasi baru mulai keluar.
         expect(player.calls, contains('stop'));
         expect(player.disposed, isFalse);
         expect(find.byType(PlayerScreen), findsOneWidget);
-        // 到点即解除定时：退场期间顶栏入口不再显示「播完本集」。
+        // Timer akan dihapus tepat waktu: entri bilah atas tidak lagi menampilkan 'setelah episode ini selesai' saat keluar.
         expect(find.text('Setelah Episode Ini'), findsNothing);
 
         await tester.pumpAndSettle();
         expect(
           player.calls.where((String call) => call.startsWith('open:')),
           isEmpty,
-          reason: '不能连播下一集',
+          reason: 'Tidak boleh maraton ke episode berikutnya',
         );
         expect(player.disposed, isTrue);
         expect(find.byType(PlayerScreen), findsNothing);
@@ -168,7 +168,7 @@ void main() {
         expect(
           player.calls.where((String call) => call.startsWith('open:')),
           hasLength(1),
-          reason: '应打开下一集',
+          reason: 'Seharusnya membuka episode berikutnya',
         );
         expect(player.disposed, isFalse);
         expect(find.textContaining('Episode 2'), findsWidgets);
@@ -190,12 +190,12 @@ void main() {
         clock.advance(const Duration(minutes: 15));
         await tester.pump(SleepTimer.tickInterval);
 
-        // 到点当刻就发出停播，而不是等路由退场后的 dispose：应用在后台时
-        // 退场动画不推进，dispose 可能要等到用户下次回前台。
+        // Hentikan pemutaran tepat pada waktunya, bukan menunggu dispose setelah navigasi keluar: aplikasi di background
+        // Animasi keluar tidak dijalankan, dispose mungkin harus menunggu user kembali ke foreground.
         expect(player.calls, contains('stop'));
         expect(player.disposed, isFalse);
         expect(find.byType(PlayerScreen), findsOneWidget);
-        // 进度是停播前的位置；随后的 stop() 会把播放器状态归零。
+        // Posisi adalah sebelum stop; stop() berikutnya akan mengatur ulang status pemutar ke nol.
         await tester.pump();
         expect(recordedProgress(), '77/120');
 
@@ -216,30 +216,30 @@ void main() {
         await tester.tap(find.byTooltip('Timer Mati Otomatis'));
         await tester.pumpAndSettle();
 
-        // 定时从点选那一刻开始计时，之后每 1000ms 一次 tick（相位已知），
-        // 才能把「到点」精确安排在下一集开流前的退场窗口里。
+        // Timer dimulai dari saat dipilih, kemudian tick setiap 1000ms (fase sudah diketahui),
+        // Agar 'tepat waktu' bisa dijadwalkan tepat di jendela keluar sebelum streaming episode berikutnya.
         await tester.tap(find.text('15 mnt'));
         await tester.pump();
         clock.advance(
           const Duration(minutes: 14, seconds: 59, milliseconds: 500),
         );
 
-        // 这一集在离到点半秒时播完，自动连播开始启动下一集：分集 300ms +
-        // 解析 400ms + 等一帧 + 350ms 之后才真正开流。
+        // Episode ini selesai setengah detik selesai pemutaran, auto-play episode berikutnya dimulai: per episode 300ms +
+        // Parsing 400ms + tunggu 1 frame + 350ms baru benar-benar mulai stream.
         await tester.pump(const Duration(milliseconds: 3040));
         player.calls.clear();
         player.emitEpisodeEnd();
         await tester.pump(const Duration(milliseconds: 750));
         clock.advance(const Duration(seconds: 1));
 
-        // 到点的 tick 落在下一集开流前约 140ms：播放页正在退场（仍 mounted）。
+        // Tick timer jatuh sekitar 140ms sebelum streaming episode berikutnya: halaman pemutaran sedang keluar (masih mounted).
         await tester.pump(const Duration(milliseconds: 500));
         await settle(tester);
 
         expect(
           player.calls.where((String call) => call.startsWith('open:')),
           isEmpty,
-          reason: '到点之后不能再把下一集开流',
+          reason: 'Setelah waktunya habis tidak bo lagi memulai stream episode berikutnya',
         );
         expect(player.disposed, isTrue);
         expect(await result, isTrue);
@@ -265,7 +265,7 @@ void main() {
 
         expect(find.text(_HostPage.label), findsOneWidget);
         expect(player.disposed, isTrue);
-        expect(await result, isFalse, reason: '用户是自己按返回离开的');
+        expect(await result, isFalse, reason: 'Pengguna sendiri yang keluar lewat tombol kembali');
         expect(tester.takeException(), isNull);
       },
     );
@@ -289,7 +289,7 @@ void main() {
       expect(find.byType(PlayerScreen), findsOneWidget);
     }
 
-    /// 信息流 350ms 到达、解析还要 700ms：此刻预览播放器还没建出来。
+    /// Feed informasi 350ms tiba, parsing butuh tambahan 700ms: pada saat ini pemutar pratinjau belum dibuat.
     Future<void> pumpFeedWhileLoading(WidgetTester tester) async {
       await pumpApp(
         tester,
@@ -299,15 +299,15 @@ void main() {
       for (int i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(created, isEmpty, reason: '预览还在解析，没有播放器');
+      expect(created, isEmpty, reason: 'Preview masih me-resolve, belum ada pemutar');
     }
 
-    /// 此刻真正在出声的播放器。
+    /// Pemutar yang benar-benar sedang memainkan suara saat ini.
     List<FakePlatformPlayer> audible() => created
         .where((FakePlatformPlayer p) => p.state.playing && !p.disposed)
         .toList(growable: false);
 
-    testWidgets('进入播放页时预览还在解析，也不能一起出声', (
+    testWidgets('Masuk halaman putar saat preview masih me-resolve, juga tidak boleh bersuara bersamaan', (
       WidgetTester tester,
     ) async {
       await pumpFeedWhileLoading(tester);
@@ -320,13 +320,13 @@ void main() {
       expect(
         created,
         hasLength(greaterThan(1)),
-        reason: '预览播放器是在播放页打开期间才建出来的',
+        reason: 'Pemutar preview baru dibangun selama halaman putar terbuka',
       );
-      expect(audible(), hasLength(1), reason: '预览不能和播放页的声音叠在一起');
+      expect(audible(), hasLength(1), reason: 'Preview tidak boleh bertumpuk suaranya dengan halaman putar');
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('播放页打开期间才开完流的预览，返回后接着出声', (
+    testWidgets('Preview yang baru selesai mulai stream saat halaman putar terbuka, setelah kembali tetap bersuara', (
       WidgetTester tester,
     ) async {
       await pumpFeedWhileLoading(tester);
@@ -341,7 +341,7 @@ void main() {
 
       expect(find.byType(PlayerScreen), findsNothing);
       final List<FakePlatformPlayer> playing = audible();
-      expect(playing, hasLength(1), reason: '回到信息流应继续出声');
+      expect(playing, hasLength(1), reason: 'Kembali ke feed harus tetap bersuara');
       expect(playing.single.calls, contains('play'));
       expect(tester.takeException(), isNull);
     });
@@ -351,7 +351,7 @@ void main() {
     ) async {
       await pumpFeed(tester);
       final FakePlatformPlayer feed = created.first;
-      expect(feed.calls, contains('play'), reason: '信息流在自动播放');
+      expect(feed.calls, contains('play'), reason: 'Feed sedang autoplay');
 
       await openFullFromFeed(tester);
       await revealControls(tester);
@@ -366,12 +366,12 @@ void main() {
       expect(
         feed.calls,
         isNot(contains('play')),
-        reason: '定时已经把全屏播放关掉，信息流不能再接着出声',
+        reason: 'Timer sudah mematikan layar penuh pemutar, feed tidak boleh bersuara lagi',
       );
       expect(
         audible(),
         isEmpty,
-        reason: '返回信息流时也不能另起一路播放器接着出声',
+        reason: 'Kembali ke feed pun tidak boleh memulai jalur pemutar lain lalu bersuara',
       );
       expect(tester.takeException(), isNull);
     });

@@ -24,7 +24,7 @@ StreamInfo mp4({
     );
 
 void main() {
-  test('排除 HLS / DASH / 无地址 / bytevc2', () {
+  test('Mengecualikan HLS / DASH / tanpa alamat / bytevc2', () {
     final PlaybackBundle b = bundle(<StreamInfo>[
       StreamInfo(
           definition: '720p',
@@ -47,7 +47,7 @@ void main() {
     expect(pickDownloadStream(b), isNull);
   });
 
-  test('加密流需要密钥且为 cenc', () {
+  test('Stream terenkripsi butuh kunci dan berformat cenc', () {
     final PlaybackBundle withKey = bundle(<StreamInfo>[
       mp4(protected: true, encryption: 'cenc-aes-ctr'),
     ]);
@@ -63,7 +63,7 @@ void main() {
     expect(pickDownloadStream(otherEnc), isNull);
   });
 
-  test('同档位 H.264 优先于其他编码，再按分辨率取最高', () {
+  test('Kualitas sama H.264 diprioritaskan di atas codec lain, lalu resolusi tertinggi', () {
     final PlaybackBundle b = bundle(<StreamInfo>[
       mp4(codec: 'h265', height: 1080),
       mp4(codec: 'h264', height: 720),
@@ -72,7 +72,7 @@ void main() {
     expect(pickDownloadStream(b)!.height, 720);
   });
 
-  test('preferred 命中指定清晰度', () {
+  test('preferred mengenai kualitas yang ditentukan', () {
     final PlaybackBundle b = bundle(<StreamInfo>[
       mp4(definition: '480p', height: 480),
       mp4(definition: '1080p', height: 1080),
@@ -80,7 +80,7 @@ void main() {
     expect(pickDownloadStream(b, preferred: '480p')!.height, 480);
   });
 
-  test('downloadMediaFor 产出密钥与备地址', () {
+  test('downloadMediaFor menghasilkan kunci dan alamat cadangan', () {
     final PlaybackBundle b = bundle(<StreamInfo>[
       mp4(protected: true, encryption: 'cenc-aes-ctr'),
     ]);
@@ -93,7 +93,7 @@ void main() {
     expect(downloadMediaFor(noCandidate), isNull);
   });
 
-  test('不支持原因：HLS 优先提示', () {
+  test('Sebab tidak didukung: HLS diberi tahu lebih dulu', () {
     final PlaybackBundle hls = bundle(<StreamInfo>[
       StreamInfo(
           definition: '720p',

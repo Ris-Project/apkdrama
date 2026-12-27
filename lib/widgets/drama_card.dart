@@ -21,30 +21,30 @@ class DramaCard extends StatelessWidget {
   final VoidCallback onTap;
   final bool showBadge;
 
-  /// 从剧名正则识别「第N季」并显示在左上角；只在搜索结果开启，
-  /// 避免首页等处误标。
+  /// Deteksi "Musim N" dari judul drama lewat regex dan tampilkan di pojok kiri atas; hanya aktif di halaman hasil pencarian,
+  /// Hindari penandaan yang salah di halaman utama dan sejenisnya.
   final bool showSeasonBadge;
 
   @override
   Widget build(BuildContext context) {
     final AppColors colors = context.colors;
-    // 真实数据可能没有评分（rating<=0）与在追数（viewers 为空），此时隐藏。
+    // Data asli mungkin tidak memiliki rating (rating<=0) dan viewers (jumlah penonton) kosong, sembunyikan dalam kasus ini.
     final String metaLine = drama.rating > 0
         ? '${drama.ratingLabel} · ${zhUi(drama.category)}'
         : zhUi(drama.category);
-    // 季号角标只在开启且确属多季合集时识别：单季剧没有季号可言，
-    // 不跑正则，也避免把「全3季」这类总季数误当季号。多季判定优先用
-    // 精确季数；只有详情标记（isMultiSeason）时也能识别季号——
-    // 「猜你喜欢」条目不花额度探测季数，靠标记兜底。识别到后
-    // 替代服务端 badge，避免左上角挤两个标。
+    // Badge nomor musim hanya diaknolgi saat aktif dan benar-benar multi-musim: drama single musim tidak memiliki konsep nomor musim,
+    // Jangan gunakan regex, hindari mengenali 'musim 3' sebagai nomor musim. Penentian multi-musim utamanya menggunakan
+    // Nomor musim yang tepat; nomor musim juga bisa dikenali hanya jika ada tanda detail (isMultiSeason) -
+    // "Rekomendasi Pencarian" item tidak mengkonsumsi kuota untuk mendeteksi jumlah musim, menggunakan fallback berdasarkan penanda. Setelah terdeteksi,
+    // Alternatif badge server, hindari dua label di pojok kiri yang berhimpitan.
     final bool multiSeason = drama.seasonCount > 1;
     final bool seasonMarked =
         multiSeason || drama.isMultiSeason;
     final String? seasonBadge =
         showSeasonBadge && seasonMarked ? seasonBadgeFromTitle(drama.title) : null;
     final String? topLeftBadge = seasonBadge ?? drama.badge;
-    // 左下角要拿到真实总季数才合并成「共X季N集」；只有多季标记、
-    // 未知季数时维持「全N集」，不显示含糊的季数。
+    // Di pojok kiri bawah, jumlah total musim harus didapatkan untuk menggabungkannya menjadi 'Total X musim N episode'; hanya ada tanda musim ganda,
+    // Jika jumlah musim tidak diketahui, pertahankan "Semua N episode", jangan tampilkan jumlah musim yang ambigu.
     final String episodeBadge = multiSeason
         ? '${drama.seasonCount} musim · ${drama.episodes} episode'
         : 'Total ${drama.episodes} episode';
@@ -87,7 +87,7 @@ class DramaCard extends StatelessWidget {
                             foreground: colors.onBrand,
                           ),
                         ),
-                      // 上游 episodeCount 缺失（0）时隐藏角标，避免「全0集」。
+                      // Saat episodeCount hilang (0) sembunyikan badge, hindari '0 episode'.
                       if (showBadge && drama.episodes > 0)
                         Positioned(
                           left: 7,

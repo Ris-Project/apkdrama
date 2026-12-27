@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// 让轮播能被方向键左右切页。
+/// membuat carousel bisa diganti halaman kiri-kanan dengan tombol arah.
 ///
-/// 只在自己持有焦点时接管 ←/→：焦点在轮播里的卡片上时，按键会先冒泡到这里，
-/// 不判断 `hasPrimaryFocus` 就会把卡片上的左右键吞掉并翻页——用户表现为
+/// Hanya mengambil alih ←/→ saat memegang fokus sendiri: saat fokus ada di kartu dalam carousel, tombol akan bubble ke sini dulu,
+/// Tanpa menilai `hasPrimaryFocus` akan menelan tombol kiri/kanan pada kartu dan membalik halaman — bagi pengguna tampak
 /// "Tombol arah ditekan, halaman ikut bergeser"。
 ///
-/// 独立成公开组件是为了能在桌面测试宿主上直接验证这段键盘处理：
-/// 首页轮播只在移动端渲染（`HomeScreen` 按 `dart:io` 的 Platform 判平台），
-/// 桌面 / Linux CI 上整页里根本不存在 PageView。
+/// Dipisah jadi komponen publik agar bisa langsung memverifikasi penanganan keyboard ini di host test desktop:
+/// Carousel beranda hanya dirender di mobile (`HomeScreen` menilai platform lewat Platform `dart:io`),
+/// Di desktop / CI Linux dalam halaman penuh sama sekali tidak ada PageView.
 class CarouselKeyHandler extends StatefulWidget {
   const CarouselKeyHandler({
     super.key,
@@ -48,8 +48,8 @@ class _CarouselKeyHandlerState extends State<CarouselKeyHandler> {
     if (event is! KeyDownEvent) {
       return KeyEventResult.ignored;
     }
-    // 只在自己持有焦点时接管：焦点在轮播里的卡片上时，按键会先冒泡到这里，
-    // 不判断 PrimaryFocus 就会把卡片上的左右键吞掉并翻走页面。
+    // hanya mengambil alih saat memiliki fokus: ketika fokus ada di kartu dalam carousel, tombol akan bubble-up ke sini terlebih dahulu,
+    // Tidak mengecek PrimaryFocus akan menyedot tombol kiri-kanan di kartu dan mengubah halaman.
     if (!node.hasPrimaryFocus) {
       return KeyEventResult.ignored;
     }

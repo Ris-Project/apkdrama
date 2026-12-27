@@ -6,9 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 安卓电视上聚焦文本框不会自动弹系统键盘（Flutter 隐式调起被压住，
-/// issue #135 已在搜索页验证 STRATEGY），WebDAV 页的账号 / 应用密码
-/// 等输入框必须在遥控模式下强制调起原生键盘，否则遥控器根本填不了
+/// Di Android TV fokus ke text field tidak otomatis memunculkan keyboard sistem (pemanggilan implisit Flutter tertahan,
+/// issue #135 sudah diverifikasi STRATEGY di halaman pencarian), akun / sandi aplikasi halaman WebDAV
+/// Input dan sejenisnya wajib memanggil keyboard native secara paksa di mode remote, kalau tidak remote sama sekali tidak bisa mengisi
 /// （issue #166）。
 void main() {
   const MethodChannel channel = MethodChannel('apexduanju/device');
@@ -42,11 +42,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  // 服务器地址是页面上的第一个输入框，账号第二个、应用密码第三个。
+  // Alamat server ada di kotak input pertama di halaman, akun di kedua, dan kata sandi aplikasi di ketiga.
   Finder usernameField() => find.byType(TextField).at(1);
   Finder passwordField() => find.byType(TextField).at(2);
 
-  testWidgets('遥控模式：点账号输入框强制调起系统键盘', (WidgetTester tester) async {
+  testWidgets('Mode remote: mengetuk input akun memanggil keyboard sistem secara paksa', (WidgetTester tester) async {
     tvControlModeNotifier.value = true;
     await pumpScreen(tester);
 
@@ -57,7 +57,7 @@ void main() {
     expect(calls, contains('showKeyboard'));
   });
 
-  testWidgets('遥控模式：点应用密码输入框强制调起系统键盘', (
+  testWidgets('Mode remote: mengetuk input sandi aplikasi memanggil keyboard sistem secara paksa', (
     WidgetTester tester,
   ) async {
     tvControlModeNotifier.value = true;
@@ -70,13 +70,13 @@ void main() {
     expect(calls, contains('showKeyboard'));
   });
 
-  testWidgets('遥控模式：已聚焦时按确定键再次调起系统键盘', (
+  testWidgets('Mode remote: saat sudah fokus, tekan tombol OK memanggil ulang keyboard sistem', (
     WidgetTester tester,
   ) async {
     tvControlModeNotifier.value = true;
     await pumpScreen(tester);
 
-    // 先聚焦账号框（这一步的调起不算数），再按遥控器确定键。
+    // Fokuskan dulu kotak akun (langkah ini tidak dihitung), baru tekan tombol konfirmasi remote.
     await tester.tap(usernameField());
     await tester.pumpAndSettle();
     calls.clear();
@@ -87,7 +87,7 @@ void main() {
     expect(calls, contains('showKeyboard'));
   });
 
-  testWidgets('非遥控模式：点输入框不调起系统键盘', (WidgetTester tester) async {
+  testWidgets('Mode non-remote: mengetuk input tidak memanggil keyboard sistem', (WidgetTester tester) async {
     tvControlModeNotifier.value = false;
     await pumpScreen(tester);
 

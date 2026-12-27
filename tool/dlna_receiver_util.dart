@@ -3,13 +3,13 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-/// 读取命令行参数 `--name value`。
+/// Membaca argumen command line `--name value`.
 String? argValue(List<String> args, String name) {
   final int index = args.indexOf(name);
   return index >= 0 && index + 1 < args.length ? args[index + 1] : null;
 }
 
-/// 解析 SSDP / HTTP 头（大小写不敏感）。
+/// Mem-parse header SSDP / HTTP (tidak sensitif huruf besar-kecil).
 String? dlnaHeader(String text, String name) {
   final RegExpMatch? match = RegExp(
     '^${RegExp.escape(name)}:\\s*(.+?)\\s*\$',
@@ -19,7 +19,7 @@ String? dlnaHeader(String text, String name) {
   return match?.group(1);
 }
 
-/// 取 SOAP / XML 第一个同名标签的文本内容（兼容命名空间前缀）。
+/// Mengambil isi teks tag pertama bernama sama dari SOAP / XML (kompatibel prefix namespace).
 String dlnaTag(String xml, String tag) {
   final RegExpMatch? match = RegExp(
     '<(?:\\w+:)?$tag[^>]*>(.*?)</(?:\\w+:)?$tag>',
@@ -66,18 +66,18 @@ Duration? parseDlnaTime(String value) {
   return Duration(seconds: seconds);
 }
 
-/// 真的向发送端的转发地址取一段流，模拟电视读文件头。
+/// Benar-benar mengambil sepotong stream dari alamat forward sisi pengirim, mensimulasikan TV membaca header file.
 ///
-/// 拉前 256KB：验证可达性与 Range，并检查这一段里 `moov` 的加密声明
-/// 已被抹掉（`encv` / `enca` / `sinf` / `senc` 都不应出现）——出现就说明
-/// 发送端没走解密分支，电视拿到的是解不了的加密 MP4。
+/// Menarik 256KB pertama: memverifikasi keterjangkauan dan Range, dan memeriksa deklarasi enkripsi `moov` dalam potongan ini
+/// Sudah dihapus (`encv` / `enca` / `sinf` / `senc` semuanya tidak boleh muncul) — muncul berarti
+/// Sisi pengirim tidak lewat cabang dekripsi, TV menerima MP4 terenkripsi yang tidak bisa didekode.
 Future<void> probeStream(String url) async {
   if (url.isEmpty) {
     return;
   }
   String direct(Uri _) => 'DIRECT';
   final HttpClient client = HttpClient()
-    // 局域网地址不走系统 / 环境代理（否则会得到代理的 502）。
+    // Alamat LAN tidak menggunakan sistem / proxy lingkungan (kalau tidak, akan mendapatkan 502 dari proxy).
     ..findProxy = direct
     ..connectionTimeout = const Duration(seconds: 6);
   try {
@@ -92,11 +92,11 @@ Future<void> probeStream(String url) async {
     final Uint8List head = buffer.takeBytes();
     final String range = response.headers.value('content-range') ?? '-';
     print(
-      '[拉流验证] ${response.statusCode} '
+      '[Verifikasi stream] ${response.statusCode} '
       '${response.headers.contentType} ${head.length}B range=$range',
     );
     if (response.statusCode != 200 && response.statusCode != 206) {
-      print('[拉流验证] 状态异常，请检查发送端转发 / CDN');
+      print('[Verifikasi stream] Status tidak normal, periksa forward sisi pengirim / CDN');
       return;
     }
     final String text = latin1.decode(head);
@@ -105,18 +105,18 @@ Future<void> probeStream(String url) async {
         if (text.contains(marker)) marker,
     ];
     if (leftovers.isEmpty) {
-      print('[拉流验证] 头部已无加密标记：电视侧可按普通 MP4 解析');
+      print('[Verifikasi stream] Header sudah tanpa penanda enkripsi: sisi TV bisa mem-parse sebagai MP4 biasa');
     } else {
-      print('[拉流验证] 头部仍有加密标记 $leftovers：发送端没有解密这一路流');
+      print('[Verifikasi stream] Header masih ada penanda enkripsi $leftovers: sisi pengirim tidak mendekripsi jalur stream ini');
     }
   } catch (error) {
-    print('[拉流验证] 失败：$error');
+    print('[Verifikasi stream] Gagal: $error');
   } finally {
     client.close(force: true);
   }
 }
 
-/// 选一个电视 / 手机可达的局域网 IPv4，优先无线网卡。
+/// Memilih satu IPv4 LAN yang terjangkau TV / ponsel, prioritas NIC nirkabel.
 Future<String?> lanAddress() async {
   final List<NetworkInterface> interfaces = await NetworkInterface.list(
     type: InternetAddressType.IPv4,

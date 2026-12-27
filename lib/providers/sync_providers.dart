@@ -11,7 +11,7 @@ import '../services/webdav_client.dart';
 import '../services/webdav_sync_settings.dart';
 import 'watch_providers.dart';
 
-/// 同步界面状态：配置 + 当前是否在同步 + 最近一次结果文案。
+/// Status antarmuka sinkronisasi: konfigurasi + sedang sinkron atau tidak + teks hasil terakhir.
 @immutable
 class WebDavSyncState {
   const WebDavSyncState({
@@ -25,7 +25,7 @@ class WebDavSyncState {
   final WebDavSyncSettings settings;
   final SyncPhase phase;
 
-  /// 最近一次同步结果 / 错误信息（空串 = 尚未同步）。
+  /// Hasil sinkronisasi / pesan error terakhir (string kosong = belum disinkronkan).
   final String message;
   final bool messageIsError;
   final int lastPulledRecords;
@@ -53,13 +53,13 @@ class WebDavSyncState {
 
 enum SyncPhase { idle, syncing }
 
-/// WebDAV 云同步控制器：持有配置、监听本地变更并调度自动同步。
+/// Controller sinkronisasi cloud WebDAV: memegang konfigurasi, mendengarkan perubahan lokal dan menjadwalkan sinkronisasi otomatis.
 ///
-/// - 手动：仅 [syncNow]；
-/// - 每天：启动 / 回到前台 / 每 10 分钟检查，距上次成功同步满 24h 触发；
-/// - 改动：本地收藏 / 历史变更后 debounce 15s 触发，两次自动同步至少间隔
-///   [WebDavSyncSettings.onChangeMinGap]（播放中每 5 秒就有进度写入，
-///   不做限流会把 WebDAV 请求额度打满）。
+/// - Manual: hanya [syncNow];
+/// - Harian: start / kembali ke foreground / cek tiap 10 menit, dipicu bila sejak sinkronisasi sukses terakhir sudah 24 jam;
+/// - Perubahan: setelah koleksi / riwayat lokal berubah, debounce 15s memicu, dua sinkronisasi otomatis berjarak minimal
+///   [WebDavSyncSettings.onChangeMinGap] (selama memutar tiap 5 detik ada penulisan progres,
+///   tanpa rate limiting jatah permintaan WebDAV habis).
 class WebDavSyncController extends AsyncNotifier<WebDavSyncState> {
   static bool get isSupported => defaultTargetPlatform != TargetPlatform.linux;
   static const String unavailableMessage = 'Segera hadir';
@@ -74,8 +74,8 @@ class WebDavSyncController extends AsyncNotifier<WebDavSyncState> {
   bool _pending = false;
   bool _disposed = false;
 
-  /// 最近一次同步失败时间（内存态）：失败后 15 分钟内不再自动重试，
-  /// 避免账号填错时反复打 WebDAV 请求。
+  /// Waktu gagal sinkronisasi terakhir (dalam memori): tidak otomatis coba lagi dalam 15 menit setelah gagal,
+  /// Hindari permintaan WebDAV berulang saat akun salah dimasukkan.
   DateTime _lastFailureAt = DateTime.fromMillisecondsSinceEpoch(0);
 
   static const Duration _changeDebounceDuration = Duration(seconds: 15);
@@ -106,14 +106,14 @@ class WebDavSyncController extends AsyncNotifier<WebDavSyncState> {
     return WebDavSyncState(settings: settings);
   }
 
-  /// 启动时由 AppShell 在 provider 就绪后调用一次；按同步方式决定
-  /// 是否立刻补一次同步（每天模式到期 / 改动模式的启动补同步）。
+  /// Dipanggil sekali oleh AppShell saat provider siap setelah memulai; putuskan secara sinkron
+  /// Apakah perlu melakukan sinkronisasi tambahan segera (mode harian kedaluwarsa / mode diubah saat startup).
   void checkAutoSync() {
     _maybeAutoSync();
   }
 
-  /// 保存服务器 / 账号配置（不改触发方式）。[autoSync] 为 false 时
-  /// 不立刻触发自动同步（调用方紧接着会手动同步）。
+  /// simpan konfigurasi server / akun (tidak mengubah cara trigger). [autoSync] false saat
+  /// Jangan langsung memicu sinkronisasi otomatis (pemanggil akan melakukan sinkronisasi manual berikutnya).
   Future<void> updateConfig(
     WebDavConfig config, {
     bool autoSync = true,
@@ -128,7 +128,7 @@ class WebDavSyncController extends AsyncNotifier<WebDavSyncState> {
     }
   }
 
-  /// 切换同步方式。
+  /// Mengganti metode sinkronisasi.
   Future<void> updateMode(SyncMode mode) async {
     final WebDavSyncSettings base = _settings ?? await WebDavSyncSettings.load();
     _settings = base.copyWith(mode: mode);
@@ -140,7 +140,7 @@ class WebDavSyncController extends AsyncNotifier<WebDavSyncState> {
     }
   }
 
-  /// 切换同步策略（合并 / 以本地为准覆盖云端）。
+  /// Mengganti strategi sinkronisasi (gabungkan / timpa cloud dengan data lokal).
   Future<void> updateStrategy(SyncStrategy strategy) async {
     final WebDavSyncSettings base = _settings ?? await WebDavSyncSettings.load();
     _settings = base.copyWith(strategy: strategy);
@@ -148,7 +148,7 @@ class WebDavSyncController extends AsyncNotifier<WebDavSyncState> {
     _emit(settings: _settings);
   }
 
-  /// 立即同步一次。返回可直接展示的结果文案。
+  /// Sinkronisasi segera sekali. Kembalikan teks hasil yang bisa langsung ditampilkan.
   Future<String> syncNow({bool manual = true}) async {
     if (!isSupported) {
       return unavailableMessage;
@@ -180,7 +180,7 @@ class WebDavSyncController extends AsyncNotifier<WebDavSyncState> {
         lastSyncOk: true,
       );
       await _settings!.save();
-      // 云端数据可能改写了本机列表，刷新两个 provider。
+      // Data cloud mungkin mengubah daftar lokal, refresh dua provider.
       ref.invalidate(historyProvider);
       ref.invalidate(favoritesProvider);
       final String message = _resultMessage(result);
@@ -207,7 +207,7 @@ class WebDavSyncController extends AsyncNotifier<WebDavSyncState> {
     }
   }
 
-  /// 测试连接（不读写同步文件）；失败抛 [WebDavException]。
+  /// Uji koneksi (tidak membaca/tulis file sinkron); lempar [WebDavException] jika gagal.
   Future<void> testConnection(WebDavConfig config) async {
     if (!isSupported) {
       throw const WebDavException(unavailableMessage);
@@ -217,7 +217,7 @@ class WebDavSyncController extends AsyncNotifier<WebDavSyncState> {
 
   String _fail(WebDavSyncSettings settings, String message, [Object? error]) {
     if (error != null) {
-      // 失败有冷却静默期，这里留痕才能事后看到失败规律。
+      // Gagal memiliki periode pendingin diam, jejak di sini untuk melihat pola kegagalan nantinya.
       recordNetError(op: NetOp.sync, error: error);
     }
     _lastFailureAt = DateTime.now();
@@ -242,7 +242,7 @@ class WebDavSyncController extends AsyncNotifier<WebDavSyncState> {
   }
 
   // ---------------------------------------------------------------------------
-  // 自动同步调度
+  // Penjadwalan sinkronisasi otomatis
   // ---------------------------------------------------------------------------
 
   void _onStoreChanged(void _) {
@@ -275,7 +275,7 @@ class WebDavSyncController extends AsyncNotifier<WebDavSyncState> {
       _pending = true;
       return;
     }
-    // 最近一次尝试失败后进入冷却期，避免反复打请求。
+    // Setelah upaya gagal terakhir, masuk periode pending untuk menghindari permintaan berulang.
     if (DateTime.now().difference(_lastFailureAt) < _autoRetryCooldown) {
       return;
     }
@@ -302,7 +302,7 @@ class WebDavSyncController extends AsyncNotifier<WebDavSyncState> {
     _maybeAutoSync();
   }
 
-  /// 按当前模式判断是否该自动同步（不满足条件立即返回）。
+  /// Tentukan apakah harus sinkronisasi otomatis berdasarkan mode saat ini (kembali segera jika kondisi tidak terpenuhi).
   void _maybeAutoSync() {
     final WebDavSyncSettings? settings = _settings;
     if (settings == null ||
@@ -340,8 +340,8 @@ class WebDavSyncController extends AsyncNotifier<WebDavSyncState> {
       return;
     }
     final WebDavSyncState? current = state.value;
-    // provider 首次 build 尚未落地时不写 state，避免非法状态写入；
-    // 此时 UI 还没渲染，也不存在需要展示的中间态。
+    // provider saat build pertama belum selesai tidak menulis state, hindari penulisan status ilegal; 
+    // Pada saat ini UI belum dirender, dan tidak ada state antara yang perlu ditampilkan.
     if (current == null) {
       return;
     }

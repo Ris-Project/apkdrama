@@ -8,7 +8,7 @@ import 'package:apexduanju/screens/home_screen.dart';
 import 'package:apexduanju/theme/app_theme.dart';
 import 'package:apexduanju/widgets/drama_card.dart';
 
-/// 当前网格中的剧集顺序（按渲染顺序取 seriesId）。
+/// Urutan episode dalam grid saat ini (mengambil seriesId menurut urutan render).
 List<String> _gridOrder(WidgetTester tester) => tester
     .widgetList<DramaCard>(find.byType(DramaCard))
     .map((DramaCard card) => card.drama.id)
@@ -21,7 +21,7 @@ Future<void> _pumpHome(WidgetTester tester) async {
 
   await tester.pumpWidget(
     ProviderScope(
-      // 固定 mock 数据源，避免测试环境触碰网络与原生 SDK。
+      // Gunakan data sumber mock yang tetap, hindari tes lingkungan mengakses jaringan dan native SDK.
       overrides: [
         catalogRepositoryProvider.overrideWithValue(MockCatalogRepository()),
       ],
@@ -31,7 +31,7 @@ Future<void> _pumpHome(WidgetTester tester) async {
       ),
     ),
   );
-  // 推进假时钟让 mock 仓库的延迟数据落地。
+  // Majukan waktu mock agar data delay dari repositori mock disimpan.
   await tester.pump(const Duration(milliseconds: 500));
   await tester.pumpAndSettle();
 }
@@ -43,7 +43,7 @@ Future<void> _tapShuffle(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('点击「Ganti」后换成另一批内容', (WidgetTester tester) async {
+  testWidgets('Setelah ketuk "Ganti" berganti ke set konten lain', (WidgetTester tester) async {
     await _pumpHome(tester);
     final Set<String> before = _gridOrder(tester).toSet();
     expect(before.length, greaterThan(1));
@@ -51,11 +51,11 @@ void main() {
     await _tapShuffle(tester);
 
     final Set<String> after = _gridOrder(tester).toSet();
-    // 关键诉求：内容本身要变，而不是同一批重新排序。
+    // Permintaan kunci: konten itu sendiri harus berubah, bukan mengurutkan ulang batch yang sama.
     expect(after.intersection(before).length, lessThan(before.length));
   });
 
-  testWidgets('连续点击「Ganti」每次都换一批', (WidgetTester tester) async {
+  testWidgets('Mengetuk "Ganti" berulang, tiap kali mengganti satu set', (WidgetTester tester) async {
     await _pumpHome(tester);
     Set<String> previous = _gridOrder(tester).toSet();
 
@@ -65,13 +65,13 @@ void main() {
       expect(
         current.intersection(previous).length,
         lessThan(previous.length),
-        reason: '第 $click 次点击没有换内容',
+        reason: 'Ketukan ke-$click tidak mengganti konten',
       );
       previous = current;
     }
   });
 
-  testWidgets('切换频道后「Ganti」仍然生效', (WidgetTester tester) async {
+  testWidgets('Setelah ganti kanal "Ganti" tetap berfungsi', (WidgetTester tester) async {
     await _pumpHome(tester);
 
     await tester.tap(find.text('Drama'));

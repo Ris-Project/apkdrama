@@ -1,24 +1,24 @@
-/// 签名服务失败在哪个环节。值即落进诊断日志的名字，改名会改变历史日志的读法。
+/// Di tahap mana kegagalan layanan tanda tangan terjadi. Nilainya langsung menjadi nama yang masuk log diagnostik, mengubah nama mengubah cara membaca log historis.
 enum SignerFailurePhase {
-  /// TCP 没连上：拨号超时、连接被拒、域名解析不了。
+  /// TCP tidak terhubung: timeout dial, koneksi ditolak, atau domain tidak dapat diresolusi.
   connect,
 
-  /// 连上了但对端不回数据：读超时、整次请求超时。
+  /// Terhubung tetapi tidak ada respons dari sisi lain: Timeout membaca, timeout seluruh permintaan.
   read,
 
-  /// 签名服务或它前面的网关回了错误状态码。
+  /// Layanan penandatanganan atau gateway di depannya mengembalikan kode status error.
   http,
 
-  /// 其他：响应里没有签名、无法解析等。
+  /// Lainnya: tidak ada tanda tangan di respons, tidak bisa di-parse, dll.
   other,
 }
 
 final RegExp _httpStatus = RegExp(r'openhongguo-signer: http (\d{3})');
 
-/// 从 SDK 的错误文本里认出签名服务失败的环节。
+/// Mengenali tahap kegagalan layanan tanda tangan dari teks error SDK.
 ///
-/// SDK 对签名服务的失败只给一个 `SIGNER_UNAVAILABLE`，原因全在文本里
-/// （见 fork 的 `sdk/remote_signer.go`）。这里只用来归类，原文不落日志。
+/// SDK untuk kegagalan layanan tanda tangan hanya memberi satu `SIGNER_UNAVAILABLE`, sebabnya seluruhnya ada di teks
+/// (lihat fork `sdk/remote_signer.go`). Di sini hanya untuk klasifikasi, teks asli tidak masuk log.
 SignerFailurePhase signerFailurePhase(String message) {
   final String text = message.toLowerCase();
   if (_httpStatus.hasMatch(text)) {
@@ -39,16 +39,16 @@ SignerFailurePhase signerFailurePhase(String message) {
   return SignerFailurePhase.other;
 }
 
-/// 签名服务的熔断器。
+/// Circuit breaker layanan tanda tangan.
 ///
-/// 签名服务调用失败后退回内置签名一段时间（冷却），期满后的下一次取址换回
-/// 签名服务再试一次：成功就清零，失败就把冷却时间翻倍。冷却期间若内置签名
-/// 也被服务端拒绝，继续等下去没有意义，冷却缩到 [rejectedDwell]，让下一次
-/// 取址尽早回头探测。
+/// Setelah panggilan layanan tanda tangan gagal kembali ke tanda tangan bawaan sejenak (cooldown), resolve pertama setelah habis kembali ke
+/// Mencoba layanan tanda tangan sekali lagi: sukses di-nol-kan, gagal cooldown digandakan. Selama cooldown bila tanda tangan bawaan
+/// Juga ditolak server, menunggu lebih lama tidak ada gunanya, cooldown dipersingkat ke [rejectedDwell], agar berikutnya
+/// resolve alamat secepatnya membalik untuk probe.
 ///
-/// 2026-12-16 之前是「失败一次，整个进程都回不到签名服务」：签名服务只抖了
-/// 一下（一次建连超时），而内置签名正被门禁，之后整场会话的取址全部失败，
-/// 表现为第 1 集能看、第 2 集起一直转圈。
+/// Sebelum 2026-12-16: "gagal sekali, seluruh proses tidak bisa kembali ke layanan tanda tangan": layanan tanda tangan hanya goyah
+/// sekali (satu kali timeout koneksi), sementara tanda tangan bawaan sedang digerbangi, setelah itu seluruh sesi resolve gagal,
+/// tampak sebagai episode 1 bisa dilihat, mulai episode 2 terus berputar.
 class SignerCircuit {
   SignerCircuit({
     DateTime Function()? now,
@@ -60,7 +60,7 @@ class SignerCircuit {
   static const Duration defaultCooldown = Duration(seconds: 30);
   static const Duration defaultMaxCooldown = Duration(minutes: 5);
 
-  /// 内置签名也被拒之后还留多久给当前这轮重试（取址的退避是 1s / 3s / 6s）。
+  /// Berapa lama masih diberikan setelah tanda tangan bawaan juga ditolak untuk putaran percobaan ini (penundaan alamat adalah 1s / 3s / 6s).
   static const Duration defaultRejectedDwell = Duration(seconds: 10);
 
   final DateTime Function() _now;
@@ -72,24 +72,24 @@ class SignerCircuit {
   DateTime? _failedAt;
   int _failures = 0;
 
-  /// 此刻是否该用内置签名（熔断冷却中）。
+  /// Apakah saat ini harus menggunakan tanda tangan bawaan (dalam mode pendinginan).
   bool get onBuiltin {
     final DateTime? until = _cooldownUntil;
     return until != null && _now().isBefore(until);
   }
 
-  /// 连续失败次数；探测成功后归零。
+  /// Jumlah kegagalan beruntun; Diatur ulang ke nol setelah deteksi berhasil.
   int get failures => _failures;
 
-  /// 上一次签名服务失败之后过去的时长；从没失败过为 null。
+  /// Waktu berlalu setelah kegagalan layanan tanda tangan terakhir; belum pernah gagal adalah null.
   Duration? get sinceFailure {
     final DateTime? failedAt = _failedAt;
     return failedAt == null ? null : _now().difference(failedAt);
   }
 
-  /// 签名服务调用失败，返回本次的冷却时长。
+  /// Gagal memanggil layanan penandatanganan, kembalikan durasi pendinginan kali ini.
   ///
-  /// 冷却中的重复失败（并发的几个请求同时失败）不重复计数，也不顺延冷却。
+  /// Gagal berulang selama pendinginan (beberapa permintaan gagal bersamaan) tidak dihitung ulang, dan pendinginan tidak diperpanjang.
   Duration trip() {
     final DateTime now = _now();
     if (!onBuiltin) {
@@ -100,7 +100,7 @@ class SignerCircuit {
     return cooldownFor(_failures);
   }
 
-  /// 第 [failures] 次连续失败对应的冷却时长。
+  /// Durasi cooldown yang sesuai untuk kegagalan beruntun ke-[failures].
   Duration cooldownFor(int failures) {
     Duration cooldown = baseCooldown;
     for (int i = 1; i < failures && cooldown < maxCooldown; i++) {
@@ -109,7 +109,7 @@ class SignerCircuit {
     return cooldown > maxCooldown ? maxCooldown : cooldown;
   }
 
-  /// 内置签名也被服务端拒绝：把冷却缩到 [rejectedDwell]，只缩不延。
+  /// Tanda tangan bawaan juga ditolak oleh server: kurangi waktu pendinggi ke [rejectedDwell], hanya perpendek tidak diperpanjang.
   void builtinRejected() {
     final DateTime? until = _cooldownUntil;
     if (until == null || !onBuiltin) {
@@ -121,7 +121,7 @@ class SignerCircuit {
     }
   }
 
-  /// 探测成功：回到签名服务，失败计数归零。
+  /// Deteksi berhasil: kembali ke layanan penandatanganan, hitungan gagal diatur ulang ke nol.
   void reset() {
     _failures = 0;
     _cooldownUntil = null;

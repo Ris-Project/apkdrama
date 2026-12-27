@@ -10,11 +10,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 桌面液态玻璃侧边栏与移动底部导航的条目分离：
-/// 页索引统一（0 首页 … 6 我的），桌面多榜单 / 最近更新两页，
-/// 移动端保持原来的 5 项且映射不错位（追剧是页 5、我的页 6）。
+/// Entri sidebar liquid glass desktop dan navigasi bawah mobile dipisahkan:
+/// Indeks halaman diseragamkan (0 Beranda ... 6 Saya), desktop tambahan dua halaman papan peringkat / rilis terbaru,
+/// Mobile tetap 5 item dan pemetaan tidak bergeser (Ikuti Drama halaman 5, Saya halaman 6).
 void main() {
-  test('底部导航 5 项映射到页索引 0/1/2/5/6，侧边栏 7 项映射 0..6', () {
+  test('Navigasi bawah 5 item dipetakan ke indeks halaman 0/1/2/5/6, sidebar 7 item memetakan 0..6', () {
     expect(
       AppBottomNav.entries.map((AppNavEntry e) => e.tab),
       <int>[0, 1, 2, 5, 6],
@@ -56,7 +56,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// 收尾排空 mock 数据的延迟计时器，避免 pending timer 报错。
+  /// Timer penundaan untuk membersihkan data mock di akhir, menghindari error timer yang tertunda.
   Future<void> drain(WidgetTester tester) async {
     for (int i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 200));
@@ -65,7 +65,7 @@ void main() {
     expect(tester.takeException(), isNull);
   }
 
-  testWidgets('宽窗：侧边栏有榜单/Pembaruan Terbaru，点选切页且无返回箭头', (
+  testWidgets('Jendela lebar: sidebar punya Papan Peringkat/Pembaruan Terbaru, memilih mengganti halaman tanpa panah kembali', (
     WidgetTester tester,
   ) async {
     await pumpApp(tester, const Size(1400, 900));
@@ -81,7 +81,7 @@ void main() {
     expect(
       find.byIcon(Icons.arrow_back_ios_new_rounded),
       findsNothing,
-      reason: '一级页签不应显示返回按钮',
+      reason: 'Tab level satu tidak seharusnya menampilkan tombol kembali',
     );
 
     await tester.tap(find.text('Pembaruan Terbaru').first);
@@ -92,7 +92,7 @@ void main() {
     await drain(tester);
   });
 
-  testWidgets('窄窗：底部导航无榜单/Pembaruan Terbaru，追剧仍可达', (
+  testWidgets('Jendela sempit: navigasi bawah tanpa Papan Peringkat/Pembaruan Terbaru, Ikuti Drama tetap terjangkau', (
     WidgetTester tester,
   ) async {
     await pumpApp(tester, const Size(390, 844));
@@ -100,7 +100,7 @@ void main() {
     expect(find.byType(AppBottomNav), findsOneWidget);
     expect(find.byType(AppSideNav), findsNothing);
     expect(find.text('Peringkat'), findsNothing);
-    expect(find.text('Pembaruan Terbaru'), findsWidgets, reason: '首页区块标题是有的');
+    expect(find.text('Pembaruan Terbaru'), findsWidgets, reason: 'Judul blok beranda memang ada');
 
     await tester.tap(find.text('Mengikuti'));
     await tester.pumpAndSettle();
@@ -109,7 +109,7 @@ void main() {
     await drain(tester);
   });
 
-  testWidgets('宽窗：底部按钮收起侧边栏只剩图标，展开恢复标签', (
+  testWidgets('Jendela lebar: tombol bawah menyembunyikan sidebar menjadi ikon saja, dibuka memulihkan label', (
     WidgetTester tester,
   ) async {
     await pumpApp(tester, const Size(1400, 900));
@@ -120,9 +120,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byIcon(Icons.keyboard_double_arrow_right_rounded), findsOneWidget);
-    expect(find.text('Peringkat'), findsNothing, reason: '收起态不显示条目标签');
-    expect(find.byTooltip('Peringkat'), findsWidgets, reason: '标签改走 Tooltip（含首页顶栏原有 Tooltip）');
-    // 收起态宽度收窄：侧边栏整体宽度明显小于展开态。
+    expect(find.text('Peringkat'), findsNothing, reason: 'Keadaan tersembunyi tidak menampilkan label entri');
+    expect(find.byTooltip('Peringkat'), findsWidgets, reason: 'Label beralih ke Tooltip (termasuk Tooltip yang sudah ada di bar atas beranda)');
+    // Lebar dalam keadaan menyusut: lebar sidebar secara keseluruhan jauh lebih kecil daripada keadaan terbuka.
     final AppSideNav nav = tester.widget<AppSideNav>(find.byType(AppSideNav));
     expect(nav.collapsed, isTrue);
 

@@ -8,12 +8,12 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// 正式签名配置：android/key.properties（不入库）。
-// CI 从 Secrets 还原 keystore 后生成该文件；本地由开发者自行放置。
+// Konfigurasi tanda tangan rilis: android/key.properties (tidak masuk repo).
+// File ini dibuat oleh CI setelah memulihkan keystore dari Secrets; di lokal diletakkan sendiri oleh developer.
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
-    // 必须按 UTF-8 读：keystore 路径可能含中文，Properties 默认 ISO-8859-1 会乱码。
+    // Harus dibaca sebagai UTF-8: path keystore bisa berisi karakter Cina, Properties default ISO-8859-1 akan menyebabkan encoding error.
     keystoreProperties.load(
         InputStreamReader(FileInputStream(keystorePropertiesFile), Charsets.UTF_8)
     )
@@ -60,8 +60,8 @@ android {
 
     buildTypes {
         release {
-            // 有 android/key.properties 时使用固定 release 签名；缺失时回退 debug
-            // 仅供本地开发（CI 发版会显式校验 keystore，绝不回退）。
+            // Jika ada android/key.properties gunakan tanda tangan release tetap; tidak ada kembali ke debug
+            // Hanya untuk pengembangan lokal (CI rilis akan secara eksplisit verifikasi keystore, tidak akan fallback).
             signingConfig = if (keystorePropertiesFile.exists()) {
                 signingConfigs.getByName("release")
             } else {

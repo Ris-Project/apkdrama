@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-/// 局域网内一台支持 DLNA 的媒体渲染设备（通常是智能电视 / 盒子）。
+/// Satu perangkat media renderer pendukung DLNA di LAN (biasanya smart TV / box).
 @immutable
 class DlnaDevice {
   const DlnaDevice({
@@ -13,25 +13,25 @@ class DlnaDevice {
     this.manual = false,
   });
 
-  /// 设备展示名（UPnP 描述里的 friendlyName）。
+  /// Nama tampil perangkat (friendlyName dalam deskripsi UPnP).
   final String name;
 
-  /// 设备描述文档地址（SSDP 响应里的 LOCATION，或手动添加时填的地址）。
+  /// Alamat dokumen deskripsi perangkat (LOCATION dalam respons SSDP, atau alamat yang diisi saat ditambahkan secara manual).
   final Uri location;
 
-  /// AVTransport 控制地址：播放 / 暂停 / 停止 / 跳转都发给它。
+  /// Alamat kontrol AVTransport: putar / jeda / hentari / loncat dikirim ke sini.
   final Uri avTransportUrl;
 
-  /// RenderingControl 控制地址；设备未声明时为 null。
+  /// Alamat kontrol RenderingControl; null jika perangkat tidak dideklarasikan.
   final Uri? renderingControlUrl;
 
   final String modelName;
   final String manufacturer;
 
-  /// 是否用户手动添加（iOS 等无法组播搜索的平台）。
+  /// Apakah ditambahkan secara manual oleh pengguna (platform seperti iOS yang tidak dapat melakukan pencarian multicast).
   final bool manual;
 
-  /// 列表副标题：优先型号，其次厂商，都为空时不显示。
+  /// Subjudul daftar: Prioritas model, lalu produsen, tidak ditampilkan jika keduanya kosong.
   String get subtitle {
     if (modelName.isNotEmpty) {
       return manufacturer.isEmpty ? modelName : '$manufacturer · $modelName';
@@ -39,7 +39,7 @@ class DlnaDevice {
     return manufacturer;
   }
 
-  /// 稳定标识：描述文档地址相同的设备视为同一台。
+  /// Identifikasi stabil: perangkat dengan alamat dokumen yang dianggap sama dianggap sebagai satu perangkat.
   String get id => location.toString();
 
   DlnaDevice copyWith({bool manual = false, String name = ''}) => DlnaDevice(

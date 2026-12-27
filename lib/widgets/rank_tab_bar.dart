@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'soft_chip.dart';
 import 'underline_tabs.dart';
 
-/// 榜单的两级 Tab：一级是内容分类（胶囊横滑），二级是该分类下的榜单（下划线）。
+/// Tab dua tingkat papan peringkat: level satu kategori konten (kapsul geser horizontal), level dua papan di bawah kategori itu (garis bawah).
 ///
-/// 只有一个分类或只有一个榜单时对应的一级隐藏，避免出现无意义的单项选中条。
+/// Saat hanya satu kategori atau hanya satu papan, level satu terkait disembunyikan, menghindari bar pilihan satu item tanpa makna.
 class RankTabBar extends StatelessWidget {
   const RankTabBar({
     super.key,
@@ -28,7 +28,7 @@ class RankTabBar extends StatelessWidget {
   final List<String> boardIds;
   final int selectedBoardIndex;
 
-  /// 二级榜单回调带上它所属的内容分类，切换后请求不会丢失一级 ID。
+  /// Callback untuk papan peringkat tingkat dua membawa kategori kontennya, sehingga permintaan tidak kehilangan ID tingkat satu saat beralih.
   final void Function(String contentId, String boardId) onBoardSelected;
 
   @override

@@ -12,12 +12,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fake_clock.dart';
 import 'support/fake_platform_player.dart';
 
-/// 移动端横屏上下滑切集（issue #32）：
+/// Geser atas-bawah ganti episode di lanskap mobile (issue #32):
 ///
-/// - 上滑 / 下滑跟竖屏同一套阈值与松手判定，过阈值才切集，否则回弹；
-/// - 锁定态不切集；
-/// - 切集前控制层已收起时，切集途中的暂停不把控制层弹出来；
-///   切集前控制层可见（或用户自己暂停）时行为不变。
+/// - Geser atas / bawah memakai set ambang dan penilaian lepas yang sama dengan mode potret, hanya melewati ambang baru ganti episode, kalau tidak memantul;
+/// - Saat terkunci tidak mengganti episode;
+/// - Saat sebelum ganti episode control layer sudah tersembunyi, pause di tengah proses ganti tidak memunculkan control layer;
+///   Sebelum ganti episode control layer terlihat (atau pengguna sendiri yang pause): perilaku tidak berubah.
 void main() {
   late List<FakePlatformPlayer> created;
 
@@ -26,7 +26,7 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
 
-  /// mock 仓库带人为延迟，开流前还要等一帧再等 350ms：推进足够的时间。
+  /// mock repository dengan delay sengaja, sebelum membuka stream harus menunggu satu frame lalu 350ms: maju waktu yang cukup.
   Future<void> settle(WidgetTester tester) async {
     for (int i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 200));
@@ -66,7 +66,7 @@ void main() {
     await settle(tester);
   }
 
-  /// 分步上滑 / 下滑 [delta]（单次大跳会被识别器当作越界抖动）。
+  /// Geser ke atas / ke bawah secara bertahap [delta] (lompatan besar tunggal akan dianggap sebagai getaran di luar batas oleh pengenal).
   Future<void> swipe(WidgetTester tester, Offset delta) async {
     final TestGesture gesture = await tester.startGesture(
       const Offset(400, 200),
@@ -77,7 +77,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 16));
     }
     await gesture.up();
-    // 松手后的提交 / 回弹动画（240ms）；此刻切集已启动、新流尚未打开。
+    // Submit / animasi bounce setelah melepas (240ms); pada titik ini pergantian episode sudah dimulai, stream baru belum dibuka.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 260));
   }
@@ -90,7 +90,7 @@ void main() {
       .widget<AnimatedOpacity>(find.byKey(const Key('player-controls')))
       .opacity;
 
-  /// 让移动端控制层播放 2 秒后自动收起。
+  /// Make mobile control layer auto-collapse after 2 seconds of playback.
   Future<void> hideControls(WidgetTester tester) async {
     await created.single.play();
     await tester.pump();
@@ -98,53 +98,53 @@ void main() {
     expect(controlsOpacity(tester), 0);
   }
 
-  testWidgets('横屏上滑过阈值切到下一集，下滑切回上一集', (WidgetTester tester) async {
+  testWidgets('Lanskap geser atas lewat ambang ganti episode berikutnya, geser bawah balik ke episode sebelumnya', (WidgetTester tester) async {
     await pumpPlayer(tester);
     expect(openCount(), 1);
 
     await swipe(tester, const Offset(0, -300));
     await settle(tester);
-    expect(openCount(), 2, reason: '上滑应切到下一集');
+    expect(openCount(), 2, reason: 'Geser atas harus ganti ke episode berikutnya');
 
     await swipe(tester, const Offset(0, 300));
     await settle(tester);
-    expect(openCount(), 3, reason: '下滑应切回上一集');
+    expect(openCount(), 3, reason: 'Geser bawah harus balik ke episode sebelumnya');
   });
 
-  testWidgets('横屏小幅滑动回弹，不切集', (WidgetTester tester) async {
+  testWidgets('Lanskap geser kecil memantul, tidak ganti episode', (WidgetTester tester) async {
     await pumpPlayer(tester);
 
-    // 400 高的 28% 是 112：位移不足且速度不够快，应回弹。
+    // 28% dari 400 tinggi adalah 112: perpindahan tidak cukup dan kecepatan tidak cukup cepat, harus rebound.
     await swipe(tester, const Offset(0, -60));
     await settle(tester);
     expect(openCount(), 1);
   });
 
-  testWidgets('锁定后横屏上滑不切集', (WidgetTester tester) async {
+  testWidgets('Setelah terkunci geser atas lanskap tidak mengganti episode', (WidgetTester tester) async {
     await pumpPlayer(tester);
 
     await tester.tap(find.byTooltip('Kunci Lapisan Kontrol'));
     await tester.pump(const Duration(milliseconds: 400));
     await swipe(tester, const Offset(0, -300));
     await settle(tester);
-    expect(openCount(), 1, reason: '锁定态禁用滑动切集');
+    expect(openCount(), 1, reason: 'Keadaan terkunci menonaktifkan geser ganti episode');
   });
 
-  testWidgets('控制层已收起时，切集途中不弹控制层', (WidgetTester tester) async {
+  testWidgets('Saat control layer sudah tersembunyi, tidak memunculkan control layer di tengah ganti episode', (WidgetTester tester) async {
     await pumpPlayer(tester);
     await hideControls(tester);
 
     await swipe(tester, const Offset(0, -300));
-    // 切集开流时播放器先发一次 playing(false)：不能当成用户暂停。
+    // Saat membuka stream episode pemutar pertama kali mengirim playing(false): tidak boleh dianggap sebagai jeda oleh pengguna.
     await created.single.pause();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
-    expect(controlsOpacity(tester), 0, reason: '切集前已隐藏，应保持隐藏');
+    expect(controlsOpacity(tester), 0, reason: 'Sebelum ganti episode sudah tersembunyi, harus tetap tersembunyi');
 
     await settle(tester);
     expect(openCount(), 2);
 
-    // 新集起播后回到普通规则：用户自己暂停仍然常显。
+    // Episode baru mulai, kembali ke aturan normal: jeda manual pengguna tetap tampil.
     await created.single.play();
     await tester.pump();
     await created.single.pause();
@@ -152,14 +152,14 @@ void main() {
     expect(controlsOpacity(tester), 1);
   });
 
-  testWidgets('控制层可见时切集，途中暂停仍保持可见', (WidgetTester tester) async {
+  testWidgets('Ganti episode saat control layer terlihat, pause di tengah tetap terlihat', (WidgetTester tester) async {
     await pumpPlayer(tester);
     expect(controlsOpacity(tester), 1);
 
     await swipe(tester, const Offset(0, -300));
     await created.single.pause();
     await tester.pump();
-    expect(controlsOpacity(tester), 1, reason: '切集前可见，不应被藏起来');
+    expect(controlsOpacity(tester), 1, reason: 'Sebelum ganti episode terlihat, tidak boleh tersembunyi');
     await settle(tester);
     expect(openCount(), 2);
   });

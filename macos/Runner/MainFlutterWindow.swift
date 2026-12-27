@@ -11,24 +11,24 @@ class MainFlutterWindow: NSWindow {
 
     RegisterGeneratedPlugins(registry: flutterViewController)
 
-    // openhongguo SDK 的 macOS 端：SDK 的 pubspec 没有 macos 平台，不会走
-    // 插件注册，所以在这里手动注册 Runner 内实现的同名通道。
+    // SDK openhongguu untuk macOS: SDK pubspec tidak memiliki platform macOS, tidak akan dijalankan
+    // Plugin terdaftar, jadi di sini mendaftarkan saluran dengan nama yang sama yang diimplementasikan di dalam Runner secara manual.
     OpenhongguoPlugin.register(with: flutterViewController.registrar(forPlugin: "OpenhongguoPlugin"))
 
-    // macOS 原生标题栏图钉：置顶窗口避免遮挡停播，状态归原生所有。
+    // Pin bilah judul asli macOS: jendela tetap di atas untuk menghindari penutupan saat berhenti memutar, status dimiliki asli.
     WindowPinManager.register(
       with: flutterViewController.registrar(forPlugin: "WindowPinManager"),
       window: self)
 
-    // macOS 小窗播放：把 Flutter 视图搬进独立悬浮窗，与 Windows 的
-    // MiniPlayerWindow 同构，通道 apexduanju/mini_player。
+    // Pemutaran jendela kecil di macOS: pindahkan Flutter view ke jendela terapak terpisah, sama seperti di Windows
+    // MiniPlayerWindow isomorfik, channel apexduanju/mini_player.
     let miniManager = MiniPlayerWindowManager.register(
       with: flutterViewController.registrar(forPlugin: "MiniPlayerWindowManager"),
       window: self,
       controller: flutterViewController)
 
-    // 老板键（issue #159）：Carbon 全局热键 Ctrl+Alt+B，窗口隐藏后仍可
-    // 再按恢复；hide/show 作用于当前可见窗口（小窗优先）。
+    // boss key (issue #159): Carbon global hotkey Ctrl+Alt+B, window remains hidden when activated
+    // Tekan lagi untuk memulihkan; hide/show bekerja pada window yang terlihat saat ini (prioritas jendela kecil).
     BossKeyManager.register(
       with: flutterViewController.registrar(forPlugin: "BossKeyManager"),
       window: self,
@@ -38,10 +38,10 @@ class MainFlutterWindow: NSWindow {
   }
 }
 
-/// macOS 原生标题栏图钉：置顶后窗口不被遮挡，AppKit 不会节流渲染，
-/// 画面与声音持续播放。与 Windows 的 caption 图钉（caption_pin.cpp）对齐：
-/// 状态归原生所有，Dart 只在退出播放页时经 `apexduanju/window_pin` 通道发
-/// `unpin` 复位，避免窗口永久悬浮。
+/// Pin bilah judul native macOS: setelah dipin jendela tidak tertutup, AppKit tidak men-throttle render,
+/// gambar dan suara terus diputar. Sejajar dengan caption pin Windows (caption_pin.cpp):
+/// Status dimiliki native, Dart hanya saat keluar halaman putar mengirim lewat kanal `apexduanju/window_pin`
+/// `unpin` mengembalikan ke semula, menghindari jendela mengambang selamanya.
 class WindowPinManager: NSObject {
   private weak var window: NSWindow?
   private var button: NSButton?
@@ -65,7 +65,7 @@ class WindowPinManager: NSObject {
       }
     }
     manager.installAccessory()
-    // 原生全屏是独立 Space，退出后 floating level 可能丢失，补回来。
+    // Fullscreen native adalah Space terpisah, setelah keluar floating level mungkin hilang, perlu dikembalikan.
     NotificationCenter.default.addObserver(
       manager,
       selector: #selector(handleExitFullScreen),
@@ -80,7 +80,7 @@ class WindowPinManager: NSObject {
     icon.size = NSSize(width: 16, height: 16)
     let accessory = NSTitlebarAccessoryViewController()
     accessory.view = button
-    // 放在标题栏右端，与 Windows caption 图钉位置对应。
+    // Letakkan di ujung kanan judul, sesuai dengan posisinya di Windows caption.
     accessory.layoutAttribute = .trailing
     window.addTitlebarAccessoryViewController(accessory)
     self.button = button
@@ -101,13 +101,13 @@ class WindowPinManager: NSObject {
   private func applyState() {
     guard let button = button else { return }
     button.image = Self.icon(pinned: pinned)
-    button.toolTip = pinned ? "取消置顶" : "窗口置顶"
+    button.toolTip = pinned ? "Lepas pin" : "Pin jendela"
   }
 
   private static func icon(pinned: Bool) -> NSImage? {
     NSImage(
       systemSymbolName: pinned ? "pin.fill" : "pin",
-      accessibilityDescription: pinned ? "取消置顶" : "窗口置顶")
+      accessibilityDescription: pinned ? "Lepas pin" : "Pin jendela")
   }
 
   @objc private func handleExitFullScreen(_ notification: Notification) {
@@ -115,20 +115,20 @@ class WindowPinManager: NSObject {
   }
 }
 
-/// 老板键（issue #159）：与 Windows 的 RegisterHotKey 对齐的 macOS 实现。
-/// Carbon 的 RegisterEventHotKey 是系统级全局热键，窗口隐藏 / 本应用不
-/// 在前台时按下也能回调到这里，再经通道通知 Dart 做暂停/续播切换。
-/// hide/show 作用于当前可见窗口：小窗存在时是小窗，否则主窗口——
-/// 只藏主窗口时小窗会留在桌面上，老板键就漏了。
+/// Boss key (issue #159): implementasi macOS sejajar dengan RegisterHotKey Windows.
+/// RegisterEventHotKey Carbon adalah global hot key level sistem, jendela tersembunyi / aplikasi ini tidak
+/// Saat foreground ditekan pun callback tetap sampai sini, lalu lewat kanal memberi tahu Dart ganti pause/lanjut.
+/// hide/show bekerja pada jendela yang sedang terlihat: ada jendela kecil berarti jendela kecil, jika tidak jendela utama —
+/// Hanya menyembunyikan jendela utama, jendela kecil tertinggal di desktop, boss key jadi bocor.
 class BossKeyManager: NSObject {
   private weak var window: NSWindow?
   private weak var miniManager: MiniPlayerWindowManager?
   private var channel: FlutterMethodChannel?
   private var hotKeyRef: EventHotKeyRef?
 
-  // Carbon 事件回调是 C 函数指针，没有捕获上下文，只能经 refcon 找回
-  // manager 实例；manager 由静态强引用保活（与 WindowPinManager 由
-  // register 闭包保活同理——这里的闭包不经手事件分发）。
+  // Callback peristiwa Carbon adalah pointer fungsi C, tidak menangkap konteks, hanya bisa dikembalikan melalui refcon
+  // instance manager; manager disimpan oleh referensi statis kuat (dibandingkan dengan WindowPinManager yang
+  // register penutupan untuk mempertahankan instance sama di sini—penutupan di sini tidak terlibat dalam distribusi event).
   private static var activeManager: BossKeyManager?
   private static var handlerInstalled = false
 
@@ -156,8 +156,8 @@ class BossKeyManager: NSObject {
     channel.setMethodCallHandler { call, result in
       switch call.method {
       case "register":
-        // Dart 下发 {keyId, control, alt, shift, meta}（设置里可自定义的
-        // 组合，见 boss_key_prefs.dart）；无参数回落默认 Ctrl+Alt+B。
+        // Dart mengirim {keyId, control, alt, shift, meta} (dapat disesuaikan di pengaturan
+        // Kombinasi, lihat boss_key_prefs.dart); tanpa parameter fallback ke default Ctrl+Alt+B.
         let args = call.arguments as? [String: Any] ?? [:]
         let keyId = (args["keyId"] as? NSNumber)?.int64Value ?? 0x62
         var modifiers: UInt32 = 0
@@ -207,8 +207,8 @@ class BossKeyManager: NSObject {
     }
   }
 
-  /// Flutter 逻辑键 keyId（字母=小写 ASCII、数字=ASCII、F1–F12=
-  /// 0x100000801..80C，见 boss_key_prefs.dart）→ macOS 虚拟键码。
+  /// Flutter logical key keyId (huruf=ASCII kecil, angka=ASCII, F1–F12=
+  /// 0x100000801..80C,  lihat boss_key_prefs.dart) → Kode virtual macOS.
   private func virtualKeyCode(forKeyId keyId: Int64) -> UInt32? {
     switch keyId {
     case 0x61: return 0 // a
@@ -265,7 +265,7 @@ class BossKeyManager: NSObject {
 
   private func registerHotKey(keyId: Int64, modifiers: UInt32) -> Bool {
     guard let keyCode = virtualKeyCode(forKeyId: keyId) else { return false }
-    // 换组合时先注销旧的（重复注册同组合也无妨，避免 UnknownErr）。
+    // Sauk kombinasi, daftar lama harus dicancel terlebih dahulu (mendaftar kombinasi yang sama tidak masalah, untuk menghindari UnknownErr).
     unregisterHotKey()
     if !Self.handlerInstalled {
       var eventType = EventTypeSpec(
@@ -276,7 +276,7 @@ class BossKeyManager: NSObject {
       if status != noErr { return false }
       Self.handlerInstalled = true
     }
-    // 'APEX' 签名 + id 1。
+    // Tanda tangan 'APEX' + id 1.
     let hotKeyId = EventHotKeyID(signature: OSType(0x4150_4558), id: 1)
     var ref: EventHotKeyRef?
     let status = RegisterEventHotKey(

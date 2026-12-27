@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('Aes128', () {
-    test('FIPS-197 附录 C.1 分组向量', () {
+    test('Vektor blok FIPS-197 Lampiran C.1', () {
       final Uint8List out = Uint8List(16);
       Aes128(<int>[
         0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, //
@@ -33,7 +33,7 @@ void main() {
       0xf0, 0xf1, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7, //
       0xf8, 0xf9, 0xfa, 0xfb, 0xfc, 0xfd, 0xfe, 0xff,
     ];
-    // 明文全零时输出即密钥流：等于标准向量里「密文 XOR 明文」。
+    // Plain text semua nol outputnya key stream: sama dengan 'ciphertext XOR plaintext' di standard vector.
     final List<int> expected = <int>[
       0xec, 0x8c, 0xdf, 0x73, 0x98, 0x60, 0x7c, 0xb0, //
       0xf2, 0xd2, 0x16, 0x75, 0xea, 0x9e, 0xa1, 0xe4, //
@@ -45,13 +45,13 @@ void main() {
       0xd4, 0x0a, 0x31, 0xdb, 0x15, 0x6c, 0xab, 0xfe, //
     ];
 
-    test('NIST SP 800-38A F.5.1 CTR-AES128 密钥流', () {
+    test('Keystream NIST SP 800-38A F.5.1 CTR-AES128', () {
       final Uint8List data = Uint8List(64);
       AesCtr(Aes128(key)).xor(data, iv: Uint8List.fromList(iv));
       expect(data, orderedEquals(expected));
     });
 
-    test('任意起点、任意粒度分段与整段结果一致', () {
+    test('Titik awal dan granularitas segmen apa pun konsisten dengan hasil utuh', () {
       final Uint8List counter = Uint8List.fromList(iv);
       final Uint8List whole = Uint8List(300);
       AesCtr(Aes128(key)).xor(whole, iv: counter);
@@ -66,8 +66,8 @@ void main() {
       }
     });
 
-    test('计数器低 64 位回绕进位到高 64 位', () {
-      // 初始计数器低 64 位全 1：跨过第一块之后必须进位到高半部分。
+    test('64 bit rendah counter carry memutarkan ke 64 bit tinggi', () {
+      // Counter awal 64 bit terendah semua 1: Setelah melewati blok pertama, harus carry ke bagian atas.
       final Uint8List wrapping = Uint8List.fromList(<int>[...iv.take(8), ...List<int>.filled(8, 0xff)]);
       final Uint8List wrapped = Uint8List(16);
       AesCtr(Aes128(key)).xor(wrapped, iv: wrapping, keystreamOffset: 16);

@@ -120,7 +120,7 @@ UnderlineTabs _boardTabs(WidgetTester tester) => tester
     .firstWhere((tabs) => tabs.labels.contains('Peringkat Terpopuler'));
 
 void main() {
-  testWidgets('切回分类等待默认榜时不高亮上次浏览的榜', (tester) async {
+  testWidgets('Kembali ke kategori menunggu papan default, tidak meng-highlight papan yang terakhir dilihat', (tester) async {
     final repository = _RankRepository();
     await _pump(tester, repository);
     await tester.tap(find.text('Peringkat Rekomendasi'));
@@ -139,7 +139,7 @@ void main() {
     expect(_boardTabs(tester).selectedIndex, 1);
   });
 
-  testWidgets('服务端回退分类后可以再次请求原分类', (tester) async {
+  testWidgets('Setelah server fallback kategori, kategori asli bisa diminta lagi', (tester) async {
     final repository = _RankRepository();
     await _pump(tester, repository);
     final request = Completer<RankPage>();
@@ -157,7 +157,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.calls.where((call) => call == ('all', '')), hasLength(2));
   });
-  testWidgets('不同内容分类的同名榜单只显示当前分类的一组', (tester) async {
+  testWidgets('Papan bernama sama di kategori konten berbeda hanya menampilkan set kategori saat ini', (tester) async {
     await _pump(tester, _RankRepository());
     expect(find.text('Semua'), findsOneWidget);
     expect(find.text('Drama Nyata'), findsOneWidget);
@@ -167,7 +167,7 @@ void main() {
     expect(_boardTabs(tester).selectedIndex, 1);
   });
 
-  testWidgets('两级切换传递正确ID且分类默认值以响应为准', (tester) async {
+  testWidgets('Pergantian dua tingkat meneruskan ID dengan benar dan nilai default kategori mengikuti respons', (tester) async {
     final repository = _RankRepository();
     await _pump(tester, repository);
     await tester.tap(find.text('Semua'));
@@ -181,7 +181,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Tab顺序变更后仍按ID定位选中榜单', (tester) async {
+  testWidgets('Setelah urutan Tab berubah, papan terpilih tetap dilokasi menurut ID', (tester) async {
     final repository = _RankRepository();
     await _pump(tester, repository);
     repository.reverseTabs = true;
@@ -192,7 +192,7 @@ void main() {
     expect(repository.calls.last, ('human', 'human_rec'));
   });
 
-  testWidgets('演员榜隐藏单个二级Tab且显示演员真实字段', (tester) async {
+  testWidgets('Papan aktor menyembunyikan Tab level dua tunggal dan menampilkan field asli aktor', (tester) async {
     await _pump(tester, _RankRepository());
     await tester.tap(find.text('Aktor'));
     await tester.pumpAndSettle();
@@ -209,7 +209,7 @@ void main() {
   });
 
   for (final width in <double>[320, 800, 1280]) {
-    testWidgets('演员榜在宽${width.toInt()}下无溢出并按列布局', (tester) async {
+    testWidgets('Papan aktor pada lebar ${width.toInt()} tanpa overflow dan berkolom', (tester) async {
       await _pump(
         tester,
         _RankRepository(),
@@ -234,7 +234,7 @@ void main() {
     });
   }
 
-  testWidgets('长演员字段和头像失败在窄屏放大字体下正常降级', (tester) async {
+  testWidgets('Field aktor panjang dan avatar gagal degradasi normal di layar sempit dengan font diperbesar', (tester) async {
     tester.view.physicalSize = const Size(320, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -265,7 +265,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('切换分类时保留导航但不显示上一分类内容', (tester) async {
+  testWidgets('Ganti kategori mempertahankan navigasi tapi tidak menampilkan konten kategori sebelumnya', (tester) async {
     final repository = _RankRepository();
     await _pump(tester, repository);
     await tester.tap(find.text('Aktor'));
@@ -281,7 +281,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('快速切换后迟到响应不会覆盖当前分类', (tester) async {
+  testWidgets('Respons yang datang terlambat setelah ganti cepat tidak menimpa kategori saat ini', (tester) async {
     final repository = _RankRepository();
     await _pump(tester, repository);
     final actorRequest = Completer<RankPage>();
@@ -298,7 +298,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('分类请求失败可重试且不跳回旧分类', (tester) async {
+  testWidgets('Permintaan kategori gagal bisa di-retry dan tidak melompat balik ke kategori lama', (tester) async {
     final repository = _RankRepository();
     await _pump(tester, repository);
     repository.fail = true;

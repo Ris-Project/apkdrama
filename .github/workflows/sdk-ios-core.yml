@@ -1,16 +1,16 @@
-# 手动触发的工具链任务：在 macOS runner 上把 openhongguo 的 Go 核编成
-# OpenhongguoCore.xcframework 并作为 artifact 上传。
+# Tugas tool chain yang diaktifkan manual: di macOS runner, kompilasi inti Go dari openhongguo menjadi
+# OpenhongguoCore.xcframework dan unggah sebagai artifact.
 #
-# 为什么需要它：SDK 的 iOS 二进制（xcframework）随 git 依赖分发，只有 macOS
-# 能编。本地 Windows 编不了，维护者的 Mac 不一定连得上 github.com，CI 的
-# macos-15 runner 是唯一稳定可用的编译环境。
+# Mengapa dibutuhkan: Binary iOS SDK (xcframework) didistribusikan bersama git dependency, hanya untuk macOS
+# Bisa dikompilasi. Tidak bisa dikompilasi di Windows lokal, Mac maintainer belum tentu bisa terhubung ke github.com, CI
+# runner macos-15 adalah satu-satunya lingkungan build yang stabil dan tersedia.
 #
-# 用途：fork 里的 iOS 产物落后于 internal/protocol/sign 时（例如 2026-11-25
-# 的 x-medusa 修复只重编了 Android / Windows），在这里编一份替换掉。
+# Tujuan: Ketika produk iOS di fork tertinggal dari internal/protocol/sign (misal 2026-11-25
+# Perbaikan x-medusa di bawah hanya mem-build ulang Android / Windows), di sini dibuild ulang untuk menggantinya.
 #
-# 输入 ref 为 openhongguo 的 commit；flutter_layout=true 时按
-# bindings/mobile/build.sh 里 put_ios_only 的口径去掉 macOS 切片，产物可直接
-# 覆盖 bindings/flutter/ios/OpenhongguoCore.xcframework。
+# Input ref commit openhongguo; flutter_layout=true pake
+# di bindings/mobile/build.sh, hapus bagian macOS dari put_ios_only, hasilnya bisa
+# Timpa bindings/flutter/ios/OpenhongguoCore.xcframework.
 
 name: Build iOS SDK core
 
@@ -18,11 +18,11 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: openhongguo 的 commit 或分支
+        description: commit atau cabang openhongguo
         required: true
         default: df01210
       flutter_layout:
-        description: 去掉 macOS 切片，对齐 flutter 绑定目录
+        description: hapus pemotongan macOS, sejakan direktori ikatan flutter
         type: boolean
         default: true
 
@@ -36,7 +36,7 @@ jobs:
     steps:
       - uses: actions/setup-go@v5
         with:
-          # 与 SDK bindings/mobile/core/go.mod 的 go 1.26.0 对齐。
+          # Sesuaikan dengan go 1.26.0 di SDK bindings/mobile/core/go.mod.
           go-version: '1.27.x'
           cache: false
 
@@ -52,7 +52,7 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="$(go env GOPATH)/bin:$PATH"
-          # 与 core/go.mod 里钉的 x/mobile 版本一致，避免工具链与库版本错配。
+          # Konsisten dengan versi x/mobile yang di-pin di core/go.mod untuk menghindari ketidakcocokan antara toolchain dan library.
           go install golang.org/x/mobile/cmd/gomobile@v0.0.0-20261011034528-197770444867
           gomobile init
           cd sdk/bindings/mobile

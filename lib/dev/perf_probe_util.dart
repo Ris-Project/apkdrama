@@ -8,7 +8,7 @@ import '../models/drama.dart';
 import '../models/playback.dart';
 import 'perf_probe.dart';
 
-/// 计时包装：无论成功失败都把耗时写进日志。
+/// Pembungkus penghitungan waktu: sukses maupun gagal durasinya ditulis ke log.
 Future<T> timed<T>(
   PerfLog out,
   String name,
@@ -23,7 +23,7 @@ Future<T> timed<T>(
   }
 }
 
-/// 后完成者明显慢于先完成者时判为串行（并发时两者应接近）。
+/// Saat penyelesai belakangan jelas lebih lambat dari yang dulu dinilai serial (saat paralel keduanya harusnya berdekatan).
 bool looksSerialized(int a, int b) {
   if (a < 0 || b < 0) {
     return false;
@@ -33,7 +33,7 @@ bool looksSerialized(int a, int b) {
   return min > 0 && max > min * 3 ~/ 2;
 }
 
-/// 优先取短剧频道的封面集合；拿不到时退回刚解析那部剧的单张封面。
+/// Prioritas mengambil koleksi sampul kanal drama pendek; bila tidak didapat fallback ke satu sampul drama yang baru di-resolve.
 Future<List<String>> coverUrls(
   OpenhongguoClient client,
   SdkCatalogRepository catalog,
@@ -48,7 +48,7 @@ Future<List<String>> coverUrls(
       }
     }
   } catch (_) {
-    // 频道未接入时走下面的单张回退。
+    // Saat saluran belum terhubung, gunakan fallback tunggal di bawah ini.
   }
   if (urls.isEmpty) {
     try {
@@ -57,7 +57,7 @@ Future<List<String>> coverUrls(
         urls.add(series.coverUrl);
       }
     } catch (_) {
-      // 无封面可用，跳过封面阶段。
+      // Tidak ada cover yang tersedia, lewati tahap cover.
     }
   }
   return urls;
@@ -79,16 +79,16 @@ String streamUrl(PlaybackBundle bundle) {
   return '';
 }
 
-/// 本进程累计 CPU 时间（毫秒），两次采样之差 ÷ 墙钟即平均占用核数百分比。
+/// Total waktu CPU kumulatif proses ini (milidetik), selisih dua sampling ÷ wall clock = persentase rata-rata pemakaian core.
 Future<int> processCpuMs() async {
   try {
     final ProcessResult result = await Process.run('powershell', <String>[
       '-NoProfile',
       '-Command',
-      // $pid 由 Dart 侧插值成真实进程号后拼进命令，PowerShell 收到的已是数字。
+      // $pid akan disisipkan oleh Dart dengan nomor proses asli dan digabungkan ke perintah, PowerShell sudah menerima angka.
       '(Get-Process -Id $pid).TotalProcessorTime.TotalMilliseconds',
     ]);
-    // TotalProcessorTime.TotalMilliseconds 是小数，直接 int.parse 会失败。
+    // TotalProcessorTime.TotalMilliseconds adalah desimal, langsung menggunakan int.parse akan gagal.
     return double.tryParse((result.stdout as String).trim())?.round() ?? -1;
   } catch (_) {
     return -1;

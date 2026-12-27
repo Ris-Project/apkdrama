@@ -8,7 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 本仓库某个 tag 下的 Release 资产地址（真实 API 返回的就是这个形态）。
+/// Alamat aset Release di bawah satu tag repo ini (betul-betul bentuk yang dikembalikan API nyata).
 String gh(String tag, String name) =>
     'https://github.com/Ris-Project/apkdrama/releases/download/$tag/$name';
 
@@ -32,9 +32,9 @@ void main() {
     await server.close(force: true);
   });
 
-  // Linux 早期整体禁用应用内更新；现在与桌面其余两个平台一样走检查，
-  // 只是资产后缀换成 tar.gz。这里同时盯住「不再短路」和「挑对资产」。
-  test('Linux 会请求 Release 并挑出 linux-x64 tar.gz', () async {
+  // Linux awalnya menonaktifkan pembaruan dalam aplikasi; sekarang sama dengan dua platform desktop lainnya untuk memeriksa pembaruan.
+  // Hanya ganti ekstensi aset menjadi tar.gz. Sambil itu, perhatikan "jangan singkat" dan "pilih aset yang tepat".
+  test('Linux meminta Release dan memilih linux-x64 tar.gz', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.linux;
     try {
       int requests = 0;
@@ -59,7 +59,7 @@ void main() {
                 'ApexDrama-1.5.1-windows-x64-setup.exe',
               ),
             },
-            // 源码包也是 tar.gz，宽松匹配会挑错：必须认 linux-x64。
+            // Paket sumber juga tar.gz, pencocokan longgar akan memilih yang salah: harus mengenali linux-x64.
             <String, String>{
               'name': 'ApexDrama-1.5.1-source.tar.gz',
               'browser_download_url': gh(
@@ -95,14 +95,14 @@ void main() {
         info?.downloadUrl,
         gh('v1.5.1', 'ApexDrama-1.5.1-linux-x64.tar.gz'),
       );
-      // 只取被选中那份资产的摘要，且归一成小写十六进制。
+      // Hambil ringkasan dari aset yang dipilih saja, dan normalisasi ke huruf kecil heksadesimal.
       expect(info?.sha256, apkDigest.substring(7));
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
   });
 
-  test('clearCache 清掉两通道全部检查缓存，保留通道偏好与镜像测速缓存', () async {
+  test('clearCache menghapus cache cek kedua kanal, mempertahankan preferensi kanal dan cache speedtest mirror', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{
       'update.checkedAt': 1,
       'update.version': '1.8.0',
@@ -147,7 +147,7 @@ void main() {
     expect(prefs.getInt('update.mirrorProbedAt'), 1);
   });
 
-  test('Linux 缺少 linux-x64 资产时回退 Release 页面', () async {
+  test('Linux kekurangan aset linux-x64 fallback ke halaman Release', () async {
     server.listen((HttpRequest request) {
       final String body = jsonEncode(<String, dynamic>{
         'tag_name': 'v1.5.1',
@@ -181,7 +181,7 @@ void main() {
     );
   });
 
-  test('API 失败时从 updates.json 兜底并拼出下载地址', () async {
+  test('API gagal fallback dari updates.json dan menyusun alamat unduhan', () async {
     server.listen((HttpRequest request) {
       if (request.uri.path == '/latest') {
         request.response.statusCode = HttpStatus.internalServerError;
@@ -225,7 +225,7 @@ void main() {
     );
   });
 
-  test('清单兜底时按 Linux 命名拼出 tar.gz 地址', () async {
+  test('Saat manifest fallback menyusun alamat tar.gz menurut penamaan Linux', () async {
     server.listen((HttpRequest request) {
       if (request.uri.path == '/latest') {
         request.response.statusCode = HttpStatus.internalServerError;
@@ -257,7 +257,7 @@ void main() {
     );
   });
 
-  test('清单可达但已是最新时返回 null，不抛限流错误', () async {
+  test('Manifest terjangkau tapi sudah terbaru mengembalikan null, tanpa melempar error rate limit', () async {
     server.listen((HttpRequest request) {
       if (request.uri.path == '/latest') {
         request.response.statusCode = HttpStatus.forbidden;
@@ -283,7 +283,7 @@ void main() {
     expect(info, isNull);
   });
 
-  test('高版本写下的「已是最新」缓存不会短路低版本的检查', () async {
+  test('Cache "sudah terbaru" yang ditulis versi tinggi tidak me-shorcut cek versi rendah', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{
       'update.checkedAt': DateTime.now().millisecondsSinceEpoch,
       'update.version': '1.5.0',
@@ -310,8 +310,8 @@ void main() {
       request.response.close();
     });
 
-    // 1.4.0 不应被 1.5.0 写下的「已是最新」标记挡住，应重新检查并
-    // 发现 1.5.0。
+    // 1.4.0 tidak boleh dihalangi oleh tanda 'Sudah Terbaru' yang ditulis 1.5.0, harus diperiksa ulang dan
+    // Temukan versi 1.5.0.
     final UpdateInfo? info = await UpdateService.check(
       '1.4.0',
       apiUrl: '$base/latest',
@@ -320,7 +320,7 @@ void main() {
     expect(info?.version, '1.5.0');
   });
 
-  group('下载地址白名单', () {
+  group('Whitelist alamat unduhan', () {
     Map<String, dynamic> asset(
       String name,
       String url, {
@@ -352,18 +352,18 @@ void main() {
       );
     }
 
-    test('资产地址不在本仓库该版本的 Release 路径下时回退发布页', () async {
+    test('Alamat aset di luar path Release versi tersebut di repo ini fallback ke halaman rilis', () async {
       final UpdateInfo? info = await checkAssets(<Map<String, dynamic>>[
         asset('ApexDrama-v1.5.1-arm64-v8a.apk', 'https://example.com/a.apk'),
       ]);
       expect(info?.downloadUrl, releasePage);
-      // 发布页不是安装包，不能带着别处的摘要去当校验依据。
+      // Halaman rilis bukan paket instalasi, tidak bisa menggunakan ringkasan dari tempat lain sebagai dasar verifikasi.
       expect(info?.sha256, isNull);
     });
 
-    test('别的仓库、别的版本、明文 http、别的 Release 分支都不认', () async {
+    test('Repo lain, versi lain, http plaintext, branch Release lain semuanya tidak dikenali', () async {
       const String name = 'ApexDrama-v1.5.1-arm64-v8a.apk';
-      // 同一个服务端只能挂一次监听：每次请求回当前这一条地址。
+      // Hanya satu pendengar yang bisa dipasang pada server yang sama: setiap permintaan akan kembali ke alamat saat ini.
       String current = '';
       server.listen((HttpRequest request) {
         final String body = jsonEncode(<String, dynamic>{
@@ -396,7 +396,7 @@ void main() {
       }
     });
 
-    test('缓存里的 downloadUrl 不合规时不吃缓存，重新检查', () async {
+    test('downloadUrl di cache tidak patuh: cache diabaikan, cek ulang', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{
         'update.checkedAt': DateTime.now().millisecondsSinceEpoch,
         'update.version': '1.5.1',
@@ -428,7 +428,7 @@ void main() {
       expect(info?.downloadUrl, url);
     });
 
-    test('digest 随更新信息写进缓存，窗口内复用', () async {
+    test('digest ditulis ke cache bersama info pembaruan, dipakai ulang dalam jendela waktu', () async {
       final String url = gh('v1.5.1', 'ApexDrama-v1.5.1-arm64-v8a.apk');
       final UpdateInfo? first = await checkAssets(<Map<String, dynamic>>[
         asset('ApexDrama-v1.5.1-arm64-v8a.apk', url),
@@ -437,7 +437,7 @@ void main() {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('update.sha256'), apkDigest.substring(7));
 
-      // 服务端关掉后仍能拿到同一份结果，说明走的是缓存，且摘要没丢。
+      // Jika server dimatikan namun hasilnya tetap sama, ini menunjukkan penggunaan cache dan ringkisan tidak hilang.
       await server.close(force: true);
       final UpdateInfo? cached = await UpdateService.check(
         '1.5.0',
@@ -449,7 +449,7 @@ void main() {
       expect(cached?.sha256, apkDigest.substring(7));
     });
 
-    test('清单里的 downloads 指向别处时忽略，按命名规则拼装', () async {
+    test('downloads di manifest menunjuk ke tempat lain: diabaikan, disusun menurut aturan penamaan', () async {
       server.listen((HttpRequest request) {
         if (request.uri.path == '/latest') {
           request.response.statusCode = HttpStatus.forbidden;
@@ -482,11 +482,11 @@ void main() {
         info?.downloadUrl,
         gh('v1.5.1', 'ApexDrama-1.5.1-linux-x64.tar.gz'),
       );
-      // 清单没有摘要：这条路径只能靠下载器的两家一致来把关。
+      // Manifest tidak ada digest: path ini hanya bisa di-check oleh kedua downloader yang konsisten.
       expect(info?.sha256, isNull);
     });
 
-    test('清单里的 downloads 是本仓库该版本资产时沿用', () async {
+    test('downloads di manifest adalah aset versi tersebut di repo ini: dipakai', () async {
       final String url = gh('v1.5.1', 'ApexDrama-1.5.1-linux-x64.tar.gz');
       server.listen((HttpRequest request) {
         if (request.uri.path == '/latest') {
@@ -518,7 +518,7 @@ void main() {
     });
   });
 
-  test('API 与清单都失败时抛出 UpdateException', () async {
+  test('API dan manifest sama-sama gagal melempar UpdateException', () async {
     server.listen((HttpRequest request) {
       request.response.statusCode = HttpStatus.internalServerError;
       request.response.close();
@@ -557,7 +557,7 @@ void main() {
       ],
     };
 
-    test('列表乱序时挑版本号最大的条目并标记 isPrerelease', () async {
+    test('Daftar tak berurut memilih entri dengan nomor versi terbesar dan menandai isPrerelease', () async {
       server.listen((HttpRequest request) {
         expect(request.uri.path, '/releases');
         final String body = jsonEncode(<dynamic>[
@@ -586,7 +586,7 @@ void main() {
       expect(info!.version, '1.8.3');
       expect(info.isPrerelease, isTrue);
       expect(info.notes, '## 尝鲜');
-      // 列表接口的资产同样带 digest。
+      // Aset dari API daftar juga memiliki digest.
       expect(
         info.downloadUrl,
         gh('v1.8.3', 'ApexDrama-v1.8.3-arm64-v8a.apk'),
@@ -594,7 +594,7 @@ void main() {
       expect(info.sha256, apkDigest.substring(7));
     });
 
-    test('最大版本不比当前新时返回 null', () async {
+    test('Versi terbesar tidak lebih baru dari saat ini mengembalikan null', () async {
       server.listen((HttpRequest request) {
         final String body = jsonEncode(<dynamic>[release('v1.8.0')]);
         request.response
@@ -614,7 +614,7 @@ void main() {
       expect(info, isNull);
     });
 
-    test('列表 API 失败时回落稳定清单路径', () async {
+    test('API daftar gagal fallback ke jalur manifest stabil', () async {
       server.listen((HttpRequest request) {
         if (request.uri.path == '/releases') {
           request.response.statusCode = HttpStatus.internalServerError;
@@ -644,9 +644,9 @@ void main() {
       expect(info.isPrerelease, isFalse);
     });
 
-    test('预发布通道与稳定通道缓存互不串味', () async {
-      // 预发布通道先查到 1.8.3 写缓存；随后稳定通道同窗口内检查，
-      // 不能命中预发布缓存误报 1.8.3。
+    test('Cache kanal pra-rilis dan kanal stabil tidak saling tercampur', () async {
+      // Pre-release channel cari 1.8.3 dulu; stable channel cek di window yang sama,
+      // Tidak bisa menyebabkan cache pra-rilis salah melaporkan 1.8.3.
       server.listen((HttpRequest request) {
         if (request.uri.path == '/releases') {
           final String body = jsonEncode(<dynamic>[
@@ -682,7 +682,7 @@ void main() {
       );
     });
 
-    test('列表为空时回落稳定清单路径', () async {
+    test('Daftar kosong fallback ke jalur manifest stabil', () async {
       server.listen((HttpRequest request) {
         if (request.uri.path == '/releases') {
           request.response
@@ -711,7 +711,7 @@ void main() {
       expect(info?.version, '1.8.2');
     });
 
-    test('资产不匹配回退到该预发布版本自己的 Release 页而不是 latest', () async {
+    test('Aset tidak cocok fallback ke halaman Release milik pra-rilis itu sendiri, bukan latest', () async {
       server.listen((HttpRequest request) {
         final Map<String, dynamic> entry = release('v1.8.3', prerelease: true);
         entry['assets'] = <dynamic>[];
@@ -736,7 +736,7 @@ void main() {
       );
     });
 
-    test('tag 非纯数字版本的条目不参与挑选', () async {
+    test('Entri dengan tag bukan versi angka murni tidak ikut pemilihan', () async {
       server.listen((HttpRequest request) {
         final String body = jsonEncode(<dynamic>[
           release('v1.8.2'),
@@ -760,7 +760,7 @@ void main() {
     });
   });
 
-  group('macOS 资产筛选', () {
+  group('Penyaringan aset macOS', () {
     const String releasePage =
         'https://github.com/Ris-Project/apkdrama/releases/latest';
 
@@ -769,7 +769,7 @@ void main() {
       'browser_download_url': 'https://example.com/$name',
     };
 
-    test('优先挑名称含 macos 的 zip', () {
+    test('Prioritas memilih zip dengan nama mengandung macos', () {
       final String url = UpdateService.pickMacosAssetUrlForTest(<dynamic>[
         asset('ApexDrama-1.6.1-windows-x64.zip'),
         asset('ApexDrama-1.6.1-macos-universal.zip'),
@@ -778,7 +778,7 @@ void main() {
       expect(url, 'https://example.com/ApexDrama-1.6.1-macos-universal.zip');
     });
 
-    test('只有 Windows zip 时回退 release 页面，不能把 Windows 包给 macOS', () {
+    test('Hanya ada zip Windows fallback ke halaman release, paket Windows tidak boleh diberikan ke macOS', () {
       final String url = UpdateService.pickMacosAssetUrlForTest(<dynamic>[
         asset('ApexDrama-1.6.1-windows-x64.zip'),
         asset('ApexDrama-v1.6.1-arm64-v8a.apk'),
@@ -786,7 +786,7 @@ void main() {
       expect(url, releasePage);
     });
 
-    test('没有 zip 时回退 release 页面', () {
+    test('Tanpa zip fallback ke halaman release', () {
       final String url = UpdateService.pickMacosAssetUrlForTest(<dynamic>[
         asset('ApexDrama-v1.6.1-arm64-v8a.apk'),
       ]);
@@ -794,7 +794,7 @@ void main() {
     });
   });
 
-  group('iOS 资产筛选', () {
+  group('Penyaringan aset iOS', () {
     const String releasePage =
         'https://github.com/Ris-Project/apkdrama/releases/latest';
 
@@ -803,7 +803,7 @@ void main() {
       'browser_download_url': 'https://example.com/$name',
     };
 
-    test('优先挑名称含 ios 的 ipa', () {
+    test('Prioritas memilih ipa dengan nama mengandung ios', () {
       final String url = UpdateService.pickIosAssetUrlForTest(<dynamic>[
         asset('ApexDrama-v1.6.1-arm64-v8a.apk'),
         asset('ApexDrama-1.6.1-macos-universal.zip'),
@@ -812,7 +812,7 @@ void main() {
       expect(url, 'https://example.com/ApexDrama-1.6.1_ios_unsigned.ipa');
     });
 
-    test('只有 APK 时回退 release 页面，不能把 APK 给 iOS', () {
+    test('Hanya ada APK fallback ke halaman release, APK tidak boleh diberikan ke iOS', () {
       final String url = UpdateService.pickIosAssetUrlForTest(<dynamic>[
         asset('ApexDrama-v1.6.1-arm64-v8a.apk'),
         asset('ApexDrama-1.6.1-windows-x64-setup.exe'),
@@ -821,13 +821,13 @@ void main() {
     });
   });
 
-  group('Windows 资产筛选', () {
+  group('Penyaringan aset Windows', () {
     Map<String, String> asset(String name) => <String, String>{
       'name': name,
       'browser_download_url': 'https://example.com/$name',
     };
 
-    test('zip 在前也优先挑 setup.exe 安装器', () {
+    test('Zip di depan pun tetap memprioritaskan memilih installer setup.exe', () {
       final String url = UpdateService.pickWindowsAssetUrlForTest(<dynamic>[
         asset('ApexDrama-1.6.1-windows-x64.zip'),
         asset('ApexDrama-1.6.1-windows-x64-setup.exe'),
@@ -838,7 +838,7 @@ void main() {
       );
     });
 
-    test('没有安装器时回退 windows-x64 便携 zip', () {
+    test('Tanpa installer fallback ke portable zip windows-x64', () {
       final String url = UpdateService.pickWindowsAssetUrlForTest(<dynamic>[
         asset('ApexDrama-1.6.1-windows-x64.zip'),
         asset('ApexDrama-1.6.1-macos-universal.zip'),
@@ -847,7 +847,7 @@ void main() {
     });
   });
 
-  group('Android 资产筛选与 ABI', () {
+  group('Penyaringan aset Android dan ABI', () {
     const String releasePage =
         'https://github.com/Ris-Project/apkdrama/releases/latest';
 
@@ -856,7 +856,7 @@ void main() {
       'browser_download_url': 'https://example.com/$name',
     };
 
-    test('arm64 设备优先 arm64 包', () {
+    test('Perangkat arm64 prioritas paket arm64', () {
       final String url = UpdateService.pickAndroidApkUrlForTest(<dynamic>[
         asset('ApexDrama-v1.6.1-armeabi-v7a.apk'),
         asset('ApexDrama-v1.6.1-arm64-v8a.apk'),
@@ -864,14 +864,14 @@ void main() {
       expect(url, 'https://example.com/ApexDrama-v1.6.1-arm64-v8a.apk');
     });
 
-    test('arm64 设备没有 arm64 包时回退 armeabi 包（可兼容运行）', () {
+    test('Perangkat arm64 tanpa paket arm64 fallback ke paket armeabi (bisa berjalan kompatibel)', () {
       final String url = UpdateService.pickAndroidApkUrlForTest(<dynamic>[
         asset('ApexDrama-v1.6.1-armeabi-v7a.apk'),
       ], abiToken: 'arm64-v8a');
       expect(url, 'https://example.com/ApexDrama-v1.6.1-armeabi-v7a.apk');
     });
 
-    test('armeabi 设备优先 armeabi 包', () {
+    test('Perangkat armeabi prioritas paket armeabi', () {
       final String url = UpdateService.pickAndroidApkUrlForTest(<dynamic>[
         asset('ApexDrama-v1.6.1-arm64-v8a.apk'),
         asset('ApexDrama-v1.6.1-armeabi-v7a.apk'),
@@ -879,14 +879,14 @@ void main() {
       expect(url, 'https://example.com/ApexDrama-v1.6.1-armeabi-v7a.apk');
     });
 
-    test('armeabi 设备只有 arm64 包时回退 release 页面，绝不给装不上的包', () {
+    test('Perangkat armeabi hanya ada paket arm64 fallback ke halaman release, sama sekali tidak memberikan paket yang tak bisa terinstal', () {
       final String url = UpdateService.pickAndroidApkUrlForTest(<dynamic>[
         asset('ApexDrama-v1.6.1-arm64-v8a.apk'),
       ], abiToken: 'armeabi-v7a');
       expect(url, releasePage);
     });
 
-    test('ABI 未知时保持旧行为：优先 arm64', () {
+    test('ABI tidak diketahui mempertahankan perilaku lama: prioritas arm64', () {
       final String url = UpdateService.pickAndroidApkUrlForTest(<dynamic>[
         asset('ApexDrama-v1.6.1-armeabi-v7a.apk'),
         asset('ApexDrama-v1.6.1-arm64-v8a.apk'),

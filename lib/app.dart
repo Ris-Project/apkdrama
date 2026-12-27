@@ -26,8 +26,8 @@ class ApexApp extends StatelessWidget {
         // SnackBar "tersimpan ke galeri HP" dari lapisan layanan unduhan
         // tanpa BuildContext: satu messenger global untuk seluruh app.
         scaffoldMessengerKey: galleryMessengerKey,
-        // 桌面默认不允许鼠标拖动列表（横向列表在 Windows 上因此完全
-        // 滑不动，如详情页季选择行）；放开鼠标拖拽，移动端无感。
+        // Desktop tidak default izin drag list (list horizontal di Windows jadi tidak
+        // Tidak bisa scroll, misal bar pemilihan musim di halaman detail); lepas drag mouse, mobile tidak terasa.
         scrollBehavior: const MaterialScrollBehavior().copyWith(
           dragDevices: <PointerDeviceKind>{
             PointerDeviceKind.touch,
@@ -37,11 +37,11 @@ class ApexApp extends StatelessWidget {
           },
         ),
         navigatorObservers: <NavigatorObserver>[routeObserver],
-        // 统一绘制焦点评标：这套界面按触屏设计，InkWell 的焦点高亮会被
-        // 不透明封面图盖住，远程操作时完全看不出当前在哪。
-        // 旋转画面包在最外层（含 Navigator）：根导航器的弹层要一起转。
+        // Gambar indikator fokus secara konsisten: UI ini dirancang untuk layar sentuh, highlight fokus dari InkWell akan
+        // cover gambar tidak transparan menutupi, remote control tidak bisa melihat episode yang sedang diputar.
+        // Rotasi layar diluar paling luar (termasuk Navigator): lapisan pop-up dari root navigator harus ikut diputar.
         builder: (BuildContext context, Widget? child) => ScreenRotationScope(
-          // 只有安卓需要伪横屏的安全区轮转；桌面/iOS 维持原样（issue #160）。
+          // Hanya Android yang membutuhkan rotasi safe area untuk mode pseudo-landscape; desktop/iOS tetap aslinya (issue #160).
           rotateInsets:
               !kIsWeb && defaultTargetPlatform == TargetPlatform.android,
           child: FocusRingOverlay(child: child ?? const SizedBox.shrink()),

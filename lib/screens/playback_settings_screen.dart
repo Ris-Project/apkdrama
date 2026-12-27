@@ -17,7 +17,7 @@ import '../widgets/page_layout.dart';
 import '../widgets/setting_tile.dart';
 import '../widgets/settings_group.dart';
 
-/// 打开「播放设置」页（设置页入口）。
+/// Membuka halaman "Setelan Pemutar" (pintu masuk halaman setelan).
 Future<void> openPlaybackSettings(BuildContext context) {
   return Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -26,10 +26,10 @@ Future<void> openPlaybackSettings(BuildContext context) {
   );
 }
 
-/// 播放设置：把播放页里分散的手势 / 弹层开关集中到设置页。
+/// Setelan pemutar: mengumpulkan toggle gestur / overlay yang tersebar di halaman putar ke halaman setelan.
 ///
-/// 全部走 `app_state` 的全局 notifier（与播放页同一份），改动即时生效
-/// 并在下次启动沿用；不在这里复制播放页的运行时状态。
+/// Semuanya lewat global notifier di `app_state` (file yang sama dengan halaman putar), perubahan langsung efektif
+/// dan dipakai lagi saat start berikutnya; status runtime halaman putar tidak diduplikasi di sini.
 class PlaybackSettingsScreen extends StatefulWidget {
   const PlaybackSettingsScreen({super.key});
 
@@ -38,7 +38,7 @@ class PlaybackSettingsScreen extends StatefulWidget {
 }
 
 class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
-  /// 桌面预加载开关是普通全局布尔（播放页直接读），本地留一份用于重绘。
+  /// Switch pramuat desktop adalah boolean global biasa (dibaca langsung di halaman pemutaran), menyimpan salinan lokal untuk redrawing.
   bool _preloadEnabled = windowsPreloadEnabled;
 
   @override
@@ -90,8 +90,8 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                               );
                             },
                       ),
-                      // 竖屏单击行为只在手机端生效，桌面展示会误导
-                      // （与下一集预加载的 Windows-only 同一约定）。
+                      // Klik sekali di mode potret hanya berfungsi di ponsel, tampilan desktop akan menyesatkan
+                      // (sama dengan pramuat episode berikutnya yang hanya untuk Windows).
                       if (Platform.isAndroid || Platform.isIOS)
                         ValueListenableBuilder<PortraitControlsMode>(
                           valueListenable: portraitControlsModeNotifier,
@@ -135,7 +135,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  // 下一集预加载只在桌面播放链路生效，移动端展示会误导。
+                  // Pramuat episode berikutnya hanya berlaku untuk desktop, menampilkan di seluler akan menyesatkan.
                   if (Platform.isWindows) ...<Widget>[
                     const SizedBox(height: 16),
                     const SettingsSectionTitle(text: 'Gambar & Performa'),
@@ -158,9 +158,9 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                       ],
                     ),
                   ],
-                  // 老板键只在桌面窗口体系成立（全局热键 + 隐藏窗口），
-                  // 移动端没有窗口可藏，展示会误导。用 defaultTargetPlatform
-                  // 与播放页判定一致，widget 测试可覆盖为桌面。
+                  // Boss key hanya berlaku di sistem jendela desktop (hotkey global + sembunyikan jendela),
+                  // Perangkat seluler tidak ada jendela yang bisa disembunyikan, menampilkan akan menyesatkan. Gunakan defaultTargetPlatform
+                  // Konsisten dengan penentian halaman pemutaran, widget tes dapat diatur ke desktop.
                   if (defaultTargetPlatform == TargetPlatform.windows ||
                       defaultTargetPlatform == TargetPlatform.macOS ||
                       defaultTargetPlatform == TargetPlatform.linux) ...<Widget>[
@@ -245,10 +245,10 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                       ),
                     ),
                   ],
-                  // 视频兼容输出只在 Android 上有意义（issue #150）：
-                  // 桌面与 iOS 没有该引擎分支的适用场景，展示只会误导。
-                  // 用 defaultTargetPlatform 与视频输出层口径一致；
-                  // widget 测试默认报 Android，开关交互可测。
+                  // Kompatibilitas output video hanya bermakna di Android (issue #150):
+                  // Desktop dan iOS tidak memiliki skenario yang berlaku untuk cabang mesin ini, menampilkan akan menyesatkan.
+                  // Gunakan defaultTargetPlatform konsisten dengan lapisan output video;
+                  // Widget tes default melaporkan Android, interaksi saklar dapat diuji.
                   if (defaultTargetPlatform == TargetPlatform.android) ...<
                     Widget
                   >[
@@ -354,7 +354,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
   }
 }
 
-/// 倍速文案：整数档显示 `1x`，半档显示 `0.75x`。
+/// Teks kecepatan: tingkat bulat tampil `1x`, tingkat setengah tampil `0.75x`.
 String _rateText(double rate) {
   final String text = rate == rate.roundToDouble()
       ? rate.toStringAsFixed(0)
@@ -362,7 +362,7 @@ String _rateText(double rate) {
   return '${text}x';
 }
 
-/// 弹幕偏好：开关 + 字号 / 速度 / 位置（与播放页面板同一份数据）。
+/// Preferensi danmaku: toggle + ukuran font / kecepatan / posisi (satu file data dengan panel halaman putar).
 class _DanmakuPrefsGroup extends StatelessWidget {
   const _DanmakuPrefsGroup();
 
@@ -450,7 +450,7 @@ class _PrefLabel extends StatelessWidget {
   }
 }
 
-/// 等宽档位行：设置页用主题色，不复用播放页的深色档位样式。
+/// Baris tingkat selebar sama: halaman setelan memakai warna tema, tidak reuse gaya tingkat gelap halaman putar.
 class _ChoiceRow<T> extends StatelessWidget {
   const _ChoiceRow({
     required this.choices,
@@ -536,7 +536,7 @@ class _ChoiceButton extends StatelessWidget {
   }
 }
 
-/// 单选弹层：点选即回调并关闭。
+/// Overlay pilihan tunggal: memilih langsung callback dan menutup.
 Future<void> _pickOption<T>(
   BuildContext context, {
   required String title,

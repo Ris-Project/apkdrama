@@ -2,16 +2,16 @@ import 'dart:typed_data';
 
 import 'package:apexduanju/services/dlna/cenc/aes_ctr.dart';
 
-/// 测试用：手工构造一份 CENC 加密的 MP4（与 guoapp 的 Go 测试同构）。
+/// Untuk test: menyusun manual satu MP4 terenkripsi CENC (isomorf dengan test Go guoapp).
 ///
-/// [spans] 为 null 表示整帧加密，否则每个样本给一组子样本区间。
-/// 返回（加密文件, 解密后应有的媒体区明文, mdat 负载起始偏移）。
+/// [spans] null berarti seluruh frame terenkripsi, jika tidak setiap sampel diberi satu set rentang subsampel.
+/// Mengembalikan (file terenkripsi, plaintext area media yang seharusnya setelah dekripsi, offset awal payload mdat).
 ({Uint8List file, Uint8List plain, int media}) cencTestFile(
   List<int> key,
   List<List<int>>? spans, {
   List<int> chunkOffsets = const <int>[0, 0],
 
-  /// 追加在 moov 直接子级的多余盒子（例如 pssh）。
+  /// Kotak tambahan yang berada di bawah turunan langsung moov (misalnya pssh).
   List<int> moovTail = const <int>[],
 }) {
   const List<int> sizes = <int>[40, 33, 50];

@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 import 'lan_http.dart';
 
 
-/// DLNA 控制失败：网络错误、非 2xx、SOAP Fault 都归一到这里。
+/// Kegagalan kontrol DLNA: error jaringan, non-2xx, SOAP Fault semuanya dinormalisasi ke sini.
 class DlnaException implements Exception {
   const DlnaException(this.message, {this.statusCode = 0});
 
@@ -17,7 +17,7 @@ class DlnaException implements Exception {
   String toString() => 'DlnaException($statusCode): $message';
 }
 
-/// 投屏控制端需要的那几个动作；实现可以是 SOAP，也可以是测试里的假对象。
+/// Beberapa aksi yang dibutuhkan sisi kontrol screen casting; implementasinya bisa SOAP, juga bisa objek palsu dalam test.
 abstract class CastTransport {
   Future<void> setAvTransportUri({
     required String uri,
@@ -33,18 +33,18 @@ abstract class CastTransport {
 
   Future<void> seek(Duration position);
 
-  /// 返回 PLAYING / PAUSED_PLAYBACK / STOPPED / TRANSITIONING 等。
+  /// Mengembalikan status PLAYING / PAUSED_PLAYBACK / STOPPED / TRANSITIONING dll.
   Future<String> transportState();
 
-  /// 返回设备侧的当前播放位置；读不到返回 null。
+  /// Mengembalikan posisi pemutaran saat ini di perangkat; mengembalikan null jika tidak dapat dibaca.
   Future<Duration?> position();
 
   void close();
 }
 
-/// UPnP AVTransport 的 SOAP 客户端。
+/// Client SOAP untuk UPnP AVTransport.
 ///
-/// 只覆盖投屏需要的动作：设置地址、播放、暂停、停止、跳转、查询状态。
+/// Hanya mencakup aksi yang dibutuhkan screen casting: set alamat, putar, pause, stop, seek, query status.
 class DlnaControl implements CastTransport {
   DlnaControl({
     required this.avTransportUrl,
@@ -58,8 +58,8 @@ class DlnaControl implements CastTransport {
   final http.Client _client;
   static const Duration _timeout = Duration(seconds: 6);
 
-  /// 设定投屏地址并让电视开始缓冲。部分电视收到 URI 后不会自动播放，
-  /// 仍需要再调用 [play]。
+  /// Tetapkan alamat screen casting dan mulai buffering TV. Beberapa TV tidak akan memainkan otomatis setelah menerima URI,
+  /// Masih perlu memanggil [play] lagi.
   @override
   Future<void> setAvTransportUri({
     required String uri,
@@ -133,7 +133,7 @@ class DlnaControl implements CastTransport {
   }
 
   String _decode(http.Response response) =>
-      // 极少数设备按 GBK 返回；中文只用于错误提示，解码失败不致命。
+      // Beberapa perangkat jarang mengembalikan data dalam format GBK; bahasa Mandarin hanya digunakan untuk pesan error, kegagalan decoding tidak fatal.
       utf8.decode(response.bodyBytes, allowMalformed: true);
 
   String? _faultMessage(String body) {
@@ -146,7 +146,7 @@ class DlnaControl implements CastTransport {
   }
 }
 
-/// 组装 SOAP 请求体。参数顺序与传入顺序一致。
+/// Menyusun body permintaan SOAP. Urutan parameter konsisten dengan urutan input.
 String buildSoapEnvelope(String service, String action, Map<String, String> args) {
   final StringBuffer buffer = StringBuffer()
     ..write('<?xml version="1.0" encoding="utf-8"?>')
@@ -162,7 +162,7 @@ String buildSoapEnvelope(String service, String action, Map<String, String> args
   return buffer.toString();
 }
 
-/// DIDL-Lite 元数据：告诉电视这个地址是视频。
+/// Metadata DIDL-Lite: memberi tahu TV bahwa alamat ini adalah video.
 String buildDidlMetadata({
   required String title,
   required String uri,
@@ -186,7 +186,7 @@ String xmlEscape(String value) => value
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&apos;');
 
-/// DLNA 使用 `HH:MM:SS`（时位不受 24 小时限制）。
+/// DLNA memakai `HH:MM:SS` (posisi jam tidak dibatasi 24 jam).
 String formatDlnaTime(Duration value) {
   final int total = value.inSeconds.clamp(0, 359999);
   final int hours = total ~/ 3600;
@@ -196,7 +196,7 @@ String formatDlnaTime(Duration value) {
   return '${two(hours)}:${two(minutes)}:${two(seconds)}';
 }
 
-/// 解析 `HH:MM:SS` / `H:MM:SS` / `MM:SS`；非法输入（含 `NOT_IMPLEMENTED`）返回 null。
+/// Mem-parse `HH:MM:SS` / `H:MM:SS` / `MM:SS`; input ilegal (termasuk `NOT_IMPLEMENTED`) mengembalikan null.
 Duration? parseDlnaTime(String value) {
   final List<String> chunks = value.trim().split(':');
   if (chunks.length < 2 || chunks.length > 3) {

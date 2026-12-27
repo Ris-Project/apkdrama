@@ -10,16 +10,16 @@ import 'update_in_app.dart';
 import 'update_notes.dart';
 import 'update_service.dart';
 
-/// 检查更新并按需弹窗。设置页 / 「我的」页共用（带反馈提示），启动时
-/// 走 [silent]：失败、已是最新都静默，只有发现新版才弹窗。
+/// Memeriksa pembaruan dan memunculkan popup sesuai kebutuhan. Dipakai bersama halaman setelan / halaman "Saya" (dengan info masukan), saat start
+/// memakai [silent]: gagal, sudah terbaru semuanya senyap, hanya menemukan versi baru baru popup.
 ///
-/// 弹窗提供两种（iOS 三种）更新方式：
-/// - 直连下载：应用内经国内中转链下载并通过完整性校验（见
-///   [UpdateDownloader] / [UpdateInApp]），拿不到可信的包时回退网页下载；
-/// - 网页下载：打开浏览器到下载页（原行为）。
-/// - iOS 侧载直装：探测到 SideStore / AltStore 已安装时把 IPA 直链
-///   递给它（`<scheme>://install?url=…`），由工具下载、签名、安装；
-///   未安装或地址不是 IPA 直链时不展示该按钮。
+/// Popup menyediakan dua (iOS tiga) cara pembaruan:
+/// - Unduhan koneksi langsung: dari dalam aplikasi lewat rantai relay lokal dan lolos verifikasi integritas (lihat
+///   ([UpdateDownloader] / [UpdateInApp]), saat paket terpercaya tidak didapat fallback ke unduhan web;
+/// - Unduhan web: membuka browser ke halaman unduhan (perilaku lama).
+/// - Sideload langsung di iOS: saat terdeteksi SideStore / AltStore terinstal, tautan langsung IPA
+///   diberikan ke sana (`<scheme>://install?url=…`), alat yang mengunduh, menandatangani, menginstal;
+///   Tidak ditampilkan bila belum terinstal atau alamat bukan tautan langsung IPA.
 class UpdatePrompt {
   const UpdatePrompt._();
 
@@ -64,13 +64,13 @@ class UpdatePrompt {
       }
       return;
     }
-    // macOS 不提供应用内「直连下载」：包是 zip，下载完只能用系统默认程序
-    // 打开（资源管理器定位），而替换正在运行的 .app 需要先杀掉自己再起辅助
-    // 进程——分发场景下不划算。macOS 直接给网页下载，用户自己拖进「应用
-    // 程序」。同时这也绕开了 open_filex 没有 macOS 实现的问题。
-    // iOS 同理不给「直连下载」（应用内下载完也装不上）：包是未签名 IPA，
-    // 只能用 AltStore / SideStore 等工具侧载。检测到工具已安装时改递
-    // 直装 scheme，由工具自己下载、签名、安装；没装则只给网页下载。
+    // macOS tidak menawarkan 'unduh langsung' di dalam aplikasi: paketnya adalah zip, setelah diunduh hanya bisa dibuka dengan program default sistem
+    // Buka (lokasi di file explorer), sedangkan penggantian .app yang berjalan perlu membunuh diri sendiri terlebih dahulu lalu memulai helper
+    // Proses——tidak layak dalam skenario distribusi. macOS beri langsung unduh web, user seret sendiri ke 'Aplikasi
+    // Program'. Ini juga mengatasi masalah open_filex yang tidak memiliki implementasi untuk macOS.
+    // iOS juga tidak memberikan 'unduh langsung' (unduhan di dalam aplikasi juga tidak bisa diinstal): paketnya adalah IPA yang tidak ditandatangani,
+    // Hanya bisa di-side load menggunakan alat seperti AltStore / SideStore. Saat mendeteksi alat sudah terpasang, ubah ke
+    // Scheme instalasi langsung, alat akan mengunduh, menandatangani, dan menginstal sendiri; jika tidak terpasang, hanya berikan unduhan web.
     final bool inAppDownload = !Platform.isMacOS && !Platform.isIOS;
     final String? sideloadScheme = Platform.isIOS
         ? await _detectSideloadScheme()
@@ -82,8 +82,8 @@ class UpdatePrompt {
     if (!context.mounted) {
       return;
     }
-    // 正文里的下载徽章、链接与图片在弹窗里是噪音（弹窗自带下载按钮），
-    // 统一整理成纯文字；整段被摘空时用兜底文案。
+    // Badge unduhan, link, dan gambar di teks utama adalah noise di popup (popup memiliki tombol unduh sendiri),
+    // Satukan menjadi teks murni; gunakan fallback text ketika seluruh bagian kosong.
     final String notes = UpdateNotes.sanitize(update.notes);
     await showDialog<void>(
       context: context,
@@ -143,10 +143,10 @@ class UpdatePrompt {
     );
   }
 
-  /// 探测 iOS 上已安装的侧载工具（SideStore 优先，其次 AltStore）。
-  /// 探测需 Info.plist 的 `LSApplicationQueriesSchemes` 声明这两个
-  /// scheme（见 ios/Runner/Info.plist），未声明时 `canLaunchUrl` 恒假。
-  /// 探测异常（无通道的测试环境等）按未安装处理，不阻断弹窗。
+  /// Deteksi alat side-load yang sudah terpasang di iOS (SideStore diutamakan, kemudian AltStore).
+  /// Deteksi memerlukan deklarasi `LSApplicationQueriesSchemes` di Info.plist untuk kedua skema ini
+  /// scheme (see ios/Runner/Info.plist), if not declared `canLaunchUrl` is always false.
+  /// Tangani deteksi anomali (lingkungan tanpa saluran uji) sebagai belum terpasang, tidak menghambat popup.
   static Future<String?> _detectSideloadScheme() async {
     bool sideStoreInstalled = false;
     bool altStoreInstalled = false;
@@ -166,8 +166,8 @@ class UpdatePrompt {
     );
   }
 
-  /// 两个工具都装了时优先 SideStore：设备端运行，不需要电脑常驻
-  /// AltServer；其次 AltStore；都没装返回 null。
+  /// Jika kedua alat terpasang, utamakan SideStore: berjalan di perangkat, tidak perlu komputer terus-menerus
+  /// AltServer; kemudian AltStore; tidak terinstal kembalikan null.
   static String? pickSideloadScheme({
     required bool sideStoreInstalled,
     required bool altStoreInstalled,
@@ -181,7 +181,7 @@ class UpdatePrompt {
     return null;
   }
 
-  /// 仅测试用：暴露 [pickSideloadScheme]（探测走平台通道，宿主机测不到）。
+  /// Hanya untuk pengujian: ekspos [pickSideloadScheme] (deteksi melalui channel platform, tidak terdeteksi di sisi host).
   @visibleForTesting
   static String? pickSideloadSchemeForTest({
     required bool sideStoreInstalled,
@@ -191,9 +191,9 @@ class UpdatePrompt {
     altStoreInstalled: altStoreInstalled,
   );
 
-  /// 拼侧载工具的直装链接 `<scheme>://install?url=<IPA 直链>`。
-  /// scheme 为空（未探测到工具）或下载地址不是 IPA 直链（如回落到
-  /// Release 页面）时返回 null，由调用方隐藏直装按钮。
+  /// Membuat tautan instalasi langsung alat side-load: `<scheme>://install?url=<IPA tautan langsung>`.
+  /// scheme is empty (tool not detected) or download URL is not direct IPA link (like fallback to
+  /// Saat di halaman Release) kembalikan null, oleh pemanggil untuk menyembunyikan tombol instalasi langsung.
   static String? buildSideloadInstallUrl({
     required String? scheme,
     required String downloadUrl,
@@ -208,15 +208,15 @@ class UpdatePrompt {
     return '$scheme://install?url=${Uri.encodeComponent(downloadUrl)}';
   }
 
-  /// 仅测试用：暴露 [buildSideloadInstallUrl]。
+  /// Hanya untuk pengujian: ekspos [buildSideloadInstallUrl].
   @visibleForTesting
   static String? buildSideloadInstallUrlForTest({
     required String? scheme,
     required String downloadUrl,
   }) => buildSideloadInstallUrl(scheme: scheme, downloadUrl: downloadUrl);
 
-  /// 唤起侧载工具直装：工具自己下载 IPA 并用用户 Apple ID 签名安装，
-  /// 本应用拿不到安装结果。唤起失败回退网页下载。
+  /// Buka alat side-load untuk instalasi langsung: alat mengunduh IPA sendiri dan menandatangani dengan Apple ID pengguna untuk menginstal,
+  /// Aplikasi tidak dapat menerima hasil instalasi. Gagal memanggil fallback ke unduhan web.
   static Future<void> _openSideloadInstall(
     BuildContext context,
     String installUrl,

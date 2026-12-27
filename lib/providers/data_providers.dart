@@ -16,7 +16,7 @@ import '../models/series_detail.dart';
 import '../services/net_diagnostics.dart';
 import 'watch_providers.dart';
 
-/// 数据源模式：SDK 直连 / mock 演示。
+/// Mode sumber data: SDK langsung / demo mock.
 enum DataMode { sdk, mock }
 
 class DataModeNotifier extends Notifier<DataMode> {
@@ -51,8 +51,8 @@ final Provider<CatalogRepository> catalogRepositoryProvider =
   }
 });
 
-/// 观看历史里的剧 id：详情页推荐据此把看过的排到后面。
-/// 数据层不直接依赖 Riverpod，这里把读取方式注入给仓库。
+/// id drama dalam riwayat tontonan: rekomendasi halaman detail berdasarkan itu menaruh yang sudah ditonton ke belakang.
+/// Layer data tidak langsung bergantung Riverpod, di sini cara membaca di-inject ke repository.
 Set<String> _watchedSeriesIds(Ref ref) {
   final WatchStore? store = ref.read(watchStoreProvider).value;
   if (store == null) {
@@ -81,7 +81,7 @@ final Provider<RankRepository> rankRepositoryProvider =
   }
 });
 
-/// 榜单页（按 contentId/boardId 缓存不同 Tab）。
+/// Halaman papan peringkat (cache Tab berbeda menurut contentId/boardId).
 final rankPageProvider = FutureProvider.family<RankPage, List<String>>(
   (Ref ref, List<String> ids) {
     return ref
@@ -90,30 +90,30 @@ final rankPageProvider = FutureProvider.family<RankPage, List<String>>(
   },
 );
 
-/// 搜索首页（热搜 + 猜你想搜）。
+/// Beranda pencarian (pencarian populer + rekomendasi pencarian).
 final searchHomeProvider = FutureProvider<SearchHome>((Ref ref) {
   return ref.watch(catalogRepositoryProvider).searchHome();
 });
 
-/// 搜索联想词（输入变化时 debounce 后调用）。
+/// Kata saran pencarian (dipanggil setelah debounce saat input berubah).
 final suggestProvider =
     FutureProvider.family<List<String>, String>((Ref ref, String prefix) {
   return ref.watch(catalogRepositoryProvider).suggest(prefix);
 });
 
-/// 搜索结果。
+/// Hasil pencarian.
 final searchResultProvider =
     FutureProvider.family<SearchPage, String>((Ref ref, String query) {
   return ref.watch(catalogRepositoryProvider).searchPage(query);
 });
 
-/// Riverpod 3 默认对失败的 provider 指数退避自动重试。目录类接口已有手动
-/// 重试与降级路径，自动重试只会把错误态拖成长时间骨架屏、反复打上游
-/// （issue #111 的「38 分钟 30 多条请求」），这里显式关掉。
+/// Riverpod 3 secara default auto-retry eksponensial untuk provider yang gagal. API kategori sudah punya
+/// jalur retry dan degradasi, auto retry hanya akan menyeret keadaan error menjadi skeleton berkepanjangan, berulang kali memukul upstream
+/// (issue #111 "38 menit 30 lebih permintaan"), di sini dimatikan eksplisit.
 Duration? _noAutoRetry(int retryCount, Object error) => null;
 
-/// 分类筛选面板。[scene] 为体裁 scene（空 / `short_play` / `comic_series`
-/// / `ai_series`）：各 scene 的选项 id 互不通用，按 scene 分别缓存。
+/// Panel filter kategori. [scene] adalah scene genre (kosong / `short_play` / `comic_series`
+/// / `ai_series`): id opsi antar scene tidak saling dipakai bersama, di-cache terpisah per scene.
 final filterPanelProvider =
     FutureProvider.family<List<FilterGroupData>, String>(
   (Ref ref, String scene) {
@@ -122,8 +122,8 @@ final filterPanelProvider =
   retry: _noAutoRetry,
 );
 
-/// 把筛选缓存键还原成 selections：`key=v1,v2;key2=v3`（键与值均按字典序
-/// 排列，由 CategoryScreen._selectionsKey 生成），加载更多时复用同一解析。
+/// Mengurai cache key filter kembali menjadi selections: `key=v1,v2;key2=v3` (kunci dan nilai keduanya urutan leksikografis
+/// susunan, dibuat oleh CategoryScreen._selectionsKey), memuat lebih banyak reuse parse yang sama.
 Map<String, List<String>> filterSelectionsFromKey(String selectionsKey) {
   final Map<String, List<String>> selections = <String, List<String>>{};
   for (final String pair in selectionsKey.split(';')) {
@@ -139,8 +139,8 @@ Map<String, List<String>> filterSelectionsFromKey(String selectionsKey) {
   return selections;
 }
 
-/// 分类筛选结果（ selections 的 key 按字典序拼接作为缓存键 ）：只含第一页，
-/// 下一页由 CategoryScreen 持 cursor 追加加载。
+/// Hasil filter kategori (key selections disambung leksikografis sebagai cache key): hanya berisi halaman pertama,
+/// Halaman berikutnya di-append oleh CategoryScreen dengan cursor.
 final filterResultProvider = FutureProvider.family<DramaPage, String>(
   (Ref ref, String selectionsKey) {
     return ref
@@ -150,33 +150,33 @@ final filterResultProvider = FutureProvider.family<DramaPage, String>(
   retry: _noAutoRetry,
 );
 
-/// 分集失败时的重试：只给两次机会就交回调用方。
+/// Retry saat pembagian episode gagal: hanya dua kali kesempatan lalu diserahkan kembali ke pemanggil.
 ///
-/// 详情页没有单独的分集错误位，失败只会表现为「刚要播放」；而播放前会
-/// 等这个 provider 落地（见 `DramaDetailScreen` 的播放入口），默认的
-/// 长退避重试会让按钮一直停在「正在准备播放…」。两次足够应付抖动，
-/// 真失败则尽快把错误交给用户手动重试。
+/// Halaman detail tidak punya slot error episode terpisah, kegagalan hanya tampak "baru mau memutar"; sebelum memutar akan
+/// menunggu provider ini tersedia (lihat pintu masuk pemutaran `DramaDetailScreen`), default-nya
+/// Retry backoff panjang membuat tombol terus berhenti di "Menyiapkan pemutaran...". Dua kali cukup menangani goyangan,
+/// Gagal sungguhan secepatnya menyerahkan error ke pengguna untuk retry manual.
 Duration? _shortEpisodeRetry(int retryCount, Object error) =>
     retryCount < 2 ? const Duration(milliseconds: 600) : null;
 
-/// 某部短剧的分集列表（mock id 由 mock 仓库处理，真实 id 走 SDK）。
+/// Daftar episode satu drama pendek (id mock ditangani repo mock, id nyata lewat SDK).
 final episodesProvider =
     FutureProvider.family<List<EpisodeInfo>, String>((Ref ref, String seriesId) {
   return ref.watch(playbackRepositoryProvider).episodes(seriesId);
 }, retry: _shortEpisodeRetry);
 
-/// 详情页聚合（完整数据 + 多季 + 相关推荐）。
+/// Agregasi halaman detail (data lengkap + multi-musim + rekomendasi terkait).
 final seriesDetailProvider =
     FutureProvider.family<SeriesDetailData, String>((Ref ref, String seriesId) {
-  // 详情页进出频繁，保留状态避免每次重建都闪一次骨架屏；
-  // 网络数据本身在仓库层还有 10 分钟 TTL 缓存。保留同样时长后自动释放。
+  // Halaman detail sering masuk/keluar, simpan status untuk menghindari skeleton screen berkedip setiap kali dibangun ulang;
+  // Data jaringan sendiri memiliki 10 menit TTL cache di lapisan repositori. Dipekatkan untuk durasi yang sama sebelum dilepaskan.
   final link = ref.keepAlive();
   final Timer timer = Timer(const Duration(minutes: 10), link.close);
   ref.onDispose(timer.cancel);
   return ref.watch(catalogRepositoryProvider).seriesDetail(seriesId);
 });
 
-/// 上新日历（date 为 YYYYMMDD，空取今日）。
+/// Kalender rilis baru (date berformat YYYYMMDD, kosong mengambil hari ini).
 ///
 /// Sama seperti feed beranda: halaman tanggal yang sama di-cache disk
 /// (baris「Pembaruan Terbaru」langsung tampil saat buka app), pembaruan
@@ -209,17 +209,17 @@ final newReleasesProvider = FutureProvider.family<List<Drama>, String>(
   },
 );
 
-/// 首页推荐流的缓存键：频道 + 分页游标。
+/// Cache key feed rekomendasi beranda: kanal + cursor paging.
 ///
-/// 「换一换」改变游标即可让 [homeFeedProvider] 重新取下一页；family 需要
-/// 值相等语义，因此用不可变类而不是拼接字符串。
+/// "Ganti" cukup mengubah kursor agar omeFeedProvider] mengambil halaman berikutnya; family butuh
+/// Semantik kesetaraan nilai, karena itu memakai class immutable bukan menyambung string.
 @immutable
 class HomeFeedKey {
   const HomeFeedKey(this.channelLabel, [this.cursor = '']);
 
   final String channelLabel;
 
-  /// 空串表示第一页。
+  /// String kosong menandai halaman pertama.
   final String cursor;
 
   @override
@@ -236,7 +236,7 @@ class HomeFeedKey {
   String toString() => 'HomeFeedKey($channelLabel, "$cursor")';
 }
 
-/// 首页频道数据；SDK 失败或频道未接入时降级 mock 并标记。
+/// Data kanal beranda; saat SDK gagal atau kanal belum terhubung degradasi mock dan ditandai.
 @immutable
 class HomeFeed {
   const HomeFeed({
@@ -249,7 +249,7 @@ class HomeFeed {
 
   final List<Drama> items;
 
-  /// 下一页游标；空串表示没有下一页（真实数据或降级数据都一样）。
+  /// Kursor halaman berikutnya; string kosong berarti tidak ada halaman berikutnya (data asli atau data fallback sama saja).
   final String cursor;
   final bool hasMore;
   final bool isFallback;
@@ -299,7 +299,7 @@ final homeFeedProvider = FutureProvider.family<HomeFeed, HomeFeedKey>(
         }
         return _toFeed(page);
       }
-      // 服务端应答正常但列表为空也可能与门禁有关，一并留痕。
+      // Respon server normal namun daftar kosong mungkin berkaitan dengan akses gateway, catat juga kasus ini.
       // Ada cache? Tampilkan dulu, jangan langsung jatuh ke demo data.
       if (firstPage) {
         final FeedEntry? cached = await FeedCache.instance
@@ -335,7 +335,7 @@ final homeFeedProvider = FutureProvider.family<HomeFeed, HomeFeedKey>(
         kind: netErrorKindFromApiCode(error.code),
       );
     } on UnsupportedError {
-      // 频道未接入是配置问题而非网络错误，不进日志。
+      // Channel tidak terhubung adalah masalah konfigurasi, bukan error jaringan, tidak di-log.
       return await _fallback(key.channelLabel, 'Channel ini belum tersambung ke data nyata');
     }
   },
@@ -369,9 +369,9 @@ HomeFeed _toFeed(DramaPage page) => HomeFeed(
   hasMore: page.hasMore,
 );
 
-/// 降级到演示数据。只给第一页且标记无下一页：游标属于真实数据源，
-/// 拿它去请求演示数据没有意义；此时「换一换」退回本地轮转。
-/// kind 非空时同步记进诊断日志（issue #89：此前 feed 失败完全无痕）。
+/// degradasi ke data demo. Hanya halaman pertama dan ditandai tanpa halaman berikutnya: cursor milik sumber data nyata,
+/// memakainya meminta data demo tidak ada gunanya; saat itu "Ganti" kembali ke rotasi lokal.
+/// Saat kind tidak kosong juga dicatat ke log diagnostik (issue #89: sebelumnya kegagalan feed benar-benar tanpa jejak).
 Future<HomeFeed> _fallback(
   String channelLabel,
   String reason, {

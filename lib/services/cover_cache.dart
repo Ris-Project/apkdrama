@@ -6,11 +6,11 @@ import 'package:path_provider/path_provider.dart';
 
 import '../models/drama.dart';
 
-/// 封面磁盘缓存：按剧集 ID 建键，重启后直接复用本地文件。
+/// Cache disk sampul: dikunci per ID seri, setelah restart langsung reuse file lokal.
 ///
-/// 键里不带 URL：封面地址带 CDN 签名会变，但图还是同一张。
+/// Kunci tidak membawa URL: alamat sampul dengan signature CDN bisa berubah, tapi gambarnya satu file yang sama.
 class CoverCache {
-  /// 测试用：注入取图函数，完全不触真实缓存。
+  /// Untuk pengujian: sisipkan fungsi ambil gambar, tidak menyentuh cache sama sekali.
   @visibleForTesting
   CoverCache.forTesting(this._fetch) : _real = null;
 
@@ -18,37 +18,37 @@ class CoverCache {
 
   static CoverCache instance = CoverCache._();
 
-  /// 有效期 7 天：封面基本不变，过期后重新下载，失败则沿用旧图。
+  /// Berlaku 7 hari: cover umumnya tidak berubah, setelah kedaluwarsa diunduh ulang, jika gagal gunakan gambar lama.
   static const Duration maxAge = Duration(days: 7);
 
-  /// 最多缓存的张数，超出后淘汰最久未使用的（按张数而非字节）。
+  /// Jumlah maksimal cache, melebihi batas akan menghapus yang belum digunakan terlama (berdasarkan jumlah, bukan byte).
   static const int maxObjects = 1500;
 
   static const String _cacheKey = 'apexDramaCovers';
 
-  /// 非空时完全接管；为 null 时走真实的磁盘缓存。
+  /// Ketika tidak kosong, sepenuhnya mengambil alih; ketika null, gunakan cache disk yang sebenarnya.
   final Stream<File> Function(String url, String key)? _fetch;
 
   BaseCacheManager? _real;
 
-  /// 取出 [drama] 的封面文件：先吐出已有的旧图（若有且未过期则只有这一份），
-  /// 过期或没有缓存时再下载，下载成功后吐出新图并写入缓存。
+  /// Ambil file cover [drama]: keluarkan gambar lama yang sudah ada (jika ada dan belum kedaluwarsa, hanya ini satu-satunya),
+  /// Unduh jika sudah kadaluarsa atau tidak ada cache; setelah berhasil tampilkan gambar baru dan simpan ke cache.
   ///
-  /// 订阅方自行吞掉错误：下载失败不影响已经显示的旧图。
+  /// Subscriber handles error itself: download failure does not affect already displayed old image.
   Stream<File> load(Drama drama) {
     final String key = 'cover:${drama.id}';
     final Stream<File> Function(String url, String key)? fetch = _fetch;
     if (fetch != null) {
       return fetch(drama.coverUrl, key);
     }
-    // 管理器返回的是 package:file 的 File，按路径转成 dart:io 的才能交给 Image.file。
+    // Manajer mengembalikan package:file File, perlu dikonversi ke dart:io File sebelum diberikan ke Image.file.
     return (_real ??= _createManager())
         .getFileStream(drama.coverUrl, key: key)
         .where((FileResponse event) => event is FileInfo)
         .map((FileResponse info) => File((info as FileInfo).file.path));
   }
 
-  /// 清空封面缓存（磁盘）。测试注入的实现不处理。
+  /// Hapus cache cover (disk). Implementasi injeksi pengujian tidak menanganinya.
   Future<void> clear() async {
     if (_fetch != null) {
       return;
@@ -56,7 +56,7 @@ class CoverCache {
     await (_real ??= _createManager()).emptyCache();
   }
 
-  /// 估算封面缓存占用（字节）。统计失败时返回 null。
+  /// estimasi penggunaan cache untuk cover (dalam byte). Mengembalikan null jika statistik gagal.
   Future<int?> sizeBytes() async {
     if (_fetch != null) {
       return null;
@@ -93,8 +93,8 @@ class CoverCache {
   }
 }
 
-/// 把有效期固定为 [CoverCache.maxAge]，不听 CDN 的 Cache-Control：
-/// 对端回 `no-cache` 会导致每次都重下，回超长 max-age 则永远不更新。
+/// Mematikan masa berlaku menjadi [CoverCache.maxAge], tidak mengikuti Cache-Control CDN:
+/// Peer membalas `no-cache` menyebabkan unduh ulang tiap kali, membalas max-age terlalu panjang berarti tak pernah diperbarui.
 class _FixedAgeFileService implements FileService {
   _FixedAgeFileService(this._inner);
 

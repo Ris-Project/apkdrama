@@ -1,218 +1,218 @@
 # AGENTS.md
 
-本文件是本仓库的协作与发版约定，任何自动化 Agent 动手前必须先读。
+File ini adalah kesepakatan kolaborasi dan rilis repo ini, agent otomatis mana pun wajib membaca dulu sebelum mulai.
 
-## 仓库定位（关键）
+## Lokasi Repositori (Krusial)
 
-`Sxuan-Coder/open-apex-drama` 是**唯一主仓**：代码、文档、tag、CI 与 Release 全部在这里完成。
+`Sxuan-Coder/open-apex-drama` adalah **satu-satunya repo utama**: kode, dokumentasi, tag, CI dan Release semuanya selesai di sini.
 
-- 应用内更新读取 `api.github.com/repos/Sxuan-Coder/open-apex-drama/releases/latest`
-  （见 `lib/services/update_service.dart`），**发版必须发在本仓 Release**。
-- 历史私有仓已归档，不再接收代码，也不要再往它发 Release——发错仓库用户收不到更新。
+- Pembaruan dalam aplikasi membaca `api.github.com/repos/Sxuan-Coder/open-apex-drama/releases/latest`
+  (lihat `lib/services/update_service.dart`), **rilis wajib dilakukan di Release repo ini**.
+- Repo privat lama sudah diarsipkan, tidak lagi menerima kode, dan jangan lagi mengirim Release ke sana — salah kirim repo berarti pengguna tidak menerima pembaruan.
 
-## 版本号规则
+## Aturan Nomor Versi
 
 ```
 pubspec.yaml: version: <major>.<minor>.<patch>+<buildNumber>
 buildNumber = major*100 + minor*10 + patch      # 1.1.2 -> 112
 ```
 
-- patch 固定一位数（0–9），满 9 自动进位到 minor：`1.1.9 -> 1.2.0`
-- 用 `tool/bump_version.ps1` 自增，不要手改：
+- patch dipatok satu digit (0-9), penuh 9 otomatis membawa ke minor: `1.1.9 -> 1.2.0`
+- Naikkan dengan `tool/bump_version.ps1`, jangan edit manual:
   ```
   powershell -ExecutionPolicy Bypass -File tool\bump_version.ps1        # patch+1
   powershell -ExecutionPolicy Bypass -File tool\bump_version.ps1 -Version 1.2.0
   ```
-- 该脚本拒绝两位 patch（防止 `1.2.10` 与 `1.3.0` 撞号）
+- Script ini menolak patch dua digit (mencegah `1.2.10` bertabrakan dengan `1.3.0`)
 
-### 注意：分 ABI 打包会加偏移
+### Catatan: packaging per-ABI menambah offset
 
-`flutter build apk --split-per-abi` 会让 APK 的实际 versionCode 变成
-`1000*ABI + 基础码`（arm64 → 2112）。这是历史约定，正常现象。
+`flutter build apk --split-per-abi` membuat versionCode aktual APK menjadi
+`1000*ABI + kode dasar` (arm64 → 2112). Ini konvensi historis, fenomena normal.
 
-**不要**为了"码值正好等于版本数字"改发通用 APK：
-通用包码值 112 低于已安装分 ABI 包的 2000+/4000+，会被判定降级装不上；
-而且通用包 117MB（打进了全 ABI 的 libmpv）。
+**Jangan** mengubah rilis APK universal demi "versionCode kebetulan sama dengan angka versi":
+versionCode paket universal 112 lebih rendah dari paket per-ABI yang terinstal 2000+/4000+, dinilai downgrade dan tidak bisa terinstal;
+dan paket universalnya 117MB (memasukkan libmpv seluruh ABI).
 
-## 发布标题与更新说明
+## Judul Rilis dan Catatan Pembaruan
 
-- Release 标题固定格式：`ApexDrama vx.y.z`（x.y.z 取自 tag，不带 `+构建号`）
-- 更新说明统一维护在根目录 **`updates.json`**，按版本号索引，`notes` 字段是
-  **Markdown 字符串**（含标题/列表/加粗等全部原样渲染到 Release 正文）
+- Format judul Release tetap: `ApexDrama vx.y.z` (x.y.z diambil dari tag, tanpa `+build number`)
+- Catatan pembaruan dikelola seragam di **`updates.json`** di root repo, diindeks menurut nomor versi, field `notes` berupa
+  **String Markdown** (semua format seperti judul/daftar/tebal dirender apa adanya ke tubuh Release)
 
 ```json
 {
   "1.1.2": {
     "date": "2026-11-10",
-    "notes": "## 本次更新\n\n**手机端控制栏修复**\n\n- 倍速/选集/收藏移到右侧"
+    "notes": "## Pembaruan ini\n\n**Perbaikan kontrol bar untuk ponsel**\n\n- Kecepatan putar/pilih episode/koleksi dipindah ke kanan"
   }
 }
 ```
 
-发版前必须在 `updates.json` 补上该版本条目，否则自动发版会直接失败
-（脚本检查到缺条目就 `sys.exit`）。
+Sebelum rilis wajib melengkapi entri versi tersebut di `updates.json`, kalau tidak rilis otomatis langsung gagal
+(script langsung `sys.exit` bila terdeteksi entri hilang).
 
-**贡献者致谢（必须）**：`notes` 里每个功能块，把贡献者 @ 在**该功能标题行的末尾**，
-紧跟功能名，而不是另起一句「感谢……」：
+**Ucapan terima kasih kontributor (wajib)**: pada setiap blok fitur di `notes`, sebut kontributor dengan @ di **akhir baris judul fitur tersebut**,
+menempel langsung setelah nama fitur, bukan kalimat terpisah "Terima kasih...":
 
 ```markdown
-## 本次更新
+## Pembaruan Terkini
 
-**封面加载更快了** @ELDment
+**Pemuatan sampul kini lebih cepat** @ELDment
 
-- 看过的封面会存在手机或电脑里，一周内再打开直接本地读取，不用重新下载
+- Sampul yang pernah dilihat tersimpan di ponsel atau komputer; dibuka lagi dalam seminggu langsung dibaca lokal, tanpa unduh ulang
 ```
 
-只 @ 本版本在这个功能上真正有代码合入的外部贡献者（GitHub 用户名）；维护者自己的
-提交不计入，没有外部贡献的功能不加 @。
+Hanya @ kontributor eksternal yang benar-benar punya kode ter-merge untuk fitur ini pada versi ini (username GitHub); milik maintainer sendiri
+tidak dihitung; fitur tanpa kontributor eksternal tidak diberi @.
 
-致谢写在 Release 正文里（即 `notes`），这是**手写项**；README 的「代码贡献」头像块
-由 CI 自动刷新（见下文），两者互不替代。
+Terima kasih ditulis di isi Release (yaitu `notes`), ini **item tulisan manual**; blok avatar "Kontribusi Kode" README
+Disegarkan otomatis oleh CI (lihat di bawah), keduanya tidak saling menggantikan.
 
-## 产物命名约定
+## Konvensi Penamaan Hasil Build
 
-| 平台 | 文件名 |
+| Platform | Nama file |
 |---|---|
 | Android arm64 | `ApexDrama-v<ver>-arm64-v8a.apk` |
 | Android armv7 | `ApexDrama-v<ver>-armeabi-v7a.apk` |
-| Windows 安装器 | `ApexDrama-<ver>-windows-x64-setup.exe` |
-| Windows 便携版 | `ApexDrama-<ver>-windows-x64.zip` |
-| iOS（未签名） | `ApexDrama-<ver>_ios_unsigned.ipa` |
-| macOS 通用包 | `ApexDrama-<ver>-macos-universal.zip` |
-| Linux x64 桌面包 | `ApexDrama-<ver>-linux-x64.tar.gz` |
-| Linux 安装脚本 | `ApexDrama-install.sh` |
+| Installer Windows | `ApexDrama-<ver>-windows-x64-setup.exe` |
+| Versi portable Windows | `ApexDrama-<ver>-windows-x64.zip` |
+| iOS (tanpa tanda tangan) | `ApexDrama-<ver>_ios_unsigned.ipa` |
+| Paket universal macOS | `ApexDrama-<ver>-macos-universal.zip` |
+| Paket desktop Linux x64 | `ApexDrama-<ver>-linux-x64.tar.gz` |
+| Script instalasi Linux | `ApexDrama-install.sh` |
 
-APK 带 `v` 前缀，Windows 包不带。命名必须包含 `arm64-v8a` / `windows-x64` /
-`linux-x64`，否则 `update_service.dart` 的资产筛选挑不到（会回退到 Release 页面）。
+APK membawa prefix `v`, paket Windows tidak. Penamaan wajib memuat `arm64-v8a` / `windows-x64` /
+`linux-x64`, kalau tidak penyaringan aset `update_service.dart` tidak memilihnya (fallback ke halaman Release).
 
-iOS 包以下划线连接版本号，且没有 `v` 前缀；该包**未签名**，需使用
-AltStore / SideStore / Sideloadly 自签安装。2026-12-01 已由维护者在 Mac 上的
-iOS 模拟器验证播放与基本使用正常。后续发版只追加自签安装指引，不再固定添加
-「iOS 未测试 / 未验证 / 可能无法播放」提示；模拟器验证不表述为真机验证。
-macOS 使用 Universal 通用包，支持 Intel x86_64 与 Apple Silicon arm64，最低 macOS 13.0。
-Linux 包解压得到 `bundle/`，已接入应用内更新：资产按 `linux-x64.tar.gz` 挑，
-下载完成后由随包的 `data/update.sh` 等本进程退出、替换安装目录并重新打开。
-`ApexDrama-install.sh` 是 `tool/install.sh` 的发布副本（一键装到
-`~/.local/opt/apexduanju` 并写菜单项），升级也是重跑它。
+Paket iOS menghubungkan nomor versi dengan underscore, dan tanpa prefix `v`; paket ini **tidak ditandatangani**, perlu memakai
+Instal self-signed lewat AltStore / SideStore / Sideloadly. Tanggal 2026-12-01 telah diverifikasi maintainer di Mac
+Simulator iOS memverifikasi pemutar dan pemakaian dasar normal. Rilis berikutnya hanya menambahkan panduan instalasi self-signed, tidak lagi menambah permanen
+Info "iOS belum diuji / belum diverifikasi / mungkin tidak bisa diputar"; verifikasi simulator tidak dilabeli verifikasi perangkat nyata.
+macOS memakai paket Universal, mendukung Intel x86_64 dan Apple Silicon arm64, minimum macOS 13.0.
+Paket Linux setelah ekstrak menghasilkan `bundle/`, sudah terhubung pembaruan dalam aplikasi: aset dipilih menurut `linux-x64.tar.gz`,
+Setelah unduhan selesai `data/update.sh` yang dibundel menunggu proses ini keluar, mengganti direktori instalasi dan membuka ulang.
+`ApexDrama-install.sh` adalah salinan rilis dari `tool/install.sh` (sekali klik instal ke
+`~/.local/opt/apexduanju` dan menulis entri menu), upgrade juga menjalankan ulang skrip ini.
 
-## 发版流程
+## Proses Rilis
 
-推荐直接走 CI：推送 `v*.*.*` tag 即自动构建并发布到本仓 Release。
+Disarankan langsung lewat CI: push tag `v*.*.*` otomatis membangun dan merilis ke Release repo ini.
 
 ```bash
-# 1. 自增版本号
+# 1. Naikkan nomor versi
 powershell -ExecutionPolicy Bypass -File tool\bump_version.ps1
 
-# 2. 提交并打 tag
-git add -A && git commit -m "chore: 发版 v<ver>（<摘要>）"
+# 2. Commit dan buat tag
+git add -A && git commit -m "chore: rilis v<ver> (<ringkasan>)"
 git tag -a v<ver> -m "ApexDrama v<ver>"
 git push origin HEAD:master && git push origin v<ver>
 ```
 
-需要本地兜底构建时：
+Saat butuh build fallback lokal:
 
 ```bash
-# 干净构建（工作区有并行未提交改动时必须用 worktree 隔离）
+# Build bersih (ketika ada perubahan yang belum di-commit di ruang kerja paralel, harus menggunakan worktree untuk isolasi)
 git worktree add ../_release_v<ver> v<ver>
 cd ../_release_v<ver> && flutter pub get
 flutter build apk --release --split-per-abi
 powershell -ExecutionPolicy Bypass -File tool\package_windows.ps1
 ```
 
-手动发布（仅 CI 不可用时）：
+Rilis manual (hanya saat CI tidak tersedia):
 
 ```bash
 gh release create v<ver> -R Sxuan-Coder/open-apex-drama \
-  --title "ApexDrama v<ver>" --notes-file <说明.md> --target master \
+  --title "ApexDrama v<ver>" --notes-file <keterangan.md> --target master \
   "dist/ApexDrama-v<ver>-arm64-v8a.apk" \
   "dist/ApexDrama-v<ver>-armeabi-v7a.apk" \
   "dist/ApexDrama-<ver>-windows-x64-setup.exe" \
   "dist/ApexDrama-<ver>-windows-x64.zip" \
   "dist/ApexDrama-<ver>_ios_unsigned.ipa"
 
-# 校验
+# Verifikasi
 gh api repos/Sxuan-Coder/open-apex-drama/releases/latest --jq '.tag_name, .name'
 ```
 
-## 分支与 PR 门禁
+## Branch dan PR Gate
 
-- **改动超过 400 行必须走 PR**：单次改动（`git diff --stat` 的新增 + 删除行数合计）超过
-  400 行时，禁止直接推 `master`，必须新建分支 → 提 PR → CI 全绿 → 合并。
-- **大功能必须单一分支开发**：跨模块、涉及多个文件或需要多次提交的功能改动，新建
-  `feat/` / `fix/` / `refactor/` 开头的独立分支完成，全部改动收在该分支上，合并后先把
-  本地 `master` 对齐 `origin/master` 再开下一个分支；不允许长期并行的多条功能分支
-  同时改同一批文件。
-- **合并方式用 merge commit，不用 squash**：项目初期保留分支历史，便于回溯每条改动
-  的完整提交序列；`gh pr merge <n> --merge --delete-branch`。
-- PR 标题沿用 `<type>(scope): <summary>`，描述写清改动内容、验证方式与风险点。
+- **Perubahan lebih dari 400 baris harus lewat PR**: perubahan tunggal (total baris ditambah + dikurangi di `git diff --stat`) melebihi
+  baris 400, larangan push langsung ke `master`, harus membuat branch baru → submit PR → CI semua hijau → merge.
+- **Fitur besar harus dikembangkan di cabang tunggal**: perubahan fitur yang lintas modul, melibatkan banyak file, atau butuh banyak commit, buat cabang baru
+  `feat/` / `fix/` / `refactor/` awal cabang selesai, semua perubahan dikumpulkan di cabang tersebut, setelah digabungkan pertama-tama
+  Local `master` disinkronkan dengan `origin/master` sebelum membuka branch berikutnya; tidak diizinkan adanya beberapa branch paralel untuk fitur
+  Ubah file yang sama dalam satu batch.
+- **Gunakan merge commit untuk merge, tidak pakai squash**: pertahankan riwayat cabang di awal proyek, untuk memudahkan trace perubahan
+  urutan commit lengkap;  `gh pr merge <n> --merge --delete-branch`.
+- Judul PR mengikuti `<type>(scope): <summary>`, deskripsi menjelaskan isi perubahan, cara verifikasi dan titik risikonya.
 
-## 其他约束
+## Batasan Lainnya
 
-- **签名（重要）**：正式包使用固定 release keystore，**绝不能再用 debug 签名**——
-  GitHub Actions runner 每次生成的 debug.keystore 都不同，会导致 APK 之间无法覆盖升级
-  （v1.2.0 之前的历史版本即因此失败）。
-  - keystore 存放在**仓库外**的本地密钥目录，例如 `<本地密钥目录>/apex-release.jks`
-    （alias `apex`，密码与证书指纹离线备份；丢失后所有已安装用户都无法再覆盖升级）
-  - 本地：`android/key.properties`（已 gitignore）指向该文件
+- **Penandatanganan (penting) **: build release menggunakan keystore tetap, **jangan pernah pakai debug signature lagi**——
+  Setiap kali GitHub Actions runner menghasilkan debug.keystore yang berbeda, menyebabkan APK tidak bisa ditimpa/diupgrade
+  (versi historis sebelum v1.2.0 gagal karena hal ini).
+  - keystore disimpan di direktori kunci lokal di luar **repository**, misalnya `<direktori kunci lokal>/apex-release.jks`
+    (alias `apex`, password dan fingerprint sertifikat dibackup offline; jika hilang semua pengguna yang terinstal tidak dapat lagi melakukan upgrade) 
+  - Lokal: `android/key.properties` (sudah di-gitignore) menunjuk ke file tersebut
   - CI：Secrets `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` /
-    `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`，release.yml 构建前还原；
-    缺 secret 时 Android job 直接报错退出，**不允许**回退临时签名
-  - `android/key.properties` 的 keystore 路径若含非 ASCII 字符：Gradle 必须用
-    `InputStreamReader(FileInputStream(file), Charsets.UTF_8)` 读取。
-    Java `Properties.load(InputStream)` 默认按 ISO-8859-1 解码，会读出乱码。
-  - 校验签名（必须是 `CN=ApexDrama`，出现 `CN=Android Debug` 说明签名配置没生效）：
+    `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`, dipulihkan sebelum build di release.yml; 
+    Saat secret hilang, Android job langsung error dan keluar, **tidak diizinkan** fallback ke penandatanganan sementara
+  - Jika path keystore di `android/key.properties` berisi karakter non-ASCII: Gradle harus menggunakan
+    `InputStreamReader(FileInputStream(file), Charsets.UTF_8)` digunakan untuk membaca.
+    Java `Properties.load(InputStream)` secara default mendekode dengan ISO-8859-1, yang akan menghasilkan karakter yang salah.
+  - Verifikasi tanda tangan (harus `CN=ApexDrama`, jika muncul `CN=Android Debug` berarti konfigurasi tanda tangan tidak berfungsi):
     ```bash
     apksigner verify --print-certs build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
     ```
-  - **切换签名的一次性代价**：v1.2.0 及更早版本用户升级到 v1.2.1+ 需卸载重装一次
-    （旧 APK 的 debug 签名私钥随 CI runner 销毁，无法找回）；重装后通过 WebDAV
-    同步可恢复收藏与观看记录。
-- **Inno Setup**：`tool/package_windows.ps1` 在常见安装路径与可选的本机工具目录中
-  查找 ISCC，缺失时只出 zip 不出 setup.exe；CI 用 `choco install innosetup`。
-- **产物归档**：本地 `dist/` 已入 gitignore，构建产物另存一份留档。
-- **SDK 原生库**：`openhongguo` 通过 git 依赖引用自维护 fork（含预编译
-  `libgojni.so` / `core.jar` / `openhongguo.dll`）。上游发版不及时时，只要上游
-  `main` 已含修复，就由我们在 fork 中从源码重建、升插件版本并更新 `pubspec.yaml`
-  的 `ref`，不等上游 release；步骤见 fork 内 `windows/BUILD_DLL.md`。
+  - **Biaya sekali untuk mengganti tanda tangan**: pengguna versi v1.2.0 dan lebih lama perlu uninstall dan install ulang saat mengupgrade ke v1.2.1+
+    (private key debug signature untuk APK lama ikut CI runner dihancurkan dan tidak bisa ditemukan ulang); setelah diinstal ulang melalui WebDAV
+    Sinkronisasi koleksi dan riwayat tonton yang dapat dipulihkan.
+- **Inno Setup**: `tool/package_windows.ps1` di jalur instalasi umum dan direktori alat native opsional
+  Cari ISCC, jika tidak ada hanya buat zip tanpa setup.exe; CI menggunakan `choco install innosetup`.
+- **Arsip Hasil Build**: `dist/` lokal sudah di-gitignore, hasil build disimpan terpisah untuk arsip.
+- **Library SDK Native**: `openhongguo` di-referensikan sebagai git dependency dari fork yang dipelihara sendiri (dengan pra-kompilasi
+  `libgojni.so` / `core.jar` / `openhongguo.dll`) . Ketika rilis upstream tidak tepat waktu, selama upstream
+  `main` sudah berisi perbaikan, kita di fork harus bangun ulang dari sumber, tingkatkan versi plugin dan perbarui `pubspec.yaml`
+  dari upstream;  langkahnya ada di fork `windows/BUILD_DLL.md`.
 
-## 自动发版（GitHub Actions）
+## Rilis Otomatis (GitHub Actions)
 
-`.github/workflows/release.yml`：推送 `v*.*.*` tag 即触发，全自动构建并发布到
-**本仓库** Release，无需本地打包。
+`.github/workflows/release.yml`: push tag `v*.*.*` langsung memicu, build dan rilis penuh-otomatis ke
+**Release repo ini**, tanpa perlu packaging lokal.
 
-流程：
+Alur:
 
-1. `android`（ubuntu）：从 tag 解析 `x.y.z`，按 `major*100+minor*10+patch` 回填
-   `pubspec.yaml` 版本 → `flutter build apk --release --split-per-abi`
-2. `windows`（windows-latest）：同样回填版本 → `choco install innosetup` →
-   `tool/package_windows.ps1` 出 zip + setup.exe
-3. `publish`（ubuntu）：下载两个 job 的产物 → 从 `updates.json` 取该版本 `notes`
-   写成 NOTES.md → `gh release create` 到本仓库，标题 `ApexDrama vx.y.z`
+1. `android` (ubuntu): parse `x.y.z` dari tag, isikan balik menurut `major*100+minor*10+patch`
+   `pubspec.yaml` versi → `flutter build apk --release --split-per-abi`
+2. `windows` (windows-latest): sama mengisi balik versi → `choco install innosetup` →
+   `tool/package_windows.ps1` menghasilkan zip + setup.exe
+3. `publish` (ubuntu): unduh artefak kedua job → ambil `notes` versi tersebut dari `updates.json`
+   Tulis menjadi NOTES.md → `gh release create` ke repositori ini, judul `ApexDrama vx.y.z`
 
-**权限要求**：`publish` job 使用仓库默认 `GITHUB_TOKEN`，需 `contents: write`
-（已在 workflow 中声明）。不再需要跨仓 PAT。
+**Persyaratan izin**: job `publish` memakai `GITHUB_TOKEN` bawaan repo, perlu `contents: write`
+(sudah dideklarasikan di workflow). Tidak lagi butuh PAT lintas repo.
 
-### 贡献者头像（随发版刷新）
+### Avatar kontributor (disegarkan tiap rilis)
 
-`.github/workflows/contributors.yml`：同样由 `v*.*.*` tag 触发（也可手动触发），
-按 GitHub 贡献者接口重写 README「代码贡献」一段（`<!-- contributors:start/end -->`
-之间）的头像列表并提交到 `master`；名单没变则不提交。**不要手改这两个标记之间的
-内容**，下次发版会被覆盖；要调整样式改工作流里的模板。
+`.github/workflows/contributors.yml`: sama dipicu tag `v*.*.*` (bisa juga manual),
+Menulis ulang bagian "Kontribusi Kode" README menurut API kontributor GitHub (`<!-- contributors:start/end -->`
+daftar avatar) dan dikomit ke `master`; bila daftar tidak berubah tidak dikomit. **Jangan edit manual di antara dua penanda ini**
+konten**, rilis berikutnya akan tertimpa; untuk mengubah gaya, ubah template di workflow.
 
-常见失败：
+Kegagalan umum:
 
-| 现象 | 原因 | 处理 |
+| Gejala | Sebab | Penanganan |
 |---|---|---|
-| 403 `Resource not accessible by integration` | job 缺少 `contents: write` | 检查 `publish.permissions` |
-| Android job 报缺少签名 Secrets | 4 个 `ANDROID_*` 未配置 | 在仓库 Settings → Secrets 补齐 4 项 |
+| 403 `Resource not accessible by integration` | job kekurangan `contents: write` | periksa `publish.permissions` |
+| Job Android melaporkan kekurangan Secrets tanda tangan | 4 `ANDROID_*` belum dikonfigurasi | lengkapi 4 item di Settings → Secrets repo |
 
-`publish` 失败不影响已构建产物，可本地兜底发布：
+kegagalan `publish` tidak memengaruhi artefak yang sudah dibangun, bisa rilis fallback lokal:
 
 ```bash
 RUN=<run-id>
 gh run download $RUN -n android -D /tmp/rel
 gh run download $RUN -n windows -D /tmp/rel
-# 用 updates.json 的 notes 生成 NOTES.md 后：
+# Setelah menggunakan notes dari updates.json untuk menghasilkan NOTES.md:
 gh release create v<ver> -R Sxuan-Coder/open-apex-drama \
   --title "ApexDrama v<ver>" --notes-file NOTES.md --target master \
   /tmp/rel/ApexDrama-v<ver>-arm64-v8a.apk \
@@ -221,27 +221,27 @@ gh release create v<ver> -R Sxuan-Coder/open-apex-drama \
   /tmp/rel/ApexDrama-<ver>-windows-x64.zip
 ```
 
-## 发版踩坑（跨会话必看）
+## Masalah Saat Rilis (Wajib Dibaca untuk Sesi Silang)
 
-1. **版本号只认 tag**：CI 会用 tag 覆写 `pubspec.yaml` 的 version，本地手改不会改变
-   Release 版本；tag 必须 `vx.y.z`（单数字 patch）。tag 推送后**不要移动/重打**，
-   需要修正就发新版本。
-2. **升级失败先看签名再看版本号**：`INSTALL_FAILED_UPDATE_INCOMPATIBLE` 几乎都是
-   签名证书不一致（用上面的 `apksigner` 对比两个 APK 的 SHA-256）。versionCode
-   在分 ABI 后会加 2000/1000 偏移，单纯比大小容易误判。
-3. **v1.2.0 及更早的 Release 全部是临时 debug 签名**（每次 CI runner 重新生成），
-   彼此不能覆盖安装；v1.2.1 起才统一为固定 keystore。不要把旧版的"能升级"当作先例。
-4. **不要给用户装 `--dart-define=USE_MOCK=true` 的包验收**：全站内容都会是 mock
-   短剧，会被误认为数据/同步出问题；发版构建不带该 define。
-5. **发版前必须写 `updates.json`**：缺条目 CI 会直接失败；publish 用它的 `notes`
-   作为 Release 正文。
-6. **本地 release 构建**：`android/key.properties` 存在即用正式签名；不存在会回退
-   debug，仅限开发，不要拿来发版。
+1. **Nomor versi hanya mengenali tag**: CI akan menimpa version di `pubspec.yaml` dengan tag, edit manual lokal tidak mengubah
+   versi Release; tag harus `vx.y.z` (patch single digit). Setelah tag di-push **jangan pindah/hapus ulang**,
+   Perlu diperbaiki dengan merilis versi baru.
+2. **Gagal upgrade cek tanda tangan dulu baru cek nomor versi**: `INSTALL_FAILED_UPDATE_INCOMPATIBLE` hampir selalu
+   Tanda tangan sertifikat tidak konsisten (gunakan `apksigner` di atas untuk bandingkan SHA-256 dari dua APK). versionCode
+   Setelah memisah ABI akan ditambahkan offset 2000/1000, membandingkan langsung ukuran bisa menyebabkan kesalahan penilaian.
+3. **Release v1.2.0 dan lebih awal semuanya tanda tangan debug sementara** (dibuat ulang tiap CI runner),
+   Tidak bisa saling menimpa instalasi; mulai dari v1.2.1 baru digunakan keystore yang tetap. Jangan anggap kemampuan upgrade versi lama sebagai preseden.
+4. **Jangan berikan pengguna paket `--dart-define=USE_MOCK=true` untuk acceptance**: seluruh konten situs akan menjadi mock
+   Drama pendek, akan dikira ada masalah data/sinkronasi; build rilis tidak menggunakan define ini.
+5. **Sebelum rilis wajib menulis `updates.json`**: entri hilang CI langsung gagal; publish memakai `notes`-nya
+   Sebagai konten Release.
+6. **Build release lokal**: `android/key.properties` ada memakai tanda tangan resmi; tidak ada akan fallback
+   debug, hanya untuk pengembangan, jangan dipakai untuk rilis.
 
-注意：
+Catatan:
 
-- 用自动发版时**不要**再手工执行 `gh release create`，否则重复发布
-- `gh release create` 不会覆盖已存在的 tag 发布；重跑前需先删掉该版本 Release
-- 本地 `tool/bump_version.ps1` 仍可用于开发期改动版本号；CI 会以 tag 为准覆盖
-- Android 构建需要联网下载 media_kit 的 4 个 libmpv jar，GitHub runner 可直连；
-  若日后网络受限，需改用 Actions cache 预置
+- Saat memakai rilis otomatis **jangan** lagi menjalankan `gh release create` manual, kalau tidak terjadi rilis ganda
+- `gh release create` tidak menimpa release dengan tag yang sudah ada; sebelum dijalankan ulang harus hapus dulu Release versi tersebut
+- `tool/bump_version.ps1` lokal masih bisa dipakai mengubah nomor versi saat pengembangan; CI akan menimpanya menurut tag
+- Build Android butuh unduh 4 libmpv jar media_kit dari internet, GitHub runner bisa langsung; 
+  Jika nanti ada batasan network,  perlu pake Actions cache pre-set

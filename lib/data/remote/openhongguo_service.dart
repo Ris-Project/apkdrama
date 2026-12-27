@@ -10,32 +10,32 @@ import '../../services/diagnostic_log.dart';
 import '../../services/runtime_config.dart';
 import 'signer_circuit.dart';
 
-/// 水果端 SDK 客户端单例。
+/// Singleton client SDK sisi buah.
 ///
-/// 首次访问时创建匿名设备（默认机型小米 14），设备档案由 SDK 持久化，
-/// 后续请求复用同一台设备。所有仓库共享这一个实例。
+/// Kunjungan pertama membuat perangkat anonim (model default Xiaomi 14), profil perangkat dipersistensi SDK,
+/// Permintaan berikutnya reuse perangkat yang sama. Semua repository berbagi satu instance ini.
 class OpenhongguoService {
   OpenhongguoService._();
 
   static final OpenhongguoService instance = OpenhongguoService._();
 
-  /// 记住被 [DeviceRotation] 接管的那份设备档案，下次启动继续用它。
+  /// Ingat profil perangkat yang diambil alih oleh [DeviceRotation], gunakan kembali saat startup berikutnya.
   static const String _profilePreference = 'sdk.playbackDeviceDirectory.v1';
   static const String _profilePrefix = 'apex-playback-device-';
   static final RegExp _profileName = RegExp('^$_profilePrefix[a-zA-Z0-9_-]+\$');
 
   OpenhongguoClient? _client;
 
-  /// 当前客户端建的时候带没带签名服务；和熔断状态对不上时换一个（见 [client]）。
+  /// Apakah klien dibuat dengan layanan penandatanganan saat ini; ganti yang lain jika tidak cocok dengan status circuit breaker (lihat [client]).
   bool _clientUsesSigner = false;
 
-  /// 签名服务的熔断状态：失败后暂时退回内置签名，冷却期满自动回头探测。
+  /// Status patah layanan penandatanganan: setelah kegagalan, kembali ke penandatanganan bawaan untuk sementara, setelah periode pendinginan selesai, otomatis kembali mengecek.
   static final SignerCircuit _signerCircuit = SignerCircuit(now: () => now());
 
-  /// 是否暂时退回了内置签名（设置页展示用）。
+  /// apakah sementara kembali ke penandatanganan bawaan (untuk ditampilkan di halaman pengaturan).
   static bool get signerFallbackActive => _signerCircuit.onBuiltin;
 
-  /// 测试用：替换时钟、SDK 客户端的创建与旧客户端的释放延迟。
+  /// Untuk pengujian: ganti pembuatan clock dan SDK client, serta penundaan pelepasan client lama.
   @visibleForTesting
   static DateTime Function() now = DateTime.now;
   @visibleForTesting
@@ -43,11 +43,11 @@ class OpenhongguoService {
   @visibleForTesting
   static Duration retireDelay = defaultRetireDelay;
 
-  /// 旧客户端换下来之后多久释放。
+  /// Berapa lama setelah klien lama diganti dilepaskan.
   static const Duration defaultRetireDelay = Duration(seconds: 60);
 
-  /// 签名服务调用失败：熔断 [SignerCircuit.defaultCooldown] 起，期间新建的
-  /// 客户端走内置签名；冷却期满后的第一次取址会回头探测签名服务。
+  /// Gagal memanggil layanan penandatanganan: mulai dari [SignerCircuit.defaultCooldown] saat terjadi patah, baru yang dibuat selama periode tersebut
+  /// Klien menggunakan tanda tangan bawaan; setelah periode pending habis, pengambilan alamat pertama akan memeriksa kembali layanan tanda tangan.
   static void activateSignerFallback({
     SignerFailurePhase phase = SignerFailurePhase.other,
     Duration? elapsed,
@@ -61,12 +61,12 @@ class OpenhongguoService {
     });
   }
 
-  /// 恢复使用签名服务（设置页刷新配置后调用）。
+  /// Kembalikan ke layanan penandatanganan (dipanggil setelah memperbarui konfigurasi di halaman Pengaturan).
   static void clearSignerFallback() {
     _signerCircuit.reset();
   }
 
-  /// 一次取址成功：用的是带签名服务的客户端，说明它已经恢复，熔断计数清零。
+  /// Pemetaan alamat berhasil: menggunakan klien dengan layanan tanda tangan, artinya sudah pulih, counter circuit breaker direset.
   static void noteResolveSucceeded(OpenhongguoClient client) {
     if (identical(instance._client, client) &&
         instance._clientUsesSigner &&
@@ -76,13 +76,13 @@ class OpenhongguoService {
     }
   }
 
-  /// 熔断期间取址仍被服务端拒绝：内置签名这条路也不通，让下一次取址尽早
-  /// 回头试签名服务。只在取址上认——目录类接口返回空可能只是没有内容。
+  /// Selama periode circuit breaker, permintaan alamat masih ditolak oleh server: jalan dengan signature bawaan juga tidak bisa, biarkan permintaan alamat berikutnya segera
+  /// Nanti akan mencoba layanan penandatanganan. Hanya mengenali alamat—jika antarmuka direktori mengembalikan kosong, mungkin hanya karena tidak ada konten.
   static void noteResolveRejected() {
     _signerCircuit.builtinRejected();
   }
 
-  /// 测试用：清掉熔断状态与缓存的客户端，时钟等钩子恢复默认。
+  /// Untuk pengujian: Hapus status circuit breaker dan cache klien, pulihkan kait jam dll ke default.
   @visibleForTesting
   static void resetForTest() {
     _signerCircuit.reset();
@@ -94,19 +94,19 @@ class OpenhongguoService {
     retireDelay = defaultRetireDelay;
   }
 
-  /// 上一次 create/release 的守卫，避免并发首触发生成多个客户端。
+  /// Penjaga create/release terakhir, hindari beberapa klien dibuat saat sentuhan pertama bersamaan.
   Future<OpenhongguoClient>? _creating;
 
-  /// 新建的客户端要不要带签名服务：配置了地址，且不在熔断冷却中。
+  /// Klien baru yang dibuat apakah harus menyertakan layanan tanda tangan: alamat telah dikonfigurasi, dan tidak dalam pendinginan pembongkaran (circuit breaker).
   static bool get _wantsSigner =>
       !_signerCircuit.onBuiltin &&
       RuntimeConfig.signerUrl.value.trim().isNotEmpty;
 
-  /// 拿到可用的客户端；首次调用会注册匿名设备。
+  /// Mendapatkan klien yang tersedia; pemanggilan pertama akan mendaftarkan perangkat anonim.
   ///
-  /// 熔断状态和当前客户端对不上时（签名服务刚失败、或冷却期满）先换一个：
-  /// 新建的那个按当下的状态决定带不带签名服务，所以冷却期满后的第一次
-  /// 请求就是回头探测签名服务的那一次。
+  /// Ketika status circuit breaker tidak cocok dengan klien saat ini (baru gagal signature, atau periode pendingangan habis) ganti dulu:
+  /// Klien baru yang dibuat memutuskan apakah menyertakan layanan tanda tangan berdasarkan status saat ini, jadi setelah pendinginan selesai
+  /// Permintaan adalah yang untuk mengecek ulang tanda tangan layanan.
   Future<OpenhongguoClient> client() {
     final OpenhongguoClient? existing = _client;
     if (existing != null && _clientUsesSigner != _wantsSigner) {
@@ -121,19 +121,19 @@ class OpenhongguoService {
     return _creating ??= _createClient().whenComplete(() => _creating = null);
   }
 
-  /// 绑定本单例的设备轮换器：换成功后直接接管当前客户端。
+  /// Bindkan rotator perangkat singleton ini: setelah berhasil, langsung ambil alih klien saat ini.
   static DeviceRotation rotation() => DeviceRotation(
         currentClient: () => instance.client(),
         adopt: instance._adopt,
       );
 
-  /// 轮换接管的客户端不带签名服务（见 [DeviceRotation]）。
+  /// Klien yang bergantian tanpa layanan tanda tangan (lihat [DeviceRotation]).
   void _adopt(OpenhongguoClient client) {
     _client = client;
     _clientUsesSigner = false;
   }
 
-  /// 建档位置跟随 SDK 默认档案所在目录（Android 上是不参与备份的 no_backup）。
+  /// Lokasi profil mengikuti direktori default SDK (pada Android adalah no_backup yang tidak di-backup).
   static Future<Directory> deviceRoot() async {
     final Directory support = Platform.isWindows
         ? await getApplicationCacheDirectory()
@@ -150,13 +150,13 @@ class OpenhongguoService {
 
   Future<OpenhongguoClient> _createClient() async {
     final Directory? selected = await _rememberedProfile();
-    // 0.2.1 起播放请求带真实 argus/ladon 签名，设备不再被整批判空，
-    // 换设备次数回到 SDK 默认的 2 次，只作为偶发坏设备的兜底。
-    // 等配置就绪再建客户端：客户端一旦建好就不会再读配置，这里等错了
-    // 会导致整个会话都走内置签名（新装用户首次启动最容易踩）。
+    // Mulai dari 0.2.1, permintaan pemutaran membawa tanda tangan argus/ladon asli, perangkat tidak lagi dibersihkan secara massal,
+    // Batas perubahan perangkat dikembalikan ke default SDK 2 kali, hanya sebagai fallback untuk perangkat yang rusak secara tidak terduga.
+    // Tunggu konfigurasi siap sebelum membuat klien: setelah klien dibuat, konfigurasi tidak akan dibaca lagi, menunggu di sini adalah kesalahan
+    // Akan membuat seluruh sesi menggunakan tanda tangan bawaan (pengguna baru yang pertama kali boot paling mudah terkena).
     await RuntimeConfig.ready();
-    // 签名服务由 runtime.json 远程配置（signer.url）：配置了就交给它签，
-    // 没配置就沿用 SDK 内置签名。
+    // Layanan penandatanganan dikonfigurasi secara remote melalui runtime.json (signer.url): jika dikonfigurasi, serahkan kepadanya untuk menandatangani,
+    // Jika tidak dikonfigurasi, lanjutkan dengan tanda tangan bawaan SDK.
     final String signer =
         _wantsSigner ? RuntimeConfig.signerUrl.value.trim() : '';
     final String token = RuntimeConfig.signerToken.value.trim();
@@ -177,7 +177,7 @@ class OpenhongguoService {
     return client;
   }
 
-  /// 释放当前客户端，下次用到时按最新配置重建（设置页刷新配置后调用）。
+  /// Lepaskan klien saat ini, bangun ulang dengan konfigurasi terbaru saat akan digunakan lagi (dipanggil setelah halaman pengaturan diperbarui).
   static Future<void> resetClient() async {
     final OpenhongguoClient? previous = instance._client;
     instance._client = null;
@@ -187,21 +187,21 @@ class OpenhongguoService {
     }
   }
 
-  /// 旧客户端晚 [retireDelay] 再释放：换客户端时它上面可能还有在途请求，
-  /// 立刻释放会让那些调用失败。
+  /// Klien lama dilepasi setelah [retireDelay]: saat pergantian klien, mungkin masih ada permintaan dalam perjalanan di klien lama,
+  /// Melepaskan segera akan membuat panggilan tersebut gagal.
   static void _retire(OpenhongguoClient client) {
     unawaited(
       Future<void>.delayed(retireDelay, () async {
         try {
           await client.release();
         } catch (_) {
-          // 进程退出或通道已不可用时释放失败无碍。
+          // Tidak apa-apa jika gagal melepaskan saat proses keluar atau channel tidak tersedia.
         }
       }),
     );
   }
 
-  /// 读取上次被轮换接管的那份档案；文件已经不在时退回 SDK 默认档案。
+  /// Membaca file yang terakhir diganti dan diambil; jika file sudah tidak ada, kembali ke file bawaan SDK.
   Future<Directory?> _rememberedProfile() async {
     try {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -214,12 +214,12 @@ class OpenhongguoService {
           Directory('${root.path}${Platform.pathSeparator}$name');
       return await profileFile(directory).exists() ? directory : null;
     } catch (_) {
-      // 本地设置不可读不影响使用默认档案。
+      // Pengaturan lokal tidak dapat dibaca tidak mempengaruhi penggunaan profil default.
       return null;
     }
   }
 
-  /// 丢弃当前匿名设备，下次请求时重新注册。
+  /// Buang perangkat anonim saat ini, daftar ulang saat permintaan berikutnya.
   Future<void> resetDevice() async {
     final OpenhongguoClient? client = _client;
     if (client == null) {
@@ -228,18 +228,18 @@ class OpenhongguoService {
     await client.resetDevice();
   }
 
-  /// 释放原生客户端；之后的调用都会失败。
+  /// Lepaskan klien asli; semua pemanggilan berikutnya akan gagal.
   Future<void> release() async {
     final OpenhongguoClient? client = _client;
     _client = null;
     await client?.release();
   }
 
-  /// 把 SDK 异常翻译成带语义的 App 异常。[elapsed] 是这次调用的耗时，
-  /// 签名服务失败时一并记进诊断日志。
+  /// Mengubah SDK exception ke dalam exception App yang bermakna. [elapsed] adalah waktu yang dihabiskan untuk pemanggilan ini,
+  /// Catat ke log diagnostik jika layanan penandatanganan gagal.
   static ApiException translate(Object error, {Duration? elapsed}) {
     if (error is OpenhongguoException) {
-      // 签名服务挂了不该让用户完全播不了：先退回内置签名，冷却期满再回头探测。
+      // Layanan tanda tangan mati seharusnya tidak membuat pemutaran total gagal: kembali ke tanda tangan bawaan dulu, setelah cooldown coba lagi.
       if (error.code == ErrorCode.signerUnavailable) {
         activateSignerFallback(
           phase: signerFailurePhase(error.message),
@@ -249,8 +249,8 @@ class OpenhongguoService {
       return ApiException(
         code: error.code.wire,
         message: error.message,
-        // 签名不可用通常是瞬时网络抖动，resolve 层会退避重试（见
-        // SdkPlaybackRepository._retryableResolve），诊断日志如实标注。
+        // Penandatanganan tidak biasanya karena jaringan tidak stabil, resolve layer akan backoff retry (lihat
+        // SdkPlaybackRepository._retryableResolve) , catat log diagnostik sesuai.
         retryable: error.code == ErrorCode.signerUnavailable
             ? true
             : error.retryable,
@@ -265,11 +265,11 @@ class OpenhongguoService {
   }
 }
 
-/// 匿名设备轮换：用一份临时档案注册一台新设备，验证通过才接管为当前设备。
+/// Rotasi perangkat anonim: pakai satu profil sementara mendaftarkan perangkat baru, baru mengambil alih sebagai perangkat saat ini setelah lolos verifikasi.
 ///
-/// 用途：同一台设备反复解析出无法解码的流（典型是全部清晰度都是 bytevc2）时，
-/// 换一台设备往往能拿到服务端分配的另一档编码。注册次数有限，所以只在
-/// 验证确有收益时接管，并带冷却与并发守卫。
+/// Kegunaan: saat perangkat yang sama berulang kali me-resolve stream yang tidak bisa didekode (tipikal semua kualitas bytevc2),
+/// Ganti perangkat sering bisa mendapat tingkat codec lain yang dialokasikan server. Jumlah pendaftaran terbatas, jadi hanya pada
+/// Mengambil alih setelah terbukti ada manfaat, dengan cooldown dan penjaga paralel.
 class DeviceRotation {
   DeviceRotation({
     required this.currentClient,
@@ -283,13 +283,13 @@ class DeviceRotation {
         _rootDirectory = rootDirectory ?? OpenhongguoService.deviceRoot,
         _rememberName = remember ?? _rememberBuiltin;
 
-  /// 同一时间窗口内不再尝试换设备：每次轮换都要注册一台新匿名设备。
+  /// Dalam satu jendela waktu yang sama, tidak mencoba mengganti perangkat lagi: setiap pergantian harus mendaftarkan perangkat anonim baru.
   static const Duration cooldown = Duration(minutes: 1);
 
-  /// 取当前生效的客户端。
+  /// Ambil klien yang aktif saat ini.
   final Future<OpenhongguoClient> Function() currentClient;
 
-  /// 接管一台已经验证过的新客户端。
+  /// Ambalih klien baru yang telah diverifikasi.
   final void Function(OpenhongguoClient client) adopt;
 
   final DateTime Function() _now;
@@ -297,17 +297,17 @@ class DeviceRotation {
   final Future<Directory> Function() _rootDirectory;
   final Future<void> Function(String name) _rememberName;
 
-  /// 进行中的一轮轮换：并发的其他请求复用同一轮，避免同时注册多台设备。
+  /// Pemutaran seputaran yang sedang berjalan: permintaan konkurensi lain menggunakan putaran yang sama, hindari pendaftaran banyak perangkat secara bersamaan.
   Future<bool>? _running;
   DateTime? _lastAttempt;
 
-  /// 本实例创建并接管的档案目录，下次轮换时删掉它。
+  /// Direktori arsip yang dibuat dan dikelola oleh instance ini, akan dihapus saat rotasi berikutnya.
   Directory? _owned;
 
-  /// 换一台新设备执行 [verify]，返回它的结果。
+  /// Jalankan [verify] di perangkat baru, kembalikan hasilnya.
   ///
-  /// 返回 null 表示这次没有换（冷却中、正在换、或验证没通过）；调用方应
-  /// 按原有结果继续，而不是把它当成错误。
+  /// Mengembalikan null jika tidak ada pergantian kali ini (pending, sedang beralih, atau validasi gagal); pemanggil harus
+  /// Lanjutkan dengan hasil yang ada, bukan menganggapnya sebagai kesalahan.
   Future<T?> rotate<T>(
     Future<T?> Function(OpenhongguoClient client) verify,
   ) async {
@@ -316,7 +316,7 @@ class DeviceRotation {
       if (!await running) {
         return null;
       }
-      // 已经换成功：直接在新设备上验证，不再注册第二台。
+      // Peralihan sudah berhasil: verifikasi langsung di perangkat baru, tidak mendaftar perangkat kedua.
       try {
         return await verify(await currentClient());
       } catch (_) {
@@ -353,7 +353,7 @@ class DeviceRotation {
       directory = await root.createTemp(OpenhongguoService._profilePrefix);
       final String profilePath =
           OpenhongguoService.profileFile(directory).path;
-      // 验证阶段关掉 SDK 自己的换设备：这次只考察这一台新设备。
+      // Saat verifikasi matikan SDK device switch: hanya uji device baru ini.
       candidate = await _create(
         ClientOptions(profilePath: profilePath, deviceResets: 0),
       );
@@ -361,7 +361,7 @@ class DeviceRotation {
       if (result == null) {
         return null;
       }
-      // 验证通过才接管：按常规配置重建，恢复 SDK 自己的网络重试设置。
+      // Hanya setelah verifikasi baru diambil: konfigurasi dibuat ulang, SDK retry direset.
       await candidate.release();
       candidate = await _create(ClientOptions(profilePath: profilePath));
       adopt(candidate);
@@ -371,7 +371,7 @@ class DeviceRotation {
       await _rememberName(directory.path.split(Platform.pathSeparator).last);
       return result;
     } catch (_) {
-      // 轮换只是「多一次机会」，任何失败都退回调用方已有的结果。
+      // Pemutaran hanya memberi 'satu kesempatan lagi', setiap kegagalan akan kembali ke hasil yang sudah ada dari pemanggil.
       return null;
     } finally {
       if (!adopted) {
@@ -383,7 +383,7 @@ class DeviceRotation {
     }
   }
 
-  /// 上一份由本实例接管的档案已经不用了：删掉，免得磁盘上越积越多。
+  /// Arsip yang sebelumnya dikelola oleh instance ini sudah tidak digunakan: dihapus agar tidak terus bertambah di disk.
   Future<void> _dropOwned() async {
     final Directory? previous = _owned;
     _owned = null;
@@ -396,7 +396,7 @@ class DeviceRotation {
     try {
       await client?.release();
     } catch (_) {
-      // 旧客户端释放失败不影响新设备。
+      // Gagal merilis klien lama tidak mempengaruhi perangkat baru.
     }
   }
 
@@ -404,22 +404,22 @@ class DeviceRotation {
     try {
       await directory.delete(recursive: true);
     } catch (_) {
-      // 目录删不掉留在磁盘上也无害。
+      // Direktori tidak bisa dihapus yang tersisa di disk tidak berbahaya.
     }
   }
 
-  /// 记住这份档案，下次启动直接用它，否则每次启动都会退回旧设备。
+  /// Ingat profil ini, gunakan langsung saat startup berikutnya, jika tidak akan kembali ke perangkat lama setiap startup.
   static Future<void> _rememberBuiltin(String name) async {
     try {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
       await prefs.setString(OpenhongguoService._profilePreference, name);
     } catch (_) {
-      // 记不住只影响下次启动，不影响这次已接管的结果。
+      // Tidak bisa diingat hanya mempengaruhi startup berikutnya, tidak mempengaruhi hasil yang sudah diambil saat ini.
     }
   }
 }
 
-/// 统一的业务异常：携带 SDK 错误码、是否可重试与建议等待时长。
+/// Pengecualian bisnis seragam: membawa kode error SDK, apakah bisa di-retry dan saran lama tunggu.
 class ApiException implements Exception {
   const ApiException({
     required this.code,
@@ -433,14 +433,14 @@ class ApiException implements Exception {
   final bool retryable;
   final int? retryAfterMs;
 
-  /// 面向用户的提示文案。
+  /// Teks petunjuk untuk pengguna.
   String get userMessage {
     switch (code) {
       case 'RATE_LIMITED':
         return 'Permintaan terlalu sering, tunggu sebentar lalu coba lagi';
       case 'ANONYMOUS_LIMITED':
-        // 服务端匿名接口返回空结果：多数是它自己抖动（实测同时出现过 502、
-        // 注册接口 transport 失败），不是设备次数用尽，所以文案保持中性。
+        // API anonim server mengembalikan hasil kosong: kebanyakan karena fluktuasi server (terlihat juga 502,
+        // Gagal registrasi interface transport), bukan karena limit device, jadi teks tetap netral.
         return 'Konten gagal diambil untuk sementara, coba lagi nanti';
       case 'DEVICE_REJECTED':
         return 'Konten gagal diambil untuk sementara, coba lagi nanti';

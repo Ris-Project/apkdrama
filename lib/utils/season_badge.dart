@@ -1,13 +1,13 @@
-/// 从剧名里解析「第几季」，用于搜索结果封面的左上角角标。
+/// Mem-parse "musim ke berapa" dari judul drama, untuk badge pojok kiri atas sampul hasil pencarian.
 ///
-/// 刻意只认明确的季标记，宁可漏报也不误报：
-/// - 「第2季 / 第二季 / 第 3 季」（含全角数字）
-/// - 「Season 2 / SEASON2」（大小写不敏感）
+/// Sengaja hanya mengenali penanda musim yang jelas, lebih baik kurang lapor daripada salah lapor:
+/// - "Musim 2 / 第二季 / Musim 3" (termasuk angka fullwidth)
+/// - "Season 2 / SEASON2" (tidak sensitif huruf besar-kecil)
 /// - 「2nd Season / 3rd season」
-/// - 「S2」（要求 S 前不是字母，排除 KBS2 这类台标；S 后不能紧跟数字，
-///   避免把「S24」当成两季——S24 整体视为 24 季标记本身也可疑，
-///   所以额外限制解析出的季号不超过 99）
-/// - 纯数字结尾（如「爱情公寓5」）不是季标记，不匹配。
+/// - "S2" (menuntut sebelum S bukan huruf, mengecualikan logo stasiun seperti KBS2; setelah S tidak boleh langsung angka,
+///   menghindari "S24" dianggap dua musim — memperlakukan S24 secara utuh sebagai penanda 24 musim sendiri juga mencurigakan,
+///   jadi ekstra dibatasi nomor musim hasil parse tidak lebih dari 99)
+/// - Berakhir angka murni (misal "Metropolitan 5") bukan penanda musim, tidak dicocokkan.
 library;
 
 final RegExp _cnSeason = RegExp(
@@ -22,20 +22,20 @@ final RegExp _ordinalSeason = RegExp(
   caseSensitive: false,
 );
 
-/// S 前不能是字母（排除 KBS2 / HS2 这类代号），S 后不能紧跟字母或数字
-///（排除 SC2、S2X 之类）。用 String 扫描而非单个正则，方便定位匹配起点。
+/// Sebelum S tidak boleh huruf (mengecualikan kode seperti KBS2 / HS2), setelah S tidak boleh langsung huruf atau angka
+///(mengecualikan SC2, S2X dan sejenisnya). Memindai dengan String alih-alih satu regex, memudahkan menemukan titik awal kecocokan.
 final RegExp _sSeason = RegExp(r'(?<![A-Za-z])S(\d{1,2})(?![0-9A-Za-z])');
 
-/// 末尾「三季 / 四季 / 一季 / 3季」（无「第」字）：只认剧名结尾，
-/// 且季数字前不能是年/月/日/天/周（排除「一年四季」这类成语）、
-/// 全/共（排除「全3季」总季数）、也不能是数字或中文数字
-///（排除从「十二季」中间截出「二季」这种误匹配）；
-/// 整个剧名就只有「三季」两个字的不认，避免撞上同名短剧。
+/// Di ekor "tiga musim / empat musim / satu musim / 3 musim" (tanpa kata "Musim ke-"): hanya mengenali akhir judul drama,
+/// Dan sebelum angka musim tidak boleh tahun/bulan/hari/hari/minggu (mengecualikan idiom seperti "empat musim setahun"),
+/// Quan/gong (mengecualikan "total 3 musim"), juga tidak boleh angka atau angka Tionghoa
+///(mengecualikan pencocokan salah seperti "dua musim" terpotong dari tengah "dua belas musim");
+/// Judul drama yang hanya berisi kata "tiga musim" tidak dikenali, menghindari bertabrakan dengan drama pendek bernama sama.
 final RegExp _tailSeason = RegExp(
   r'''(?<![年月日天周全共0-9０-９一二两三四五六七八九十])([0-9０-９]{1,2}|[一二两三四五六七八九十]{1,3})季\s*$''',
 );
 
-/// 解析剧名中的季号，识别不到返回 null。
+/// Mem-parse nomor musim dalam judul drama, tidak dikenali mengembalikan null.
 int? seasonNumberFromTitle(String title) {
   final RegExpMatch? cn = _cnSeason.firstMatch(title);
   if (cn != null) {
@@ -64,7 +64,7 @@ int? seasonNumberFromTitle(String title) {
   return null;
 }
 
-/// 角标文案：识别到季号给「第N季」，否则 null（卡片不显示该角标）。
+/// Teks badge: mengenali nomor musim memberi "Musim N", jika tidak null (kartu tidak menampilkan badge ini).
 String? seasonBadgeFromTitle(String title) {
   final int? number = seasonNumberFromTitle(title);
   return number == null ? null : 'Musim $number';
@@ -77,9 +77,9 @@ int? _clampSeason(int? value) {
   return value;
 }
 
-/// 中文数字（一两~九十九）转阿拉伯数字；认不出返回 null。
+/// Angka Tionghoa (satu-dua ~ sembilan-puluh-semilan) ke angka Arab; kembalikan null bila tak dikenali.
 int? _parseCnNumber(String raw) {
-  // 全角/半角数字直接转。
+  // Ubah langsung angka full-width/semi-width.
   final String normalized = raw
       .replaceAll('０', '0')
       .replaceAll('１', '1')
@@ -99,7 +99,7 @@ int? _parseCnNumber(String raw) {
     '一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5,
     '六': 6, '七': 7, '八': 8, '九': 9,
   };
-  // 只支持一~九十九，超出（百/千）不认为是季号。
+  // Hanya mendukung 1~99, angka di atas (ratusan/ribuan) tidak dianggap sebagai nomor musim.
   if (raw.contains('百') || raw.contains('千') || raw.contains('零')) {
     return null;
   }
@@ -108,7 +108,7 @@ int? _parseCnNumber(String raw) {
     return digits[raw];
   }
   if (raw.length == 1) {
-    return 10; // 「第十季」
+    return 10; // "Musim Kesepuluh"
   }
   final int? tens = tenIndex == 0 ? 1 : digits[raw.substring(0, tenIndex)];
   final String rest = raw.substring(tenIndex + 1);

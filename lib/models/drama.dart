@@ -25,7 +25,7 @@ class Drama {
   final String id;
   final String title;
 
-  /// 短剧 / 电视剧 / 电影
+  /// Drama pendek / Serial TV / Film
   final String kind;
   final String category;
   final List<String> tags;
@@ -39,22 +39,22 @@ class Drama {
   /// Used by the cover placeholder instead of a network image.
   final List<Color> coverColors;
 
-  /// 真实封面图 URL（SDK 提供，带 CDN 签名会过期）；
-  /// mock 数据为空字符串，此时只显示渐变占位。
+  /// URL gambar cover yang sebenarnya (disediakan oleh SDK, dengan tanda tangan CDN akan kedaluwarsa);
+  /// mock data adalah string kosong, saat ini hanya menampilkan placeholder gradien.
   final String coverUrl;
   final List<String> episodeTitles;
   final String? badge;
 
-  /// 所属合集的总季数；0/1 表示单季，卡片上不显示季数角标。
+  /// Total musim untuk koleksi ini; 0/1 berarti musim tunggal, tidak menampilkan ikon musim di kartu.
   final int seasonCount;
 
-  /// 详情批量接口标记的多季合集；搜索结果季数未探测时也能用它
-  /// 开启剧名季号角标（无需额外的 seasons() 请求）。
+  /// Koleksi musim bertanda dari batch detail; dapat juga digunakan jika jumlah musim tidak terdeteksi dalam hasil pencarian
+  /// Tampilkan badge judul drama dan nomor musim (tidak perlu permintaan seasons() tambahan).
   final bool isMultiSeason;
 
   String get ratingLabel => rating.toStringAsFixed(1);
 
-  /// 集数缺失（0）时不显示「N集」，避免「分类 · 0集」。
+  /// Jumlah episode tidak ada (0) tidak menampilkan 'N episode', hindari 'Kategori · 0 episode'.
   String get metaLabel => episodes > 0 ? '${zhUi(category)} · $episodes episode' : zhUi(category);
 
   String get viewersLabel => '$viewers pengikut';

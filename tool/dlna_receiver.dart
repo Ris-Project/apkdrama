@@ -1,12 +1,12 @@
-// 最小 DLNA 媒体接收器，仅用于真机联调投屏链路。
+// Penerima media DLNA minimal, hanya untuk uji bersama rantai screen casting di perangkat nyata.
 //
-// 运行：dart run tool/dlna_receiver.dart
-// 然后 App 播放页点「投屏」，选择本机设备名。脚本会打印收到的
-// SetAVTransportURI / Play / Seek / Stop，并在 Play 时实际拉取视频头
-// 256KB，验证发送端转发代理可达、支持 Range，且输出已是不带加密标记的
-// 普通 MP4（见 probeStream）。
+// Menjalankan: dart run tool/dlna_receiver.dart
+// Lalu di halaman putar App tekan "Screen Cast", pilih nama perangkat mesin ini. Script akan mencetak yang diterima
+// SetAVTransportURI / Play / Seek / Stop, dan saat Play benar-benar menarik header video
+// 256KB, memverifikasi proxy penerus di sisi pengirim bisa dijangkau, mendukung Range, dan keluarannya sudah tanpa penanda enkripsi
+// MP4 biasa (lihat probeStream).
 //
-// 不做视频渲染：它只验证「发现 → 控制 → 拉流」三段链路是否打通。
+// Tidak melakukan rendering video: hanya memverifikasi rantai tiga tahap "discovery → kontrol → tarik stream" tersambung.
 // ignore_for_file: avoid_print
 import 'dart:async';
 import 'dart:convert';
@@ -25,7 +25,7 @@ Future<void> main(List<String> args) async {
   final bool verbose = args.contains('--verbose');
   final String? host = await lanAddress();
   if (host == null) {
-    stderr.writeln('未找到局域网 IPv4 地址，请先连接 Wi-Fi / 有线网络。');
+    stderr.writeln('Tidak menemukan alamat IPv4 LAN, silakan sambung Wi-Fi / jaringan kabel dulu.');
     exitCode = 1;
     return;
   }
@@ -37,12 +37,12 @@ Future<void> main(List<String> args) async {
   try {
     await receiver.start();
   } catch (error) {
-    stderr.writeln('启动失败：$error');
+    stderr.writeln('Gagal memulai: $error');
     exitCode = 1;
     return;
   }
-  // HTTP / UDP 监听会保持事件循环；主函数返回后继续服务，Ctrl+C 退出。
-  print('按 Ctrl+C 退出。');
+  // HTTP / UDP listener akan menjaga event loop; setelah fungsi utama kembali, layanan berlanjut, keluar dengan Ctrl+C.
+  print('Tekan Ctrl+C untuk keluar.');
 }
 
 class _Receiver {
@@ -55,7 +55,7 @@ class _Receiver {
   final String name;
   final String host;
 
-  /// 打印所有 SSDP 报文（含路由器 NOTIFY），默认只打印搜索请求。
+  /// Cetak semua pesan SSDP (termasuk router NOTIFY), default hanya mencetak permintaan pencarian.
   final bool verbose;
 
   HttpServer? _http;
@@ -78,8 +78,8 @@ class _Receiver {
       reuseAddress: true,
     );
     _ssdp = ssdp;
-    // 多网卡（VMware / VirtualBox / 有线 + 无线）时，不指定网卡只会加入
-    // 默认组播接口，手机从 Wi-Fi 发出的 M-SEARCH 会收不到。逐网卡加入。
+    // Multi NIC (VMware / VirtualBox / kabel + nirkabel): tanpa menentukan NIC hanya akan menambahkan
+    // Interface multicast default, M-SEARCH yang dikirimkan dari ponsel melalui Wi-Fi tidak akan diterima. Tambahkan satu per satu per kartu jaringan.
     final List<NetworkInterface> interfaces = await NetworkInterface.list(
       type: InternetAddressType.IPv4,
       includeLoopback: false,
@@ -94,9 +94,9 @@ class _Receiver {
         final String addresses = interface.addresses
             .map((InternetAddress item) => item.address)
             .join(', ');
-        print('[SSDP] 组播加入 ${interface.name} ($addresses)');
+        print('[SSDP] Gabung multicast ${interface.name} ($addresses)');
       } catch (error) {
-        print('[SSDP] 组播加入失败 ${interface.name}: $error');
+        print('[SSDP] Gagal gabung multicast ${interface.name}: $error');
       }
     }
     ssdp.listen((RawSocketEvent event) {
@@ -105,10 +105,10 @@ class _Receiver {
       }
     });
 
-    print('DLNA 测试接收器已启动');
-    print('  设备名：$name');
-    print('  描述：  http://$host:${http.port}/desc.xml');
-    print('  手机与电脑需在同一 Wi-Fi；Windows 防火墙弹窗请选择「允许」。');
+    print('Penerima uji DLNA sudah berjalan');
+    print('  Nama perangkat: $name');
+    print('  Deskripsi:  http://$host:${http.port}/desc.xml');
+    print('  Ponsel dan komputer harus di Wi-Fi yang sama; pada dialog firewall Windows pilih "Izinkan".');
   }
 
   Future<void> stop() async {
@@ -150,7 +150,7 @@ class _Receiver {
         'USN: uuid:apex-drama-test::$target\r\n'
         '\r\n';
     _ssdp?.send(utf8.encode(response), datagram.address, datagram.port);
-    print('[SSDP] 已响应 ${datagram.address.address} 的搜索请求');
+    print('[SSDP] Sudah merespons permintaan pencarian dari ${datagram.address.address}');
   }
 
   Future<void> _handleHttp(HttpRequest request) async {
@@ -190,12 +190,12 @@ class _Receiver {
           ..stop()
           ..reset();
         _state = 'STOPPED';
-        print('[控制] SetAVTransportURI uri=$_uri');
+        print('[Kontrol] SetAVTransportURI uri=$_uri');
         inner = '';
       case 'Play':
         _state = 'PLAYING';
         _clock.start();
-        print('[控制] Play');
+        print('[Kontrol] Play');
         unawaited(probeStream(_uri));
         inner = '';
       case 'Pause':
@@ -204,7 +204,7 @@ class _Receiver {
           ..stop()
           ..reset();
         _state = 'PAUSED_PLAYBACK';
-        print('[控制] Pause @ ${formatDlnaTime(_base)}');
+        print('[Kontrol] Pause @ ${formatDlnaTime(_base)}');
         inner = '';
       case 'Stop':
         _state = 'STOPPED';
@@ -212,7 +212,7 @@ class _Receiver {
         _clock
           ..stop()
           ..reset();
-        print('[控制] Stop');
+        print('[Kontrol] Stop');
         inner = '';
       case 'Seek':
         _base = parseDlnaTime(dlnaTag(body, 'Target')) ?? Duration.zero;
@@ -222,7 +222,7 @@ class _Receiver {
         if (_state == 'PLAYING') {
           _clock.start();
         }
-        print('[控制] Seek -> ${formatDlnaTime(_base)}');
+        print('[Kontrol] Seek -> ${formatDlnaTime(_base)}');
         inner = '';
       case 'GetTransportInfo':
         inner =

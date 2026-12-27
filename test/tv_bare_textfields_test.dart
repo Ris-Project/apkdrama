@@ -12,9 +12,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 电视遥控模式下，手动添加电视与编辑昵称两个弹窗的输入框原先是裸
-/// TextField：光聚焦不弹键盘、按确定键也没反应（与 issue #166 同根）。
-/// 打开弹窗（autofocus 落焦）时就应强制调起系统输入法；非遥控模式不调起。
+/// Di mode remote TV, input dua popup "tambah TV manual" dan "edit nickname" sebelumnya telanjang
+/// TextField: saat baru fokus keyboard tidak muncul, tombol OK juga tak merespons (akar sama dengan issue #166).
+/// Saat membuka popup (autofocus mendapat fokus) sudah harus memanggil IM sistem secara paksa; mode non-remote tidak memanggil.
 void main() {
   const MethodChannel channel = MethodChannel('apexduanju/device');
   final List<String> calls = <String>[];
@@ -89,7 +89,7 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('遥控模式：手动添加电视弹窗打开即调起系统键盘', (
+  testWidgets('Mode remote: popup tambah TV manual langsung memanggil keyboard sistem saat terbuka', (
     WidgetTester tester,
   ) async {
     tvControlModeNotifier.value = true;
@@ -100,7 +100,7 @@ void main() {
     expect(calls, contains('showKeyboard'));
   });
 
-  testWidgets('遥控模式：编辑昵称弹窗打开即调起系统键盘', (
+  testWidgets('Mode remote: popup edit nickname langsung memanggil keyboard sistem saat terbuka', (
     WidgetTester tester,
   ) async {
     tvControlModeNotifier.value = true;
@@ -111,7 +111,7 @@ void main() {
     expect(calls, contains('showKeyboard'));
   });
 
-  testWidgets('遥控模式：已聚焦时按确定键再次调起系统键盘', (
+  testWidgets('Mode remote: saat sudah fokus, tekan tombol OK memanggil ulang keyboard sistem', (
     WidgetTester tester,
   ) async {
     tvControlModeNotifier.value = true;
@@ -124,7 +124,7 @@ void main() {
     expect(calls, contains('showKeyboard'));
   });
 
-  testWidgets('非遥控模式：弹窗打开不调起系统键盘', (
+  testWidgets('Mode non-remote: popup terbuka tidak memanggil keyboard sistem', (
     WidgetTester tester,
   ) async {
     tvControlModeNotifier.value = false;

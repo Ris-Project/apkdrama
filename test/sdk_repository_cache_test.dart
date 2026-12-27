@@ -10,9 +10,9 @@ import 'package:apexduanju/models/playback.dart';
 import 'package:apexduanju/models/series_detail.dart';
 import 'package:apexduanju/services/runtime_config.dart';
 
-/// 可编程的 SDK 客户端替身：只实现仓库会调到的方法，并统计调用次数。
+/// Pengganti client SDK yang bisa diprogram: hanya mengimplementasikan metode yang akan dipanggil repository, dan menghitung jumlah panggilan.
 class _FakeClient implements OpenhongguoClient {
-  /// 每次解析返回的结果；长度用尽后重复最后一个。
+  /// Hasil yang dikembalikan setiap kali penguraian; setelah panjangnya habis, ulangi yang terakhir.
   final List<Future<PlaybackResult> Function()> resolveSteps =
       <Future<PlaybackResult> Function()>[];
   bool seasonsFail = false;
@@ -54,13 +54,13 @@ class _FakeClient implements OpenhongguoClient {
   @override
   Future<Recommend> seriesRecommend(String seriesId) async => recommend;
 
-  /// 推荐接口的返回值；默认为空，已有用例因此不受影响。
+  /// Nilai kembalian dari API rekomendasi; defaultnya kosong, kasus yang sudah ada tidak terpengaruh.
   Recommend recommend = const Recommend();
 
   int discoverCalls = 0;
   final List<String> discoverChannels = <String>[];
 
-  /// 每个频道返回的页数与每页条数；条目 id 形如 `频道-页-序号`。
+  /// Jumlah halaman dan jumlah item per halaman yang dikembalikan setiap channel; ID item berbentuk `channel-halaman-urutan`.
   int discoverPageCount = 1;
   int discoverItemsPerPage = 10;
 
@@ -190,7 +190,7 @@ void main() {
   late _FakeClient client;
   late DateTime now;
 
-  /// 固定「当前时间」的仓库，退避设为零，测试不真实等待。
+  /// Repository waktu yang tetap, aturan penundaan diatur ke nol, tes tidak menunggu waktu nyata.
   SdkPlaybackRepository repo({List<Duration>? backoff}) {
     return SdkPlaybackRepository(
       service: _FakeService(client),
@@ -206,7 +206,7 @@ void main() {
 
   int nowSeconds() => now.millisecondsSinceEpoch ~/ 1000;
 
-  test('取址通道按运行时配置传给 SDK', () async {
+  test('Kanal resolve alamat dikirim ke SDK menurut konfigurasi runtime', () async {
     client.resolveSteps.add(() => _ok('a'));
     final SdkPlaybackRepository r = SdkPlaybackRepository(
       service: _FakeService(client),
@@ -219,8 +219,8 @@ void main() {
     expect(client.resolveChannels, <String>['video_tab']);
   });
 
-  group('播放解析缓存', () {
-    test('同一集重复解析只请求一次', () async {
+  group('Cache resolve pemutaran', () {
+    test('Resolve ulang episode yang sama hanya meminta sekali', () async {
       client.resolveSteps.add(() => _ok('a'));
       final SdkPlaybackRepository r = repo();
       final PlaybackBundle first = await r.resolve('ep1');
@@ -230,9 +230,9 @@ void main() {
       expect(second, same(first));
     });
 
-    test('并发解析同一集只请求一次', () async {
+    test('Resolve paralel episode yang sama hanya meminta sekali', () async {
       final Completer<void> gate = Completer<void>();
-      // 门闩由下面的 resolveSteps 闭包自己 await。
+      // Pintu ditunggu oleh resolveSteps closure sendiri.
       client.resolveSteps.add(() async {
         await gate.future;
         return _result('a');
@@ -250,7 +250,7 @@ void main() {
       expect(results[1], same(results[0]));
     });
 
-    test('并发解析不同集各请求一次', () async {
+    test('Resolve paralel episode berbeda masing-masing meminta sekali', () async {
       client.resolveSteps.add(() => _ok('a'));
       final SdkPlaybackRepository r = repo();
 
@@ -262,7 +262,7 @@ void main() {
       expect(client.resolveIds, unorderedEquals(<String>['ep1', 'ep2']));
     });
 
-    test('并发请求共享同一次失败，且不缓存失败', () async {
+    test('Permintaan paralel berbagi kegagalan yang sama, dan tidak menyimpan cache kegagalan', () async {
       client.resolveSteps.add(() => _fail());
       client.resolveSteps.add(() => _ok('a'));
       final SdkPlaybackRepository r = repo();
@@ -282,7 +282,7 @@ void main() {
       expect(retry.preferred?.url, 'a');
     });
 
-    test('invalidate 只作废指定的那一集', () async {
+    test('invalidate hanya membatalkan episode yang ditentukan', () async {
       client.resolveSteps.add(() => _ok('a'));
       client.resolveSteps.add(() => _ok('a'));
       client.resolveSteps.add(() => _ok('b'));
@@ -299,7 +299,7 @@ void main() {
       expect(client.resolveCalls, 3);
     });
 
-    test('解析进行中时作废：后续请求另起一次，旧结果不回写缓存', () async {
+    test('Batal di tengah resolve: permintaan berikutnya memulai ronde baru, hasil lama tidak ditulis balik ke cache', () async {
       final Completer<void> gate = Completer<void>();
       client.resolveSteps.add(() async {
         await gate.future;
@@ -309,7 +309,7 @@ void main() {
       final SdkPlaybackRepository r = repo();
 
       final Future<PlaybackBundle> stale = r.resolve('ep1');
-      // 让第一次请求真正发出并挂起。
+      // Biarkan permintaan pertama benar-benar terkirim dan ditunda.
       await Future<void>.delayed(Duration.zero);
       r.invalidate('ep1');
       final PlaybackBundle fresh = await r.resolve('ep1');
@@ -322,7 +322,7 @@ void main() {
       expect(client.resolveCalls, 2);
     });
 
-    test('作废某一集不影响其他集在途解析的缓存', () async {
+    test('Membatalkan satu episode tidak memengaruhi cache resolve episode lain yang sedang berjalan', () async {
       final Completer<void> gate = Completer<void>();
       client.resolveSteps.add(() async {
         await gate.future;
@@ -340,11 +340,11 @@ void main() {
       await ep2;
       await r.resolve('ep2');
 
-      // ep2 的在途解析照常写进缓存：第三次调用没有再发请求。
+      // ep2 in-progress parsing still written to cache: third call doesn't make new request.
       expect(client.resolveIds, <String>['ep2', 'ep1']);
     });
 
-    test('旧请求完成时不会摘掉替换它的新请求', () async {
+    test('Saat permintaan lama selesai tidak mencabut permintaan baru yang menggantikannya', () async {
       final Completer<void> gateA = Completer<void>();
       final Completer<void> gateB = Completer<void>();
       client.resolveSteps.add(() async {
@@ -363,7 +363,7 @@ void main() {
       r.invalidate('ep1');
       final Future<PlaybackBundle> fresh = r.resolve('ep1');
       await Future<void>.delayed(Duration.zero);
-      // 旧请求先完成：不能把表里的新请求摘掉，第三个调用应并入新请求。
+      // Permintaan lama selesai terlebih dahulu: tidak boleh melepas permintaan baru dari tabel, panggilan ketiga harus digabungkan dengan permintaan baru.
       gateA.complete();
       await old;
       final Future<PlaybackBundle> joiner = r.resolve('ep1');
@@ -375,7 +375,7 @@ void main() {
       expect((await fresh).preferred?.url, 'new');
     });
 
-    test('服务端给了过期时间且已到期时重新取址', () async {
+    test('Server memberi waktu kedaluwarsa dan sudah lewat: resolve alamat ulang', () async {
       client.resolveSteps.add(() => _ok('old', expiresAt: nowSeconds() + 60));
       client.resolveSteps.add(() => _ok('new'));
       final SdkPlaybackRepository r = repo();
@@ -389,7 +389,7 @@ void main() {
       expect(client.resolveCalls, 2);
     });
 
-    test('到期前 30 秒内就视为过期（开流要时间）', () async {
+    test('Kurang dari 30 detik sebelum kedaluwarsa sudah dianggap kedaluwarsa (mulai stream butuh waktu)', () async {
       client.resolveSteps.add(() => _ok('old', expiresAt: nowSeconds() + 60));
       client.resolveSteps.add(() => _ok('new'));
       final SdkPlaybackRepository r = repo();
@@ -402,7 +402,7 @@ void main() {
       expect(client.resolveCalls, 2);
     });
 
-    test('未到期时继续复用缓存', () async {
+    test('Belum kedaluwarsa terus reuse cache', () async {
       client.resolveSteps.add(() => _ok('a', expiresAt: nowSeconds() + 600));
       final SdkPlaybackRepository r = repo();
       await r.resolve('ep1');
@@ -414,7 +414,7 @@ void main() {
       expect(client.resolveCalls, 1);
     });
 
-    test('服务端没给过期时间时始终复用（不消耗额度）', () async {
+    test('Server tidak memberi waktu kedaluwarsa: selalu reuse (tidak memakan jatah)', () async {
       client.resolveSteps.add(() => _ok('a'));
       final SdkPlaybackRepository r = repo();
       await r.resolve('ep1');
@@ -426,7 +426,7 @@ void main() {
       expect(client.resolveCalls, 1);
     });
 
-    test('过期后重新取址失败时抛错，不回退到失效地址', () async {
+    test('Resolve ulang setelah kedaluwarsa gagal melempar error, tidak fallback ke alamat yang sudah mati', () async {
       client.resolveSteps.add(() => _ok('old', expiresAt: nowSeconds() + 60));
       client.resolveSteps.add(() => _fail());
       final SdkPlaybackRepository r = repo();
@@ -440,8 +440,8 @@ void main() {
     });
   });
 
-  group('分集列表缓存', () {
-    test('同一部剧反复取列表只请求一次', () async {
+  group('Cache daftar episode', () {
+    test('Menarik daftar drama yang sama berulang hanya meminta sekali', () async {
       final SdkPlaybackRepository r = repo();
       await r.episodes('s1');
       await r.episodes('s1');
@@ -450,7 +450,7 @@ void main() {
       expect(client.episodesCalls, 1);
     });
 
-    test('并发取同一部剧的列表只请求一次', () async {
+    test('Menarik daftar drama yang sama secara paralel hanya meminta sekali', () async {
       final SdkPlaybackRepository r = repo();
 
       await Future.wait(<Future<List<EpisodeInfo>>>[
@@ -461,7 +461,7 @@ void main() {
       expect(client.episodesCalls, 1);
     });
 
-    test('缓存过期后重新拉取', () async {
+    test('Setelah cache kedaluwarsa menarik ulang', () async {
       final SdkPlaybackRepository r = repo();
       await r.episodes('s1');
 
@@ -471,7 +471,7 @@ void main() {
       expect(client.episodesCalls, 2);
     });
 
-    test('过期后刷新失败时退回旧列表', () async {
+    test('Gagal segarkan setelah kedaluwarsa kembali ke daftar lama', () async {
       final SdkPlaybackRepository r = repo();
       await r.episodes('s1');
 
@@ -483,7 +483,7 @@ void main() {
       expect(client.episodesCalls, 2);
     });
 
-    test('沿用旧列表后进入冷却，不逐次重试', () async {
+    test('Memakai daftar lama lalu masuk cooldown, tanpa retry satu per satu', () async {
       final SdkPlaybackRepository r = repo();
       await r.episodes('s1');
 
@@ -496,7 +496,7 @@ void main() {
       expect(client.episodesCalls, 2);
     });
 
-    test('过期后刷新拿到空列表时沿用旧列表', () async {
+    test('Segarkan setelah kedaluwarsa mendapat daftar kosong: memakai daftar lama', () async {
       final SdkPlaybackRepository r = repo();
       await r.episodes('s1');
 
@@ -508,7 +508,7 @@ void main() {
       expect(client.episodesCalls, 2);
     });
 
-    test('没有缓存时拉取失败照常抛错', () async {
+    test('Tanpa cache kegagalan menarik tetap melempar error seperti biasa', () async {
       client.episodesFail = true;
       final SdkPlaybackRepository r = repo();
 
@@ -520,12 +520,12 @@ void main() {
     });
   });
 
-  group('播放解析重试', () {
+  group('Retry resolve pemutaran', () {
     SdkPlaybackRepository retryRepo() => repo(
           backoff: const <Duration>[Duration.zero, Duration.zero],
         );
 
-    test('可重试错误先退避再重试，成功后只缓存一份', () async {
+    test('Error yang bisa di-retry dulu backoff baru retry, sukses hanya menyimpan satu salinan cache', () async {
       client.resolveSteps.add(() => _fail());
       client.resolveSteps.add(() => _ok('a'));
       final PlaybackBundle bundle = await retryRepo().resolve('ep1');
@@ -534,7 +534,7 @@ void main() {
       expect(bundle.preferred?.url, 'a');
     });
 
-    test('重试次数用尽后抛出最后一次的错误', () async {
+    test('Jatah retry habis melempar error terakhir', () async {
       client.resolveSteps.add(() => _fail());
       final SdkPlaybackRepository r = retryRepo();
 
@@ -547,7 +547,7 @@ void main() {
       expect(client.resolveCalls, 3);
     });
 
-    test('不可重试的错误不重试', () async {
+    test('Error yang tidak bisa di-retry tidak di-retry', () async {
       client.resolveSteps.add(() async => throw _code('CONTENT_UNAVAILABLE'));
       final SdkPlaybackRepository r = retryRepo();
 
@@ -556,8 +556,8 @@ void main() {
     });
   });
 
-  group('详情缓存', () {
-    test('并发请求同一部剧只发一次详情请求', () async {
+  group('Cache detail', () {
+    test('Permintaan paralel drama yang sama hanya mengirim satu permintaan detail', () async {
       final Completer<void> gate = Completer<void>();
       client.seriesSteps.add(() async {
         await gate.future;
@@ -578,7 +578,7 @@ void main() {
       expect(results[1], same(results[0]));
     });
 
-    test('并发请求共享失败，之后的请求可以重新发起', () async {
+    test('Permintaan paralel berbagi kegagalan, permintaan setelahnya boleh memulai lagi', () async {
       client.seriesSteps.add(() async => throw _code('TRANSPORT'));
       final SdkCatalogRepository r = SdkCatalogRepository(
         service: _FakeService(client),
@@ -601,7 +601,7 @@ void main() {
     });
   });
 
-  group('详情页推荐', () {
+  group('Rekomendasi halaman detail', () {
     SdkCatalogRepository catalog({Set<String> watched = const <String>{}}) {
       return SdkCatalogRepository(
         service: _FakeService(client),
@@ -609,13 +609,13 @@ void main() {
       );
     }
 
-    /// 匿名推荐接口固定回的通用榜单：与当前剧无关，恒为真人剧。
+    /// Interface rekomendasi anonim yang mengembalikan papan peringkat umum: tidak terkait drama saat ini, selalu drama.
     List<SeriesSummary> genericItems() => <SeriesSummary>[
           for (int i = 0; i < 8; i++)
             SeriesSummary(id: 'generic-$i', title: '通用$i', episodeCount: 30),
         ];
 
-    test('短剧：不同剧看到不同的推荐切片', () async {
+    test('Drama pendek: drama berbeda melihat irisan rekomendasi berbeda', () async {
       client.discoverPageCount = 3;
       client.recommend = Recommend(cellTitle: '更多好剧', items: genericItems());
       client.seriesSteps.add(() async => const Series(id: 's1', title: '甲'));
@@ -627,7 +627,7 @@ void main() {
 
       expect(first.recommend, hasLength(10));
       expect(second.recommend, hasLength(10));
-      // 短剧走「真人剧」频道，而不是把中文类型名直接丢给服务端。
+      // Drama pendek pergi ke kanal 'drama', bukan membuang nama jenis Cina langsung ke server.
       expect(client.discoverChannels, everyElement('真人剧'));
       expect(
         first.recommend.map((Drama d) => d.id).toList(),
@@ -635,7 +635,7 @@ void main() {
       );
     });
 
-    test('短剧：同一部剧的结果稳定，重复进入不重新翻页', () async {
+    test('Drama pendek: hasil drama yang sama stabil, masuk ulang tidak memutar halaman ulang', () async {
       client.discoverPageCount = 3;
       client.recommend = Recommend(cellTitle: '更多好剧', items: genericItems());
       client.seriesSteps.add(() async => const Series(id: 's1'));
@@ -650,7 +650,7 @@ void main() {
       expect(callsAfterFirst, 3);
     });
 
-    test('短剧：看过的剧不进推荐位', () async {
+    test('Drama pendek: drama yang sudah ditonton tidak masuk slot rekomendasi', () async {
       client.discoverPageCount = 3;
       client.recommend = Recommend(cellTitle: '更多好剧', items: genericItems());
       client.seriesSteps.add(() async => const Series(id: 's1'));
@@ -669,7 +669,7 @@ void main() {
       );
     });
 
-    test('漫剧：不使用通用榜单，只用同类型频道', () async {
+    test('Drama animasi: tidak memakai papan generik, hanya kanal setipe', () async {
       client.discoverPageCount = 2;
       client.recommend = Recommend(cellTitle: '更多好剧', items: genericItems());
       client.seriesSteps.add(
@@ -691,7 +691,7 @@ void main() {
       );
     });
 
-    test('电视剧：没有同类型频道时隐藏推荐区', () async {
+    test('Serial TV: tanpa kanal setipe, area rekomendasi disembunyikan', () async {
       client.recommend = Recommend(cellTitle: '更多好剧', items: genericItems());
       client.seriesSteps.add(
         () async => const Series(
@@ -708,7 +708,7 @@ void main() {
       expect(client.discoverCalls, 0);
     });
 
-    test('同类型连续打开两部剧，候选池只翻一次', () async {
+    test('Tipe sama membuka dua drama berturut, pool kandidat hanya berputar sekali', () async {
       client.discoverPageCount = 3;
       client.seriesSteps.add(() async => const Series(id: 's1'));
       client.seriesSteps.add(() async => const Series(id: 's2'));
@@ -723,12 +723,12 @@ void main() {
     });
   });
 
-  group('搜索季数探测', () {
+  group('Deteksi jumlah musim pencarian', () {
     Future<void> search(SdkCatalogRepository r) async {
       await r.searchPage('测试剧');
     }
 
-    test('多季：探测一次后复用缓存', () async {
+    test('Multi-musim: setelah probe sekali reuse cache', () async {
       client.seasonsCountForAll = 3;
       final SdkCatalogRepository r = SdkCatalogRepository(
         service: _FakeService(client),
@@ -740,7 +740,7 @@ void main() {
       expect(client.seasonsCalls, 1);
     });
 
-    test('单季：同样记住，不重复探测', () async {
+    test('Satu musim: sama diingat, tanpa probe ulang', () async {
       client.seasonsCountForAll = 1;
       final SdkCatalogRepository r = SdkCatalogRepository(
         service: _FakeService(client),
@@ -752,7 +752,7 @@ void main() {
       expect(client.seasonsCalls, 1);
     });
 
-    test('Kembali 0 季：冷却期内不重探，冷却到期后重新探测', () async {
+    test('Musim kembali 0: tidak mem-probe ulang selama cooldown, mem-probe ulang setelah cooldown berakhir', () async {
       client.seasonsCountForAll = 0;
       final SdkCatalogRepository r = SdkCatalogRepository(
         service: _FakeService(client),
@@ -769,7 +769,7 @@ void main() {
       expect(client.seasonsCalls, 2);
     });
 
-    test('探测失败：冷却到期后重新探测', () async {
+    test('Probe gagal: mem-probe ulang setelah cooldown berakhir', () async {
       client.seasonsFail = true;
       final SdkCatalogRepository r = SdkCatalogRepository(
         service: _FakeService(client),
@@ -784,7 +784,7 @@ void main() {
       expect(client.seasonsCalls, 2);
     });
 
-    test('探测失败：冷却期内不重复探测', () async {
+    test('Probe gagal: tidak mem-probe ulang selama cooldown', () async {
       client.seasonsFail = true;
       final SdkCatalogRepository r = SdkCatalogRepository(
         service: _FakeService(client),

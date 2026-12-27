@@ -1,7 +1,7 @@
-/// 数据仓库契约。UI 只依赖这些接口与 App 域模型；
-/// 实现有三个：SDK 直连 / mock 演示 /（未来）自建后端 HTTP。
+/// Kontrak repository data. UI hanya bergantung pada interface ini dan model domain App;
+/// Ada tiga implementasi: SDK langsung / demo mock / (masa depan) backend HTTP buatan sendiri.
 ///
-/// 仓库层负责：错误统一翻译为 [ApiException]、播放结果缓存、敏感调用节流。
+/// Repository layer bertanggung jawab: error diseragamkan menjadi [ApiException], cache hasil pemutaran, throttling panggilan sensitif.
 library;
 
 import '../../models/catalog.dart';
@@ -10,86 +10,86 @@ import '../../models/drama.dart';
 import '../../models/playback.dart';
 import '../../models/series_detail.dart';
 
-/// 发现 / 搜索。
+/// Discovery / pencarian.
 abstract class CatalogRepository {
-  /// 首页频道流的一页。[channelLabel] 为 UI 频道名（推荐/短剧/电影…），
-  /// 无映射或映射失败的频道抛 [UnsupportedError] 由调用方降级。
+  /// Halaman alur saluran beranda. [channelLabel] adalah nama saluran UI (rekomendasi/drama pendek/film...),
+  /// Saluran tanpa pemetaan atau pemetaan gagal dilempar [UnsupportedError] oleh pemanggil untuk fallback.
   ///
-  /// 首次取第一页传空 [cursor]；「换一换」把上一页的 [DramaPage.cursor]
-  /// 原样传回即可拿到下一批内容，[DramaPage.hasMore] 为 false 表示已到底。
+  /// Pengambilan pertama halaman pertama mengirim [cursor] kosong; 'Ganti' mengambil [DramaPage.cursor] dari halaman sebelumnya
+  /// Kembalikan apa adanya untuk mengambil batch berikutnya; [DramaPage.hasMore] menjadi false berarti sudah mencapai akhir.
   Future<DramaPage> discoverFeed(String channelLabel, {String cursor = ''});
 
-  /// 关键词搜索的一页。第一页传空 [cursor]；[SearchPage.cursor] 为下一页游标，
-  /// [SearchPage.hasMore] 为 false 时表示已到底。
+  /// Halaman pencarian kata kunci. Halaman pertama kirimkan [cursor] kosong; [SearchPage.cursor] adalah kursor untuk halaman berikutnya,
+  /// Ketika [SearchPage.hasMore] adalah false, berarti sudah mencapai akhir.
   Future<SearchPage> searchPage(
     String query, {
     String cursor = '',
     int pageSize = 20,
   });
 
-  /// 搜索联想词。
+  /// Kata saran pencarian.
   Future<List<String>> suggest(String prefix);
 
-  /// 搜索首页：猜你想搜 + 热搜榜。
+  /// Halaman beranda pencarian: "rekomendasi pencarian" + daftar pencarian populer.
   Future<SearchHome> searchHome();
 
-  /// 分类落地页：题材 + 剧集。
+  /// Halaman kategori: genre + episode.
   Future<List<Drama>> categorySeries(String categoryId);
 
-  /// 按筛选条件取剧集（shortFilter）：[cursor] 为空取第一页，
-  /// 否则续取下一页（分页契约同其他多页接口）。
+  /// Ambil episode berdasarkan kondisi filter (shortFilter): [cursor] kosong ambil halaman pertama,
+  /// Jika tidak, ambil halaman berikutnya (kontrak paginasi sama dengan antarmuka multi-halaman lainnya).
   Future<DramaPage> filter({
     Map<String, List<String>>? selections,
     String cursor = '',
   });
 
-  /// 分类筛选面板（题材/状态/排序等维度）。
+  /// Panel filter kategori (genre/status/pengurutan dll).
   ///
-  /// [genre] 是体裁 scene（`short_play` / `comic_series` / `ai_series`，
-  /// 空即 default scene）。不同 scene 的主题 / 设定等选项 id 完全不同，
-  /// 面板必须按 scene 单独加载，否则会把旧 scene 的 id 当作筛选值。
+  /// [genre] adalah jenis scene (`short_play` / `comic_series` / `ai_series`,
+  /// Kosong berarti default scene). ID opsi seperti tema/setting untuk scene berbeda sepenuhnya,
+  /// Panel harus dimuat per scene, jika tidak, id scene lama akan digunakan sebagai nilai filter.
   Future<List<FilterGroupData>> filterPanel({String genre = ''});
 
-  /// 详情页聚合：完整剧集数据 + 多季 + 相关推荐。
+  /// Agregasi halaman detail: data episode lengkap + multi-musim + rekomendasi terkait.
   Future<SeriesDetailData> seriesDetail(String seriesId);
 
-  /// 上新日历（[date] 为 YYYYMMDD，空取今日）。
+  /// Kalender baru ([date] adalah YYYYMMDD, kosong berarti hari ini).
   Future<List<Drama>> newReleases({String? date});
 }
 
-/// 榜单。
+/// papan peringkat.
 abstract class RankRepository {
-  /// 榜单页：Tab（内容/榜单）与条目。无参调用返回默认榜单。
+  /// Halaman papan peringkat: Tab (konten/papan peringkat) dan item. Tanpa parameter kembali ke papan peringkat default.
   Future<RankPage> rankPage({String? contentId, String? boardId});
 }
 
-/// 分集与播放。
+/// Pembagian episode dan pemutaran.
 abstract class PlaybackRepository {
-  /// 某部短剧的公开分集列表。
+  /// Daftar episode publik dari suatu drama pendek.
   Future<List<EpisodeInfo>> episodes(String seriesId);
 
-  /// 解析一集的播放模型（含内容密钥）。
-  /// 匿名设备基本只能解析一次，结果按 episodeId 缓存复用。
+  /// Mengurai model pemutaran satu episode (termasuk kunci konten).
+  /// Perangkat anonim hanya bisa diparse sekali, hasilnya di-cache dan digunakan ulang berdasarkan episodeId.
   Future<PlaybackBundle> resolve(String episodeId);
 
-  /// 前台点播用的解析：在 [resolve] 之上多一层取址恢复。
+  /// Parsing untuk pemutaran di latar depan: tambahkan lapisan pemulihan alamat di atas [resolve].
   ///
-  /// 解析结果全部无法解码时（典型是全档位 bytevc2，issue #8），先重解析一次；
-  /// 仍是坏流再考虑换一台匿名设备。后台预加载仍用 [resolve]，不占恢复额度。
+  /// When all parsing results fail to decode (typically full bytevc2, issue #8), retry parsing once;
+  /// Jika masih stream buruk baru pertimbangkan ganti perangkat anonim. Pra-muat di latar belakang tetap memakai [resolve], tidak memakan jatah pemulihan.
   Future<PlaybackBundle> resolveForPlayback(String episodeId) =>
       resolve(episodeId);
 
-  /// 作废某一集的解析缓存（地址开流失败时调用），下次 [resolve] 重新取址。
-  /// 不影响其他分集的缓存。全档位 bytevc2 等无法解码时，重解析也有机会
-  /// 换到可解码流（服务端按解析时机切换编码，issue #8）。
+  /// batalkan cache parsing untuk episode tertentu (saat gagal membuka stream), ambil alamat ulang saat [resolve] berikutnya.
+  /// Tidak mempengaruhi cache episode lain. Saat semua tier bytevc2 tidak dapat didekode, ada kesempatan untuk parsing ulang
+  /// Beralih ke stream yang dapat didekodekan (server mengganti encoding sesuai waktu parsing, issue #8).
   void invalidate(String episodeId);
 
-  /// 一集的弹幕，按出现时间排序。分页在仓库层翻完；
-  /// 拉取失败返回空列表（弹幕是锦上添花，不该影响播放）。
+  /// Danmaku satu episode, diurutkan berdasarkan waktu kemunculan. Pagination selesai di lapisan repositori;
+  /// Jika pengambilan gagal, kembalikan daftar kosong (danmaku adalah tambahan, tidak boleh memengaruhi pemutaran).
   Future<List<DanmakuCue>> danmaku(String seriesId, String episodeId);
 }
 
-/// 搜索结果的一页：条目 + 下一页游标。
+/// Satu halaman hasil pencarian: entri + cursor halaman berikutnya.
 class SearchPage {
   const SearchPage({
     required this.items,

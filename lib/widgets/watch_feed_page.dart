@@ -8,7 +8,7 @@ import '../utils/zh_ui.dart';
 import 'app_pill_button.dart';
 import 'poster_artwork.dart';
 
-/// 看剧流单页：视频（未就绪时封面兜底）+ 底部剧集信息 + 看全集。
+/// Satu halaman feed nonton drama: video (belum siap fallback sampul) + info episode di bawah + tonton semua.
 class WatchFeedPage extends StatelessWidget {
   const WatchFeedPage({
     super.key,
@@ -25,22 +25,22 @@ class WatchFeedPage extends StatelessWidget {
 
   final Drama drama;
 
-  /// 真实 feed 的 Drama.episodes 常为 0，用解析到的分集数展示。
+  /// Drama.episodes di feed asli sering 0, gunakan jumlah episode dari parsing untuk ditampilkan.
   final int episodeCount;
   final Player? player;
   final VideoController? controller;
 
-  /// 首帧完成前继续盖封面，避免播放器黑屏。
+  /// Lanjutkan menutupi sampul hingga frame pertama selesai, menghindari layar hitam pemutar.
   final bool ready;
   final bool isLast;
   final VoidCallback onTogglePlay;
   final VoidCallback onOpenFull;
 
-  /// 「看全集」按钮的焦点节点。翻页后由外层把焦点落回当前这一页，
-  /// 保证遥控器的「确定」点的是正在看的这部剧。
+  /// node fokus untuk tombol "Tonton semua episode". Setelah halaman berubah, fokus dikembalikan ke halaman ini oleh luar,
+  /// Memastikan tombol 'OK' pada remote mengarah ke drama yang sedang ditonton.
   final FocusNode? actionFocusNode;
 
-  /// 真实 feed 的 tags 常只有频道名（如「推荐」），过滤掉避免重复。
+  /// tags di feed asli biasanya hanya nama kanal (seperti 'Rekomendasi'), filter untuk menghindari duplikasi.
   String get _tags => drama.tags
       .where(
         (String tag) =>
@@ -71,7 +71,7 @@ class WatchFeedPage extends StatelessWidget {
               ),
             ),
           ),
-        // 首帧未就绪时封面压在最上层，视频黑屏被遮住。
+        // Saat frame pertama belum siap, cover di atas layer paling atas, layar hitam video tertutup.
         if (controller != null && !ready)
           Positioned.fill(
             child: IgnorePointer(
@@ -99,7 +99,7 @@ class WatchFeedPage extends StatelessWidget {
             ),
           ),
         ),
-        // 点画面播放/暂停；底部 CTA 在更上层，会优先接收点击。
+        // Klik layar untuk putar/jeda; CTA di bagian bawah lebih atas, akan menerima klik dulu.
         Positioned.fill(
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,

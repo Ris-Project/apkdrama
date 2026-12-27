@@ -9,7 +9,7 @@ void main() {
     await loadBossKeyPrefs();
   });
 
-  test('无存档时默认开启老板键且隐藏时自动暂停', () async {
+  test('Tanpa save, boss key default aktif dengan auto pause saat tersembunyi', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     bossKeyEnabledNotifier.value = false;
     bossAutoStopNotifier.value = false;
@@ -20,7 +20,7 @@ void main() {
     expect(bossAutoStopNotifier.value, isTrue);
   });
 
-  test('开关保存后重新加载沿用', () async {
+  test('Setelah toggle tersimpan dan dimuat ulang tetap dipakai', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
 
     await saveBossKeyEnabled(false);
@@ -33,13 +33,13 @@ void main() {
     expect(bossAutoStopNotifier.value, isFalse);
   });
 
-  test('默认组合为 Ctrl+Alt+B', () {
+  test('Kombinasi default adalah Ctrl+Alt+B', () {
     expect(BossKeyCombo.defaultCombo.label, 'Ctrl+Alt+B');
     expect(BossKeyCombo.defaultCombo.activator.control, isTrue);
     expect(BossKeyCombo.defaultCombo.activator.alt, isTrue);
   });
 
-  test('自定义组合保存重载后一致（标签与下发参数）', () async {
+  test('Kombinasi kustom setelah simpan dan muat ulang konsisten (label dan parameter yang dikirim)', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     const BossKeyCombo combo = BossKeyCombo(
       key: LogicalKeyboardKey.f5,
@@ -56,7 +56,7 @@ void main() {
     expect(bossKeyComboNotifier.value.channelArguments['keyId'], 0x100000805);
   });
 
-  test('范围外的存档组合回落默认', () async {
+  test('Kombinasi tersimpan di luar rentang fallback ke default', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{
       'bossKey.combo.v1': '${LogicalKeyboardKey.escape.keyId}|1|0|0|0',
     });
@@ -66,7 +66,7 @@ void main() {
     expect(bossKeyComboNotifier.value, BossKeyCombo.defaultCombo);
   });
 
-  test('已有存档时按存档加载', () async {
+  test('Sudah ada save, memuat menurut save', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{
       'bossKey.enabled.v1': false,
       'bossKey.autoStop.v1': true,

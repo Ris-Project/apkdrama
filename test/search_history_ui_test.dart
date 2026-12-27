@@ -37,19 +37,19 @@ void main() {
         ),
       ),
     );
-    // mock 仓库带 350ms 人为延迟，需显式推进时间让热搜落地。
+    //mock repo memiliki penundaan buatan 350ms, perlu memajukan waktu secara eksplisit agar pencarian populer mendarat.
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
   }
 
-  testWidgets('历史为空时整段不渲染', (WidgetTester tester) async {
+  testWidgets('Riwayat kosong seluruh segmen tidak dirender', (WidgetTester tester) async {
     await pumpSearch(tester);
 
     expect(find.text('Riwayat Pencarian'), findsNothing);
     expect(find.text('Tebakan pencarianmu'), findsOneWidget);
   });
 
-  testWidgets('有历史时按最新在前展示，且排在猜你想搜之前', (
+  testWidgets('Ada riwayat: ditampilkan terbaru di depan, dan ditaruh sebelum rekomendasi pencarian', (
     WidgetTester tester,
   ) async {
     searchHistory.value = <String>['CEO', 'Suami'];
@@ -58,30 +58,30 @@ void main() {
     expect(find.text('Riwayat Pencarian'), findsOneWidget);
     expect(find.text('CEO'), findsOneWidget);
     expect(find.text('Suami'), findsOneWidget);
-    // 纵向顺序：搜索历史标题在猜你想搜标题之上。
+    // Urutan vertikal: judul riwayat pencarian berada di atas judul rekomendasi pencarian.
     final double historyY = tester.getTopLeft(find.text('Riwayat Pencarian')).dy;
     final double guessY = tester.getTopLeft(find.text('Tebakan pencarianmu')).dy;
     expect(historyY, lessThan(guessY));
   });
 
-  testWidgets('点历史词直接进入结果态', (WidgetTester tester) async {
-    // mock 搜索按标题包含匹配，「Konglomerat」命中「Suami Kilat Pewaris Konglomerat」。
+  testWidgets('Ketuk kata riwayat langsung masuk keadaan hasil', (WidgetTester tester) async {
+    //mock pencarian cocok berdasarkan judul yang mengandung,"Konglomerat"cocok dengan"Suami Kilat Pewaris Konglomerat".
     searchHistory.value = <String>['Konglomerat'];
     await pumpSearch(tester);
 
     await tester.tap(find.text('Konglomerat'));
-    // 先让点击后的那一帧建出 searchResultProvider，再推进 mock 的 300ms 延迟。
+    // Biarkan frame setelah klik membuat searchResultProvider terlebih dahulu, baru lanjutkan dengan mock delay 300ms.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
 
-    // 首页态（热搜榜）已被结果态替换，且历史词已记录进本地列表。
+    // Kondisi halaman utama (pencarian populer) telah diganti dengan kondisi hasil, dan kata pencarian telah dicatat ke daftar lokal.
     expect(find.text('Trending'), findsNothing);
     expect(find.textContaining('"Konglomerat"'), findsWidgets);
     expect(find.text('Suami Kilat Pewaris Konglomerat'), findsOneWidget);
   });
 
-  testWidgets('长按历史词只删这一条', (WidgetTester tester) async {
+  testWidgets('Tekan lama kata riwayat hanya menghapus entri itu', (WidgetTester tester) async {
     searchHistory.value = <String>['CEO', 'Suami'];
     await pumpSearch(tester);
 
@@ -92,7 +92,7 @@ void main() {
     expect(find.text('CEO'), findsNothing);
   });
 
-  testWidgets('点清空后整段消失，且不误触任一 chip', (WidgetTester tester) async {
+  testWidgets('Setelah ketuk bersihkan seluruh segmen hilang, dan tidak salah mengetuk chip mana pun', (WidgetTester tester) async {
     searchHistory.value = <String>['CEO', 'Suami'];
     await pumpSearch(tester);
 
@@ -103,11 +103,11 @@ void main() {
 
     expect(searchHistory.value, isEmpty);
     expect(find.text('Riwayat Pencarian'), findsNothing);
-    // 仍在首页态：清空不是搜索动作。
+    // Masih di beranda: membersihkan bukanlah aksi pencarian.
     expect(find.text('Trending'), findsOneWidget);
   });
 
-  testWidgets('软胶囊仍保留长按语义（回归）', (WidgetTester tester) async {
+  testWidgets('Kapsul lunak tetap mempertahankan semantik tekan lama (regresi)', (WidgetTester tester) async {
     searchHistory.value = <String>['CEO'];
     await pumpSearch(tester);
 

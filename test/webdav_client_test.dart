@@ -24,21 +24,21 @@ WebDavClient _client(
 }
 
 void main() {
-  test('download → 404 Kembali null（文件不存在）', () async {
+  test('download → 404 kembali null (file tidak ada)', () async {
     final WebDavClient client = _client(
       (http.Request _) async => http.Response('', 404),
     );
     expect(await client.download(), isNull);
   });
 
-  test('download → 409 也视为文件不存在（坚果云目录缺失）', () async {
+  test('download → 409 juga dianggap file tidak ada (direktori Jianguoyun hilang)', () async {
     final WebDavClient client = _client(
       (http.Request _) async => http.Response('', 409),
     );
     expect(await client.download(), isNull);
   });
 
-  test('download → 401 映射为应用密码错误提示', () async {
+  test('download → 401 dipetakan menjadi petunjuk sandi aplikasi salah', () async {
     final WebDavClient client = _client(
       (http.Request _) async => http.Response('', 401),
     );
@@ -56,14 +56,14 @@ void main() {
     );
   });
 
-  test('ensureDirectory 接受 405（目录已存在）', () async {
+  test('ensureDirectory menerima 405 (direktori sudah ada)', () async {
     final WebDavClient client = _client(
       (http.Request _) async => http.Response('', 405),
     );
     await expectLater(client.ensureDirectory(), completes);
   });
 
-  test('upload 用 PUT 写到 <服务器>/<远程目录>/watch-sync.json', () async {
+  test('upload memakai PUT menulis ke <server>/<direktori remote>/watch-sync.json', () async {
     late http.Request sent;
     final WebDavClient client = WebDavClient(
       config: _config.copyWith(remoteDir: 'ApexDrama'),
@@ -84,7 +84,7 @@ void main() {
     expect(sent.headers['Content-Type'], contains('application/json'));
   });
 
-  test('目录已存在时 upload 直接 PUT，不再调用 MKCOL', () async {
+  test('Direktori sudah ada: upload langsung PUT, tidak memanggil MKCOL lagi', () async {
     final List<String> calls = <String>[];
     final WebDavClient client = _client((http.Request request) async {
       calls.add(request.method);
@@ -94,7 +94,7 @@ void main() {
     expect(calls, <String>['PUT']);
   });
 
-  test('PUT 遇到 409（目录缺失）时建目录并重试一次', () async {
+  test('PUT kena 409 (direktori hilang) membuat direktori dan retry sekali', () async {
     final List<String> calls = <String>[];
     bool putRetried = false;
     final WebDavClient client = _client((http.Request request) async {
@@ -109,7 +109,7 @@ void main() {
     expect(calls, <String>['PUT', 'MKCOL', 'PUT']);
   });
 
-  test('PUT 的 400 会带上动作说明，便于定位', () async {
+  test('400 pada PUT membawa penjelasan aksi, memudahkan pelacakan', () async {
     final WebDavClient client = _client(
       (http.Request _) async => http.Response('', 400),
     );
@@ -127,7 +127,7 @@ void main() {
     );
   });
 
-  test('downloadFile 带回强 ETag，供上传做并发保护', () async {
+  test('downloadFile membawa balik ETag kuat, untuk proteksi paralel saat upload', () async {
     final WebDavClient client = _client(
       (http.Request _) async => http.Response(
         '{}',
@@ -140,7 +140,7 @@ void main() {
     expect(file.etag, '"abc123"');
   });
 
-  test('downloadFile 丢弃弱 ETag（不能用于 If-Match）', () async {
+  test('downloadFile membuang ETag lemah (tidak bisa dipakai If-Match)', () async {
     final WebDavClient client = _client(
       (http.Request _) async => http.Response(
         '{}',
@@ -151,7 +151,7 @@ void main() {
     expect((await client.downloadFile()).etag, isNull);
   });
 
-  test('上传已有文件时带上 If-Match 比对 ETag', () async {
+  test('Upload file yang sudah ada membawa If-Match membandingkan ETag', () async {
     late http.Request sent;
     final WebDavClient client = _client((http.Request request) async {
       sent = request;
@@ -165,7 +165,7 @@ void main() {
     expect(sent.headers.containsKey('if-none-match'), isFalse);
   });
 
-  test('首次创建时用 If-None-Match: * 防止覆盖别的设备刚写的文件', () async {
+  test('Pembuatan pertama memakai If-None-Match: * mencegah menimpa file yang baru ditulis perangkat lain', () async {
     late http.Request sent;
     final WebDavClient client = _client((http.Request request) async {
       sent = request;
@@ -176,7 +176,7 @@ void main() {
     expect(sent.headers.containsKey('if-match'), isFalse);
   });
 
-  test('不传 basedOn 时保持原来的无条件 PUT', () async {
+  test('Tanpa basedOn tetap mempertahankan PUT tanpa syarat semula', () async {
     late http.Request sent;
     final WebDavClient client = _client((http.Request request) async {
       sent = request;
@@ -187,7 +187,7 @@ void main() {
     expect(sent.headers.containsKey('if-none-match'), isFalse);
   });
 
-  test('412 冲突原样抛出，由同步层决定重试', () async {
+  test('Konflik 412 dilempar apa adanya, lapisan sinkronisasi yang memutuskan retry', () async {
     final WebDavClient client = _client(
       (http.Request _) async => http.Response('', 412),
     );
@@ -203,7 +203,7 @@ void main() {
     );
   });
 
-  test('基础认证头按 username:password 编码', () async {
+  test('Header basic auth di-encode menurut username:password', () async {
     late http.Request sent;
     final WebDavClient client = _client((http.Request request) async {
       sent = request;
@@ -215,7 +215,7 @@ void main() {
     expect(sent.headers['Authorization'], expected);
   });
 
-  test('全角 ＠ 与全角空格在认证头中自动转半角', () async {
+  test('＠ fullwidth dan spasi fullwidth otomatis jadi halfwidth di header autentikasi', () async {
     late http.Request sent;
     final WebDavClient client = WebDavClient(
       config: const WebDavConfig(
@@ -233,7 +233,7 @@ void main() {
     expect(utf8.decode(base64Decode(token)), 'user@example.com:pass word');
   });
 
-  test('归一化后仍有非 ASCII 凭据时直接报可读错误', () async {
+  test('Setelah normalisasi masih ada kredensial non-ASCII langsung melaporkan error yang terbaca', () async {
     final WebDavClient client = WebDavClient(
       config: const WebDavConfig(
         serverUrl: 'https://dav.jianguoyun.com/dav',

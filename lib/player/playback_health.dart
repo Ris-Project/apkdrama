@@ -1,5 +1,5 @@
-/// 播放停滞检测：播放中但进度长时间不动时判定为卡死。
-/// 纯 Dart，时间来源由调用方注入，便于在 FakeClock 下做确定性测试。
+/// Deteksi pemutaran stagnan: sedang memutar tapi progres lama tidak bergerak dinilai macet.
+/// Murni Dart, sumber waktu di-inject pemanggil, memudahkan test deterministik di bawah FakeClock.
 class PlaybackHealth {
   static const Duration stallTimeout = Duration(seconds: 20);
 

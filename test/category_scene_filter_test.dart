@@ -13,8 +13,8 @@ import 'package:apexduanju/screens/category_screen.dart';
 import 'package:apexduanju/theme/app_theme.dart';
 import 'package:apexduanju/widgets/soft_chip.dart';
 
-/// 记录面板 scene 与筛选请求的假仓库：漫剧 scene 的主题 id 与 default 不同，
-/// 复现 issue #111（用 default 面板的冒险 id 去筛漫剧 → 空结果）。
+/// Repo palsu pencatat scene panel dan permintaan filter: id tema scene drama animasi berbeda dari default,
+/// Mereproduksi issue #111 (memakai id panel default menyaring drama animasi → hasil kosong).
 class _SceneCatalogRepository implements CatalogRepository {
   _SceneCatalogRepository({this.filterError});
 
@@ -95,44 +95,44 @@ Finder _chip(String label) => find.descendant(
 
 void main() {
   setUp(() {
-    // 体裁偏好是全局 notifier，用例之间必须复位，避免互相污染。
+    // Preferensi genre adalah notifier global, harus direset di antara penggunaan untuk menghindari kontaminasi silang.
     SharedPreferences.setMockInitialValues(<String, Object>{});
     categoryGenreNotifier.value = '';
   });
 
-  test('体裁偏好落盘并在启动时恢复', () async {
+  test('Preferensi genre tersimpan dan dipulihkan saat start', () async {
     await saveCategoryGenre('comic_series');
     expect(categoryGenreNotifier.value, 'comic_series');
-    // 模拟重启：内存值清空后从 SharedPreferences 读回。
+    // Simulasi restart: setelah nilai memori di-clear, baca kembali dari SharedPreferences.
     categoryGenreNotifier.value = '';
     await loadCategoryPrefs();
     expect(categoryGenreNotifier.value, 'comic_series');
   });
 
-  testWidgets('启动时恢复上次选的体裁（漫剧）', (WidgetTester tester) async {
+  testWidgets('Saat start memulihkan genre yang terakhir dipilih (drama animasi)', (WidgetTester tester) async {
     categoryGenreNotifier.value = 'comic_series';
     final _SceneCatalogRepository repo = _SceneCatalogRepository();
     await _pumpCategory(tester, repo);
 
-    // 直接按 comic scene 拉面板与筛选结果，不需要用户再点一次。
+    // Langsung buka panel dan hasil filter berdasarkan comic scene, tidak perlu pengguna mengklik lagi.
     expect(repo.panelGenres, contains('comic_series'));
     expect(repo.filters.last, <String, List<String>>{
       'genre': <String>['comic_series'],
     });
   });
 
-  testWidgets('切到漫剧时按 scene 重取面板并丢弃旧主题', (WidgetTester tester) async {
+  testWidgets('Ganti ke drama animasi mengambil ulang panel menurut scene dan membuang tema lama', (WidgetTester tester) async {
     final _SceneCatalogRepository repo = _SceneCatalogRepository();
     await _pumpCategory(tester, repo);
 
-    // 展开全部筛选行，先选 default 面板里的「Petualangan」(cate_9163)。
+    // Buka semua baris filter, pilih dulu panel default 'Petualangan' (cate_9163).
     await tester.tap(find.text('Buka semua filter'));
     await tester.pumpAndSettle();
     await tester.tap(_chip('Petualangan'));
     await tester.pumpAndSettle();
     expect(repo.filters.last['category_dim_theme'], <String>['cate_9163']);
 
-    // 切到漫剧：面板必须按 comic_series 重新拉，旧 scene 的主题要清掉。
+    // Ubah ke drama animasi: panel harus diambil ulang dari comic_series, tema scene lama harus dibersihkan.
     await tester.ensureVisible(_chip('Drama Animasi'));
     await tester.pumpAndSettle();
     await tester.tap(_chip('Drama Animasi'));
@@ -142,7 +142,7 @@ void main() {
       'genre': <String>['comic_series'],
     });
 
-    // 新面板的 Fantasi id 属于漫剧 scene，选中后随请求发出。
+    // Id Fantasi panel baru termasuk scene drama animasi, dipilih dikirim bersama permintaan.
     await tester.tap(_chip('Fantasi'));
     await tester.pumpAndSettle();
     expect(repo.filters.last, <String, List<String>>{
@@ -150,7 +150,7 @@ void main() {
       'category_dim_theme': <String>['cate_6003'],
     });
 
-    // 组内单选：改选「动作」只替换主题，不会和「冒险」求并集。
+    // Pilihan dalam grup: mengganti 'aksi' hanya mengganti tema, tidak melakukan union dengan 'petualangan'.
     await tester.tap(_chip('Aksi'));
     await tester.pumpAndSettle();
     expect(repo.filters.last, <String, List<String>>{
@@ -160,11 +160,11 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('桌面端每组是下拉单选，切体裁后主题也是单选', (WidgetTester tester) async {
+  testWidgets('Desktop tiap grup berupa dropdown pilihan tunggal, setelah ganti genre tema juga pilihan tunggal', (WidgetTester tester) async {
     final _SceneCatalogRepository repo = _SceneCatalogRepository();
     await _pumpCategory(tester, repo, size: const Size(1064, 681));
 
-    // 桌面侧栏：每组一个下拉，不再平铺 chips。
+    // Sidebar desktop: setiap grup memiliki satu dropdown, tidak lagi menampilkan chips secara horizontal.
     expect(find.byKey(const ValueKey<String>('filter-select-genre')),
         findsOneWidget);
     expect(find.byType(SoftChip), findsNothing);
@@ -179,10 +179,10 @@ void main() {
     expect(repo.filters.last, <String, List<String>>{
       'genre': <String>['comic_series'],
     });
-    // 体裁立即写入跨会话偏好。
+    // Genre ditulis ke preferensi antar sesi segera.
     expect(categoryGenreNotifier.value, 'comic_series');
 
-    // 主题下拉里选漫剧 scene 的冒险。
+    // Memilih drama animasi di dropdown tema.
     await tester.tap(
       find.byKey(const ValueKey<String>('filter-select-category_dim_theme')),
     );
@@ -198,7 +198,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('筛选失败按错误码给文案，不一律怪网络', (WidgetTester tester) async {
+  testWidgets('Gagal filter memberi teks menurut kode error, tidak langsung disalahkan ke jaringan', (WidgetTester tester) async {
     await _pumpCategory(
       tester,
       _SceneCatalogRepository(
@@ -213,7 +213,7 @@ void main() {
     expect(find.text('Jaringan bermasalah, periksa koneksi lalu coba lagi'), findsNothing);
   });
 
-  testWidgets('网络错误仍提示检查网络', (WidgetTester tester) async {
+  testWidgets('Error jaringan tetap memberi tahu periksa jaringan', (WidgetTester tester) async {
     await _pumpCategory(
       tester,
       _SceneCatalogRepository(

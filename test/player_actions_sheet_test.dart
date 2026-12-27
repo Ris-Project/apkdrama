@@ -38,7 +38,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('播放页设置面板可切换竖屏控制栏三档', (WidgetTester tester) async {
+  testWidgets('Panel setelan halaman putar bisa mengganti tiga tingkat control bar potret', (WidgetTester tester) async {
     await pumpSheet(tester, showPortraitControls: true);
 
     expect(find.text('Bilah kontrol portrait'), findsOneWidget);
@@ -53,13 +53,13 @@ void main() {
       portraitControlsModeNotifier.value,
       PortraitControlsMode.alwaysVisible,
     );
-    // 选择层关闭后回到底层弹层，行值同步为新档位。
+    // Saat lapisan pilihan ditutup, kembali ke popup lapisan dasar, nilai sinkron ke gear baru.
     expect(find.text('Selalu tampil'), findsOneWidget);
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('playback.portraitControls.v1'), 'alwaysVisible');
   });
 
-  testWidgets('非竖屏不展示竖屏控制栏行', (WidgetTester tester) async {
+  testWidgets('Non-potret tidak menampilkan baris control bar potret', (WidgetTester tester) async {
     await pumpSheet(tester, showPortraitControls: false);
 
     expect(find.text('Bilah kontrol portrait'), findsNothing);

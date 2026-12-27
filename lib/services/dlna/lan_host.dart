@@ -1,11 +1,11 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-/// 电视可达的本机局域网 IPv4。
+/// IPv4 LAN lokal yang bisa dijangkau TV.
 ///
-/// 优先按「往电视方向发一个 UDP 包」问路由表本机出口地址——多网卡
-/// （VPN、虚拟网卡、有线 + 无线）时按网卡名猜会选错网段。问不到时退回
-/// 扫描私有地址的网卡。
+/// Prioritas menanyakan alamat keluar mesin ke tabel routing dengan "mengirim satu paket UDP ke arah TV" — banyak NIC
+/// (VPN, NIC virtual, kabel + nirkabel) menebak menurut nama NIC akan salah subnet. Saat tak terjawab fallback
+/// Memindai NIC dengan alamat privat.
 Future<String?> resolveLanHost(String? towardHost) async {
   final InternetAddress? target = towardHost == null
       ? null
@@ -23,7 +23,7 @@ Future<String?> _probeLocalAddress(InternetAddress target) async {
   RawDatagramSocket? socket;
   try {
     socket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
-    // 空包发往丢弃端口（9）；目的地址不可达也没关系，路由查询在发包时就完成。
+    // Paket kosong dikirim ke port buang (9); tidak apa-alamat tujuan tidak terjangkau, kueri routing selesai saat pengiriman paket.
     socket.send(Uint8List(0), target, 9);
     final InternetAddress local = socket.address;
     final bool usable =
@@ -69,7 +69,7 @@ Future<String?> _scanInterfaces() async {
 
 const List<String> _wirelessNames = <String>['wlan', 'wifi', 'wi-fi', 'en0'];
 
-/// 只接受 RFC1918 私有地址；公网地址电视也访问不到。
+/// Hanya menerima alamat privat RFC1918; alamat publik TV juga tidak bisa menjangkau.
 bool _isPrivateIPv4(String address) {
   final List<int> parts = address
       .split('.')

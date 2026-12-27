@@ -1,6 +1,6 @@
-/// 项目对外公开信息：GitHub 仓库与作者。
+/// Info publik proyek: repo GitHub dan penulis.
 ///
-/// 「我的」页底部 Star 入口与「关于我们」页共用；改仓库地址只动这里。
+/// Pintu masuk Star di bagian bawah halaman "Saya" dipakai bersama halaman "Tentang Kami"; mengubah alamat repo hanya sentuh sini.
 const String projectRepoOwner = 'Ris-Project';
 const String projectRepoName = 'apkdrama';
 
@@ -11,7 +11,7 @@ const String projectRepoShort = '$projectRepoOwner/$projectRepoName';
 const String projectAuthorName = projectRepoOwner;
 const String projectAuthorUrl = 'https://github.com/$projectRepoOwner';
 
-/// 应用官网（README 徽章与「关于我们」页共用）。
+/// Situs resmi aplikasi (dipakai bersama badge README dan halaman "Tentang Kami").
 const String projectWebsiteUrl = 'https://apexdrama.sxapex.com';
 const String projectWebsiteShort = 'apexdrama.sxapex.com';
 

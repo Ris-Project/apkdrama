@@ -1,14 +1,14 @@
 import 'dlna_device.dart';
 import 'dlna_discovery.dart';
 
-/// 手动添加电视：给无法组播搜索的平台（iOS 自签包没有组播授权）用。
+/// Menambah TV manual: untuk platform yang tidak bisa pencarian multicast (paket self-signed iOS tidak punya otorisasi multicast).
 ///
-/// 用户填电视 IP 或描述文档地址；只知道 IP 时，逐个尝试各品牌公开的
-/// 描述文档路径，谁先给出带 AVTransport 的文档就用谁。
+/// Pengguna mengisi IP TV atau alamat dokumen deskripsi; hanya tahu IP, mencoba satu per satu alamat publik tiap brand,
+/// path dokumen deskripsi, siapa yang lebih dulu memberikan dokumen dengan AVTransport dipakai itu.
 class ManualDeviceProbe {
   const ManualDeviceProbe({this.fetch});
 
-  /// 仅用于测试注入；默认真实拉取描述文档。
+  /// Hanya untuk pengujian suntikan; secara default mengunduh dokumen deskripsi yang sebenarnya.
   final Future<DlnaDevice?> Function(Uri location)? fetch;
 
   static const List<String> _paths = <String>[
@@ -24,7 +24,7 @@ class ManualDeviceProbe {
     '/BasicDeviceDescription.xml',
   ];
 
-  /// [input] 可以是 `192.168.1.5`、`192.168.1.5:8080` 或完整的描述文档 URL。
+  /// [input] bisa berupa `192.168.1.5`, `192.168.1.5:8080` atau URL dokumen deskriptif lengkap.
   Future<DlnaDevice?> probe(String input) async {
     final String text = input.trim();
     if (text.isEmpty) {

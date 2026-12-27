@@ -1,43 +1,43 @@
-/// 更新弹窗展示用的说明整理：只留文字，去掉链接、图片与下载徽章段。
+/// Perapian penjelasan untuk ditampilkan di popup pembaruan: hanya menyisakan teks, menghapus tautan, gambar dan segmen badge unduhan.
 ///
-/// 稳定通道的说明取自 Release 正文（`UpdateService` 读 `body`），而正文由
-/// CI 生成时会被追加一段「多平台下载」徽章（`[![Android arm64](shields
-/// 图链)](资产地址)` 的嵌套链接）；自动 changelog 还会带 PR 地址与
-/// `Full Changelog` 行。这些在网页版 Release 页里有用，在应用内弹窗里只是
-/// 噪音：弹窗自己就有「网页下载 / 直连下载」按钮，而且 `SimpleMarkdown`
-/// 不认图片语法，会把 `![Android arm64](https://img.shields.io/...)` 原样
-/// 铺出来。
+/// Penjelasan kanal stabil diambil dari isi Release (`UpdateService` membaca `body`), sedangkan isi dibuat
+/// Saat dibuat CI akan ditambah satu segmen badge "Unduhan Multi-Platform" (`[![Android arm64](shields
+/// gambar)](alamat aset)`); changelog otomatis juga membawa alamat PR dan
+/// Baris `Full Changelog`. Ini berguna di halaman Release versi web, di popup dalam aplikasi hanya
+/// Kebisingan: popup sendiri sudah punya tombol "Unduhan web / Unduhan langsung", dan `SimpleMarkdown`
+/// Tidak mengenali sintaks gambar, akan menampilkan `![Android arm64](https://img.shields.io/...)` apa adanya
+/// dipipihkan.
 ///
-/// 只作用于展示，不改 `UpdateInfo.notes` 的数据契约（缓存与排障仍拿原文）。
+/// Hanya berlaku untuk tampilan, tidak mengubah kontrak data `UpdateInfo.notes` (cache dan troubleshooting tetap memakai teks asli).
 class UpdateNotes {
   const UpdateNotes._();
 
-  /// 徽章段起始标题；Release 正文里固定写成二级标题。
+  /// Judul awal bagian lencana; di dalam teks Release, selalu ditulis sebagai judel kedua.
   static final RegExp _downloadHeading = RegExp(r'^#{1,6}\s*多平台下载\s*$');
 
-  /// 段落的结束边界：下一个任何级别的标题。
+  /// Batas akhir paragraf: judul berikutnya di tingkat apa pun.
   static final RegExp _anyHeading = RegExp(r'^#{1,6}\s+\S');
 
-  /// 行内图片 `![alt](url)`；图链里不带括号，遇到 `)` 即结束。
+  /// Gambar dalam baris `![alt](url)`; URL gambar tanpa tanda kurung, berhenti saat menemukan `)`.
   static final RegExp _image = RegExp(r'!\[[^\]]*\]\([^)]*\)');
 
-  /// 图片被摘掉后剩下的空链接 `[](url)`（徽章是嵌套链接的残留形态）。
+  /// Tautan kosong yang tersisa setelah gambar dihapus `[](url)` (lencana adalah sisa bentuk tautan bersarang).
   static final RegExp _emptyLink = RegExp(r'\[\s*\]\([^)]*\)');
 
-  /// 普通链接 `[文字](url)`：只留文字。
+  /// Tautan normal `[teks](url)`: hanya menyisakan teks.
   static final RegExp _link = RegExp(r'\[([^\[\]]+)\]\([^)]*\)');
 
-  /// 裸地址（changelog 里的 PR / commit 链接）。
+  /// Alamat menting (link PR/commit di changelog).
   static final RegExp _bareUrl = RegExp(r'<?https?://[^\s)>]+>?');
 
-  /// GitHub 自动 changelog 的署名尾巴：` by @user in <地址>`。
+  /// Tanda tangan otomatis GitHub changelog: ` by @user in <alamat>`.
   static final RegExp _authorTail = RegExp(r'\s+by\s+@[\w-]+\s+in\s*$');
 
-  /// 只剩 `**Full Changelog**:` 这类标签行（地址已被摘掉）时整行丢弃。
+  /// Hanya menyisakan baris tag seperti `**Full Changelog:**:` (alamat telah dihapus), baris tersebut dibuang.
   static final RegExp _changelogLine =
       RegExp(r'^\**Full Changelog:?\**\s*:?\s*$');
 
-  /// 连续空行压缩，以及摘掉图片后留下的多余空格。
+  /// Kompresi baris kosong beruntun, dan menghapus spasi berlebih yang tersisa setelah menghapus gambar.
   static final RegExp _blankRun = RegExp(r'\n{3,}');
   static final RegExp _extraSpaces = RegExp(r'[ \t]{2,}');
 
@@ -96,7 +96,7 @@ class UpdateNotes {
     return line.replaceFirst(title, mapped);
   }
 
-  /// 去掉「多平台下载」整段：从标题起，到下一个任何级别的标题为止。
+  /// Hapus bagian 'Multi-platform Download': mulai dari judul hingga judul berikutnya di level apa pun.
   static String _dropDownloadSection(String raw) {
     final List<String> kept = <String>[];
     bool skipping = false;
@@ -107,7 +107,7 @@ class UpdateNotes {
         continue;
       }
       if (skipping && !_anyHeading.hasMatch(trimmed)) {
-        // 段内的徽章行与空行一并丢掉。
+        // Bar badge dan bar kosong di dalam segmen dibuang bersama.
         continue;
       }
       skipping = false;
@@ -116,7 +116,7 @@ class UpdateNotes {
     return kept.join('\n');
   }
 
-  /// 单行只剩文字：摘图片、链接留文字、去裸地址与署名尾巴。
+  /// Baris tunggal hanya berisi teks: ambil gambar, biarkan teks untuk link, hapus alaman kosong dan tanda tangan di akhir.
   static String _textOnly(String line) {
     return line
         .replaceAll(_image, '')

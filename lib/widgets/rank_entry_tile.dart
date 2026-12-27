@@ -7,7 +7,7 @@ import 'auto_translate_text.dart';
 import 'poster_artwork.dart';
 import 'rank_tile_parts.dart';
 
-/// 短剧榜的一行：名次 + 封面 + 标题/热度/标签，点击进入剧集详情。
+/// Baris papan drama pendek: peringkat + sampul + judul/popularitas/tag, klik masuk detail drama.
 class DramaRankTile extends StatelessWidget {
   const DramaRankTile({
     super.key,
@@ -123,9 +123,9 @@ class DramaRankTile extends StatelessWidget {
   }
 }
 
-/// 演员榜的一行：圆头像 + 姓名/人气/作品数/介绍。
+/// Baris papan aktor: avatar bulat + nama/popularitas/jumlah karya/intro.
 ///
-/// 演员行没有可打开的真实页面，因此刻意不做成可点击控件。
+/// Baris aktor tidak punya halaman nyata yang bisa dibuka, karena itu sengaja tidak dibuat kontrol yang bisa diklik.
 class ActorRankTile extends StatelessWidget {
   const ActorRankTile({super.key, required this.entry});
 
@@ -134,7 +134,7 @@ class ActorRankTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColors colors = context.colors;
-    // 服务端给的 details 原样展示，不附加"Karya Utama"等语义。
+    // Tampilkan details dari server apa adanya, jangan tambahkan semantik seperti "Karya Utama".
     final List<String> details = entry.details
         .map((String line) => line.trim())
         .where((String line) => line.isNotEmpty)

@@ -15,7 +15,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('episodeUi', () {
-    test('第N集 dikonversi ke Episode N', () {
+    test('Episode N dikonversi ke Episode N', () {
       expect(episodeUi('第01集'), 'Episode 01');
       expect(episodeUi('第12集'), 'Episode 12');
     });
@@ -25,7 +25,7 @@ void main() {
       expect(episodeUi('第二十二集'), 'Episode 22');
     });
 
-    test('第N季 dikonversi ke Musim N', () {
+    test('Musim N dikonversi ke Musim N', () {
       expect(episodeUi('第二季'), 'Musim 2');
       expect(episodeUi('第3季'), 'Musim 3');
     });

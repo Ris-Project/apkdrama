@@ -13,8 +13,8 @@ import 'update_integrity.dart';
 import 'update_manifest.dart' show UpdateTarget;
 import 'update_service.dart';
 
-/// 应用内直连下载的整条流程：进度对话框 → 落盘并通过完整性校验 →
-/// 交给平台安装 / 打开；拿不到可信的包时回退网页下载。
+/// Seluruh alur unduhan langsung dalam aplikasi: dialog progres → tersimpan ke disk dan lolos verifikasi integritas →
+/// Diserahkan ke platform untuk instalasi / membuka; saat paket terpercaya tidak didapat fallback ke unduhan web.
 class UpdateInApp {
   const UpdateInApp._();
 
@@ -23,7 +23,7 @@ class UpdateInApp {
     UpdateInfo update,
     void Function(String message) snack,
   ) async {
-    // 资产没匹配上时 downloadUrl 是发布页：下回来的是 HTML，直接走网页。
+    // Saat aset tidak cocok, downloadUrl adalah halaman rilis: yang kembali adalah HTML, langsung dibuka sebagai halaman web.
     if (!UpdateIntegrity.isReleaseAsset(update.downloadUrl)) {
       snack('Versi ini tidak punya paket unduhan langsung, halaman unduhan web dibuka');
       openWeb(update.downloadUrl);
@@ -43,7 +43,7 @@ class UpdateInApp {
 
     final String? path = await UpdateDownloader.download(
       update.downloadUrl,
-      // GitHub 给了摘要就按它验；没有则由下载器要求两家独立来源一致。
+      // GitHub memberikan summary maka ikuti; tidak maka downloader meminta kedua sumber independen harus konsisten.
       expectedSha256: update.sha256,
       onProgress: (double value) => progress.value = value,
       onPhase: (UpdatePhase value) => phase.value = value,
@@ -51,7 +51,7 @@ class UpdateInApp {
     if (!context.mounted) {
       return;
     }
-    Navigator.of(context, rootNavigator: true).pop(); // 关进度框
+    Navigator.of(context, rootNavigator: true).pop(); // Tutup kotak progres
     await _installDownloaded(context, update, path, snack);
   }
 
@@ -86,8 +86,8 @@ class UpdateInApp {
     );
   }
 
-  /// 下载结果的处理：没拿到包（下载失败或没通过校验）回退网页下载；拿到了
-  /// 还要确认文件名是本平台该版本的约定命名，再交给平台安装流程。
+  /// Penanganan hasil unduhan: tidak menerima paket (gagal diunduh atau tidak lulus verifikasi) kembali ke unduhan web; menerima
+  /// Harus memastikan nama file sesuai dengan penamaan versi platform ini, baru diberikan ke proses instalasi platform.
   static Future<void> _installDownloaded(
     BuildContext context,
     UpdateInfo update,
@@ -115,14 +115,14 @@ class UpdateInApp {
       return;
     }
     if (Platform.isLinux) {
-      // Linux 没有「系统安装器」可交合：tar.gz 既不能像 APK 那样唤起
-      // 安装界面，open_filex 也只会交给归档管理器。改由随包的
-      // `data/update.sh` 替换安装目录，本进程退出后由它接着做完。
+      // Linux tidak ada "system installer" yang bisa digabungkan: tar.gz tidak bisa seperti APK yang memanggil
+      // Di antarmuka instalasi, open_filex juga hanya akan diberikan ke manajer arsip. Ganti dengan yang
+      // `data/update.sh` replaces installation directory, this process exits then it continues the rest.
       await _installLinux(context, update, path, snack);
       return;
     }
-    // Android 未授予「安装未知应用」时，系统会静默拦下安装器
-    // （open_filex 仍返回 done），所以必须先查授权并引导去设置。
+    // Jika Android tidak memberikan izin 'Instal Aplikasi Tidak Dikenal', sistem akan secara diam-diam menahan instalasi
+    // (open_filex masih mengembalikan done), jadi harus memeriksa otorisasi terlebih dahulu dan membawa ke pengaturan.
     if (Platform.isAndroid && !await ApkInstaller.canInstall()) {
       final bool opened = await ApkInstaller.openSettings();
       snack(
@@ -133,16 +133,16 @@ class UpdateInApp {
       return;
     }
     snack('Unduhan selesai, membuka…');
-    // Android：APK 拉起系统安装器；Windows：用系统默认方式打开
-    // （zip 资源管理器可定位，后续发安装器 exe 后即为直接运行安装）。
+    // Android: APK memulai instalasi sistem; Windows: buka dengan cara default sistem
+    // (zip file manager dapat menemukan lokasi, setelah mengirimkan installer exe, ini akan langsung dijalankan untuk instalasi).
     final OpenResult result = await OpenFilex.open(path);
     if (result.type != ResultType.done) {
       snack('Paket instalasi tidak bisa dibuka otomatis: ${result.message}');
     }
   }
 
-  /// 用系统浏览器打开更新相关的外部地址。地址在 [UpdateService] 已过
-  /// 白名单，这里再挡一次 scheme：只有 http / https 才交给系统。
+  /// Buka alamat eksternal terkait pembaruan menggunakan browser sistem. Alamat di [UpdateService] sudah kedaluwarsa
+  /// Daftar putih, blok scheme di sini: hanya http / https yang diberikan ke sistem.
   static void openWeb(String url) {
     final Uri? uri = externalUri(url);
     if (uri == null) {
@@ -151,24 +151,24 @@ class UpdateInApp {
     unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
   }
 
-  /// 更新脚本的位置：`<安装目录>/data/update.sh`，由
-  /// `linux/CMakeLists.txt` 装进 bundle 的 `data/`。手动解压运行与装到
-  /// `~/.local/opt` 两种装法下，它都在可执行文件的兄弟目录里。
+  /// Lokasi skrip pembaruan: `<direktori instalasi>/data/update.sh`, oleh
+  /// `linux/CMakeLists.txt` dimasukkan ke `data/` di bundle. Ekstrak manual dan jalankan vs menginstal ke
+  /// di kedua metode instalasi, berada di direktori saudara file yang dapat dieksekusi.
   static String linuxUpdateScriptPath(String appDir) =>
       '$appDir${Platform.pathSeparator}data'
       '${Platform.pathSeparator}update.sh';
 
-  /// 下载好的 tar.gz 先拷到安装目录里：update.sh 只做同文件系统的
-  /// rename，替换才是原子的（跨文件系统的 mv 是「先复制再删」，中途
-  /// 崩溃会留下半个目录）。
+  /// Salin terlebih dahulu tar.gz yang diunduh ke direktori instalasi: update.sh hanya berfungsi pada sistem file yang sama
+  /// rename, replacement is atomic (mv across filesystems is 'copy then delete', midway
+  /// Kecelakaan akan meninggalkan setengah direktori).
   static String linuxStagedTarballPath(String appDir) =>
       '$appDir${Platform.pathSeparator}apexduanju.update.tar.gz';
 
-  /// Linux 应用内更新：确认 → 拷包 → 起 `update.sh`（detached）→ 自己退出。
+  /// Pembaruan dalam aplikasi Linux: Konfirmasi → Salin paket → Jalankan `update.sh` (detached) → Keluar sendiri.
   ///
-  /// 关键顺序：脚本先校验、解压到暂存目录，再等本进程退出，最后才做
-  /// 两次 rename。所以「包坏了 / 磁盘满了 / 目录没权限」都发生在旧版本
-  /// 还完好的时候，用户重开应用仍是原来的版本。
+  /// Urutan kunci: skrip memverifikasi terlebih dahulu, ekstrak ke direktori sementara, tunggu proses ini keluar, baru kemudian lakukan
+  /// Dua kali rename. Jadi 'paket rusak / disk penuh / direktori tidak memiliki izin' terjadi pada versi lama
+  /// Selama masih utuh, jika pengguna membuka ulang aplikasi, versinya tetap sama.
   static Future<void> _installLinux(
     BuildContext context,
     UpdateInfo update,
@@ -186,7 +186,7 @@ class UpdateInApp {
     }
 
     if (!await File(scriptPath).exists()) {
-      // 裁剪构建（或本功能上线前的旧包）没有更新脚本，只能退回网页下载。
+      // Build yang dipotong (atau paket lama sebelum fitur ini rilis) tidak memiliki skrip pembaruan, hanya bisa kembali ke unduhan web.
       await webFallback('Skrip pembaru tidak ditemukan, halaman unduhan web dibuka');
       return;
     }
@@ -217,12 +217,12 @@ class UpdateInApp {
     try {
       await File(tarballPath).copy(staged);
     } catch (_) {
-      // 装到 /opt 之类需要提权的位置时会走到这里。
+      // Saat diinstal ke lokasi yang memerlukan hak istimewa seperti /opt, akan sampai ke sini.
       await webFallback('Direktori instalasi tidak bisa ditulis, halaman unduhan web dibuka');
       return;
     }
     try {
-      // detached：本进程马上要退出，脚本必须活下来接管后续步骤。
+      // detached: this process is about to exit, script must survive to take over subsequent steps.
       await Process.start(
         'bash',
         <String>[scriptPath, staged, appDir, '$pid'],
@@ -235,8 +235,8 @@ class UpdateInApp {
     if (context.mounted) {
       snack('Memasang pembaruan, aplikasi akan segera dimulai ulang…');
     }
-    // 先关窗让引擎正常收尾；万一这版 embedder 不理会关窗、或关窗后进程
-    // 还挂着，1.5 秒后强制退出兜底——脚本要等本进程 pid 消失才动手。
+    // Tutup jendela dulu agar engine bisa berakhir dengan baik; jika versi embedder ini tidak memperhatikan penutupan jendela, atau setelah jendela ditutup proses
+    // Masih terjebak, keluar paksa setelah 1.5 detik——skrip harus menunggu pid proses ini menghilang untuk bertindak.
     SystemNavigator.pop();
     await Future<void>.delayed(const Duration(milliseconds: 1500));
     exit(0);

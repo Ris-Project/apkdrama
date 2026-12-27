@@ -5,20 +5,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/dlna/dlna_device.dart';
 
-/// iOS 的「实验性：投屏到电视」开关。
+/// Toggle "eksperimental: screen cast ke TV" di iOS.
 ///
-/// iOS 14+ 发 SSDP 组播需要 Apple 审批的组播授权，自签包带不了，所以
-/// iOS 上不能自动搜索设备，只能手动填电视地址。默认关闭，用户知情后打开。
+/// iOS 14+ mengirim multicast SSDP butuh otorisasi multicast yang disetujui Apple, paket self-signed tidak bisa membawanya, karena itu
+/// Di iOS tidak bisa mencari perangkat otomatis, hanya bisa mengisi alamat TV manual. Default mati, dibuka setelah pengguna paham.
 final ValueNotifier<bool> iosCastEnabledNotifier = ValueNotifier<bool>(false);
 
-/// 用户手动添加过的电视（描述文档地址 + 展示名）。
+/// TV yang pernah ditambahkan pengguna secara manual (alamat dokumen deskripsi + nama tampilan).
 final ValueNotifier<List<SavedCastDevice>> savedCastDevicesNotifier =
     ValueNotifier<List<SavedCastDevice>>(const <SavedCastDevice>[]);
 
 const String _kIosCastEnabledKey = 'cast.iosEnabled.v1';
 const String _kSavedDevicesKey = 'cast.savedDevices.v1';
 
-/// 当前平台是否展示投屏入口。Android / 桌面端始终可用；iOS 取决于开关。
+/// Apakah platform saat ini menampilkan pintu masuk screen casting. Android / desktop selalu tersedia; iOS tergantung toggle.
 bool castEntryAvailable() {
   if (kIsWeb) {
     return false;
@@ -29,7 +29,7 @@ bool castEntryAvailable() {
   return true;
 }
 
-/// 启动时恢复投屏偏好（在 runApp 前调用）。
+/// Saat start memulihkan preferensi screen casting (dipanggil sebelum runApp).
 Future<void> loadCastPrefs() async {
   try {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -39,7 +39,7 @@ Future<void> loadCastPrefs() async {
         ? const <SavedCastDevice>[]
         : decodeSavedDevices(raw);
   } catch (_) {
-    // 偏好读不出来不影响使用：按默认值处理。
+    // Jika preferensi tidak dapat dibaca, tidak masalah: gunakan nilai default.
   }
 }
 
@@ -49,7 +49,7 @@ Future<void> saveIosCastEnabled(bool enabled) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kIosCastEnabledKey, enabled);
   } catch (_) {
-    // 落盘失败不影响本次会话状态。
+    // Disk write failure doesn't affect current session state.
   }
 }
 
@@ -64,7 +64,7 @@ Future<void> addSavedCastDevice(DlnaDevice device) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kSavedDevicesKey, encodeSavedDevices(next));
   } catch (_) {
-    // 记不住只影响下次启动。
+    // Lupa hanya mempengaruhi startup berikutnya.
   }
 }
 
@@ -78,7 +78,7 @@ Future<void> removeSavedCastDevice(Uri location) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kSavedDevicesKey, encodeSavedDevices(next));
   } catch (_) {
-    // 同上。
+    // Sama seperti di atas.
   }
 }
 
@@ -110,7 +110,7 @@ List<SavedCastDevice> decodeSavedDevices(String raw) {
   }
 }
 
-/// 手动添加过的电视。
+/// TV yang pernah ditambahkan manual.
 @immutable
 class SavedCastDevice {
   const SavedCastDevice({required this.name, required this.location});

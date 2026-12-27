@@ -5,12 +5,12 @@ import '../models/drama.dart';
 import '../models/playback.dart';
 import '../utils/zh_ui.dart';
 
-/// SDK 模型 → App 域模型的映射。SDK 类型不允许越过这一层。
+/// Pemetaan model SDK → model domain App. Tipe SDK tidak boleh melewati layer ini.
 
-/// 首页频道 → discover channel 取值（见 SDK internal/protocol/channel.go）。
+/// Kanal beranda → nilai discover channel (lihat SDK internal/protocol/channel.go).
 ///
-/// 实测结论（B4）：SDK discover 无「电视剧」频道（书城频道全集：推荐/漫剧/真人剧/
-/// 找剧/电影/听书/小说/社区/漫画/大视听/经典/知识），首页第 2 频道采用「漫剧」。
+/// Kesimpulan teruji (B4): SDK discover tidak punya kanal "Serial TV" (koleksi lengkap kanal bookstore: Rekomendasi/Drama Animasi/Drama/
+/// Cari drama/Film/Buku Audio/Novel/Komunitas/Komik/Daguanxin/Klasik/Pengetahuan), kanal ke-2 beranda memakai "Drama Animasi".
 const Map<String, String> kDiscoverChannels = <String, String>{
   'Rekomendasi': '',
   'Drama Animasi': '漫剧',
@@ -23,7 +23,7 @@ const Map<String, String> kDiscoverChannels = <String, String>{
   '电影': '电影',
 };
 
-/// 为字符串稳定生成一套封面渐变三色（真实剧集无内置封面色时的占位方案）。
+/// Menghasilkan satu set tiga warna gradasi sampul yang stabil untuk sebuah string (skema placeholder saat drama nyata tidak punya warna sampul bawaan).
 List<Color> paletteFor(String seed) {
   int hash = 0x811c9dc5;
   for (final int code in seed.codeUnits) {
@@ -40,10 +40,10 @@ List<Color> paletteFor(String seed) {
   ];
 }
 
-/// SDK content_type → App 的界面类型名。
+/// content_type SDK → nama tipe UI milik App.
 ///
-/// 详情接口拿到的剧如果只按默认「短剧」映射，漫剧/电影会被标错类型，
-/// 推荐区也会跟着错位。
+/// Bila drama dari API detail hanya dipetakan default "drama pendek", drama animasi/film akan salah kelas,
+/// area rekomendasi ikut bergeser salah.
 String kindForContentType(int value) {
   switch (value) {
     case 1004:
@@ -57,7 +57,7 @@ String kindForContentType(int value) {
   }
 }
 
-/// SeriesSummary（发现/搜索结果条目）→ Drama。
+/// SeriesSummary (entri hasil discovery/pencarian) → Drama.
 Drama dramaFromSummary(
   SeriesSummary summary, {
   String kind = '短剧',
@@ -77,7 +77,7 @@ Drama dramaFromSummary(
     viewers: '',
     description: summary.description,
     coverColors: paletteFor(summary.id + summary.title),
-    // 搜索接口本身不带封面，调用方可传入补齐后的地址。
+    // API pencarian tidak menyertakan sampul, pemanggil dapat mengirimkan alamat yang telah ditambahkan.
     coverUrl: coverUrl ?? summary.coverUrl,
     episodeTitles: const <String>[],
     seasonCount: seasonCount,
@@ -85,7 +85,7 @@ Drama dramaFromSummary(
   );
 }
 
-/// 万级计数格式化：12345 → "12 rb"，123456789 → "123 jt"。
+/// Format penghitung tingkat puluhan ribu: 12345 → "12 rb", 123456789 → "123 jt".
 String formatCount(int value) {
   if (value >= 1000000) {
     final double jt = value / 1000000;
@@ -98,7 +98,7 @@ String formatCount(int value) {
   return '$value';
 }
 
-/// Series（getSeries 完整详情）→ Drama，补全摘要版没有的字段。
+/// Series (detail lengkap getSeries) → Drama, melengkapi field yang tidak ada di versi ringkas.
 Drama dramaFromSeries(Series series, {String kind = '短剧'}) {
   final Drama base = dramaFromSummary(
     SeriesSummary(
@@ -119,7 +119,7 @@ Drama dramaFromSeries(Series series, {String kind = '短剧'}) {
     category: base.category,
     tags: series.subtitles.isNotEmpty ? series.subtitles : base.tags,
     episodes: base.episodes,
-    rating: 0, // SDK 不提供数字评分；rating=0 时 UI 自动隐藏评分位
+    rating: 0, // SDK tidak menyediakan peringkat numerik; ketika rating=0 UI otomatis menyembunyikan peringkat
     viewers: series.followCount > 0 ? formatCount(series.followCount) : '',
     description: base.description,
     coverColors: base.coverColors,
@@ -128,9 +128,9 @@ Drama dramaFromSeries(Series series, {String kind = '短剧'}) {
   );
 }
 
-/// 上游 publish_at 是 ISO 字符串（如 2026-11-10T16:04:04），封面角标只显示
-/// 可读的「MM-DD」（具体时刻无意义，且角标宽度有限）。
-/// 空串返回 null，无法解析时原样返回。
+/// publish_at upstream adalah string ISO (misal 2026-11-10T16:04:04), badge sampul hanya menampilkan
+/// "MM-DD" yang terbaca (waktu spesifik tidak bermakna, dan lebar badge terbatas).
+/// String kosong mengembalikan null, tidak bisa di-parse dikembalikan apa adanya.
 String? publishBadge(String raw) {
   if (raw.isEmpty) {
     return null;
@@ -143,7 +143,7 @@ String? publishBadge(String raw) {
   return '${two(time.month)}-${two(time.day)}';
 }
 
-/// Episode（SDK 分集）→ EpisodeInfo。Judul bawaan server（第N集）langsung
+/// Episode (pembagian episode SDK) → EpisodeInfo. Judul bawaan server (第N集) langsung
 /// dikonversi lokal ke `Episode N` tanpa jaringan.
 EpisodeInfo episodeInfoFrom(Episode episode) {
   final String fallback = 'Episode ${episode.number}';
@@ -158,7 +158,7 @@ EpisodeInfo episodeInfoFrom(Episode episode) {
   );
 }
 
-/// PlaybackResult（SDK 播放解析）→ PlaybackBundle。
+/// PlaybackResult (resolve pemutar SDK) → PlaybackBundle.
 PlaybackBundle bundleFrom(PlaybackResult result) {
   final Playback playback = result.playback;
   return PlaybackBundle(

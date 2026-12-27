@@ -9,7 +9,7 @@ import '../widgets/page_layout.dart';
 import '../widgets/setting_tile.dart';
 import '../widgets/settings_group.dart';
 
-/// 打开隐私设置页。
+/// Membuka halaman setelan privasi.
 void openPrivacySettings(BuildContext context) {
   Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -18,7 +18,7 @@ void openPrivacySettings(BuildContext context) {
   );
 }
 
-/// 隐私设置页：控制匿名遥测开关、查看隐私承诺、清理本地搜索记录。
+/// Halaman setelan privasi: mengontrol toggle telemetri anonim, melihat janji privasi, membersihkan riwayat pencarian lokal.
 class PrivacySettingsScreen extends StatelessWidget {
   const PrivacySettingsScreen({super.key});
 

@@ -8,13 +8,13 @@ import 'package:apexduanju/models/drama.dart';
 import 'package:apexduanju/services/cover_cache.dart';
 import 'package:apexduanju/widgets/poster_artwork.dart';
 
-/// 1x1 透明 PNG，足够让 ImageProvider 成功解码。
+/// PNG transparan 1x1, cukup agar ImageProvider berhasil dekode.
 final List<int> _pngBytes = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk'
   'YPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
 );
 
-/// 同步写一张临时 PNG。widget 测试默认跑在假时钟里，异步文件 IO 不会回来。
+/// Menulis satu PNG sementara secara sinkron. Widget test default berjalan di fake clock, file IO asinkron tidak akan kembali.
 File _writePng(String name) {
   final File file = File(
     '${Directory.systemTemp.path}${Platform.pathSeparator}'
@@ -25,7 +25,7 @@ File _writePng(String name) {
   return file;
 }
 
-/// 只记录请求并返回固定文件的取图函数，不触磁盘缓存实现。
+/// Fungsi ambil gambar yang hanya mencatat permintaan dan mengembalikan file tetap, tidak menyentuh implementasi cache disk.
 Stream<File> Function(String url, String key) _recordingFetch({
   List<(String url, String key)>? requests,
   Object? failWith,
@@ -39,7 +39,7 @@ Stream<File> Function(String url, String key) _recordingFetch({
   };
 }
 
-/// 当前显示的封面文件路径；按宽度解码时外层会包一层 ResizeImage。
+/// Path file sampul yang sedang tampil; saat dekode menurut lebar, lapisan luar membungkus satu lapis ResizeImage.
 String _shownPath(WidgetTester tester) {
   final Image image = tester.widget<Image>(find.byType(Image));
   ImageProvider provider = image.image;
@@ -49,8 +49,8 @@ String _shownPath(WidgetTester tester) {
   return (provider as FileImage).file.path;
 }
 
-/// 在真实时钟与假时钟之间来回推几轮：读文件、解码是真实 IO，回调要等真实
-/// 时间，回调之后的微任务又要靠 pump 冲刷。
+/// Bolak-balik antara clock nyata dan fake clock beberapa ronde: baca file, dekode adalah IO nyata, callback menunggu
+/// waktu, microtask setelah callback juga harus di-flush dengan pump.
 Future<void> _settle(WidgetTester tester) async {
   for (int i = 0; i < 5; i++) {
     await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -82,7 +82,7 @@ Drama _drama({String id = 's1', String coverUrl = 'https://cdn/a.png'}) {
 }
 
 void main() {
-  testWidgets('封面缓存键用剧集 ID，不用带签名的地址', (WidgetTester tester) async {
+  testWidgets('Kunci cache sampul memakai ID drama, bukan alamat bersignature', (WidgetTester tester) async {
     final List<(String url, String key)> requests = <(String, String)>[];
     _useCoverCache(_recordingFetch(requests: requests));
 
@@ -105,7 +105,7 @@ void main() {
     );
   });
 
-  testWidgets('缓存读取失败时静默回落渐变占位，不抛异常', (WidgetTester tester) async {
+  testWidgets('Gagal membaca cache senyap fallback ke placeholder gradasi, tanpa melempar pengecualian', (WidgetTester tester) async {
     _useCoverCache(_recordingFetch(failWith: const SocketException('断网')));
 
     await tester.pumpWidget(MaterialApp(home: PosterArtwork(drama: _drama())));
@@ -116,9 +116,9 @@ void main() {
     expect(find.byType(Image), findsNothing);
   });
 
-  testWidgets('过期时先显示旧封面，新封面到了再替换', (WidgetTester tester) async {
-    // 整段放真实时钟里跑：读文件、解码是真实 IO，假时钟下永远不完成，
-    // 图片文件也会一直被占用。
+  testWidgets('Saat kedaluwarsa tampilkan sampul lama dulu, sampul baru tiba baru diganti', (WidgetTester tester) async {
+    // Seluruh blok dijalankan di jam aktual: membaca file, dekode adalah IO aktual, di bawah jam palsu tidak akan pernah selesai,
+    // File gambar juga akan terus digunakan.
     await tester.runAsync(() async {
       final StreamController<File> stream = StreamController<File>();
       addTearDown(stream.close);
@@ -137,13 +137,13 @@ void main() {
       await _settle(tester);
       expect(_shownPath(tester), newFile.path);
 
-      // 重新下载失败：已经显示的封面保持不动，不闪回占位图。
+      // Gagal mengunduh ulang: sampul yang sudah ditampilkan tetap diam, tidak kembali ke placeholder yang berkedip.
       stream.addError(const SocketException('断网'));
       await _settle(tester);
       expect(_shownPath(tester), newFile.path);
       expect(tester.takeException(), isNull);
 
-      // Windows 上图片文件被读取器占用，组件销毁、解码收尾后才能删。
+      // On Windows when image file is locked by reader, component destruction and decode cleanup required before deletion.
       await tester.pumpWidget(const SizedBox());
       await _settle(tester);
     });

@@ -10,7 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 详情页跟随全局明暗主题，不再固定深色。
+/// Halaman detail mengikuti tema terang/gelap global, tidak lagi terkunci gelap.
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
@@ -39,7 +39,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('浅色主题：详情页背景与文字用浅色令牌而非强制深色', (WidgetTester tester) async {
+  testWidgets('Tema terang: latar dan teks halaman detail memakai token terang, bukan dipaksa gelap', (WidgetTester tester) async {
     await pumpDetail(tester, AppTheme.light);
     final Scaffold scaffold = tester.widget<Scaffold>(
       find.byType(Scaffold).first,
@@ -51,7 +51,7 @@ void main() {
     );
   });
 
-  testWidgets('深色主题：详情页保持沉浸式深色', (WidgetTester tester) async {
+  testWidgets('Tema gelap: halaman detail mempertahankan gelap imersif', (WidgetTester tester) async {
     await pumpDetail(tester, AppTheme.dark);
     final Scaffold scaffold = tester.widget<Scaffold>(
       find.byType(Scaffold).first,

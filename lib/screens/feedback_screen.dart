@@ -15,11 +15,11 @@ import '../widgets/page_layout.dart';
 import '../widgets/setting_tile.dart';
 import '../widgets/settings_group.dart';
 
-/// 打开意见反馈页。
+/// Membuka halaman masukan.
 ///
-/// [fallbackReason] 非空（首页回退演示数据时点横幅「反馈」进来）时，
-/// 页面顶部给出本次失败的一键反馈入口：诊断日志与网络探针会自动附到
-/// 预填的 GitHub Issue 里，不用用户再手动复制粘贴。
+/// [fallbackReason] terisi (masuk lewat banner "Masukan" saat beranda fallback data demo),
+/// Bagian atas halaman memberikan pintu masuk masukan sekali klik untuk kegagalan kali ini: log diagnostik dan probe jaringan otomatis ditempel ke
+/// GitHub Issue yang sudah terisi, pengguna tak perlu lagi copy-paste manual.
 void openFeedback(BuildContext context, {String? fallbackReason}) {
   Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -29,11 +29,11 @@ void openFeedback(BuildContext context, {String? fallbackReason}) {
   );
 }
 
-/// 意见反馈页：无后端依赖，通过 GitHub Issues 预填模板与脱敏诊断日志收集反馈。
+/// Halaman masukan: tanpa dependensi backend, mengumpulkan masukan lewat template terisi GitHub Issues dan log diagnostik yang dibersihkan.
 class FeedbackScreen extends StatefulWidget {
   const FeedbackScreen({super.key, this.fallbackReason});
 
-  /// 本次回退演示数据的原因（来自首页降级横幅）；null 为普通反馈入口。
+  /// Alasan fallback untuk demo data ini (dari fallback banner homepage); null untuk umpan balik biasa.
   final String? fallbackReason;
 
   @override
@@ -59,7 +59,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       }
       setState(() => _versionLabel = '${info.version}+${info.buildNumber}');
     } catch (_) {
-      // 忽略版本读取异常，沿用默认值。
+      // Abaikan exception saat membaca versi, gunakan nilai default.
     }
   }
 
@@ -84,8 +84,8 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     await openInBrowser(context, uri.toString());
   }
 
-  /// 回退演示数据时的一键反馈：诊断日志（脱敏、只取尾部控制 URL 长度）
-  /// 与网络探针结果一起预填进 GitHub Issue，用户点开后确认即可发出。
+  /// Umpan balik satu klik saat demonstrasi data fallback: log diagnostik (tanpa data pribadi, hanya ambil bagian akhir URL kontrol untuk membatasi panjang).
+  /// Diisi bersama hasil probe jaringan ke dalam GitHub Issue, setelah dibuka pengguna bisa langsung kirimkan.
   Future<void> _submitFallbackFeedback() async {
     if (_submittingFallback) return;
     setState(() => _submittingFallback = true);
@@ -234,8 +234,8 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   }
 }
 
-/// 回退演示数据时从首页横幅进来才看到的卡片：说明发生了什么，
-/// 并给出附带诊断日志与网络探针的一键反馈入口。
+/// Kartu yang hanya terlihat saat masuk dari banner beranda karena fallback data demo: menjelaskan apa yang terjadi,
+/// dan menyediakan pintu masuk masukan sekali klik lengkap dengan log diagnostik dan probe jaringan.
 class _FallbackFeedbackCard extends StatelessWidget {
   const _FallbackFeedbackCard({
     required this.reason,

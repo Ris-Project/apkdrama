@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 #
-# 打 macOS 分发包：zip 内含 ApexDrama.app（universal），未签名分发。
+# Membuat distribusi macOS: zip berisi ApexDrama.app (universal), tidak ditandatangani untuk distribusi.
 #
-# 为什么不用 Developer ID 签名 + 公证：
-#   Apple Developer Program 是年费制（$99/年），本项目走免费分发。代价是
-#   用户首次打开会被 Gatekeeper 拦下，必须手动清隔离标记或去「系统设置 →
-#   隐私与安全性 → 仍要打开」。脚本会把这段说明写进 zip 里的使用说明。
+# Mengapa tidak menggunakan Developer ID signing + notarisasi:
+#   Apple Developer Program berbasis iuran tahunan ($99/tahun), proyek ini memilih distribusi gratis. Konsekuensinya
+#   Saat pertama kali dibuka, pengguna akan diblokir oleh Gatekeeper, harus membersihkan tanda karantina secara manual atau pergi ke "Pengaturan Sistem →
+#   Privasi & Keamanan → Tetap Buka". Skrip akan menulis instruksi ini ke dalam panduan pengguna di dalam zip.
 #
-# 产物：dist/ApexDrama-<版本>-macos-universal.zip
-#   —— 文件名必须含 `macos`，update_service 按它挑当前平台的资产。
+# Produk: dist/ApexDrama-<versi>-macos-universal.zip
+#   —— Nama file harus mengandung `macos`, update_service memilih aset platform berdasarkan ini.
 #
-# 用法：
-#   tool/package_macos.sh              # 先编 SDK 静态库再打包
-#   SKIP_SDK=1 tool/package_macos.sh   # 复用已有的 macos/Frameworks/*.a
+# Penggunaan:
+#   tool/package_macos.sh              # compile static library SDK dulu baru paket
+#   SKIP_SDK=1 tool/package_macos.sh   # pakai ulang macos/Frameworks/*.a yang sudah ada
 #
-# 需要：Flutter（含 Xcode）、Go、Xcode 命令行工具。
+# Dibutuhkan: Flutter (termasuk Xcode), Go, Xcode command line tools.
 
 set -euo pipefail
 
@@ -27,38 +27,38 @@ BUNDLE="apexduanju.app"
 if [ "${SKIP_SDK:-0}" != "1" ]; then
   ./tool/build_macos_sdk.sh
 elif [ ! -f macos/Frameworks/libopenhongguo.a ]; then
-  echo "错误：SKIP_SDK=1 但 macos/Frameworks/libopenhongguo.a 不存在" >&2
+  echo "Kesalahan: SKIP_SDK=1 tetapi macos/Frameworks/libopenhongguo.a tidak ada" >&2
   exit 1
 fi
 
 VERSION="$(sed -n 's/^version: *//p' pubspec.yaml | head -1 | cut -d+ -f1)"
 if [ -z "$VERSION" ]; then
-  echo "错误：读不到 pubspec.yaml 的 version" >&2
+  echo "Kesalahan: Tidak dapat membaca versi dari pubspec.yaml" >&2
   exit 1
 fi
-echo "==> 版本 $VERSION"
+echo "==> Versi $VERSION"
 
-# DT_TOOLCHAIN_DIR → TOOLCHAIN_DIR 的兼容性替换在 macos/Podfile 的
-# post_install 里做。xcconfig 是 pod install 期间生成的，而 pod install
-# 由下面的 flutter build 触发；放在这里会早于生成时机，干净检出时补丁
-# 跑空、构建直接失败。
+# Penggantian kompatibilitas DT_TOOLCHAIN_DIR → TOOLCHAIN_DIR di macos/Podfile
+# Dilakukan di post_install. xcconfig dihasilkan selama pod install, sedangkan pod install
+# Dipicu oleh flutter build di bawah; diletakkan di sini akan terlalu dulu, patch akan ditambahkan saat checkout bersih
+# Run gagal langsung, build gagal langsung.
 
 echo "==> flutter build macos --release"
 flutter build macos --release
 
 APP="build/macos/Build/Products/Release/$BUNDLE"
 if [ ! -d "$APP" ]; then
-  echo "错误：找不到 $APP" >&2
+  echo "Kesalahan: Tidak dapat menemukan $APP" >&2
   exit 1
 fi
 
-# universal 校验：x86_64 + arm64 都要在，否则半分发一半机器跑不起来。
+# Universal verification: x86_64 + arm64 harus ada, jika tidak, setengah mesin tidak akan bisa menjalankannya.
 ARCHS="$(lipo -archs "$APP/Contents/MacOS/apexduanju")"
-echo "==> Runner 架构：$ARCHS"
+echo "==> Arsitektur Runner: $ARCHS"
 case "$ARCHS" in
   *x86_64*arm64* | *arm64*x86_64*) ;;
   *)
-    echo "错误：Runner 不是 universal（当前 ${ARCHS}），检查 ONLY_ACTIVE_ARCH / ARCHS" >&2
+    echo "Error: Runner bukan universal (saat ini ${ARCHS}) , periksa ONLY_ACTIVE_ARCH / ARCHS" >&2
     exit 1
     ;;
 esac
@@ -66,16 +66,16 @@ esac
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
-# zip 里要放 .app、Buka-Perdana.command 和 Cara-Pakai.txt 三个顶层条目，且都从压缩包根开始，
-# 所以把它们放进一个空目录、整目录打包（ditto 只接受单一 source）。
+# Di dalam zip harus ada .app, Buka-Perdana.command, dan Cara-Pakai.txt di level teratas, dan semuanya harus diakses dari root zip,
+# Jadi kita letakkan semuanya di direktori kosong, lalu pakai seluruh direktori (ditto hanya menerima satu sumber).
 PAYLOAD="$STAGE/payload"
 mkdir -p "$PAYLOAD"
 
 cp -R "$APP" "$PAYLOAD/$APP_NAME.app"
 
-# ad-hoc 签名：免费分发只能到这一步。签名覆盖整个 .app，内含的 Go 静态库
-# 代码已经在主可执行文件里，不需要单独签。
-echo "==> ad-hoc 签名"
+# Penandatanganan ad-hoc: distribusi gratis hanya sampai sini. Penandatanganan mencakup seluruh .app, termasuk
+# Kode sudah ada di file eksekutif utama, tidak perlu ditandatangani secara terpisah.
+echo "==> Tanda tangan ad-hoc"
 codesign --force --deep --sign - "$PAYLOAD/$APP_NAME.app"
 
 cat > "$PAYLOAD/Buka-Perdana.command" <<'OPEN'
@@ -127,15 +127,15 @@ mkdir -p "$OUT_DIR"
 ZIP="$OUT_DIR/ApexDrama-$VERSION-macos-universal.zip"
 rm -f "$ZIP"
 
-echo "==> 打包 $ZIP"
-# ditto 保留资源分支与符号链接，zip 解出来才能正常双击。
-# -c 打包、-k 用 zip 格式；源是 payload 目录，压缩包内即为
-# ApexDrama.app/ 与 使用说明.txt/ 两个顶层条目。
+echo "==> Mengemas $ZIP"
+# ditto pertahankan branch resource dan symlink, zip harus diekstrak untuk double-click normal.
+# -c untuk memaketkan, -k untuk format zip; sumbernya adalah direktori payload, di dalam zip adalah
+# ApexDrama.app/ dan petunjuk penggunaan.txt/ dua entri tingkat atas.
 ditto -c -k --sequesterRsrc "$PAYLOAD" "$ZIP"
 
 echo
-echo "完成：$ZIP"
+echo "Selesai: $ZIP"
 ls -lh "$ZIP"
 echo
-echo "上传到 Release 时文件名必须保持 ApexDrama-$VERSION-macos-universal.zip，"
-echo "应用内更新按名称里的 macos 挑选资产。"
+echo "Saat mengunggah ke Release nama file harus tetap ApexDrama-$VERSION-macos-universal.zip,"
+echo "Pembaruan dalam aplikasi memilih aset menurut kata macos di nama."

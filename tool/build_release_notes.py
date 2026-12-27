@@ -17,8 +17,8 @@ import sys
 
 BASE = 'https://github.com/Ris-Project/apkdrama/releases/download/v'
 DROPPED = (
-    '## Pembaruan Ini', '## 本次更新', '## Versi Pra-rilis', '## 预发布版本',
-    '## Unduhan Multi-Platform', '## 多平台下载',
+    '## Pembaruan Ini', '## Pembaruan Ini', '## Versi Pra-rilis', '## Versi Pra-rilis',
+    '## Unduhan Multi-Platform', '## Unduhan Multi-Platform',
     '## iOS', '## macOS', '## Linux',
 )
 PRE_NOTE = [

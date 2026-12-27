@@ -7,10 +7,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 电视遥控器在详情页的层级交接：季 →（快捷区间）→ 选集网格。
+/// Penyerahan hierarki remote TV di halaman detail: musim → (rentang cepat) → grid pilih episode.
 ///
-/// ≤30 集时只有一页，区间栏不渲染；此时季栏按 ↓ 必须直接落到选集网格，
-/// 否则焦点交给一个没有挂到树上的节点，按键被吞掉、遥控器卡在季栏。
+/// ≤30 episode hanya satu halaman, bar rentang tidak dirender; saat itu bar musim dengan ↓ wajib langsung jatuh ke grid pilih episode,
+/// Kalau tidak fokus diserahkan ke node yang tidak menempel di tree, tombol ditelan, remote TV macet di bar musim.
 void main() {
   List<EpisodeInfo> makeEpisodes(int count) {
     return <EpisodeInfo>[
@@ -72,10 +72,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// 取控件实际生效的焦点节点。
+  /// Ambil node fokus yang benar-benar efektif untuk kontrol.
   ///
-  /// 不能读 `Focus` widget 的 `focusNode`：InkWell 不传节点时它是 null，
-  /// 真正的节点由内部 Focus 自己创建。[Focus.of] 拿到的才是那一个。
+  /// Tidak bisa membaca `focusNode` dari widget `Focus`: InkWell tidak mengirim node, itu null,
+  /// Node sebenarnya dibuat oleh internal Focus itu sendiri. [Focus.of] yang didapatkan adalah yang tersebut.
   FocusNode? nodeOf(WidgetTester tester, Finder finder) {
     final Iterable<Element> matches = finder.evaluate();
     if (matches.isEmpty) {
@@ -86,7 +86,7 @@ void main() {
 
   Future<void> focusOn(WidgetTester tester, Finder finder) async {
     final FocusNode? node = nodeOf(tester, finder);
-    expect(node, isNotNull, reason: '找不到可聚焦节点');
+    expect(node, isNotNull, reason: 'Tidak menemukan node yang bisa difokuskan');
     node!.requestFocus();
     await tester.pump();
     expect(node.hasFocus, isTrue);
@@ -95,10 +95,10 @@ void main() {
   bool hasFocus(WidgetTester tester, Finder finder) =>
       nodeOf(tester, finder)?.hasFocus ?? false;
 
-  testWidgets('短季（≤30 集）季栏按 ↓ 直接落到第一集', (WidgetTester tester) async {
+  testWidgets('Musim pendek (≤30 episode) bar musim dengan ↓ langsung jatuh ke episode pertama', (WidgetTester tester) async {
     await pumpBody(tester, episodeCount: 12, seasonCount: 1);
 
-    // 只有一页：区间栏不该出现。
+    // Hanya satu halaman: batas interval tidak boleh muncul.
     expect(find.text('1-30'), findsNothing);
     await focusOn(tester, find.text('第1季'));
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
@@ -110,12 +110,12 @@ void main() {
         find.descendant(of: find.byType(GridView), matching: find.text('1')),
       ),
       isTrue,
-      reason: '↓ 应把焦点交给选集网格的第一集，而不是不存在的区间栏',
+      reason: '↓ harus menyerahkan fokus ke episode pertama grid pilih episode, bukan bar rentang yang tidak ada',
     );
     await tester.pumpAndSettle();
   });
 
-  testWidgets('长季（>30 集）季栏 ↓ 先到区间栏，再 ↓ 到第一集', (WidgetTester tester) async {
+  testWidgets('Musim panjang (>30 episode) bar musim ↓ dulu ke bar rentang, ↓ lagi ke episode pertama', (WidgetTester tester) async {
     await pumpBody(tester, episodeCount: 45, seasonCount: 2);
 
     expect(find.text('1-30'), findsOneWidget);
@@ -126,7 +126,7 @@ void main() {
     expect(
       hasFocus(tester, find.text('1-30')),
       isTrue,
-      reason: '有区间栏时 ↓ 先交还给区间栏',
+      reason: 'Ada bar rentang: ↓ diserahkan dulu ke bar rentang',
     );
 
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
@@ -137,12 +137,12 @@ void main() {
         find.descendant(of: find.byType(GridView), matching: find.text('1')),
       ),
       isTrue,
-      reason: '区间栏 ↓ 交给当前页第一集',
+      reason: 'Bar rentang ↓ menyerahkan ke episode pertama halaman saat ini',
     );
     await tester.pumpAndSettle();
   });
 
-  testWidgets('换季后再按 ↓ 仍能落到新一季的第一集', (WidgetTester tester) async {
+  testWidgets('Setelah ganti musik, ↓ tetap bisa jatuh ke episode pertama musim baru', (WidgetTester tester) async {
     await pumpBody(tester, episodeCount: 12, seasonCount: 2);
 
     await focusOn(tester, find.text('第2季'));
@@ -159,10 +159,10 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  /// 季多、宽度窄时季栏会折叠成「系列多季」下拉，展开后是季卡片网格。
-  /// 展开的网格必须能用方向键走进去：外层 _DownTo 不能把网格里的 ↓ 抢走。
-  /// 季卡片（网格里的那一份）；折叠标题上也有一份同名文字，必须排除。
-  /// 展开后树里有两个 GridView：季卡片网格在前，分集网格在后。
+  /// Jika jumlah musim banyak dan lebar sempit, panel musim akan dilipat menjadi dropdown 'Seri Musim Banyak', yang saat dibuka menampilkan grid kartu musim.
+  /// Grid yang dilipat harus bisa diakses dengan tombol panah: lapisan luar _DownTo tidak boleh mengambil ↓ di dalam grid.
+  /// Kartu musim (satu di grid); ada teks dengan nama sama di judul yang dilipat, harus dikecualikan.
+  /// Setelah dilipat, ada dua GridView dalam tree: grid kartu musim di depan, grid episode di belakang.
   Finder seasonCard(int index) => find.descendant(
     of: find.byType(GridView).first,
     matching: find.text('第$index季'),
@@ -185,10 +185,10 @@ void main() {
   Future<void> expandSeasonBar(WidgetTester tester) async {
     await tester.tap(find.text('Multi Musim'));
     await tester.pumpAndSettle();
-    expect(find.text('第8季'), findsOneWidget, reason: '展开后应看到季卡片网格');
+    expect(find.text('第8季'), findsOneWidget, reason: 'Setelah dibuka harus terlihat grid kartu musim');
   }
 
-  testWidgets('折叠季栏展开后，↓ 从标题落进季卡片网格而不是分集', (
+  testWidgets('Setelah bar musim terlipat dibuka, ↓ dari judul jatuh ke grid kartu musim, bukan pembagian episode', (
     WidgetTester tester,
   ) async {
     await pumpBody(
@@ -203,12 +203,12 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pump();
 
-    expect(anySeasonFocused(tester, 8), isTrue, reason: '↓ 应进入季卡片网格');
+    expect(anySeasonFocused(tester, 8), isTrue, reason: '↓ harus masuk ke grid kartu musim');
     expect(hasFocus(tester, episodeFirst()), isFalse);
     await tester.pumpAndSettle();
   });
 
-  testWidgets('展开的季卡片网格里方向键不会被外围 _DownTo 抢去分集', (
+  testWidgets('Di grid kartu musim yang terbuka, tombol arah tidak direbut _DownTo dari luar untuk pembagian episode', (
     WidgetTester tester,
   ) async {
     await pumpBody(
@@ -226,12 +226,12 @@ void main() {
     expect(
       anySeasonFocused(tester, 8),
       isTrue,
-      reason: '网格内 ↓ 仍应在季卡片之间移动',
+      reason: '↓ di dalam grid tetap harus bergerak antar kartu musim',
     );
     expect(
       hasFocus(tester, episodeFirst()),
       isFalse,
-      reason: '不能跳到分集网格',
+      reason: 'Tidak boleh lompat ke grid pembagian episode',
     );
     await tester.pumpAndSettle();
   });

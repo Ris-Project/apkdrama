@@ -1,13 +1,13 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-/// WebDAV 地址的传输安全提示。
+/// Petunjuk keamanan transport alamat WebDAV.
 ///
-/// Manifest 为了自建 / 局域网 WebDAV 全局放开了明文 HTTP。局域网内明文可以
-/// 接受；但地址指向局域网之外的主机时，账号密码（Basic 认证）与同步数据会
-/// 明文过网。地址由用户自己填写，所以只提示、不拦截。
+/// Manifest membuka plaintext HTTP global demi WebDAV mandiri / LAN. Plaintext di LAN bisa
+/// diterima; tapi saat alamat menunjuk host di luar LAN, akun sandi (Basic auth) dan data sinkronisasi akan
+/// plaintext lewat jaringan. Alamat diisi pengguna sendiri, jadi hanya memberi peringatan, tidak memblokir.
 ///
-/// 返回提示文案；无需提示返回 null。
+/// Mengembalikan teks petunjuk; tanpa petunjuk mengembalikan null.
 String? plaintextHttpWarning(String serverUrl) {
   final Uri? uri = Uri.tryParse(serverUrl.trim());
   if (uri == null ||
@@ -19,9 +19,9 @@ String? plaintextHttpWarning(String serverUrl) {
   return 'Saat ini HTTP polos dan server di luar LAN: akun, sandi, dan data sinkron tidak terenkripsi di jaringan, disarankan pakai https://';
 }
 
-/// 单段主机名、`.local` 这类本地域名，以及私网 / 回环 / 链路本地地址。
+/// Hostname satu segmen, domain lokal seperti `.local`, serta alamat privat / loopback / link-local.
 bool _isLocalHost(String host) {
-  // IPv6 字面量在 Uri.host 里带着方括号。
+  // Literal IPv6 di Uri.host mengandung tanda kurung siku.
   final String bare = host.startsWith('[')
       ? host.substring(1, host.length - 1)
       : host;
@@ -50,11 +50,11 @@ bool _isLocalAddress(InternetAddress address) {
   }
   final Uint8List bytes = address.rawAddress;
   if (address.type == InternetAddressType.IPv4) {
-    // 10/8、172.16/12、192.168/16 之外的公网地址不算本地。
+    // Alamat publik di luar 10/8, 172.16/12, 192.168/16 tidak dianggap lokal.
     return bytes[0] == 10 ||
         (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31) ||
         (bytes[0] == 192 && bytes[1] == 168);
   }
-  // IPv6：唯一本地地址 fc00::/7。
+  // IPv6: Alamat lokal unik fc00::/7.
   return (bytes[0] & 0xFE) == 0xFC;
 }

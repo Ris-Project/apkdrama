@@ -29,9 +29,9 @@ import java.io.File
 import java.util.Locale
 
 /**
- * 仅用于应用内更新：查询「安装未知应用」授权状态并跳转授权页。
- * 实际安装仍交给系统安装器（open_filex 拉起）。
- * 另有设备环境通道：区分安卓手机 / 平板与电视 / 盒子（电视遥控模式默认值）。
+ * Hanya untuk pembaruan dalam aplikasi: memeriksa status izin "instal aplikasi tidak dikenal" dan melompat ke halaman otorisasi.
+ * Instalasi aktual tetap diserahkan ke installer sistem (dipanggil lewat open_filex).
+ * Ada kanal lingkungan perangkat juga: membedakan ponsel/tablet Android dengan TV/box (nilai default mode remote TV).
  */
 class MainActivity : FlutterActivity() {
     private companion object {
@@ -284,8 +284,8 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
-     * 电视类环境判定：Leanback 是 Android TV 认证设备的声明特性；杂牌盒子
-     * 没过认证时，UiModeManager 报的 TELEVISION 兜底。两者取 OR。
+     * Penentuan lingkungan TV: Leanback adalah fitur deklarasi perangkat Android TV yang bersertifikat; TV box merek lain
+     * Saat belum terverifikasi, fallback dari UiModeManager untuk TELEVISION. Keduanya di-OR.
      */
     private fun isTvEnvironment(): Boolean =
         packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
@@ -293,18 +293,18 @@ class MainActivity : FlutterActivity() {
                 ?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
 
     /**
-     * 视频输出兼容名单（issue #150）：名单机型的厂商 OMX 解码器向
-     * Flutter 默认的 ImageReader Surface 分配输出缓冲失败（报 -1010），
-     * 播放器回退软解或起播失败；走 SurfaceTexture 分支后正常。只放有
-     * 同类故障实测记录的机型，新增机型在此追加并注明依据：
-     * - oneday/MIBOX4（Mi Box S 一代，issue #150 本地报告者实测）；
+     * Daftar kompatibilitas output video (issue #150): pada perangkat di daftar, OMX decoder vendor
+     * Flutter default ImageReader Surface gagal mengalokasikan output buffer (error -1010),
+     * Player fallback ke soft decode atau gagal saat memulai; setelah menggunakan cabang SurfaceTexture normal. Hanya ada
+     * Untuk catatan riwayat pengujiannya perangkat dengan masalah serupa, tambahkan perangkat baru di sini sebutkan dasarnya:
+     * - oneday/MIBOX4 (Mi Box S generasi pertama, issue #150 dilaporkan secara lokal oleh tester);
      * - sabrina（Chromecast with Google TV 4K，Amlogic awesome2，
-     *   flutter/flutter#155355；该机型无公开确切的 MODEL 值，
-     *   DEVICE 代号本身唯一，故只按 DEVICE 匹配）；
-     * - NOH-AN01 / ALN-AL00（华为 Mate 40 Pro / Mate 60 Pro，海思
-     *   解码器对 ImageReader/AHB 表面协商缓冲被拒，
+     *   flutter/flutter#155355; Model perangkat ini tidak memiliki nilai MODEL yang pasti secara publik,
+     *   Kode DEVICE itu sendiri unik, jadi hanya cocok berdasarkan DEVICE saja);
+     * - NOH-AN01 / ALN-AL00 (Huawei Mate 40 Pro / Mate 60 Pro, Hisilicon
+     *   Penyandi menolak negosiasi buffer ImageReader/AHB surface,
      *   flutter/flutter#188560、#195782）。
-     * 放在原生侧是让 Dart 侧探测保持无平台细节。
+     * Diletakkan di native side agar Dart side bisa mendeteksi tanpa detail platform.
      */
     private fun isSurfaceCompatDevice(): Boolean =
         (Build.DEVICE == "oneday" && Build.MODEL == "MIBOX4") ||
@@ -313,12 +313,12 @@ class MainActivity : FlutterActivity() {
             Build.MODEL == "ALN-AL00"
 
     /**
-     * 置位 Flutter 引擎的 SurfaceProducer 全局开关：true 时此后创建的
-     * SurfaceProducer 走 SurfaceTexture 分支（已创建的实例不受影响）。
-     * 必须编译期直引、不能用反射：release 构建经 R8 混淆后引擎类与
-     * 字段都被改名（issue #150 二轮复测实证：类名变 `e`、字段变 `i`，
-     * 按原名反射找不到字段且异常被吞），直引则由编译器在构建期
-     * 绑定、上游改名时构建直接失败而非静默失效。
+     * Set switch global SurfaceProducer Flutter engine: saat true instance yang dibuat setelahnya
+     * SurfaceProducer menggunakan cabang SurfaceTexture (instance yang sudah dibuat tidak terkena dampak).
+     * Harus direferensikan langsung saat kompilasi, tidak bisa menggunakan refleksi: pada build R8 kelas engine dan
+     * Semua field diubah nama (issue #150 pengujian ulang kedua: nama kelas menjadi `e`, field menjadi `i`,
+     * tidak bisa ditemukan field dengan refleksi nama aslinya dan exceptionnya diabaikan), dengan referensi langsung compiler akan
+     * binding, upstream diubah nama maka build gagal langsung bukan gagal diam-diam.
      */
     private fun setForceSurfaceProducerGlTextures(enabled: Boolean) {
         FlutterRenderer.debugForceSurfaceProducerGlTextures = enabled
@@ -326,9 +326,9 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
-     * 强制调起系统软键盘（电视端，issue #135）：电视上输入框只聚焦不弹键盘，
-     * 必须对当前焦点视图用 SHOW_FORCED 强行显示。返回是否成功显示。
-     * 注意：必须在主线程调用，MethodChannel 回调本来就在主线程。
+     * Paksa panggilan keyboard sistem (untuk TV, issue #135): di TV kotak input hanya fokus tapi keyboard tidak muncul,
+     * Harus menggunakan SHOW_FORCED pada tampilan fokus saat ini untuk memaksa tampilan. Kembalikan apakah berhasil ditampilkan.
+     * Catatan: Harus dipanggil di main thread, callback MethodChannel sudah di main thread.
      */
     private fun showKeyboard(): Boolean {
         val view = currentFocus ?: window?.decorView?.rootView ?: return false
@@ -337,7 +337,7 @@ class MainActivity : FlutterActivity() {
         return imm.showSoftInput(view, InputMethodManager.SHOW_FORCED)
     }
 
-    /** Android 8.0 以下无按应用授权，一律视为已授权。 */
+    /** Tidak ada izin aplikasi untuk Android 8.0 ke bawah, semuanya dianggap diizinkan. */
     private fun canRequestPackageInstalls(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
             packageManager.canRequestPackageInstalls()
@@ -514,7 +514,7 @@ class MainActivity : FlutterActivity() {
         return File(dir, "$base-${System.currentTimeMillis()}.mp4")
     }
 
-    /** 打开本应用的「安装未知应用」设置页；无法打开返回 false。 */
+    /** Buka halaman pengaturan 'Instal Aplikasi Tidak Dikenal' untuk aplikasi ini; jika tidak dapat dibuka, kembalikan false. */
     private fun openInstallSettings(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             return false

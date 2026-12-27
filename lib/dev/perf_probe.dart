@@ -6,21 +6,21 @@ import 'package:media_kit_video/media_kit_video.dart';
 
 import 'perf_probe_bench.dart';
 
-/// 性能基线探针：`--dart-define=PERF_PROBE=true` 时才编进启动流程。
+/// Probe baseline performa: hanya di-compile ke alur startup bila `--dart-define=PERF_PROBE=true`.
 ///
-/// 它替代正常界面，跑一段固定脚本后把结果逐行写到 `%TEMP%\apex-perf.log`
-/// 并退出，因此不会和首页/分类页自己的请求抢队列。量的东西：
+/// Menggantikan UI normal, menjalankan script tetap sejenak lalu menulis hasilnya baris demi baris ke `%TEMP%\apex-perf.log`
+/// dan keluar, jadi tidak berebut antrean dengan permintaan milik beranda/halaman kategori sendiri. Hal yang dihitung:
 ///
-/// 1. **SDK 桥接是否把并发调用串行化**——同时发起两个调用，看后完成的那个
-///    是≈两者之和（串行）还是≈较慢的那个（并发）；
-/// 2. **详情页聚合、取址、首帧**的真实耗时；
-/// 3. **软渲染 vs GPU 渲染**的首帧与播放期 CPU 占用；
-/// 4. **封面并发下载**耗时（纯 dart:io，用来判断是否网络层问题）。
+/// 1. **Apakah bridging SDK menserialisasi panggilan paralel** — kirim dua panggilan bersamaan, lihat yang selesai belakangan
+///    apakah ≈ jumlah keduanya (serial) atau ≈ yang lebih lambat (paralel);
+/// 2. **Waktu nyata agregasi halaman detail, resolve alamat, frame pertama**;
+/// 3. **Soft render vs render GPU** untuk frame pertama dan pemakaian CPU selama pemutaran;
+/// 4. **Unduhan sampul paralel** (murni dart:io, untuk menentukan apakah masalah ada di layer jaringan).
 ///
-/// 取址额度有限，整段脚本只解析一集。
+/// Jatah resolve terbatas, seluruh script hanya mem-parse satu episode.
 const bool kPerfProbeEnabled = bool.fromEnvironment('PERF_PROBE');
 
-/// 探针宿主：直接在 [runApp] 里替换正常界面。
+/// Host probe: langsung menggantikan UI normal di [runApp].
 class PerfProbeHost extends StatefulWidget {
   const PerfProbeHost({super.key});
 
@@ -29,9 +29,9 @@ class PerfProbeHost extends StatefulWidget {
 }
 
 class _PerfProbeHostState extends State<PerfProbeHost> {
-  /// 当前挂到界面上的渲染输出。首帧测量必须真的挂一个 [Video]：
-  /// media_kit 要等纹理被布局才会推进到出画，只在 Dart 侧 new 一个控制器时
-  /// `Player.open` 会一直等不到 file-loaded。
+  /// Render output yang saat ini terpasang di antarmuka. Pengukuran bingkai pertama harus benar-benar memasang [Video]:
+  /// media_kit harus menunggu tekstur di-layout baru maju ke keluar layar, hanya saat membuat controller baru di sisi Dart
+  /// `Player.open` akan terus menunggu file-loaded.
   VideoController? _controller;
 
   @override
@@ -83,8 +83,8 @@ class _PerfProbeHostState extends State<PerfProbeHost> {
   }
 }
 
-/// 逐行落盘的性能日志：每完成一项立刻写文件并打日志，某个阶段卡住时
-/// 也能从最后一行看出卡在哪里。
+/// Log performa ditulis per baris ke disk: tiap item selesai langsung tulis file dan log, saat satu tahap macet
+/// Dari baris terakhir juga bisa terlihat macet di mana.
 class PerfLog {
   PerfLog() {
     try {
@@ -110,5 +110,5 @@ class PerfLog {
   }
 }
 
-/// 异常压成单行，便于写进日志。
+/// Pengecualian dipipihkan satu baris, mudah ditulis ke log.
 String oneLine(Object error) => error.toString().replaceAll('\n', ' | ');

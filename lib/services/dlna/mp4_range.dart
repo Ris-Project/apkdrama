@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-/// 一次按 Range 取回的数据：[bytes] 与文件总长度 [total]。
+/// Data yang diambil sekali menurut Range: [bytes] dan total panjang file [total].
 class RangeChunk {
   const RangeChunk(this.bytes, this.total);
 
@@ -8,12 +8,12 @@ class RangeChunk {
   final int total;
 }
 
-/// 从 [uri] 取回 `[start, end]` 闭区间，并报告文件总长度。
+/// Mengambil rentang tertutup `[start, end]` dari [uri], dan melaporkan total panjang file.
 typedef RangeFetcher = Future<RangeChunk> Function(int start, int end);
 
-/// 解析 `Range` 请求头；[total] 为 null 表示长度未知。
+/// Mem-parse header permintaan `Range`; [total] null berarti panjang tidak diketahui.
 ///
-/// 返回 (起, 止, 是否合法)。没有 Range 头时是整个文件。
+/// Mengembalikan (mulai, berhenti, apakah valid). Tanpa header Range berarti seluruh file.
 ({int start, int end, bool valid}) parseRangeHeader(String? header, int total) {
   if (header == null || header.isEmpty) {
     return (start: 0, end: total - 1, valid: true);

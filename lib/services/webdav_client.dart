@@ -7,7 +7,7 @@ import 'package:http/http.dart' as http;
 
 import 'watch_sync_document.dart';
 
-/// WebDAV 连接配置（坚果云 / Nextcloud / 群晖等通用 WebDAV）。
+/// Konfigurasi koneksi WebDAV (WebDAV umum: Jianguoyun / Nextcloud / Synology dll).
 class WebDavConfig {
   const WebDavConfig({
     required this.serverUrl,
@@ -16,12 +16,12 @@ class WebDavConfig {
     this.remoteDir = defaultRemoteDir,
   });
 
-  /// 默认按坚果云官方 WebDAV 地址预填；其他服务商可自行修改。
+  /// Secara default terisi alamat WebDAV resmi Jianguoyun; penyedia lain bisa diubah sendiri.
   static const String defaultServerUrl = 'https://dav.jianguoyun.com/dav/';
   static const String defaultRemoteDir = 'ApexDrama';
 
-  /// 1.2.x 及更早版本的默认目录；读取旧配置时自动迁移到
-  /// [defaultRemoteDir]，避免老用户同步到两个不同文件夹。
+  /// 1.2.x dan versi sebelumnya; direlokasi otomatis saat membaca konfigurasi lama ke
+  /// [defaultRemoteDir], untuk menghindari pengguna lama menyinkronkan ke dua folder berbeda.
   static const String legacyDefaultRemoteDir = 'apexduanju';
 
   final String serverUrl;
@@ -29,15 +29,15 @@ class WebDavConfig {
   final String password;
   final String remoteDir;
 
-  /// Basic 认证用的账号：归一化全角字符并去掉首尾空白。
+  /// Akun untuk Basic auth: normalisasi karakter full-width dan hapus spasi awal/akhir.
   ///
-  /// 中文输入法下很容易打出全角 `＠`（U+FF20），坚果云会按 US-ASCII
-  /// 解码认证头并直接返回 400「Unable to decode byte array…」。
+  /// Dengan IM Tionghoa sangat mudah terketik karakter `＠` fullwidth (U+FF20), dan Jianguoyun menganggapnya US-ASCII
+  /// Decode auth header and directly return 400 'Unable to decode byte array…'.
   String get authUsername => normalizeWebDavCredential(username).trim();
 
   String get authPassword => normalizeWebDavCredential(password);
 
-  /// 归一化后仍有非 ASCII 字符：绝大多数 WebDAV 服务都无法处理。
+  /// Setelah dinormalisasi masih ada karakter non-ASCII: sebagian besar layanan WebDAV tidak dapat menanganinya.
   bool get hasUnsupportedCredential {
     return !_isAscii(authUsername) || !_isAscii(authPassword);
   }
@@ -61,16 +61,16 @@ class WebDavConfig {
     );
   }
 
-  /// 服务器地址补全末尾斜杠（`https://dav.jianguoyun.com/dav` → `.../dav/`）。
+  /// Server otomatis menambahkan trailing slash (`https://dav.jianguoyun.com/dav` → `.../dav/`).
   String get normalizedServerUrl {
     final String raw = serverUrl.trim();
     return raw.endsWith('/') ? raw : '$raw/';
   }
 
-  /// 远程目录 URI（末尾不带斜杠）。
+  /// URI direktori remote (tanpa garis miring di akhir).
   Uri get directoryUri => _buildUri();
 
-  /// 同步文件完整 URI。
+  /// Sinkronkan file dengan URI lengkap.
   Uri get fileUri => _buildUri(fileName: SyncDocument.fileName);
 
   Uri _buildUri({String? fileName}) {
@@ -87,8 +87,8 @@ class WebDavConfig {
   }
 }
 
-/// 全角 ASCII（U+FF01–U+FF5E）→ 半角、全角空格 / 不间断空格 → 普通空格，
-/// 并移除复制粘贴常见的零宽字符。用于账号 / 密码输入。
+/// ASCII fullwidth (U+FF01-U+FF5E) → halfwidth, spasi fullwidth / non-breaking space → spasi biasa,
+/// dan menghapus zero-width character yang umum ada hasil copy-paste. Untuk input akun / sandi.
 String normalizeWebDavCredential(String input) {
   final StringBuffer buffer = StringBuffer();
   for (final int rune in input.runes) {
@@ -100,7 +100,7 @@ String normalizeWebDavCredential(String input) {
         rune == 0x200C ||
         rune == 0x200D ||
         rune == 0xFEFF) {
-      // 零宽字符：直接丢弃。
+      // Karakter lebar nol: buang langsung.
     } else {
       buffer.writeCharCode(rune);
     }
@@ -117,7 +117,7 @@ bool _isAscii(String value) {
   return true;
 }
 
-/// WebDAV 请求失败（网络 / 鉴权 / 服务端错误），message 直接可展示给用户。
+/// Permintaan WebDAV gagal (jaringan / autentikasi / error server), message langsung bisa ditampilkan ke pengguna.
 class WebDavException implements Exception {
   const WebDavException(this.message, {this.statusCode});
 
@@ -128,12 +128,12 @@ class WebDavException implements Exception {
   String toString() => 'WebDavException($statusCode): $message';
 }
 
-/// 一次 GET 读到的云端文件。[content] 为 null 表示文件不存在；
-/// [etag] 只在服务端给出强 ETag 时非空（弱 ETag 不能用于 If-Match）。
+/// File cloud yang dibaca sekali GET. [content] null berarti file tidak ada;
+/// [etag] hanya terisi bila server memberi ETag kuat (ETag lemah tidak bisa dipakai untuk If-Match).
 typedef WebDavFile = ({String? content, String? etag});
 
-/// 最小 WebDAV 客户端：只做本功能需要的 GET / PUT / MKCOL / PROPFIND，
-/// 不引入额外依赖。使用基础认证（坚果云要求「应用密码」）。
+/// Client WebDAV minimal: hanya GET / PUT / MKCOL / PROPFIND yang dibutuhkan fitur ini,
+/// Tidak menarik dependensi tambahan. Memakai basic authentication (Jianguoyun menuntut "sandi aplikasi").
 class WebDavClient {
   WebDavClient({
     required this.config,
@@ -152,13 +152,13 @@ class WebDavClient {
     return 'Basic $token';
   }
 
-  /// 下载同步文件；文件不存在（首次同步）返回 null。
+  /// Unduh file sinkron; file tidak ada (sinkron pertama) kembali null.
   ///
-  /// 坚果云在「远程目录还不存在」时对 GET 返回 409（而不是 404），因此
-  /// 409 同样视为「云端还没有同步文件」，由后续上传流程先 MKCOL 建目录。
+  /// JiaCloud mengembalikan 409 untuk GET ketika 'direktori jarak jauh tidak ada' (bukan 404), sehingga
+  /// 409 juga dianggap 'file belum disinkronkan ke cloud', alur upload berikutnya akan buat direktori dulu dengan MKCOL.
   Future<String?> download() async => (await downloadFile()).content;
 
-  /// 下载同步文件，同时带回 ETag，供后续上传做并发保护。
+  /// Unduh file sinkron, sekaligus membawa ETag, untuk proteksi konkurensi selama unggah berikutnya.
   Future<WebDavFile> downloadFile() async {
     final http.Response response = await _send('GET', config.fileUri);
     if (response.statusCode == 404 || response.statusCode == 409) {
@@ -168,7 +168,7 @@ class WebDavClient {
     final String? etag = response.headers[HttpHeaders.etagHeader]?.trim();
     return (
       content: utf8.decode(response.bodyBytes),
-      // 弱 ETag（W/"…"）不能用于 If-Match，宁可不带条件也不要误判冲突。
+      // ETag lemah (W/"…") tidak bisa digunakan untuk If-Match, lebih baik tidak pakai kondisi daripanya salah menilai konflik.
       etag:
           etag != null &&
               etag.length >= 2 &&
@@ -179,16 +179,16 @@ class WebDavClient {
     );
   }
 
-  /// 上传同步文件（覆盖写入）。
+  /// Unggah file sinkron (penimpaan tulis).
   ///
-  /// [basedOn] 是本次合并所依据的那一版云端文件：文件当时不存在则用
-  /// `If-None-Match: *` 保证「只有仍是新建才写」，存在则用强 ETag 比对
-  /// （`If-Match`）。服务端因此返回 412 时，调用方应重新 GET 再合并。
-  /// 不提供 [basedOn] 或服务端不给 ETag 时退回普通 PUT。
+  /// [basedOn] adalah versi file cloud yang menjadi dasar penggabungan ini: jika file tidak ada saat itu maka digunakan
+  /// `If-None-Match: *` menjamin 'hanya ditulis jika masih baru', jika ada gunakan perbandingan ETag yang kuat
+  /// (`If-Match`). Saat server mengembalikan 412, klien harus GET kembali dan menggabungkan.
+  /// Jangan berikan [basedOn] atau server tidak memberikan ETag kembali ke PUT biasa.
   ///
-  /// 不预先 MKCOL：坚果云对「已存在目录」的 MKCOL 会返回 400，预建目录会
-  /// 把本来能成功的上传变成失败。先直接 PUT，只有服务端抱怨目录不存在
-  /// （404/409）时才建目录并重试一次。
+  /// Tidak melakukan MKCOL di muka: Jianguoyun (Nutstore) mengembalikan 400 untuk MKCOL pada "direktori yang sudah ada", jadi membuat direktori lebih dulu
+  /// Ubah upload yang seharusnya berhasil menjadi gagal. Coba PUT langsung, hanya jika server mengeluhkan direktori tidak ada
+  /// Membuat direktori dan mencoba sekali lagi hanya saat (404/409).
   Future<void> upload(String content, {WebDavFile? basedOn}) async {
     final List<int> body = utf8.encode(content);
     final Map<String, String> conditions = <String, String>{
@@ -214,7 +214,7 @@ class WebDavClient {
     );
   }
 
-  /// 确保远程目录存在：201 创建成功，200/400/405 都视为「目录已存在」。
+  /// Pastikan direktori remote ada: 201 berhasil dibuat, 200/400/405 dianggap sebagai 'direktori sudah ada'.
   Future<void> ensureDirectory() async {
     final http.Response response = await _send('MKCOL', config.directoryUri);
     if (response.statusCode == 201 ||
@@ -229,7 +229,7 @@ class WebDavClient {
     _ensureOk(response, action: 'Buat direktori remote');
   }
 
-  /// 连接测试：PROPFIND 目录。407/404 说明鉴权已通过但目录待创建，也算通。
+  /// Uji koneksi: PROPFIND direktori. 407/404 berarti autentikasi telah lulus tetapi direktori perlu dibuat, dianggap berhasil.
   Future<void> testConnection() async {
     final http.Response response = await _send(
       'PROPFIND',
@@ -285,7 +285,7 @@ class WebDavClient {
     }
   }
 
-  /// 服务端错误时附带一小段响应体，便于定位（坚果云会返回文字说明）。
+  /// Saat error server sertakan sekeping body respons agar mudah dilacak (Jianguoyun mengembalikan penjelasan berbentuk teks).
   String _bodySnippet(http.Response response) {
     try {
       final String text = utf8

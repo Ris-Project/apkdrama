@@ -14,11 +14,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_platform_player.dart';
 
-/// 遥控器 / 键盘在播放页的焦点交接：
+/// Penyerahan fokus remote / keyboard di halaman putar:
 ///
-/// 控制层收起时必须把焦点交回页面本身。`_playButtonFocus.unfocus()` 默认
-/// 退回整个 FocusScope，[CallbackShortcuts] 所在的子树随之失焦，M / F /
-/// Esc / 方向键就全部失灵——遥控器上表现为"收起控制栏后按键没反应"。
+/// Saat control layer tersembunyi wajib mengembalikan fokus ke halaman itu sendiri. Default `_playButtonFocus.unfocus()`
+/// kembali ke seluruh FocusScope, subtree tempat [CallbackShortcuts] berada ikut kehilangan fokus, M / F /
+/// Esc / tombol arah semuanya mati — di remote terlihat sebagai "setelah menyembunyikan control bar tombol tak merespons".
 void main() {
   late List<FakePlatformPlayer> created;
 
@@ -72,7 +72,7 @@ void main() {
         .opacity;
   }
 
-  testWidgets('开流设置等待期间退页，旧启动不能再发播放命令', (tester) async {
+  testWidgets('Keluar halaman selama menunggu setelan mulai stream, start lama tidak bo lagi mengirim perintah putar', (tester) async {
     final backend = _DelayedRatePlayer();
     await pumpPlayer(tester, backend: backend, waitReady: false);
     expect(backend.entered, isTrue);
@@ -84,11 +84,11 @@ void main() {
     expect(backend.calls.where((call) => call == 'play').length, before);
   });
 
-  testWidgets('控制层自动收起后焦点回到页面，快捷键仍然有效', (WidgetTester tester) async {
+  testWidgets('Setelah control layer auto-sembunyi fokus kembali ke halaman, shortcut tetap berfungsi', (WidgetTester tester) async {
     await pumpPlayer(tester);
     final FakePlatformPlayer player = created.single;
 
-    // 控制层出现时焦点落在「播放 / 暂停」按钮上（遥控器按 OK 的直接对象）。
+    // Saat kontrol muncul, fokus berada pada tombol 'Putar / Jeda' (objek langsung tombol OK remote).
     expect(
       FocusManager.instance.primaryFocus?.debugLabel,
       'player.playPause',
@@ -97,54 +97,54 @@ void main() {
     final pageFocus = find.byWidgetPredicate((widget) =>
         widget is Focus && widget.focusNode?.debugLabel == 'player.page');
     expect(tester.widget<Focus>(pageFocus).skipTraversal, isTrue,
-        reason: '页面只作隐藏控件后的焦点宿主，不能成为方向遍历的全屏落点');
+        reason: 'Halaman hanya menjadi host fokus setelah kontrol disembunyikan, tidak boleh jadi titik jatuh layar penuh traversal arah');
 
     await player.play();
     await tester.pump();
     await tester.pump(const Duration(seconds: 4));
-    expect(controlsOpacity(tester), 0, reason: '播放中控制层应已自动收起');
+    expect(controlsOpacity(tester), 0, reason: 'Sedang memutar control layer seharusnya sudah auto-sembunyi');
 
     expect(
       FocusManager.instance.primaryFocus?.debugLabel,
       'player.page',
-      reason: '收起后焦点应落回页面节点，而不是留在看不见的按钮上',
+      reason: 'Setelah tersembunyi fokus harus kembali ke node halaman, bukan tertinggal di tombol yang tak terlihat',
     );
 
-    // M 只由 CallbackShortcuts 处理：焦点不在页面子树上时它不会响应。
+    // Hanya M yang ditangani oleh CallbackShortcuts: tidak akan merespons jika fokus tidak ada di subtree halaman.
     await tester.sendKeyEvent(LogicalKeyboardKey.keyM);
     await tester.pump();
-    expect(player.state.volume, 0, reason: 'M 应静音');
+    expect(player.state.volume, 0, reason: 'M harus mute');
   });
 
-  testWidgets('手机 compact 布局没有播放键：控制层重显后 Space 仍能恢复', (
+  testWidgets('Layout compact ponsel tanpa tombol putar: setelah control layer muncul ulang Space tetap bisa memulihkan', (
     WidgetTester tester,
   ) async {
     await pumpPlayer(tester, size: const Size(390, 844));
     final FakePlatformPlayer player = created.single;
-    expect(player.state.playing, isTrue, reason: '预览已起播');
-    // 移动端播放中 2 秒自动收起控制层：等它真的收起，再测 Space。
+    expect(player.state.playing, isTrue, reason: 'Preview sudah mulai memutar');
+    // Saat pemutaran di mobile, lapisan kontrol otomatis terlipat setelah 2 detik: tunggu benar-benar terlipat, lalu uji Space.
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
-    expect(controlsOpacity(tester), 0, reason: '播放中控制层已自动收起');
+    expect(controlsOpacity(tester), 0, reason: 'Sedang memutar control layer sudah auto-sembunyi');
 
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.pump();
-    expect(player.state.playing, isFalse, reason: 'Space 应暂停');
-    expect(controlsOpacity(tester), 1, reason: '暂停后控制层重显');
-    // compact 布局底部没有播放/暂停按钮，焦点无处可落（手机接外接键盘）。
+    expect(player.state.playing, isFalse, reason: 'Space harus pause');
+    expect(controlsOpacity(tester), 1, reason: 'Setelah pause control layer muncul ulang');
+    //layout compact tidak memiliki tombol putar/jeda di bagian bawah, fokus tidak ada tempatnya (ponsel dengan keyboard eksternal).
     expect(
       FocusManager.instance.primaryFocus?.debugLabel,
       isNot('player.playPause'),
-      reason: 'compact 布局不应有播放按钮焦点',
+      reason: 'Layout compact tidak boleh punya fokus tombol putar',
     );
 
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.pump();
-    expect(player.state.playing, isTrue, reason: '控制层可见时 Space 也必须能恢复播放');
+    expect(player.state.playing, isTrue, reason: 'Saat control layer terlihat Space juga wajib bisa memulihkan pemutaran');
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('电视宽屏：控制层可见时 OK 交给焦点播放键，只切换一次', (
+  testWidgets('TV layar lebar: saat control layer terlihat OK diserahkan ke tombol putar fokus, hanya berganti sekali', (
     WidgetTester tester,
   ) async {
     await pumpPlayer(tester);
@@ -153,16 +153,16 @@ void main() {
     expect(
       FocusManager.instance.primaryFocus?.debugLabel,
       'player.playPause',
-      reason: '控制层出现时焦点落在播放键上',
+      reason: 'Saat control layer muncul fokus jatuh di tombol putar',
     );
 
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pump();
-    expect(player.state.playing, isFalse, reason: 'OK 暂停一次');
+    expect(player.state.playing, isFalse, reason: 'OK pause sekali');
     expect(
       FocusManager.instance.primaryFocus?.debugLabel,
       'player.playPause',
-      reason: '控制层可见时焦点仍在播放键',
+      reason: 'Saat control layer terlihat fokus tetap di tombol putar',
     );
 
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
@@ -170,7 +170,7 @@ void main() {
     expect(
       player.state.playing,
       isTrue,
-      reason: 'OK 恢复一次：不能硬件层与焦点按钮各切一次',
+      reason: 'OK memulihkan sekali: tidak boleh hardware layer dan tombol fokus masing-masing berganti sekali',
     );
     expect(tester.takeException(), isNull);
   });

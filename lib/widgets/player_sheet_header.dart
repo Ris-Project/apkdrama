@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// 播放页底部弹层（选集 / 清晰度 / 倍速 / 定时关闭）共用的标题行。
+/// Baris judul yang dipakai bersama overlay bawah halaman putar (pilih episode / kualitas / kecepatan / timer).
 class PlayerSheetHeader extends StatelessWidget {
   const PlayerSheetHeader({
     super.key,
@@ -30,9 +30,9 @@ class PlayerSheetHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          // 副标题占满标题右侧的剩余宽度并可收缩：大字号或窄屏下省略，
-          // 不把关闭按钮顶出屏幕。这里不能再加 Spacer——Flexible 与 Spacer
-          // 的 flex 都是 1，会把剩余宽度对半分，关闭按钮就飘到中间。
+          // Subtitle memenuhi sisa lebar di sebelah kanan judul dan dapat menyusut: ukuran besar atau layar sempit akan terpotong,
+          // jangan menekan tombol keluar keluar dari layar. Di sini tidak bisa menambah Spacer lagi—Flexible dan Spacer
+          // Flex dari keduanya adalah 1, akan membagi lebar tersisa menjadi dua, sehingga tombol penutapan melayang ke tengah.
           Expanded(
             child: Text(
               subtitle,

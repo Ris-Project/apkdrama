@@ -12,10 +12,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fake_clock.dart';
 import 'support/fake_platform_player.dart';
 
-/// 竖屏播放横屏片源：画面下方黑边右侧常驻一个「全屏」入口。
+/// Memutar sumber lanskap dalam potret: di kanan letterbox bawah gambar ada pintu masuk "Layar Penuh" permanen.
 ///
-/// - 片源比画面宽（横屏片源）时出现，且不随控制层自动隐藏；
-/// - 片源本身是竖的（画面铺满）时不出现——没有黑边可放，也不需要提示。
+/// - Muncul saat sumber lebih lebar dari layar (sumber lanskap), dan tidak ikut tersembunyi otomatis bersama control layer;
+/// - Saat sumber video sendiri potret (gambar memenuhi layar) tidak muncul — tidak ada letterbox untuk ditempati, juga tidak perlu info.
 void main() {
   late List<FakePlatformPlayer> created;
 
@@ -24,7 +24,7 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
 
-  /// mock 仓库带人为延迟，开流前还要等一帧再等 350ms：推进足够的时间。
+  /// mock repository dengan delay sengaja, sebelum membuka stream harus menunggu satu frame lalu 350ms: maju waktu yang cukup.
   Future<void> settle(WidgetTester tester) async {
     for (int i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 200));
@@ -66,14 +66,14 @@ void main() {
 
   final Finder hint = find.byKey(const Key('portrait-fullscreen-hint'));
 
-  testWidgets('横屏片源竖屏播放时显示全屏入口，点它进全屏', (WidgetTester tester) async {
+  testWidgets('Sumber lanskap diputar potret menampilkan pintu masuk layar penuh, ketuk masuk layar penuh', (WidgetTester tester) async {
     await pumpPlayer(tester);
     created.single.emitVideoSize(1280, 720);
-    // 尺寸走 stream → setState，需要再等一帧才会重建出入口。
+    // Ukuran datang dari stream → setState, perlu menunggu satu frame lagi untuk membangun ulang masuk/keluar.
     await tester.pumpAndSettle();
 
     expect(hint, findsOneWidget);
-    // 入口常驻：控制层自动收起后仍然在。
+    // Pintu masuk tetap ada: setelah kontrol otomatis menyembunyikan, ia tetap ada.
     await created.single.play();
     await tester.pump();
     await tester.pump(const Duration(seconds: 4));
@@ -82,9 +82,9 @@ void main() {
           .widget<AnimatedOpacity>(find.byKey(const Key('player-controls')))
           .opacity,
       0,
-      reason: '控制层应已自动收起',
+      reason: 'Control layer seharusnya sudah auto-sembunyi',
     );
-    expect(hint, findsOneWidget, reason: '全屏入口不随控制层隐藏');
+    expect(hint, findsOneWidget, reason: 'Pintu masuk layar penuh tidak ikut tersembunyi bersama control layer');
 
     await tester.tap(hint);
     await settle(tester);
@@ -92,7 +92,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('竖屏片源不显示全屏入口', (WidgetTester tester) async {
+  testWidgets('Sumber potret tidak menampilkan pintu masuk layar penuh', (WidgetTester tester) async {
     await pumpPlayer(tester);
     created.single.emitVideoSize(720, 1280);
     await tester.pumpAndSettle();
@@ -101,7 +101,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('横屏手机不显示该入口（横屏已有底部全屏按钮）', (WidgetTester tester) async {
+  testWidgets('Ponsel lanskap tidak menampilkan pintu masuk ini (lanskap sudah ada tombol layar penuh bawah)', (WidgetTester tester) async {
     await pumpPlayer(tester, size: const Size(844, 390));
     created.single.emitVideoSize(1280, 720);
     await tester.pumpAndSettle();

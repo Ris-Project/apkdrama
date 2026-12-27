@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
-/// 设置类页面的分组卡片：圆角 + 细描边 + 底部裁剪。
+/// Kartu grup halaman jenis setelan: sudut membulat + outline tipis + pemotongan bawah.
 ///
-/// 设置主页与播放设置页共用，避免两处各写一份容器样式。
+/// Dipakai bersama halaman setelan utama dan halaman setelan pemutar, menghindari dua tempat menulis gaya kontainer.
 class SettingsGroup extends StatelessWidget {
   const SettingsGroup({super.key, required this.children});
 
@@ -25,7 +25,7 @@ class SettingsGroup extends StatelessWidget {
   }
 }
 
-/// 分组小标题：说明这一组设置管的是什么。
+/// Subjudul grup: menjelaskan apa yang diatur grup setelan ini.
 class SettingsSectionTitle extends StatelessWidget {
   const SettingsSectionTitle({super.key, required this.text});
 

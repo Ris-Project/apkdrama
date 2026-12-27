@@ -9,13 +9,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 播放页选集面板的打开时序：刚进播放页连点选集只能开出一层。
+/// Timing pembukaan panel pilih episode halaman putar: baru masuk halaman putar mengetuk pilih episode berkali-kali hanya boleh membuka satu lapis.
 ///
-/// 面板要的季列表在缓存未命中时要等一次详情请求，播放页刚启动时分集也还没
-/// 回来；这两段等待里用户会连点，回归点就是「不能叠出多层弹窗」。
+/// Daftar musim yang dibutuhkan panel saat cache miss harus menunggu satu permintaan detail, saat halaman putar baru mulai episode juga belum
+/// kembali; di dua jeda menunggu ini pengguna akan mengetuk berkali-kali, titik regresinya "tidak boleh menumpuk popup berlapis-lapis".
 ///
-/// 这里不注入播放器（测试环境没有 media_kit 原生库，播放页降级为纯 UI），
-/// 横屏布局下选集按钮照常可用，正好覆盖「进了播放页分集还没到」的场景。
+/// Di sini tidak inject pemutar (lingkungan test tidak punya native library media_kit, halaman putar degradasi jadi UI murni),
+/// Di layout lanskap tombol pilih episode tetap bisa dipakai, pas menutup skenario "sudah masuk halaman putar tapi episode belum tiba".
 void main() {
   final Drama drama = mockHero;
 
@@ -23,7 +23,7 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
 
-  /// 横屏：非 compact 布局，纯 UI 环境下仍有 tooltip 为「选集」的入口按钮。
+  /// Mode lanskap: bukan layout kompak, dalam lingkungan UI murni masih ada tombol masuk dengan tooltip 'Pilih Episode'.
   Future<void> pumpPlayer(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1;
@@ -44,34 +44,34 @@ void main() {
         ),
       ),
     );
-    // 只出一帧：首集分集与详情都还在路上，正是报障现场。
+    // Hanya satu frame: episode pertama dan detail masih dalam perjalanan, ini adalah lokasi pelaporan kerusakan.
     await tester.pump();
   }
 
-  testWidgets('面板打开后重复点入口不会叠出第二层', (WidgetTester tester) async {
+  testWidgets('Panel terbuka, mengetuk pintu masuk berulang tidak menumpuk lapisan kedua', (WidgetTester tester) async {
     await pumpPlayer(tester);
 
     await tester.tap(find.byTooltip('Pilih Episode'));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
 
-    // 连点不会把面板叠起来：第二次点击落在遮罩上（关闭），入口也不会被穿透。
+    // Klik berurutan tidak akan menumpuk panel: klik kedua jatuh di overlay (tutup), titik masuk juga tidak ditembus.
     await tester.tap(find.byTooltip('Pilih Episode'), warnIfMissed: false);
     await tester.pump();
     expect(find.byType(BottomSheet), findsOneWidget);
   });
 
-  testWidgets('点击后面板立即打开，分集到了再补上', (WidgetTester tester) async {
+  testWidgets('Setelah ketuk panel langsung terbuka, episode tiba menyusul', (WidgetTester tester) async {
     await pumpPlayer(tester);
 
     await tester.tap(find.byTooltip('Pilih Episode'));
     await tester.pump();
 
-    // 不等任何请求：面板已经可见，先给出加载提示。
+    // Tunggu permintaan apa pun: panel sudah terlihat, tampilkan dulu indikator loading.
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(find.text('Memuat episode…'), findsOneWidget);
 
-    // 分集回来后同一个面板里补上，不需要关掉重开。
+    // Setelah episode kembali, tambahkan kembali di panel yang sama, tidak perlu menutup dan membuka ulang.
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);

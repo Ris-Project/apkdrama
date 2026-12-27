@@ -3,18 +3,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const String _kSearchHistoryKey = 'search.history.v1';
 
-/// 最多保留多少条搜索词。够覆盖近期检索，又不至于清一次要滑半天。
+/// Berapa banyak kata pencarian yang dipertahankan maksimal. Cukup menutup pencarian terkini, tidak sampai sekali bersih harus menggeser setengah hari.
 const int kSearchHistoryLimit = 10;
 
-/// 搜索历史（最新在前）；空列表表示还没搜过。
+/// Riwayat pencarian (terbaru di depan); daftar kosong berarti belum pernah mencari.
 ///
-/// 只存关键词原文，不存时间戳或剧集信息——历史回答的是「我搜过什么词」，
-/// 不是「我看过什么剧」，后者归 `watch_store`。
+/// Hanya menyimpan kata asli, tidak menyimpan timestamp atau info episode — riwayat menjawab "kata apa yang pernah saya cari",
+/// Bukan "drama apa yang sudah saya tonton", yang itu milik `watch_store`.
 final ValueNotifier<List<String>> searchHistory = ValueNotifier<List<String>>(
   const <String>[],
 );
 
-/// 启动时恢复（在 runApp 前调用）；SharedPreferences 不可用时保持空列表。
+/// Memulihkan saat start (dipanggil sebelum runApp); saat SharedPreferences tidak tersedia tetap daftar kosong.
 Future<void> loadSearchHistory() async {
   try {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -22,13 +22,13 @@ Future<void> loadSearchHistory() async {
       prefs.getStringList(_kSearchHistoryKey) ?? const <String>[],
     );
   } catch (_) {
-    // 测试环境没有插件，沿用内存值即可。
+    // Di lingkungan pengujian tidak ada plugin, lanjutkan dengan nilai di memori saja.
   }
 }
 
-/// 记录一次搜索：置顶、去重（大小写不敏感）、截断到上限。
+/// Merekam satu pencarian: naik ke atas, dedup (tidak sensitif huruf besar-kecil), dipotong ke batas atas.
 ///
-/// 与队首完全相同时不重复落盘，避免反复点同一个词也写盘。
+/// Saat identik persis dengan kepala antrean tidak menulis ulang ke disk, menghindari mengetik kata yang sama berulang kali pun menulis disk.
 Future<void> recordSearchKeyword(String keyword) async {
   final String text = keyword.trim();
   if (text.isEmpty) {
@@ -50,7 +50,7 @@ Future<void> recordSearchKeyword(String keyword) async {
   await _persist();
 }
 
-/// 删除单条（长按历史项）。不存在的词直接忽略。
+/// Menghapus satu entri (tekan lama item riwayat). Kata yang tidak ada langsung diabaikan.
 Future<void> removeSearchKeyword(String keyword) async {
   final List<String> current = searchHistory.value;
   final String folded = keyword.trim().toLowerCase();
@@ -64,7 +64,7 @@ Future<void> removeSearchKeyword(String keyword) async {
   await _persist();
 }
 
-/// 清空全部历史。
+/// Menghapus seluruh riwayat.
 Future<void> clearSearchHistory() async {
   if (searchHistory.value.isEmpty) {
     return;
@@ -73,12 +73,12 @@ Future<void> clearSearchHistory() async {
   await _persist();
 }
 
-/// 落盘当前列表；失败时内存值仍然生效。
+/// Menyimpan daftar saat ini; saat gagal nilai memori tetap berlaku.
 Future<void> _persist() async {
   try {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(_kSearchHistoryKey, searchHistory.value);
   } catch (_) {
-    // 落盘失败不影响本次会话内的展示。
+    // Disk write failure doesn't affect display in current session.
   }
 }

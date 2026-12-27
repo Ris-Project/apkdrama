@@ -14,12 +14,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_platform_player.dart';
 
-/// 空格播放/暂停的按键归属：
+/// Kepemilikan tombol spasi putar/pause:
 ///
-/// 焦点停在播放/暂停按钮上时，空格会被两条路径各处理一次
-/// （HardwareKeyboard 处理器 + 焦点链的 ActivateIntent），
-/// 表现为「按空格播一下就停、再按又播一下就停」。
-/// 修复后一次按键只切一次状态。
+/// Saat fokus berada di tombol putar/pause, spasi diproses sekali oleh dua jalur masing-masing
+/// (handler HardwareKeyboard + ActivateIntent rantai fokus),
+/// tampak sebagai "tekan spasi memutar sebentar lalu berhenti, tekan lagi memutar sebentar lalu berhenti lagi".
+/// Setelah diperbaiki satu tekanan hanya mengganti status satu kali.
 void main() {
   final Drama drama = mockFeatured.first;
   late List<FakePlatformPlayer> created;
@@ -65,7 +65,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Desktop：焦点在播放按钮上，空格一次只切一次', (
+  testWidgets('Desktop: fokus di tombol putar, spasi sekali tekan hanya berganti sekali', (
     WidgetTester tester,
   ) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
@@ -79,17 +79,17 @@ void main() {
       expect(
         player.calls.where((String c) => c == 'pause'),
         hasLength(1),
-        reason: '一次空格只该触发一次暂停',
+        reason: 'Sekali spasi seharusnya hanya memicu pause sekali',
       );
       expect(player.state.playing, isFalse);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.space);
       await tester.pump();
       expect(player.calls.where((String c) => c == 'play'), hasLength(2));
-      expect(player.state.playing, isTrue, reason: '第二次空格应恢复播放');
+      expect(player.state.playing, isTrue, reason: 'Spasi kedua seharusnya memulihkan pemutaran');
       expect(tester.takeException(), isNull);
 
-      // 放掉控制层自动隐藏等计时器，否则测试结束会报 timersPending。
+      // Lepaskan timer seperti auto-hide kontrol lapisan, jika tidak akan ada laporan timersPending saat tes selesai.
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
     } finally {
@@ -97,7 +97,7 @@ void main() {
     }
   });
 
-  testWidgets('移动端竖屏：底部没有播放按钮时，空格仍由键盘处理器接管', (
+  testWidgets('Potret mobile: tanpa tombol putar di bawah, spasi tetap diambil alih keyboard handler', (
     WidgetTester tester,
   ) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;

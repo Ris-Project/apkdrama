@@ -22,7 +22,7 @@ void main() {
     avTransportUrl: Uri.parse('http://192.168.1.9:8080/av'),
   );
 
-  testWidgets('Android/Desktop 默认显示入口；iOS 默认隐藏、开开关后出现', (WidgetTester tester) async {
+  testWidgets('Android/Desktop menampilkan pintu masuk default; iOS default tersembunyi, muncul setelah toggle diaktifkan', (WidgetTester tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     expect(castEntryAvailable(), isTrue);
 
@@ -37,7 +37,7 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
-  testWidgets('iOS 上选择弹层走手动添加并落盘', (WidgetTester tester) async {
+  testWidgets('Di iOS overlay pemilihan memakai tambah manual dan tersimpan', (WidgetTester tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     try {
       DlnaDevice? picked;
@@ -74,7 +74,7 @@ void main() {
     }
   });
 
-  testWidgets('控制弹层展示设备名、标题、Episode Sebelumnya/下一集与结束按钮', (WidgetTester tester) async {
+  testWidgets('Overlay kontrol menampilkan nama perangkat, judul, Episode Sebelumnya/berikutnya dan tombol akhiri', (WidgetTester tester) async {
     final CastController controller = CastController();
     addTearDown(controller.dispose);
     bool stopped = false;

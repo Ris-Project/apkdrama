@@ -29,25 +29,25 @@ class CategoryScreen extends ConsumerStatefulWidget {
 }
 
 class _CategoryScreenState extends ConsumerState<CategoryScreen> {
-  /// 筛选行收纳：默认只露出第一组（体裁），其余收起、可一键展开。
+  /// Penyusunan baris filter: secara default hanya menampilkan kelompok pertama (genre), yang lainnya disusun dan dapat diperluas dengan satu klik.
   bool _filtersExpanded = false;
-  /// 各筛选组选中的 value：每组单选，至多一个；缺失或为空表示停留在
-  /// 「全部」（第一项）。多选求并集不符合红果客户端的交互。
+  /// Nilai yang dipilih oleh setiap filter kelompok: setiap kelompok adalah pilihan tunggal, maksimal satu; hilang atau kosong berarti tetap di
+  /// "Semua" (item pertama). Union dari multi-pilihan tidak sesuai dengan interaksi klien Hongguo.
   final Map<String, Set<String>> _selected = <String, Set<String>>{};
-  /// 「加载更多」追加的后续页（firstPage 由 filterResultProvider 缓存）。
+  /// halaman berikutnya yang ditambahkan oleh "Load More" (firstPage di-cache oleh filterResultProvider).
   List<Drama> _more = const <Drama>[];
   String _moreCursor = '';
   bool _moreHasMore = false;
-  /// 追加页所属的 selectionsKey：与当前 key 不一致即过期，不参与展示。
+  /// selectionsKey dari halaman tambahan: Diperlukan tidak konsisten dengan key saat ini, artinya sudah kedaluwarsa, tidak ikut ditampilkan.
   String? _moreFor;
   bool _loadingMore = false;
-  /// 递增代数：切换筛选条件后，旧「加载更多」请求的结果一律作废。
+  /// Inkrementasi generasi: setelah mengubah filter, hasil semua permintaan 'muat lebih lanjut' lama dibatalkan.
   int _pagingGeneration = 0;
-  /// 最近一次加载成功的面板：切 scene 时新面板还在路上，先用它渲染标题，
-  /// 避免结果区标题闪回「全部」。
+  /// Panel yang berhasil dimuat terakhir: saat berpindah scene, panel baru masih dalam perjalanan, jadi gunakan ini untuk merender judul,
+  /// Hindari judul area hasil kembali ke 'Semua' secara tiba-tiba.
   List<FilterGroupData>? _lastGroups;
 
-  /// 当前选中的体裁值：`short_play` / `comic_series` / `ai_series`，空为「全部」。
+  /// Nilai genre yang dipilih saat ini: `short_play` / `comic_series` / `ai_series`, kosong berarti 'Semua'.
   String _genreValue() {
     final Set<String>? genres = _selected['genre'];
     if (genres == null || genres.length != 1) {
@@ -56,14 +56,14 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
     return genres.first;
   }
 
-  /// 合法的体裁值；恢复偏好与切 scene 都以此为准。
+  /// Nilai genre yang valid; preferensi pemulihan dan perpindahan scene menggunakan ini sebagai acuan.
   static const Set<String> _kGenreValues = <String>{
     'short_play',
     'comic_series',
     'ai_series',
   };
 
-  /// 体裁对应的 scene：真人剧与「全部」共用 default scene。
+  /// scene yang sesuai dengan genre: drama dan 'Semua' menggunakan scene default yang sama.
   String _scene() {
     final String genre = _genreValue();
     if (genre == 'comic_series' || genre == 'ai_series') {
@@ -75,14 +75,14 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
   @override
   void initState() {
     super.initState();
-    // 恢复上次选的体裁：漫剧 / AI剧 是独立 scene，面板与筛选值都要跟着走。
+    // Pulihkan genre terpilih sebelumnya: drama animasi / AI drama adalah scene terpisah, panel dan nilai filter harus diikutkan.
     final String genre = categoryGenreNotifier.value;
     if (_kGenreValues.contains(genre)) {
       _selected['genre'] = <String>{genre};
     }
   }
 
-  /// 追加页 + 首页合并后的列表（追加页过期时只展示首页）。
+  /// Daftar yang digabungkan dari halaman tambahan + halaman pertama (hanya menampilkan halaman pertama jika halaman tambahan kedaluwarsa).
   List<Drama> _mergedDramas(DramaPage? firstPage, String selectionsKey) {
     final bool chained = _moreFor == selectionsKey;
     return <Drama>[
@@ -100,7 +100,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
     _loadingMore = false;
   }
 
-  /// 拿首页的 cursor 续取下一页；结果按 id 去重追加。
+  /// Mengambil cursor halaman utama untuk mengambil halaman berikutnya; hasil ditambahkan dengan deduplikasi berdasar id.
   Future<void> _loadMore(String selectionsKey, DramaPage firstPage) async {
     if (_loadingMore) {
       return;
@@ -134,7 +134,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
         ];
         _moreFor = selectionsKey;
         _moreCursor = next.cursor;
-        // cursor 不前进说明服务端翻页异常，直接停在这里防死循环。
+        // cursor tidak maju menunjukkan error pemutaran halaman di sisi server, berhenti di sini untuk mencegah loop tak berujung.
         _moreHasMore =
             next.hasMore && next.cursor.isNotEmpty && next.cursor != cursor;
       });
@@ -155,13 +155,13 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
     openSearch(context);
   }
 
-  /// 该组是否处于非「全部」的筛选状态（收纳时据此强制显示该组）。
+  /// Apakah grup ini berada dalam status filter selain 'Semua' (menampilkan paksa grup ini saat disimpan).
   bool _hasSelection(FilterGroupData group) {
     return _selected[group.key]?.isNotEmpty ?? false;
   }
 
-  /// 每组的选项列表：面板自带「全部」占位（首项 value 为空或 label 为「全部」）
-  /// 时直接使用；否则在头部补一颗 value='' 的「全部」chip（即默认选中的第一项）。
+  /// Daftar opsi setiap grup: panel sudah menyediakan tempat 'Semua' (item pertama value kosong atau label 'Semua'),
+  /// digunakan langsung; jika tidak, tambahkan chip 'Semua' dengan value='' di bagian atas (yaitu item pertama yang dipilih secara default).
   List<(String, String)> _optionsFor(FilterGroupData group) {
     if (group.options.isEmpty) {
       return const <(String, String)>[];
@@ -185,7 +185,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
     return values.contains(options[index].$2);
   }
 
-  /// 该组当前选中的 value（单选）；未选中时为空串，即「全部」。
+  /// Nilai yang dipilih saat ini dalam grup ini (pilihan tunggal); kosong jika tidak dipilih, yaitu 'Semua'.
   String _selectedValue(FilterGroupData group) {
     for (final String value in _selected[group.key] ?? const <String>{}) {
       if (value.isNotEmpty) {
@@ -200,29 +200,29 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
     setState(() {
       _resetPaging();
       final String sceneBefore = _scene();
-      // 每组第一项是「全部」（value 为空）：点击即回到该组不筛选的状态。
+      // Item pertama di setiap grup adalah 'Semua' (value kosong): klik untuk kembali ke status tanpa filter.
       if (index == 0 || value.isEmpty) {
         _selected.remove(group.key);
       } else {
-        // 组内单选：点其他项直接替换，重复点已选项保持选中（取消走「全部」）。
+        // Pilihan tunggal dalam grup: klik item lain langsung mengganti, klik item yang sudah dipilih tetap terpilih (untuk batal pilih gunakan 'Semua').
         _selected[group.key] = <String>{value};
       }
-      // scene 变了：其余组的值是旧 scene 的选项 id，继续留着只会筛出空结果。
+      // scene berubah: nilai grup lain adalah id scene lama, simpan hanya akan menghasilkan hasil kosong.
       if (_scene() != sceneBefore) {
         _selected.removeWhere((String key, Set<String> _) => key != 'genre');
       }
-      // 体裁是跨会话偏好：下次打开分类页仍停在同一 scene。
+      // Genre adalah preferensi antar sesi: buka kategori lagi masih berhenti di scene yang sama.
       if (group.key == 'genre') {
         unawaited(saveCategoryGenre(_genreValue()));
       }
     });
   }
 
-  /// 缓存键格式 `key=v1,v2;key2=v3`：组内 value 与组间 key 均按字典序排序，
-  /// 相同选择无论点选先后都命中同一条缓存；全部不筛选时为空字符串。
+  /// Format kunci cache `key=v1,v2;key2=v3`: nilai dalam grup dan kunci antar grup diurutkan secara alfabetis,
+  /// pilihan yang sama tidak peduli urutan kliknya akan mengenai cache yang sama; saat tidak ada filter, string kosong.
   ///
-  /// 直接从当前选择生成，不依赖面板组：面板按 scene 异步切换时也不会
-  /// 把已选的体裁丢掉。
+  /// langsung dihasilkan dari pilihan saat ini, tidak bergantung pada grup panel: panel tidak akan berubah secara asinkron saat scene berubah,
+  /// Buang genre yang dipilih.
   String _selectionsKey() {
     final List<String> pairs = <String>[];
     for (final MapEntry<String, Set<String>> entry in _selected.entries) {
@@ -268,7 +268,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
         (gridAreaWidth - (dramaColumns - 1) * 11) / dramaColumns;
     final double dramaExtent = dramaWidth * 4 / 3 + 62;
 
-    // 面板随体裁 scene 切换；新面板未到时沿用上一次的面板渲染标题。
+    // Panel mengikuti jenis konten scene; ketika panel baru belum tampil, gunakan panel terakhir untuk merender judul.
     final AsyncValue<List<FilterGroupData>> panelAsync = ref.watch(
       filterPanelProvider(_scene()),
     );
@@ -280,7 +280,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
     final String selectionsKey = _selectionsKey();
     final bool showingAll = selectionsKey.isEmpty;
 
-    // 全部/筛选统一走筛选接口：空 selections 即全量真实短剧列表。
+    // Semua/filter menggunakan filter API yang sama: selections kosong = daftar drama pendek lengkap.
     final AsyncValue<DramaPage> resultAsync = ref.watch(
       filterResultProvider(selectionsKey),
     );
@@ -361,7 +361,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
       else if (resultAsync.hasError && dramas.isEmpty)
         SliverToBoxAdapter(
           child: _LoadError(
-            // 按错误码取文案：网络故障才引导检查网络，内容类错误不误导用户。
+            // Ambil teks berdasarkan kode error: hanya galat jaringan yang memandu untuk memeriksa jaringan, galat konten tidak menyesatkan pengguna.
             message: switch (resultAsync.error) {
               final ApiException error => error.userMessage,
               _ => 'Gagal memuat hasil filter, coba lagi nanti',
@@ -525,7 +525,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
     );
   }
 
-  /// 桌面端左侧筛选面板：每组一个下拉单选，所有组一屏放下、不用滚动。
+  /// Panel filter kiri untuk desktop: setiap grup memiliki dropdown pilihan tunggal, semua grup muat dalam satu layar tanpa scroll.
   Widget _buildDesktopSidebarPanel(
     BuildContext context,
     AsyncValue<List<FilterGroupData>> panelAsync,
@@ -578,7 +578,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
     );
   }
 
-  /// 筛选面板：每组一行（组名 + 该组选项横滑 SoftChip），三态齐全。
+  /// Panel filter: setiap kelompok satu baris (nama kelompok + opsi kelompok digeser secara horizontal SoftChip), lengkap dengan tiga status.
   Widget _buildPanel(
     BuildContext context,
     AsyncValue<List<FilterGroupData>> panelAsync,
@@ -591,7 +591,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
           for (final FilterGroupData group in groups)
             if (group.options.isNotEmpty) group,
         ];
-        // 收纳态只露第一组；已有选中项的组强制显示，避免「选了但看不见」。
+        // Mode penyimpanan hanya menampilkan grup pertama; grup yang sudah ada pilihan dipaksa tampil, hindari 'dipilih tapi tidak terlihat'.
         final List<FilterGroupData> visible =
             _filtersExpanded || rows.length <= 1
             ? rows
@@ -698,7 +698,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
   }
 }
 
-/// 筛选面板加载骨架：两行占位 chips，对齐真实面板的单行高度。
+/// Skeleton pemuatan panel filter: dua baris chips placeholder, sejajar tinggi satu baris panel nyata.
 class _PanelSkeleton extends StatelessWidget {
   const _PanelSkeleton();
 
@@ -745,7 +745,7 @@ class _PanelSkeleton extends StatelessWidget {
   }
 }
 
-/// 剧集卡占位，与 DramaCard 的海报 + 两行文案结构一致。
+/// Placeholder kartu drama, struktur konsisten dengan poster + dua baris teks DramaCard.
 class _SkeletonCard extends StatelessWidget {
   const _SkeletonCard();
 
@@ -788,9 +788,9 @@ class _SkeletonCard extends StatelessWidget {
   }
 }
 
-/// 桌面端筛选组：一行下拉单选（组名 + 当前值），点开是选项菜单。
+/// Grup filter desktop: satu baris dropdown pilihan tunggal (nama grup + nilai saat ini), dibuka menjadi menu opsi.
 ///
-/// 用下拉而不是横排 chips，是为了让 8 个筛选组一屏放下，不再需要滚动。
+/// Memakai dropdown alih-alih chips horizontal agar 8 grup filter muat dalam satu layar, tak perlu scroll lagi.
 class _FilterSelect extends StatelessWidget {
   const _FilterSelect({
     required this.group,
@@ -801,13 +801,13 @@ class _FilterSelect extends StatelessWidget {
 
   final FilterGroupData group;
 
-  /// 已含「全部」的选项列表（首项 value 为空）。
+  /// Daftar opsi yang sudah mengandung 'Semua' (item pertama value kosong) .
   final List<(String, String)> options;
 
-  /// 当前选中的 value；空串即「全部」。
+  /// Nilai yang dipilih saat ini; string kosong berarti 'Semua'.
   final String value;
 
-  /// 回调拿到的是 [options] 里的下标，与 `_toggle` 的参数对齐。
+  /// Callback menerima indeks dari [options], sejalan dengan parameter `_toggle`.
   final ValueChanged<int> onSelected;
 
   @override
@@ -902,7 +902,7 @@ class _FilterSelect extends StatelessWidget {
   }
 }
 
-/// 加载失败提示：点按整卡重试（ref.invalidate 由调用方注入）。
+/// Info gagal muat: ketuk seluruh kartu untuk retry (ref.inject oleh pemanggil).
 class _LoadError extends StatelessWidget {
   const _LoadError({required this.message, required this.onRetry});
 

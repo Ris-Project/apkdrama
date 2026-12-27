@@ -1,9 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 应用内直连下载后拉起系统安装器，Android 8.0+ 必须声明此权限 -->
+    <!-- Unduh langsung dalam aplikasi lalu buka penginstal sistem; untuk Android 8.0+ izin ini harus dideklarasikan -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
-    <!-- 投屏（DLNA）：向局域网发 SSDP 搜索 + 本地转发解密流。
-         搜索的回包是单播，收发都不需要组播锁，所以只要联网权限。 -->
+    <!-- Screen casting (DLNA): kirim SSDP ke LAN + teruskan aliran terdekripsi secara lokal.
+         Balasan pencarian adalah unicast, kirim-terima sama sekali tidak butuh multicast lock, jadi cukup izin internet. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Galeri unduhan di Android 9 ke bawah: tulis langsung ke folder
@@ -16,8 +16,8 @@
     <!-- Notifikasi "unduhan selesai" (Android 13+ wajib izin runtime). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- TV 兼容声明：手机 / 平板与电视共用同一个包，触屏与 Leanback 都按可选，
-         否则电视会被判成不兼容、手机也会被电视商店排除。 -->
+    <!-- Pernyataan kompatibilitas TV: ponsel/tablet dan TV menggunakan paket yang sama, sentuh dan Leanback bersifat opsional,
+         Kalau tidak, TV dinilai tidak kompatibel dan ponsel ikut dikecualikan toko TV. -->
     <uses-feature
         android:name="android.hardware.touchscreen"
         android:required="false" />
@@ -30,7 +30,7 @@
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:banner="@drawable/tv_banner"
-        android:usesCleartextTraffic="true"><!-- 自建 / 局域网 WebDAV 常用 http，地址由用户自行填写 -->
+        android:usesCleartextTraffic="true"><!-- WebDAV sendiri / lokal sering menggunakan http, alamat diisi oleh pengguna -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -51,7 +51,7 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
-                <!-- 电视桌面只认 LEANBACK_LAUNCHER；与 LAUNCHER 同在时手机和 TV 都能看到入口 -->
+                <!-- Hanya LEANBACK_LAUNCHER yang dikenali di TV desktop; ketika berada bersama LAUNCHER, pintu masuk dapat dilihat di ponsel dan TV -->
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
             </intent-filter>
         </activity>
@@ -71,7 +71,7 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
-        <!-- 检查更新：打开浏览器下载 APK（url_launcher 外部浏览器） -->
+        <!-- Periksa pembaruan: buka browser untuk mengunduh APK (url_launcher eksternal browser) -->
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="https"/>

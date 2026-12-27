@@ -18,7 +18,7 @@ void main() {
     } catch (_) {}
   });
 
-  test('扫描出剧与集，meta.json 提供剧名', () async {
+  test('Memindai drama dan episode, meta.json menyediakan nama drama', () async {
     final String dramaDir =
         '${root.path}${Platform.pathSeparator}d1';
     await Directory(dramaDir).create(recursive: true);
@@ -45,11 +45,11 @@ void main() {
     expect(snapshot.hasEpisode('d1', 'missing'), isFalse);
   });
 
-  test('.part 半成品与空目录不进索引', () async {
+  test('Setengah jadi .part dan direktori kosong tidak masuk indeks', () async {
     final String dramaDir =
         '${root.path}${Platform.pathSeparator}d2';
     await Directory(dramaDir).create(recursive: true);
-    // 把 mtime 拨到 25 小时前，模拟中断残留。
+    // Setel mtime ke 25 jam yang lalu, mensimulasikan sisa interupsi.
     await File('$dramaDir${Platform.pathSeparator}e9.mp4.part')
         .writeAsBytes(<int>[1]);
     await File('$dramaDir${Platform.pathSeparator}e9.mp4.part')
@@ -60,7 +60,7 @@ void main() {
     expect(snapshot.dramas, isEmpty);
   });
 
-  test('meta.json 损坏时按目录名兜底', () async {
+  test('meta.json rusak fallback ke nama direktori', () async {
     final String dramaDir =
         '${root.path}${Platform.pathSeparator}d3';
     await Directory(dramaDir).create(recursive: true);
@@ -74,7 +74,7 @@ void main() {
     expect(snapshot.dramas.first.title, 'd3');
   });
 
-  test('同一 dramaId 在多个根目录时分集合并', () async {
+  test('dramaId sama di beberapa root: episode digabung', () async {
     final Directory root2 =
         await Directory.systemTemp.createTemp('apexdl_store2');
     addTearDown(() async {
@@ -110,7 +110,7 @@ void main() {
     expect(snapshot.dramas.first.hasEpisode('e6'), isTrue);
   });
 
-  test('没有 meta.json 的目录不进索引（自定义目录防误收）', () async {
+  test('Direktori tanpa meta.json tidak masuk indeks (mencegah salah ambil direktori kustom)', () async {
     final String strayDir =
         '${root.path}${Platform.pathSeparator}用户的旅行视频';
     await Directory(strayDir).create(recursive: true);
@@ -122,8 +122,8 @@ void main() {
     expect(snapshot.dramas, isEmpty);
   });
 
-  group('路径段校验（ID 来自远端接口）', () {
-    test('isSafeId：字母数字与 _ - 才算合法', () {
+  group('Validasi segmen path (ID dari API remote)', () {
+    test('isSafeId: hanya alfanumerik dan _ - dianggap legal', () {
       expect(DownloadIds.isSafeId('7345235185234561027'), isTrue);
       expect(DownloadIds.isSafeId('season-two-ep1'), isTrue);
       expect(DownloadIds.isSafeId('e_1'), isTrue);
@@ -138,7 +138,7 @@ void main() {
         '第一集',
         'x\u0000',
         'a' * 65,
-        // Windows 的保留设备名：拼出来的路径要么落不了盘要么指向设备。
+        // Nama perangkat yang dipertahankan di Windows: path yang dibentuk tidak bisa ditulis ke disk atau menunjuk ke perangkat.
         'CON',
         'nul',
         'COM1',
@@ -147,7 +147,7 @@ void main() {
       }
     });
 
-    test('带路径分隔符或 .. 的 ID 拼不出越界路径', () {
+    test('ID dengan pemisah path atau .. tidak bisa menyusun path yang keluar batas', () {
       expect(
         () => DownloadStore.episodePath(root.path, '..', 'e1'),
         throwsArgumentError,
@@ -164,14 +164,14 @@ void main() {
         () => DownloadStore.episodePath(root.path, 'd1', ''),
         throwsArgumentError,
       );
-      // 磁盘上的文件名可能带空格、括号（用户改过名），只要不越界就放行。
+      // Nama file di disk mungkin ada spasi, tanda kurung (pengguna mengganti nama), asalkan tidak melintasi batas biarkan saja.
       expect(
         DownloadStore.episodePath(root.path, 'd1', '第01集 (1)'),
         endsWith('${Platform.pathSeparator}第01集 (1).mp4'),
       );
     });
 
-    test('writeMeta 拒绝非法 ID，且不在磁盘上留下任何东西', () async {
+    test('writeMeta menolak ID ilegal, dan tidak meninggalkan apa pun di disk', () async {
       await expectLater(
         DownloadStore.writeMeta(
           root.path,
@@ -202,7 +202,7 @@ void main() {
       );
     });
 
-    test('deleteEpisode 拒绝会越界的剧目录名', () async {
+    test('deleteEpisode menolak nama direktori drama yang bisa keluar batas', () async {
       await expectLater(
         DownloadStore.deleteEpisode(root.path, '..', 'e1'),
         throwsArgumentError,

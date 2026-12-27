@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('桌面端弹幕面板紧凑横排且不溢出', (WidgetTester tester) async {
+  testWidgets('Panel danmaku desktop tersusun horizontal rapat dan tidak overflow', (WidgetTester tester) async {
     danmakuSettingsNotifier.value = const DanmakuSettings();
     await tester.binding.setSurfaceSize(const Size(800, 600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -18,7 +18,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
 
-    // 字号与速度档位横向排布：相邻档位在同一行。
+    // Ukuran font dan kecepatan pemutaran disusun secara horizontal: tingkat kecepatan berdekatan di baris yang sama.
     expect(
       tester.getCenter(find.text('11')).dy,
       tester.getCenter(find.text('13')).dy,
@@ -27,14 +27,14 @@ void main() {
       tester.getCenter(find.text('Sangat Lambat')).dy,
       tester.getCenter(find.text('Lambat')).dy,
     );
-    // 出现位置三宫格同样横排。
+    // Posisi muncul tiga kotak juga disusun secara horizontal.
     expect(
       tester.getCenter(find.text('Atas')).dy,
       tester.getCenter(find.text('Bawah')).dy,
     );
 
-    // 面板不应占满整个视口（旧实现每个档位独占一行，内容高度接近 700）。
-    // Dialog 外壳会撑满可用空间，这里量真正的内容区。
+    // Panel tidak boleh mengisi seluruh viewport (implementasi lama setiap level menempati satu baris, tinggi konten mendekati 700).
+    // Shell Dialog akan memenuhi ruang yang tersedia, diukur area konten sebenarnya.
     final Size content = tester.getSize(find.byType(SingleChildScrollView));
     expect(content.height, lessThan(620));
     expect(content.width, lessThanOrEqualTo(440));

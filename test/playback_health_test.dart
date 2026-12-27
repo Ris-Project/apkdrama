@@ -25,11 +25,11 @@ void main() {
     );
   }
 
-  test('首次调用只记录基线，不判定停滞', () {
+  test('Panggilan pertama hanya mencatat baseline, belum menilai stagnan', () {
     expect(check(position: const Duration(seconds: 5)), isFalse);
   });
 
-  test('进度推进会重置计时', () {
+  test('Progres bergerak me-reset timer', () {
     expect(check(position: Duration.zero), isFalse);
     clock.advance(const Duration(seconds: 19));
     expect(check(position: const Duration(seconds: 1)), isFalse);
@@ -37,7 +37,7 @@ void main() {
     expect(check(position: const Duration(seconds: 1)), isFalse);
   });
 
-  test('播放中且前台，进度 20 秒不动判定停滞', () {
+  test('Sedang memutar di foreground, progres diam 20 detik dinilai stagnan', () {
     expect(check(position: Duration.zero), isFalse);
     clock.advance(PlaybackHealth.stallTimeout - const Duration(seconds: 1));
     expect(check(position: Duration.zero), isFalse);
@@ -45,7 +45,7 @@ void main() {
     expect(check(position: Duration.zero), isTrue);
   });
 
-  test('暂停或后台不判定停滞', () {
+  test('Pause atau background tidak dinilai stagnan', () {
     expect(check(position: Duration.zero, playing: false), isFalse);
     clock.advance(const Duration(seconds: 30));
     expect(check(position: Duration.zero, playing: false), isFalse);
@@ -56,7 +56,7 @@ void main() {
     expect(check(position: Duration.zero, foreground: false), isFalse);
   });
 
-  test('reset 清除基线', () {
+  test('reset menghapus baseline', () {
     expect(check(position: Duration.zero), isFalse);
     clock.advance(const Duration(seconds: 30));
     health.reset();

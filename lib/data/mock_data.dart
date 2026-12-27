@@ -213,7 +213,7 @@ const List<Drama> mockRecentUpdates = <Drama>[
   _eighties,
 ];
 
-/// 追剧 → 收藏.
+/// Ikuti Drama → Koleksi.
 const List<Drama> mockFavorites = <Drama>[
   _rebirth,
   _failedLove,
@@ -230,7 +230,7 @@ const DramaCategory _cityCategory = DramaCategory(
   matchTags: <String>['Urban'],
 );
 
-/// Browse categories on the 分类 tab.
+/// Browse categories pada tab Kategori.
 const List<DramaCategory> mockCategories = <DramaCategory>[
   _cityCategory,
   DramaCategory(
@@ -343,7 +343,7 @@ const List<WatchRecord> mockWatchHistory = <WatchRecord>[
   WatchRecord(drama: _princess, progress: 0.32, lastEpisode: 25),
 ];
 
-/// The "Lanjutkan" card at the top of the 追剧 tab.
+/// Kartu "Lanjutkan" di bagian atas tab Ikuti Drama.
 const WatchRecord mockContinueWatching = WatchRecord(
   drama: _flashMarriage,
   progress: 0.15,

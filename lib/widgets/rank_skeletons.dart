@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
-/// 一级分类 Tab 未就绪时的占位条（三枚胶囊）。
+/// Bar placeholder saat Tab kategori level satu belum siap (tiga kapsul).
 class RankSkeletonTabs extends StatelessWidget {
   const RankSkeletonTabs({super.key});
 
@@ -31,7 +31,7 @@ class RankSkeletonTabs extends StatelessWidget {
   }
 }
 
-/// 榜单条目的灰色占位列表：按列宽铺成多列，形状随短剧/演员行切换。
+/// Daftar placeholder abu-abu entri papan: dipipihkan menjadi banyak kolom menurut lebar kolom, bentuk berganti menurut baris drama pendek/aktor.
 class RankSkeletonSliver extends StatelessWidget {
   const RankSkeletonSliver({
     super.key,

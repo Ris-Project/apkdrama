@@ -10,7 +10,7 @@ import '../widgets/page_header.dart';
 import '../widgets/page_layout.dart';
 import '../widgets/setting_tile.dart';
 
-/// 「关于我们」：项目信息、开源仓库地址、作者与 Star 入口。
+/// "Tentang Kami": info proyek, alamat repo open source, penulis dan pintu masuk Star.
 class AboutScreen extends StatefulWidget {
   const AboutScreen({super.key});
 
@@ -27,7 +27,7 @@ class _AboutScreenState extends State<AboutScreen> {
     _loadVersion();
   }
 
-  /// 真实版本号；测试 / 插件未注册环境静默降级为空（不展示版本）。
+  /// Nomor versi yang sebenarnya; di lingkungan pengujian / plugin tidak terdaftar, secara diam-diam turun level ke nilai kosong (tidak menampilkan versi).
   Future<void> _loadVersion() async {
     try {
       final PackageInfo info = await PackageInfo.fromPlatform();
@@ -35,7 +35,7 @@ class _AboutScreenState extends State<AboutScreen> {
         setState(() => _version = info.version);
       }
     } catch (_) {
-      // MissingPluginException：测试环境，保持空值。
+      // MissingPluginException: testing environment, tetapkan nilai null.
     }
   }
 
@@ -134,7 +134,7 @@ class _AboutScreenState extends State<AboutScreen> {
   }
 }
 
-/// 头部品牌卡：logo + 名称 + 口号 + 版本号。
+/// Kartu brand header: logo + nama + slogan + nomor versi.
 class _BrandCard extends StatelessWidget {
   const _BrandCard({required this.version});
 
@@ -145,7 +145,7 @@ class _BrandCard extends StatelessWidget {
     final AppColors colors = context.colors;
     return Column(
       children: <Widget>[
-        // 透明版 logo 直接铺在页面底色上，不再加方框和描边。
+        // Logo versi transparan langsung ditempelkan di background halaman, tidak perlu kotak dan border.
         Image.asset(
           'assets/images/logo-transparent-sizes/logo-transparent-512.png',
           width: 104,

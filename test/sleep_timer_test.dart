@@ -3,11 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fake_clock.dart';
 
-/// 定时关闭的计时逻辑与本集播完后的去向判定。
+/// Logika penghitungan timer dan penentuan tujuan setelah episode ini selesai.
 ///
-/// [SleepTimer] 的时间来自注入的 `now`，这里用 [FakeClock] 手动推进；
-/// 周期 tick 是真实的 `Timer`，借 flutter_test 的假时钟驱动——testWidgets
-/// 环境里 `tester.pump(时长)` 会推进 FakeAsync 并触发这段时间内到期的定时器。
+/// Waktu [SleepTimer] berasal dari `now` yang di-inject, di sini dimajukan manual dengan [FakeClock];
+/// Tick periodik adalah `Timer` nyata, digerakkan fake clock milik flutter_test — testWidgets
+/// Di lingkungan `tester.pump(durasi)` memajukan FakeAsync dan memicu timer yang jatuh tempo dalam durasi itu.
 void main() {
   late FakeClock clock;
   late int fired;
@@ -19,14 +19,14 @@ void main() {
 
   SleepTimer create() => SleepTimer(now: clock.now, onElapsed: () => fired++);
 
-  /// 墙钟与假时钟同步推进，并触发这段时间内到期的 tick。
+  /// Jam dinding berjalan seiring jam palsu, dan memicu tick yang jatuh tempo selama periode ini.
   Future<void> elapse(WidgetTester tester, Duration by) async {
     clock.advance(by);
     await tester.pump(by);
   }
 
-  /// 墙钟只走 [by]，期间恰好触发一次 tick：用来制造 tick 与墙钟不同步
-  /// （应用在后台时定时器会被推迟）。
+  /// Jam dinding hanya berjalan [by], tepat memicu tick sekali: untuk membuat tick tidak sinkron dengan jam dinding
+  /// (Timer akan tertunda saat aplikasi berjalan di background).
   Future<void> tickAfter(WidgetTester tester, Duration by) async {
     clock.advance(by);
     await tester.pump(SleepTimer.tickInterval);
@@ -39,7 +39,7 @@ void main() {
       timer.startCountdown(const Duration(minutes: 15));
       expect(timer.state.value?.remaining, const Duration(minutes: 15));
 
-      // 墙钟走了 100 秒，但只触发了 90 次 tick：剩余时间仍必须按真实时间算。
+      // Jam dinding berjalan 100 detik, tapi hanya 90 tick terjadi: waktu sisa harus dihitung berdasarkan waktu nyata.
       clock.advance(const Duration(seconds: 100));
       await tester.pump(const Duration(seconds: 90));
 
@@ -60,12 +60,12 @@ void main() {
       await elapse(tester, const Duration(minutes: 14, seconds: 59));
       expect(fired, 0);
 
-      // 到点那一刻没有 tick：下一次 tick 一到就必须按墙钟判定到点。
+      // Tepat di saat itu tidak ada tick: Saat tick berikutnya tiba, harus mengecek jam dinding untuk menentukan waktu selesai.
       await tickAfter(tester, const Duration(seconds: 4));
       expect(fired, 1);
       expect(timer.state.value, isNull);
 
-      // 之后 tick 再多也不会重复回调。
+      // Setelah tick berikutnya tidak akan ada callback lagi.
       await elapse(tester, const Duration(minutes: 5));
       expect(fired, 1);
       timer.dispose();
@@ -93,7 +93,7 @@ void main() {
     timer.startCountdown(const Duration(minutes: 30));
     expect(timer.state.value?.remaining, const Duration(minutes: 30));
 
-    // 原来的 15 分钟到点不能触发，新的 30 分钟到点才触发。
+    // Timer 15 menit lama tidak bisa dipicu, timer 30 menit baru yang bisa dipicu.
     await elapse(tester, const Duration(minutes: 5, seconds: 1));
     expect(fired, 0);
     await elapse(tester, const Duration(minutes: 24, seconds: 58));
@@ -109,11 +109,11 @@ void main() {
     final SleepTimer timer = create();
     timer.startCountdown(const Duration(minutes: 15));
 
-    // 刚过 0.5 秒：剩 14:59.5，入口应继续显示 15:00 而不是跳成 14:59。
+    // Baru lewat 0.5 detik: sisa 14:59.5, masukan harus terus menampilkan 15:00 bukan loncat ke 14:59.
     await tickAfter(tester, const Duration(milliseconds: 500));
     expect(timer.state.value?.remaining, const Duration(minutes: 15));
 
-    // 只剩 0.5 秒：显示 00:01，而不是提前显示 00:00。
+    // Hanya tersisa 0.5 detik: tampilkan 00:01, bukan menampilkan 00:00 lebih dulu.
     await tickAfter(tester, const Duration(minutes: 14, seconds: 59));
     expect(timer.state.value?.remaining, const Duration(seconds: 1));
     expect(fired, 0);
@@ -129,7 +129,7 @@ void main() {
     final SleepTimer timer = create();
     timer.startCountdown(const Duration(minutes: 15));
 
-    // tick 落在截止前最后 1ms 之内：按毫秒截断会算成 0，提前显示 00:00。
+    // tick jatuh dalam 1ms terakhir sebelum deadline: pemotongan per milidetik akan dihitung sebagai 0, menampilkan 00:00 lebih cepat. 
     await tickAfter(
       tester,
       const Duration(
@@ -154,13 +154,13 @@ void main() {
     timer.startCountdown(const Duration(minutes: 15));
     expect(notifications, 1);
 
-    // 两次 tick 后仍停在 15:00：入口不该为同一个秒数重建两次。
+    // Setelah 2 tick masih berhenti di 15:00: input tidak boleh membangun ulang untuk detik yang sama dua kali.
     await tickAfter(tester, const Duration(milliseconds: 400));
     await tickAfter(tester, const Duration(milliseconds: 400));
     expect(timer.state.value?.remaining, const Duration(minutes: 15));
     expect(notifications, 1);
 
-    // 第三次 tick 跨过整秒边界才通知。
+    // Notifikasi dikirim saat tick ketiga melewati batas detik penuh.
     await tickAfter(tester, const Duration(milliseconds: 400));
     expect(
       timer.state.value?.remaining,
@@ -197,13 +197,13 @@ void main() {
     timer.startCountdown(const Duration(minutes: 15));
     await elapse(tester, const Duration(minutes: 1));
 
-    // 改成「播完本集」后，原来的倒计时不该再把播放关掉。
+    // Setelah diubah menjadi 'setelah episode ini selesai', timer mundur seharusnya tidak mematikan pemutar.
     timer.armUntilEpisodeEnd();
     await elapse(tester, const Duration(minutes: 20));
     expect(fired, 0);
     expect(timer.stopsAtEpisodeEnd, isTrue);
 
-    // 再改回倒计时，「播完本集」随之失效。
+    // Ubah kembali ke hitung mundur, 'setelah episode ini selesai' menjadi tidak berfungsi.
     timer.startCountdown(const Duration(minutes: 30));
     expect(timer.stopsAtEpisodeEnd, isFalse);
     await elapse(tester, const Duration(minutes: 29, seconds: 59));

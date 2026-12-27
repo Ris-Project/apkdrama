@@ -20,7 +20,7 @@ Drama _drama(String title) {
 }
 
 void main() {
-  test('把标题命中的结果与猜你喜欢拆开并保持原顺序', () {
+  test('Memisahkan hasil yang judulnya kena dari rekomendasi dan mempertahankan urutan asli', () {
     final SearchResultGroups groups = groupSearchResults(
       <Drama>[
         _drama('总裁是我前女友'),
@@ -40,7 +40,7 @@ void main() {
     );
   });
 
-  test('匹配忽略大小写与空白', () {
+  test('Pencocokan mengabaikan huruf besar-kecil dan spasi', () {
     final SearchResultGroups groups = groupSearchResults(
       <Drama>[_drama('HOLD 住！我的老板'), _drama('别的剧')],
       ' hold 住 ',
@@ -50,7 +50,7 @@ void main() {
     expect(groups.suggested.single.title, '别的剧');
   });
 
-  test('全部命中时不产生猜你喜欢分组', () {
+  test('Saat semua kena tidak menghasilkan grup rekomendasi', () {
     final SearchResultGroups groups = groupSearchResults(
       <Drama>[_drama('闪婚老公是财阀')],
       '财阀',

@@ -9,7 +9,7 @@ import 'dlna_device.dart';
 import 'cenc/mp4_boxes.dart';
 import 'dlna_control.dart';
 
-/// 投屏侧上报的播放进度，由宿主写进观看历史。
+/// Progres pemutaran yang dilaporkan sisi casting, ditulis host ke riwayat tontonan.
 @immutable
 class CastProgress {
   const CastProgress({
@@ -23,11 +23,11 @@ class CastProgress {
   final Duration position;
   final Duration duration;
 
-  /// 本集在电视上播完了。
+  /// Episode ini selesai diputar di TV.
   final bool completed;
 }
 
-/// 宿主（播放页）提供给投屏会话的东西：怎么取某一集、叫什么、进度写哪。
+/// Yang disediakan host (halaman putar) kepada sesi screen casting: cara mengambil satu episode, namanya, progres ditulis ke mana.
 class CastQueue {
   const CastQueue({
     required this.episodeCount,
@@ -40,10 +40,10 @@ class CastQueue {
   final int episodeCount;
   final bool autoAdvance;
 
-  /// 解析第 N 集；返回 null 表示这一集投不了（没有电视能播的流）。
+  /// Parse episode N; return null means this episode cannot be played (no stream available for TV).
   ///
-  /// [fresh] 为 true 时必须重新向服务端取址（地址已过期后的重试），
-  /// 不能复用之前缓存的结果。
+  /// [fresh] saat true, harus mengambil alamat ulang dari server (retry setelah alamat kedaluwarsa),
+  /// Tidak dapat menggunakan hasil cache sebelumnya.
   final Future<CastMedia?> Function(int episode, {bool fresh}) load;
   final String Function(int episode) title;
   final void Function(CastProgress progress) onProgress;
@@ -59,6 +59,6 @@ String describeCastError(Object error) => switch (error) {
   _ => 'Cast gagal, pastikan perangkat dan TV berada di Wi-Fi yang sama',
 };
 
-/// 默认的控制端实现：对设备发 SOAP。
+/// Implementasi sisi kontrol default: mengirim SOAP ke perangkat.
 CastTransport defaultCastTransport(DlnaDevice device) =>
     DlnaControl(avTransportUrl: device.avTransportUrl);

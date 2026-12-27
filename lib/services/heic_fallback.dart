@@ -5,16 +5,16 @@ import 'dart:isolate';
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
 
-/// HEIC 封面回退解码（Windows / Linux）。
+/// Dekode fallback sampul HEIC (Windows / Linux).
 ///
-/// Windows（Win10 LTSC 2021）未装 HEIF/HEVC 扩展时，Flutter 对 HEIC 封面的
-/// WIC 解码会失败（0x88982F8B）；Linux 桌面 Flutter 引擎不带 HEIF 解码器，
-/// 直接抛 `Invalid image data`。两个平台都用随包分发的 libheif + libde265
-/// （Windows 见 windows/heic_dlls/，Linux 见 linux/heic_so/）在应用内完成
-/// 解码，产出 RGBA 像素。
+/// Windows (Win10 LTSC 2021) tanpa ekstensi HEIF/HEVC terinstal, Flutter terhadap sampul HEIC
+/// dekode WIC akan gagal (0x88982F8B); engine Flutter desktop Linux tidak membawa dekoder HEIF,
+/// langsung melempar `Invalid image data`. Kedua platform memakai libheif + libde265 yang dibundel
+/// (Windows lihat windows/heic_dlls/, Linux lihat linux/heic_so/) diselesaikan di dalam aplikasi
+/// mendekode, menghasilkan piksel RGBA.
 ///
-/// 只做解码：两者都是纯解码构建（libde265 1.1.3 + libheif v1.23.2，
-/// 除 libde265 外所有编解码插件关闭，构建开关见 tool/build_heic_dlls.md）。
+/// Hanya dekode: keduanya build dekode murni (libde265 1.1.3 + libheif v1.23.2,
+/// semua codec plugin selain libde265 dimatikan, switch build lihat tool/build_heic_dlls.md).
 ///
 @visibleForTesting
 const List<String> kHeicBrands = <String>[
@@ -29,10 +29,10 @@ bool _isHeifBrand(List<int> bytes, int offset) {
   return kHeicBrands.contains(brand);
 }
 
-/// 判断文件头是否为 HEIF/HEIC 容器（ftyp 品牌盒）。
+/// Menilai apakah kepala file adalah kontainer HEIF/HEIC (box brand ftyp).
 ///
-/// 除主要品牌（偏移 8）外还扫描兼容品牌列表：部分封装器把 `heic`/`mif1`
-/// 只写进 compatible_brands，主要品牌是 `mp42` 之类的通用值。
+/// Selain brand utama (offset 8) juga memindai daftar compatible brands: sebagian wrapper menaruh `heic`/`mif1`
+/// Hanya ditulis ke compatible_brands, brand utama adalah nilai generik seperti `mp42`.
 bool looksLikeHeic(Uint8List header) {
   if (header.length < 12) {
     return false;
@@ -43,12 +43,12 @@ bool looksLikeHeic(Uint8List header) {
   if (_isHeifBrand(header, 8)) {
     return true;
   }
-  // ftyp 盒总长（大端 32 位）在偏移 0；偏移 12 是 4 字节 minor_version，
-  // 兼容品牌列表从偏移 16 起、每 4 字节一个。
+  // Panjang total box ftyp (32-bit big-endian) di offset 0; offset 12 adalah minor_version 4 byte,
+  // Daftar kompatibilitas dimulai dari offset 16, 4 byte per entri.
   final int boxSize =
       (header[0] << 24) | (header[1] << 16) | (header[2] << 8) | header[3];
   if (boxSize < 20 || boxSize > 1024) {
-    return false; // 正常 ftyp 只有几十字节；上限防呆。
+    return false; // ftip normal hanya puluhan byte; batas atas untuk pencegahan kesalahan.
   }
   final int end = boxSize < header.length ? boxSize : header.length;
   for (int offset = 16; offset + 4 <= end; offset += 4) {
@@ -59,9 +59,9 @@ bool looksLikeHeic(Uint8List header) {
   return false;
 }
 
-/// 快速读文件头并判断是否 HEIC；读失败按非 HEIC 处理。
+/// Membaca header file cepat dan menilai apakah HEIC; baca gagal diperlakukan bukan-HEIC.
 ///
-/// 读 64 字节以覆盖兼容品牌列表较长的封装器。
+/// Membaca 64 byte agar menutup wrapper dengan daftar compatible brands yang panjang.
 Future<bool> fileLooksLikeHeic(String path) async {
   try {
     final RandomAccessFile f = await File(path).open();
@@ -76,7 +76,7 @@ Future<bool> fileLooksLikeHeic(String path) async {
   }
 }
 
-/// 解码结果：RGBA 像素与尺寸。
+/// Hasil dekode: piksel RGBA dan ukurannya.
 class HeicDecodeResult {
   const HeicDecodeResult({
     required this.width,
@@ -89,34 +89,34 @@ class HeicDecodeResult {
   final Uint8List rgba;
 }
 
-/// 当前运行平台是否启用 HEIC 回退解码；测试可通过 [heicFallbackPlatformOverride] 覆盖。
+/// Apakah platform berjalan saat ini mengaktifkan dekode fallback HEIC; test bisa menimpanya lewat eicFallbackPlatformOverride].
 @visibleForTesting
 bool Function()? heicFallbackPlatformOverride;
 
-/// 测试用解码器覆盖，避免在无 DLL 的 CI 环境下触发 FFI。
+/// Dekoder override untuk test, menghindari memicu FFI di lingkungan CI tanpa DLL.
 @visibleForTesting
 Future<HeicDecodeResult> Function(String path)? heicDecoderOverride;
 
-/// 当前是否处于支持 HEIC 回退的平台（Windows / Linux）。
+/// Apakah saat ini berada di platform pendukung fallback HEIC (Windows / Linux).
 bool isHeicFallbackPlatform() {
   final bool Function()? override = heicFallbackPlatformOverride;
   return override != null ? override() : heicFallbackEnabledFor();
 }
 
-/// 平台判据本体；参数可注入，便于在任意宿主上覆盖 Linux 分支。
+/// Kriteria platform itu sendiri; parameternya bisa di-inject, memudahkan menimpa cabang Linux di host mana pun.
 ///
-/// macOS 不走这里：系统自带 HEIF 解码，Flutter 的 CoreImage 路径可用。
+/// macOS tidak lewat sini: sistem punya dekoder HEIF sendiri, jalur CoreImage Flutter bisa dipakai.
 @visibleForTesting
 bool heicFallbackEnabledFor({bool? isWindows, bool? isLinux}) {
   return (isWindows ?? Platform.isWindows) || (isLinux ?? Platform.isLinux);
 }
 
-/// shim 动态库的候选路径，按顺序尝试。
+/// Kandidat path dynamic library shim, dicoba menurut urutan.
 ///
-/// Linux 先按 bundle 根目录下的 `lib/` 拼绝对路径——`INSTALL_BUNDLE_LIB_DIR`
-/// 就是 `<bundle>/lib`，而 `Platform.resolvedExecutable` 是 `<bundle>/apexduanju`；
-/// 再用裸文件名交给系统默认搜索（开发期 `flutter run` 时未必已装到 bundle）。
-/// Windows 沿用裸文件名：进程目录已在搜索路径里，且安装器把 DLL 放在 exe 旁。
+/// Linux menyusun path absolut dari `lib/` di root bundle dulu — `INSTALL_BUNDLE_LIB_DIR`
+/// adalah `<bundle>/lib`, sedangkan `Platform.resolvedExecutable` adalah `<bundle>/apexduanju`;
+/// lalu serahkan nama file telanjang ke pencarian default sistem (saat `flutter run` masa pengembangan belum tentu sudah terinstal ke bundle).
+/// Windows tetap memakai nama file telanjang: direktori proses sudah ada di jalur pencarian, dan installer menaruh DLL di samping exe.
 @visibleForTesting
 List<String> heicShimCandidates({
   required bool isWindows,
@@ -129,9 +129,9 @@ List<String> heicShimCandidates({
   return <String>['$exeDir/lib/libheifshim.so', 'libheifshim.so'];
 }
 
-/// 解码一个 HEIC 文件。在后台 isolate 里执行，失败抛 [HeicDecodeException]。
+/// Mendekode satu file HEIC. Dieksekusi di isolate background, gagal melempar [HeicDecodeException].
 ///
-/// 只在 [isHeicFallbackPlatform] 为真的平台调用（调用方先判平台）。
+/// Hanya dipanggil di platform yang [isHeicFallbackPlatform]-nya true (pemanggil menilai platform dulu).
 Future<HeicDecodeResult> decodeHeicFile(String path) {
   final Future<HeicDecodeResult> Function(String path)? override =
       heicDecoderOverride;
@@ -150,14 +150,14 @@ class HeicDecodeException implements Exception {
 }
 
 // ---------------------------------------------------------------------------
-// isolate 内的 FFI 调用：走随包的 heifshim（见 tool/build_heic_dlls.md）。
+// Panggilan FFI dalam isolate: lewat heifshim yang dibundel (lihat tool/build_heic_dlls.md).
 //
-// 为什么不直接调 libheif：libheif 的所有 C API 都按值返回 heif_error 结构体，
-// Dart FFI 在 Windows AOT（release）下走该 ABI 会访问违例（JIT 正常）。shim
-// 把错误摊平成 int + 错误消息缓冲，全部平坦签名，两个平台的源码是同一份。
+// Kenapa tidak langsung memanggil libheif: semua C API libheif mengembalikan struct heif_error by value,
+// Dart FFI di Windows AOT (release) lewat ABI ini mengalami access violation (JIT normal). shim
+// Meratakan error menjadi int + buffer pesan error, semuanya signature flat, sumber kedua platform adalah satu file yang sama.
 // ---------------------------------------------------------------------------
 
-/// 解码会话句柄（shim 内部的 ShimSession*）。
+/// Handle sesi dekode (ShimSession* di dalam shim).
 const int _kErrBufCap = 512;
 
 typedef _DecodeC = IntPtr Function(Pointer<Uint8> data, IntPtr size,
@@ -170,10 +170,10 @@ typedef _CopyDart = int Function(int session, Pointer<Uint8> dst, int len);
 typedef _ReleaseC = Void Function(IntPtr session);
 typedef _ReleaseDart = void Function(int session);
 
-/// 解码结果的像素数上限（16384 x 16384）；超出按损坏文件处理，防超大分配。
+/// Batas atas jumlah piksel hasil dekode (16384 x 16384); melebihi diperlakukan file rusak, mencegah alokasi super besar.
 const int _kMaxPixels = 1 << 28;
 
-/// 按 [heicShimCandidates] 的顺序加载 shim，全部失败时抛最后一个错误。
+/// Memuat shim menurut urutan eicShimCandidates], semua gagal melempar error terakhir.
 DynamicLibrary _openShim() {
   final List<String> candidates = heicShimCandidates(
     isWindows: Platform.isWindows,
@@ -204,7 +204,7 @@ HeicDecodeResult _decodeOnIsolate(String path) {
   final Pointer<Uint8> data = malloc<Uint8>(bytes.length);
   final Pointer<Int32> outW = malloc<Int32>();
   final Pointer<Int32> outH = malloc<Int32>();
-  // 置零：shim 用 strncpy_s 写错误消息，缓冲区保证以 NUL 结尾。
+  // Reset ke nol: shim menulis pesan error dengan strncpy_s, buffer dijamin diakhiri dengan NUL.
   final Pointer<Uint8> errbuf = calloc<Uint8>(_kErrBufCap);
   Pointer<Uint8>? dst;
   int session = 0;
@@ -232,7 +232,7 @@ HeicDecodeResult _decodeOnIsolate(String path) {
       rgba: Uint8List.fromList(dst.asTypedList(rgbaLen)),
     );
   } finally {
-    // 会话引用了输入缓冲区（without_copy），必须先释放会话再释放缓冲区。
+    // Sesi merujuk ke buffer input (without_copy), harus melepaskan sesi dulu baru buffer.
     if (session != 0) {
       release(session);
     }

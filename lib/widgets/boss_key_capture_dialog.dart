@@ -3,10 +3,10 @@ import 'package:flutter/services.dart';
 
 import '../app_state/boss_key_prefs.dart';
 
-/// 打开老板键组合捕获弹窗；返回用户选定的组合，取消返回 null。
+/// Membuka popup penangkap kombinasi boss key; mengembalikan kombinasi yang dipilih pengguna, batal mengembalikan null.
 ///
-/// 弹窗内任意按键都会被拦截采集：修饰键先在预览里拼出来，主键落在
-/// 支持范围（字母 / 数字 / F1–F12）内才可确认；Esc 取消。
+/// Tombol apa pun di dalam popup akan dicegat dan ditangkap: tombol modifier disusun dulu di preview, tombol utama jatuh
+/// Hanya dalam rentang dukungan (huruf / angka / F1-F12) boleh dikonfirmasi; Esc batal.
 Future<BossKeyCombo?> showBossKeyCaptureDialog(BuildContext context) {
   return showDialog<BossKeyCombo>(
     context: context,

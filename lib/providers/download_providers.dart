@@ -19,14 +19,14 @@ import '../services/download/download_task.dart';
 import '../services/gallery_export.dart';
 import 'data_providers.dart';
 
-/// 已下载索引（磁盘扫描）；下载完成后 invalidate 刷新。
+/// Indeks sudah diunduh (pemindaian disk); setelah unduhan selesai di-invalidate untuk menyegarkan.
 final FutureProvider<DownloadSnapshot> downloadStoreProvider =
     FutureProvider<DownloadSnapshot>((Ref ref) async {
   final List<String> roots = await DownloadPaths.knownRoots();
   return DownloadStore(roots).scan();
 });
 
-/// 下载队列的单条任务（UI 状态）。
+/// Satu tugas tunggal dalam antrean unduhan (status UI).
 @immutable
 class DownloadQueueItem {
   const DownloadQueueItem({
@@ -41,13 +41,13 @@ class DownloadQueueItem {
 
   final String episodeId;
 
-  /// 下载目录名：用当前季的 seriesId（多季剧各季目录独立，与播放页
-  /// 按 `_seriesId` 探测本地文件的判据一致）。
+  /// Nama direktori unduhan: gunakan seriesId musim saat ini (drama multi-musim memiliki direktori terpisah untuk setiap musim, dengan halaman pemutaran
+  /// Kriteria deteksi file lokal sesuai dengan `_seriesId`).
   final String dramaId;
   final String dramaTitle;
   final int episodeNumber;
 
-  /// 封面三色渐变 seed（离线展示用，与观看记录同一取舍）。
+  /// Seed gradien tiga warna untuk sampul (untuk tampilan offline, dipilih/dipilih ulang sama dengan riwayat menonton).
   final List<int> coverSeed;
   final DownloadQueueStatus status;
   final String? error;
@@ -69,13 +69,13 @@ class DownloadQueueItem {
 
 enum DownloadQueueStatus { queued, running, completed, failed }
 
-/// 下载管理器：并发上限 4 的 FIFO 队列，进度经 [progressOf] 暴露。
+/// Manajer unduhan: antrean FIFO batas paralel 4, progres diekspos lewat [progressOf].
 ///
-/// 并发 4（原 2）：一次「下载全部」时多集同时取回，不再排成一条线
-/// 顺序慢慢下（用户要求：unduhan otomatis terambil, jangan berurutan）。
+/// Paralel 4 (dulu 2): saat "unduh semua" beberapa episode diambil bersamaan, tidak lagi mengantri satu garis
+/// urutan lambat (permintaan pengguna: unduhan otomatis terambil, jangan berurutan).
 ///
-/// 不做断点续传：App 被杀后任务丢失，重下即可（.part 残留由
-/// DownloadStore 扫描时清理）。
+/// Tidak membuat resume breakpoint: setelah App dibunuh tugas hilang, unduh ulang saja (residu .part oleh
+/// Dibersihkan saat DownloadStore memindai).
 class DownloadManager {
   DownloadManager(this._ref);
 
@@ -87,29 +87,29 @@ class DownloadManager {
   final Map<String, DownloadTask> _tasks = <String, DownloadTask>{};
   final List<String> _pendingOrder = <String>[];
 
-  /// 从入队直到任务真正结束（含取消后的收尾）都算占用：防止取消后
-  /// 旧任务还在收尾时重入队，两个任务写同一个 `.part`。
+  /// Dari saat masuk antrean sampai tugas benar-benar selesai (termasuk pembersihan setelah batal) tetap dihitung terpakai: mencegah setelah batal
+  /// Tugas lama masih dalam penyelesaian saat dimasukkan kembali ke antrian, dua tugas menulis ke `.part` yang sama.
   final Set<String> _activeIds = <String>{};
 
-  /// 用户已取消、但运行中的 `_run` 还没退出的集；`_run` 每个 await
-  /// 回来都要查它，取址/写 meta 阶段的取消靠它生效。
+  /// Episode yang telah dibatalkan pengguna, tetapi `_run` yang berjalan belum keluar; setiap await `_run`
+  /// Selalu periksa saat kembali, pembatalan pada tahap pengambilan alatan/menulis meta bergantung padanya.
   final Set<String> _cancelledIds = <String>{};
   int _running = 0;
 
-  /// 并发上限：多集同时下载（自动并行，不逐个顺序）。
+  /// Batas konkurensi: mengunduh beberapa episode sekaligus (otomatis paralel, tidak berurutan).
   static const int _maxConcurrent = 4;
 
   ValueNotifier<double> progressOf(String episodeId) =>
       _progress.putIfAbsent(episodeId, () => ValueNotifier<double>(0));
 
-  /// 占用中（排队 / 下载中 / 取消收尾中）都不可重入队。
+  /// Sedang digunakan (antrian / mengunduh / pembatalan sedang berlangsung) tidak bisa masuk antrian lagi.
   bool isQueuedOrRunning(String episodeId) => _activeIds.contains(episodeId);
 
   void enqueue(Drama drama, EpisodeInfo episode) {
     if (isQueuedOrRunning(episode.id)) {
       return;
     }
-    // 同一集的旧条目（上次失败的残留）先清掉，避免列表出现重复行。
+    // Hapus entri lama untuk episode yang sama (sisa dari kegagalan sebelumnya) terlebih dahulu, hindari baris duplikat di daftar.
     queue.value = <DownloadQueueItem>[
       for (final DownloadQueueItem item in queue.value)
         if (item.episodeId != episode.id) item,
@@ -141,8 +141,8 @@ class DownloadManager {
         if (item.episodeId != episodeId) item,
     ];
     _progress.remove(episodeId);
-    // `_activeIds` 不在这里移除：等 `_run` 退出时统一收，保证收尾期间
-    // 不会重入队写出第二个 `.part`。
+    //`_activeIds` tidak dihapus di sini: tunggu `_run` keluar untuk mengumpulkan secara bersamaan, memastikan penutupan
+    // Tidak akan memasukkan antrian lagi untuk menulis file `.part` kedua.
   }
 
   void _pump() {
@@ -168,7 +168,7 @@ class DownloadManager {
     _running++;
     final String id = item.episodeId;
     try {
-      // 编号来自远端接口，会直接拼进磁盘路径：不合规就地失败，不取址。
+      // Nomor berasal dari API remote, akan langsung digabungkan ke path disk: jika tidak sesuai, gagal langsung, tidak diambil.
       if (!DownloadIds.isSafeId(item.dramaId) || !DownloadIds.isSafeId(id)) {
         throw DownloadUnsupported('Nomor episode ini tidak wajar, unduhan belum didukung');
       }
@@ -269,7 +269,7 @@ class DownloadManager {
           }
         }),
       );
-      // 完成：条目移出「下载中」列表（进度见下载页已下载 tab）。
+      // Selesai: pindahkan item dari daftar 'Mengunduh' (lihat tab 'Sudah Diunduh' di halaman unduhan).
       _removeFromQueue(id);
       _ref.invalidate(downloadStoreProvider);
     } on DownloadCancelled {
@@ -301,6 +301,6 @@ class DownloadManager {
   }
 }
 
-/// 常驻的下载管理器（应用级单例，随 ProviderScope 存活）。
+/// Manajer unduhan permanen (singleton level aplikasi, hidup bersama ProviderScope).
 final Provider<DownloadManager> downloadManagerProvider =
     Provider<DownloadManager>((Ref ref) => DownloadManager(ref));

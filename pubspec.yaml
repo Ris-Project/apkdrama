@@ -2,8 +2,8 @@ name: apexduanju
 description: "ApexDrama: klien drama pihak ketiga berbasis SDK open source (Android / Windows / macOS), tidak resmi & tanpa login, hanya untuk belajar dan riset."
 publish_to: 'none'
 
-# 版本号规则：buildNumber = major*100 + minor*10 + patch（1.4.0 -> 140）
-# 与已发布 Release 的版本保持连续；发版用 tool/bump_version.ps1 自增。
+# Aturan nomor versi: buildNumber = major*100 + minor*10 + patch (1.4.0 -> 140)
+# Tetap berkelanjutan dengan versi Release yang sudah dipublikasikan; gunakan tool/bump_version.ps1 untuk menaikkan versi.
 version: 1.10.6+207
 
 environment:
@@ -14,10 +14,10 @@ dependencies:
     sdk: flutter
 
   cupertino_icons: ^1.0.8
-  # Windows HEIC 封面回退解码的 FFI 内存工具（lib/services/heic_fallback.dart）。
+  # Alat FFI fallback decoding HEIC cover di Windows (lib/services/heic_fallback.dart).
   ffi: ^2.2.0
-  # 水果平台短剧的非官方 SDK（Apache-2.0，上游项目见 README 致谢）。
-  # 通过 git 依赖引用自维护 fork；ref 锁定 commit，同步上游后手动更新 ref。
+  # SDK non-resmi untuk drama pendek di platform Apple (Apache-2.0, proyek upstream lihat ucapan terima kasih di README).
+  # Direferensikan melalui git dependency dari fork yang dipelihara sendiri; ref dikunci ke commit, sinkronkan dengan upstream kemudian update ref secara manual.
   openhongguo:
     git:
       url: https://github.com/Sxuan-Coder/openhongguo.git
@@ -33,15 +33,15 @@ dependencies:
   url_launcher: ^6.3.3
   package_info_plus: ^10.2.2
   media_kit_libs_windows_video: ^1.0.11
-  # macOS 桌面播放内核（libmpv xcframeworks）。缺点：pod install 时会联网
-  # 从 GitHub releases 下载约 100MB，且把最低系统版本钉在 macOS 12。
+  # Kernel pemutaran desktop macOS (libmpv xcframeworks). Kekurangan: saat pod install akan terkoneksi internet
+  # Unduh dari GitHub releases sekitar 100MB, dan menetapkan versi sistem minimum ke macOS 12.
   media_kit_libs_macos_video: ^1.1.4
   window_manager: ^0.5.1
   path_provider: ^2.1.6
   open_filex: ^5.0.0
-  # WebDAV 云同步（GET/PUT/MKCOL/PROPFIND 自定义方法 + 基础认证）。
+  # Sinkronasi cloud WebDAV (GET/PUT/MKCOL/PROPFIND custom method + basic auth).
   http: ^1.6.0
-  # 应用内更新包的 SHA-256 校验（lib/services/update_integrity.dart）。
+  # Verifikasi SHA-6 untuk paket pembaruan dalam aplikasi (lib/services/update_integrity.dart).
   crypto: ^3.0.6
   share_plus: ^13.3.1
   flutter_cache_manager: ^3.5.0
@@ -54,15 +54,15 @@ dev_dependencies:
 
   flutter_lints: ^6.0.0
 
-# media_kit 三件套统一指向自建 fork 的同一 commit（以 fb84e957 为基线
-# cherry-pick 上游 D3D11 渲染后端 6 个提交，issue #132；三件套必须同源，
-# 否则 render_d3d11 API 缺失会导致 Windows 编译失败）：
-# - Linux 内嵌渲染修复（media-kit/media-kit#1466，修复 #1404）在基线内；
-# - macOS/iOS 的 Package.swift 已删（fb84e957），留着它们会让 Flutter 3.47
-#   改走 SPM，兄弟目录探测失败后编进空 stub，Darwin 端整个视频黑屏；
-# - Windows 新增 D3D11 硬件纹理渲染（libmpv 0.42），初始化失败回落 S/W。
-# ref 锁 fork 的 commit SHA；改动后务必核对各平台产物
-# （见 tool/verify_darwin_video_plugin.py）。
+# media_kit tiga komponen menunjuk ke fork sendiri dengan commit yang sama (dengan fb84e957 sebagai dasar),
+# cherry-pick 6 commit backend rendering D3D11 upstream, issue #132; ketiga harus berasal dari sumber yang sama,
+# jika tidak, API render_d3d11 yang hilang akan menyebabkan kegagalan kompilasi Windows):
+# - Perbaian rendering terintegrasi untuk Linux (media-kit/media-kit#1466, perbaian #1404) sudah dalam baseline;
+# - Package.swift untuk macOS/iOS sudah dihapus (fb84e957), membiarkannya akan menyebabkan Flutter 3.47
+#   Beralih ke SPM, jika deteksi direktori saudara gagal, kompilasi ke stub kosong, sisi Darwin mengalami layar hitam total;
+# - Windows menambahkan rendering tekstur keras D3D11 (libmpv 0.42), fallback ke S/W jika gagal menginisialisasi.
+# SHA commit fork terkunci; setelah perubahan, pastikan untuk memeriksa output di setiap platform
+# (Lihat tool/verify_darwin_video_plugin.py).
 dependency_overrides:
   media_kit:
     git:

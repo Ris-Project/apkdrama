@@ -3,11 +3,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'playback_prefs.dart';
 import 'profile.dart';
 
-/// 可跨设备同步的「应用设置」：播放倍速 + 昵称。
+/// "Setelan aplikasi" yang bisa disinkronkan antar perangkat: kecepatan putar + nickname.
 ///
-/// 与观看记录不同，设置项少且互相独立，云端不做逐字段合并，而是整块按
-/// [SyncableSettings.updatedAt]「新者胜」——语义简单、不会出现半新半旧的
-/// 组合，也省掉每个字段一个时间戳。
+/// Berbeda dengan riwayat tontonan, item setelannya sedikit dan saling independen, cloud tidak menggabung per field, melainkan per blok menurut
+/// [SyncableSettings.updatedAt] "yang baru menang" — semantiknya sederhana, tidak akan muncul keadaan setengah baru setengah lama
+/// kombinasi, juga menghemat satu timestamp per field.
 class SyncableSettings {
   const SyncableSettings({
     required this.playbackRate,
@@ -18,7 +18,7 @@ class SyncableSettings {
   final double playbackRate;
   final String nickname;
 
-  /// 本机最后一次修改设置的时间（unix 毫秒），用于整块比较新旧。
+  /// Waktu pengaturan terakhir diubah di mesin ini (dalam milisecond unix), untuk membandingkan versi lama dan baru.
   final int updatedAt;
 
   Map<String, Object?> toJson() => <String, Object?>{
@@ -26,7 +26,7 @@ class SyncableSettings {
     'nickname': nickname,
   };
 
-  /// 解析云端 settings 字段；缺字段时回落到本机现有值，避免把设置清空。
+  /// Parse field settings dari cloud; bila field hilang kembali ke nilai lokal yang ada, agar setelan tidak terhapus.
   static SyncableSettings? fromJson(Object? raw, int updatedAt) {
     if (raw is! Map) {
       return null;
@@ -55,7 +55,7 @@ Future<int> readSettingsUpdatedAt() async {
   }
 }
 
-/// 本地设置改动后调用：把版本时间推到当前时刻。
+/// Dipanggil setelah setelan lokal berubah: mendorong waktu versi ke saat ini.
 Future<void> touchSettingsUpdatedAt() async {
   await setSettingsUpdatedAt(DateTime.now().millisecondsSinceEpoch);
 }
@@ -65,11 +65,11 @@ Future<void> setSettingsUpdatedAt(int value) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_kSettingsUpdatedAtKey, value);
   } catch (_) {
-    // 落盘失败只影响本次同步的新旧判断，不影响本机使用。
+    // Disk write failure only affects new/old judgment in this sync, doesn't affect local usage.
   }
 }
 
-/// 当前本机的可同步设置。
+/// Setelan yang bisa disinkronkan pada mesin saat ini.
 Future<SyncableSettings> readSyncableSettings() async {
   return SyncableSettings(
     playbackRate: playbackRateNotifier.value,
@@ -78,20 +78,20 @@ Future<SyncableSettings> readSyncableSettings() async {
   );
 }
 
-/// 记住用户新选的倍速（本地 + 同步时间戳）。
+/// Mengingat kecepatan baru pilihan pengguna (lokal + timestamp sinkronisasi).
 Future<void> rememberPlaybackRate(double rate) async {
   await savePlaybackRate(rate);
   await touchSettingsUpdatedAt();
 }
 
-/// 记住用户改的昵称（本地 + 同步时间戳）。
+/// Mengingat nickname yang diubah pengguna (lokal + timestamp sinkronisasi).
 Future<void> rememberNickname(String nickname) async {
   await saveNickname(nickname);
   await touchSettingsUpdatedAt();
 }
 
-/// 应用云端设置：先写本地内存/存储，再把时间戳回写成云端那份，
-/// 否则本地时间戳被刷新成「现在」，下一次同步会反向上传覆盖云端。
+/// Menerapkan setelan cloud: tulis memori/penyimpanan lokal dulu, lalu timestamp ditulis balik menjadi milik cloud,
+/// Kalau tidak timestamp lokal disegarkan menjadi "sekarang", sinkronisasi berikutnya akan mengunggah terbalik menimpa cloud.
 Future<void> applySyncedSettings(SyncableSettings settings) async {
   await savePlaybackRate(settings.playbackRate);
   await saveNickname(settings.nickname);

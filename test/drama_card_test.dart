@@ -24,7 +24,7 @@ Drama _drama({int seasonCount = 0}) {
 }
 
 void main() {
-  testWidgets('多季剧卡片左下角合并显示季数与集数', (WidgetTester tester) async {
+  testWidgets('Kartu drama multi-musim pojok kiri bawah menampilkan jumlah musim dan episode digabung', (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.dark,
@@ -39,11 +39,11 @@ void main() {
     );
 
     expect(find.text('12 musim · 100 episode'), findsOneWidget);
-    // 右下角的「共X季」并入左下角，不再单独展示。
+    // "X musim" di pojok kanan bawah digabung ke pojok kiri bawah, tidak ditampilkan lagi secara terpisah.
     expect(find.text('全100集'), findsNothing);
   });
 
-  testWidgets('单季剧不显示季数角标', (WidgetTester tester) async {
+  testWidgets('Drama satu musim tidak menampilkan badge jumlah musim', (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.dark,

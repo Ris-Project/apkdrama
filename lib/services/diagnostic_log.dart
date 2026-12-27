@@ -149,8 +149,8 @@ class DiagnosticLog {
       try {
         directory = await _directory();
       } catch (_) {
-        // 目录不可得（平台通道未就绪的测试环境等）不是文件错误：
-        // 保留未落盘事件，下次 flush 再试。
+        // Direktori tidak tersedia (test environment channel platform belum siap) bukan file error:
+        // simpan event yang belum disimpan, coba lagi saat flush berikutnya.
         return;
       }
       final file = File(

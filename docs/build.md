@@ -1,36 +1,36 @@
-# 构建指南
+# Panduan build
 
-## 环境要求
+## Persyaratan Lingkungan
 
-| 平台 | 要求 |
+| Platform | Persyaratan |
 |---|---|
-| 通用 | Flutter 稳定版（`sdk: ^3.13.7`，建议与上游 Flutter 发布节奏一致） |
-| Android | Android SDK + 构建工具链（`flutter doctor` 全绿即可），运行需 Android 7.0+ |
-| Windows | Visual Studio 2022「使用 C++ 的桌面开发」工作负载，运行需 Win10/11 x64 |
-| Windows 打包 | 可选 Inno Setup 6（脚本在标准安装路径和 `../.tooling/InnoSetup6/` 下自动查找 ISCC，找不到时只出 zip 不出 setup.exe） |
-| macOS | 完整 Xcode（只有命令行工具不够，`flutter build macos` 会直接报 `Xcode not installed`）+ Go 1.22 以上，运行需 macOS 13.0+ |
-| Linux（实验性） | Flutter Linux 桌面工具链、GTK 3、libmpv，以及 Go 1.22 以上（构建期编 SDK 原生桥） |
+| Umum | Flutter versi stabil (`sdk: ^3.13.7`, disarankan mengikuti ritme rilis Flutter upstream) |
+| Android | Android SDK + toolchain build (`flutter doctor` semua hijau cukup), menjalankan butuh Android 7.0+ |
+| Windows | workload Visual Studio 2022 "Desktop development with C++", menjalankan butuh Win10/11 x64 |
+| Packaging Windows | opsional Inno Setup 6 (script mencari ISCC otomatis di path instalasi standar dan `../.tooling/InnoSetup6/`, tidak ketemu hanya menghasilkan zip tanpa setup.exe) |
+| macOS | Xcode lengkap (command line tools saja tidak cukup, `flutter build macos` langsung melaporkan `Xcode not installed`) + Go 1.22+, menjalankan butuh macOS 13.0+ |
+| Linux (eksperimen) | toolchain desktop Flutter Linux, GTK 3, libmpv, serta Go 1.22+ (saat build meng-compile bridge native SDK) |
 
-构建配置已接入国内镜像（Gradle 腾讯源 + 阿里云 maven），见 `android/build.gradle.kts` 与 `android/settings.gradle.kts`。
+Konfigurasi build sudah terhubung mirror lokal (Gradle sumber Tencent + Alibaba maven), lihat `android/build.gradle.kts` dan `android/settings.gradle.kts`.
 
-## 常用命令
+## Perintah Umum
 
 ```bash
-flutter pub get                       # 拉取依赖
-flutter run                           # 调试运行
-flutter analyze                       # 静态检查
-flutter test                          # 单元测试
-flutter build apk --release --split-per-abi  # Android：按 ABI 分包
-flutter build windows --release       # Windows 产物（整目录）
+flutter pub get                       # menarik dependensi
+flutter run                           # menjalankan debug
+flutter analyze                       # pemeriksaan statis
+flutter test                          # unit test
+flutter build apk --release --split-per-abi  # Android: bagi paket menurut ABI
+flutter build windows --release       # produk Windows (seluruh direktori)
 powershell -ExecutionPolicy Bypass -File tool\package_windows.ps1
-                                      # Windows 打包：便携版 zip + Inno Setup 安装器（产物在 dist/）
-./tool/build_macos_sdk.sh             # macOS：Go SDK → universal 静态库（macos/Frameworks/）
-./tool/package_macos.sh               # macOS 打包：编 SDK + 构建 + ad-hoc 签名 + zip（产物在 dist/）
+                                      # Windows packaging: portable zip + Inno Setup installer (hasil di dist/)
+./tool/build_macos_sdk.sh             # macOS: Go SDK → static library universal (macos/Frameworks/)
+./tool/package_macos.sh               # packaging macOS: compile SDK + build + tanda tangan ad-hoc + zip (hasil di dist/)
 ```
 
-## Linux 桌面开发
+## Pengembangan desktop Linux
 
-在 Ubuntu 24.04 或 Debian 12 上安装构建依赖和播放运行库（Go 在 PATH 里，或用 `GO=/path/to/go` 指定）：
+Di Ubuntu 24.04 atau Debian 12 instal dependensi build dan runtime library pemutaran (Go sudah di PATH, atau pakai `GO=/path/to/go`):
 
 ```bash
 sudo apt-get install clang cmake ninja-build pkg-config libgtk-3-dev libstdc++-12-dev libmpv-dev libepoxy-dev
@@ -39,212 +39,212 @@ flutter run -d linux
 flutter build linux --release
 ```
 
-可执行文件和运行资源位于 `build/linux/<架构>/release/bundle/`。Linux 与其余平台一样走 SDK
-直连：`openhongguo` 插件的 `linux/` 实现在构建期用 Go 把 SDK 核心编成
-`libopenhongguo.so`，再随插件拷进 bundle（源码目录只读，编译产物落在 CMake binary dir）。
-首次构建会多花一两分钟编 Go 核心；`--dart-define=USE_MOCK=true` 仍可启动纯演示数据版，
-`--dart-define=LINUX_SDK_BRIDGE=false` 则用于不含原生桥的裁剪构建。
+Executable dan resource runtime berada di `build/linux/<arsitektur>/release/bundle/`. Linux seperti platform lain memakai SDK
+Langsung: implementasi `linux/` milik plugin `openhongguo` saat build memakai Go meng-compile core SDK menjadi
+`libopenhongguo.so`, lalu ikut disalin plugin ke bundle (direktori sumber hanya-baca, hasil compile jatuh di CMake binary dir).
+Build pertama memakan satu-dua menit ekstra meng-compile core Go; `--dart-define=USE_MOCK=true` tetap bisa memulai versi data demo murni,
+`--dart-define=LINUX_SDK_BRIDGE=false` untuk trimmed build tanpa bridge native.
 
-发版由 CI 在 `ubuntu-24.04` 上构建，把 `build/linux/x64/release/bundle/` 打成
-`ApexDrama-<版本>-linux-x64.tar.gz`（解压得到 `bundle/`）；包内不含 libmpv，运行需系统安装，
-glibc 需 2.39 以上。
+Rilis dibangun CI di `ubuntu-24.04`, mengemas `build/linux/x64/release/bundle/` menjadi
+`ApexDrama-<versi>-linux-x64.tar.gz` (ekstrak menghasilkan `bundle/`); paket tidak berisi libmpv, menjalankan butuh instalasi sistem,
+glibc butuh 2.39 ke atas.
 
-Linux 实验版的观看历史和收藏保存在本机，WebDAV 云同步显示「敬请期待」。
+Riwayat tontonan dan koleksi versi eksperimen Linux disimpan di mesin, sinkronisasi cloud WebDAV menampilkan "Segera hadir".
 
-应用内更新已在 Linux 接入：`update_service` 挑 `ApexDrama-<版本>-linux-x64.tar.gz`，
-下载完成后由随包的 `data/update.sh`（`linux/runner/update.sh`，CMake 装进 `bundle/data/`）
-等应用退出、二次 rename 替换安装目录并重新拉起。手动解压运行与
-`tool/install.sh` 装到 `~/.local/opt/apexduanju` 两种装法都适用。
+Pembaruan dalam aplikasi sudah terhubung di Linux: `update_service` memilih `ApexDrama-<versi>-linux-x64.tar.gz`,
+Setelah unduhan selesai `data/update.sh` yang dibundel (`linux/runner/update.sh`, dipasang CMake ke `bundle/data/`)
+menunggu aplikasi keluar, rename kedua mengganti direktori instalasi dan membuka ulang. Ekstrak manual dan jalankan pun
+`tool/install.sh` menginstal ke `~/.local/opt/apexduanju` kedua cara instalasi berlaku.
 
-封面是 HEIC 时 Linux 引擎解不了（`Invalid image data`），与 Windows 一样由随包的
-`linux/heic_so/`（libheif + libde265 + shim）在应用内解码兜底；构建命令与产物核对见
-`tool/build_heic_dlls.md`。三个 `.so` 由 `linux/CMakeLists.txt` 装进 `bundle/lib/`，Dart 侧按
-`Platform.resolvedExecutable` 的 `lib/` 兄弟目录加载。
+Saat sampul HEIC engine Linux tidak bisa mendekode (`Invalid image data`), seperti Windows dibungkus oleh
+`linux/heic_so/` (libheif + libde265 + shim) dekode fallback dalam aplikasi; perintah build dan verifikasi produk lihat
+`tool/build_heic_dlls.md`. Tiga `.so` dipasang ke `bundle/lib/` oleh `linux/CMakeLists.txt`, sisi Dart menurut
+Dimuat dari direktori saudara `lib/` milik `Platform.resolvedExecutable`.
 
-在 VNC 等软件 OpenGL 会话中，显式设置 `LIBGL_ALWAYS_SOFTWARE=1` 会让启动器使用 Skia 渲染。Debian 12 + TigerVNC 已验证此配置下视频帧可以正常刷新。
+Di sesi OpenGL software seperti VNC, menyetel eksplisit `LIBGL_ALWAYS_SOFTWARE=1` membuat launcher memakai render Skia. Debian 12 + TigerVNC sudah terverifikasi frame video menyegarkan normal di konfigurasi ini.
 
 ```bash
 LIBGL_ALWAYS_SOFTWARE=1 flutter run -d linux
 
-# 从构建出的 bundle 启动（以 x64 为例）
+# Memulai dari bundle yang dibangun (contoh untuk x64)
 cd build/linux/x64/release/bundle
 LIBGL_ALWAYS_SOFTWARE=1 ./apexduanju
 ```
 
-## 版本号
+## Nomor Versi
 
 ```
 pubspec.yaml: version: <major>.<minor>.<patch>+<buildNumber>
 buildNumber = major*100 + minor*10 + patch      # 1.4.0 -> 140
 ```
 
-- patch 固定一位数（0–9），满 9 自动进位到 minor（`1.1.9 -> 1.2.0`）
-- 用脚本自增，不要手改：
+- patch dipatok satu digit (0-9), penuh 9 otomatis membawa ke minor (`1.1.9 -> 1.2.0`)
+- Naikkan lewat script, jangan edit manual:
 
 ```bash
 powershell -ExecutionPolicy Bypass -File tool\bump_version.ps1          # patch+1
 powershell -ExecutionPolicy Bypass -File tool\bump_version.ps1 -Version 1.2.0
 ```
 
-## Android 签名（可选）
+## Signature Android (opsional)
 
-本地 release 构建默认使用 debug 签名，可直接安装测试。若需要正式签名：
+Build release lokal default memakai tanda tangan debug, bisa langsung diinstal untuk test. Kalau butuh tanda tangan resmi:
 
-1. 生成你自己的 keystore（**不要提交到仓库**，`.gitignore` 已拦截 `*.jks` / `*.keystore` / `key.properties`）：
+1. Buat keystore milikmu sendiri (**jangan commit ke repo**, `.gitignore` sudah memblokir `*.jks` / `*.keystore` / `key.properties`):
 
    ```bash
-   keytool -genkey -v -keystore <你的签名>.jks -keyalg RSA -keysize 2048 -validity 36500 -alias <别名>
+   keytool -genkey -v -keystore <signature Anda>.jks -keyalg RSA -keysize 2048 -validity 36500 -alias <alias>
    ```
 
-2. 在 `android/` 下创建 `key.properties`（路径含中文时 Gradle 已按 UTF-8 读取）：
+2. Buat `key.properties` di bawah `android/` (path mengandung karakter Tionghoa sudah dibaca Gradle sebagai UTF-8):
 
    ```properties
-   storeFile=<keystore 绝对路径>
-   storePassword=<store 密码>
-   keyAlias=<别名>
-   keyPassword=<key 密码>
+   storeFile=<absolute path keystore>
+   storePassword=<password store>
+   keyAlias=<alias>
+   keyPassword=<password key>
    ```
 
-   存在该文件时 release 构建自动切换正式签名；删除即回退 debug。
+   Jika file ini ada, build release otomatis beralih ke penandatanganan resmi; dihapus akan kembali ke debug.
 
-3. 校验签名：
+3. Verifikasi tanda tangan:
 
    ```bash
    apksigner verify --print-certs build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
    ```
 
-## 产物命名约定
+## Konvensi Penamaan Hasil Build
 
-`update_service` 按文件名筛选 Release 资产（应用内检查更新），命名必须包含：
+`update_service` menyaring aset Release menurut nama file (cek pembaruan dalam aplikasi), penamaan wajib memuat:
 
-| 平台 | 文件名 |
+| Platform | Nama file |
 |---|---|
-| Android arm64 | `ApexDrama-v<版本>-arm64-v8a.apk` |
-| Android armv7 | `ApexDrama-v<版本>-armeabi-v7a.apk` |
-| Windows 安装器 | `ApexDrama-<版本>-windows-x64-setup.exe` |
-| Windows 便携版 | `ApexDrama-<版本>-windows-x64.zip` |
-| macOS 通用包 | `ApexDrama-<版本>-macos-universal.zip` |
+| Android arm64 | `ApexDrama-v<versi>-arm64-v8a.apk` |
+| Android armv7 | `ApexDrama-v<versi>-armeabi-v7a.apk` |
+| Installer Windows | `ApexDrama-<versi>-windows-x64-setup.exe` |
+| Versi portable Windows | `ApexDrama-<versi>-windows-x64.zip` |
+| Paket universal macOS | `ApexDrama-<versi>-macos-universal.zip` |
 
-APK 带 `v` 前缀，Windows 与 macOS 包不带。
+APK membawa prefix `v`, paket Windows dan macOS tidak.
 
-## macOS 分发
+## Distribusi macOS
 
-走免费分发：`tool/package_macos.sh` 只做 **ad-hoc 签名**（`codesign -s -`），
-没有 Developer ID 证书，也不做 Apple 公证。代价和对应做法：
+memilih distribusi gratis: `tool/package_macos.sh` hanya melakukan **tanda tangan ad-hoc** (`codesign -s -`),
+Tidak punya sertifikat Developer ID, juga tidak melakukan notarisasi Apple. Konsekuensi dan penanganannya:
 
-- 用户首次打开一定被 Gatekeeper 拦下（「无法验证开发者」或「已损坏」）。
-  发布说明与 zip 内的使用说明都写了这条命令，清掉隔离标记即可：
+- Saat pertama dibuka pengguna pasti dihentikan Gatekeeper ("tidak bisa memverifikasi developer" atau "rusak").
+  Catatan rilis dan petunjuk pemakaian di dalam zip juga menjelaskan perintah ini, tinggal hapus penanda karantina:
 
   ```bash
   xattr -dr com.apple.quarantine /Applications/ApexDrama.app
   ```
 
-- macOS 15 起 Finder 右键「打开」不再能绕过，上面这条命令或
-  「系统设置 → 隐私与安全性 → 仍要打开」是仅有的两条路。
+- Mulai macOS 15 klik kanan "Buka" di Finder tidak lagi bisa mengakali, perintah di atas atau
+  "Pengaturan Sistem → Privasi & Keamanan → Tetap Buka" adalah satu-satunya dua cara.
 
-- 应用内更新在 macOS 上只给「网页下载」：包是 zip，替换正在运行的 `.app`
-  需要先杀掉自己再起辅助进程，不划算。`UpdatePrompt` 按 `Platform.isMacOS`
-  隐藏「直连下载」按钮，`update_service` 按资产名里的 `macos` 挑选 zip。
+- Pembaruan dalam aplikasi di macOS hanya menyediakan "unduh lewat web": paket berbentuk zip, mengganti `.app` yang sedang berjalan
+  Harus menghentikan dirinya dulu lalu menjalankan proses pembantu, tidak sepadan. `UpdatePrompt` memakai `Platform.isMacOS`
+  Sembunyikan tombol 'direct download',  `update_service` pilih zip berdasarkan `macos` di nama aset.
 
-## macOS 的 SDK 接入方式
+## Cara Mengakses SDK macOS
 
-SDK fork 的 Flutter 包的 `flutter.plugin.platforms` 只有 android / ios /
-windows，没有 macos，所以 **macOS 不走插件**，改由 Runner 自己实现同名
+`flutter.plugin.platforms` milik paket Flutter fork SDK hanya android / ios /
+windows, tidak ada macos, jadi **macOS tidak lewat plugin**, diganti Runner sendiri mengimplementasikan nama sama
 MethodChannel：
 
 ```
 Dart (package:openhongguo)
   └─ MethodChannel 'dev.openhongguo/flutter'
-       └─ macos/Runner/OpenhongguoPlugin.swift   ← Runner 内实现
+       └─ macos/Runner/OpenhongguoPlugin.swift   ← Implementasi di dalam Runner
             └─ libopenhongguo.a（Go c-archive，universal）
 ```
 
-- `tool/build_macos_sdk.sh` 用 SDK 的 `bindings/windowspoc/main.go`（纯 Go +
-  标准库 cgo，导出 5 个 `OHG*` 函数）编 `darwin/amd64` 与 `darwin/arm64`，
-  `lipo` 合成 `macos/Frameworks/libopenhongguo.a`。与 Windows 的
-  `openhongguo.dll` 是同一份源码，不改 SDK。
-- Swift 侧用 `macos/Runner/OpenhongguoBridge.h` 作桥接头，
-  `OHGCall` 丢到并发队列（同步调用最长可阻塞 5 分钟），结果回主线程。
-- **Go 1.27 的最小 macOS 版本是 13.0**（`cmd/link` 里写死），所以
-  `MACOSX_DEPLOYMENT_TARGET` 提到 13.0；`media_kit_libs_macos_video`
-  要求 12.0，两者取高。
-- 沙盒关闭（`Release.entitlements` 里 `app-sandbox = false`）：沙盒下写
-  `~/Downloads`、用 `Process` 拉起系统程序都会被拦，而本项目不上架
-  Mac App Store。同时补了 `com.apple.security.network.client`——Flutter
-  macOS 模板的 Release 配置默认没有这条，漏了会让 release 包的每个请求
-  都失败。
+- `tool/build_macos_sdk.sh` memakai `bindings/windowspoc/main.go` milik SDK (Go murni +
+  Standard library cgo, mengeksport 5 fungsi `OHG*`)  untuk `darwin/amd64` dan `darwin/arm64`, 
+  `lipo` gabungkan `macos/Frameworks/libopenhongguo.a`. Dengan Windows
+  `openhongguo.dll` adalah sumber yang sama, jangan ubah SDK.
+- Sisi Swift memakai `macos/Runner/OpenhongguoBridge.h` sebagai bridging header,
+  `OHGCall` dimasukkan ke dalam antrian konkuren (panggilan sinkron dapat memblokir hingga 5 menik) , kemudian kembali ke utama.
+- **Minimum macOS versi untuk Go 1.27 adalah 13.0** (ditetapkan di `cmd/link`) , sehingga
+  `MACOSX_DEPLOYMENT_TARGET` dinaikkan ke 13.0; `media_kit_libs_macos_video`
+  butuh 12.0,  ambil yang lebih tinggi.
+- Sandbox dimatikan (`app-sandbox = false` di `Release.entitlements`): di bawah sandbox menulis
+  `~/Downloads`, menggunakan `Process` untuk membuka program sistem akan diblokir, dan proyek ini tidak akan diunggah ke to aplikasi
+  Mac App Store. Seiring dengan itu ditambahkan `com.apple.security.network.client`——Flutter
+  Konfigurasi Release template macOS secara default tidak memiliki ini, jika terlewatkan akan membuat setiap permintaan pada paket release
+  semua gagal.
 
-静态库约 18 MB，`.gitignore` 已排除 `macos/Frameworks/`，构建时现编。
+Static library sekitar 18 MB, `.gitignore` sudah mengecualikan `macos/Frameworks/`, dikompilasi saat build.
 
-## macOS 本地构建（开发 / 测试包）
+## Build Lokal macOS (Pengembangan / Paket Uji)
 
-在 Mac 上拉下任意分支后打一个可直接跑的 `.app`，完整流程：
+Di Mac menarik branch apa pun lalu menghasilkan `.app` yang langsung bisa dijalankan, alur lengkap:
 
 ```bash
-git fetch origin && git checkout <分支>
-./tool/build_macos_sdk.sh     # 产物 macos/Frameworks/libopenhongguo.a，不入库
+git fetch origin && git checkout <branch>
+./tool/build_macos_sdk.sh     # hasil macos/Frameworks/libopenhongguo.a, tidak masuk repo
 flutter pub get
 flutter build macos --release
-# 产物：build/macos/Build/Products/Release/apexduanju.app
+# Produk: build/macos/Build/Products/Release/apexduanju.app
 ```
 
-要出分发 zip 走 `./tool/package_macos.sh`（见上文「macOS 分发」）。
+Untuk menghasilkan zip distribusi jalankan `./tool/package_macos.sh` (lihat "Distribusi macOS" di atas).
 
-### 坑点清单（按踩过的顺序）
+### Daftar jebakan (sesuai urutan pernah terkena)
 
-1. **静态库必须现编，且 ref 不能漂移**。`libopenhongguo.a` 不入库，
-   跳过 `build_macos_sdk.sh` 直接 `flutter build macos` 会在 Xcode 链接
-   阶段失败。SDK 的核心版本由 `pubspec.yaml` 里 openhongguo 依赖的
-   `ref` 决定，脚本默认值曾落后该 ref 6 个提交（v1.9.x 时代本地与
-   CI 的 macOS 包都静默用上旧核心）。现在脚本启动时自动从
-   `pubspec.yaml` 读取 ref，无需手动传；要检出指定 commit 时仍可
-   `OHG_REF=<commit> ./tool/build_macos_sdk.sh` 覆盖。
+1. **Static library wajib dikompilasi saat itu juga, dan ref tidak boleh drift**. `libopenhongguo.a` tidak masuk repo,
+   Melewati `build_macos_sdk.sh` dan langsung `flutter build macos` akan menyebabkan Xcode linker
+   gagal di tahap tersebut. Versi inti SDK ditentukan oleh dependency openhongguo di `pubspec.yaml`
+   `ref` menentukan, nilai default skrip pernah tertinggal 6 commit dari ref tersebut (pada era v1.9.x lokal dan
+   semua paket macOS CI secara diam-diam menggunakan core lama). Sekarang saat skrip dijalankan secara otomatis dari
+   `pubspec.yaml` membaca ref, tidak perlu diteruskan secara manual; masih bisa
+   `OHG_REF=<commit> ./tool/build_macos_sdk.sh` untuk menimpa.
 
-2. **全局 git override 会让 macOS 编出空 stub 插件**。如果本机
-   `git config --global` 里配过 `url.<...>.insteadOf` 把 openhongguo
-   重定向到别处，`flutter pub get` 会按 override 拉依赖，Flutter 走
-   SPM 构建，Runner 内的 `OpenhongguoPlugin.swift` 被空 stub 顶替，
-   表现是**启动黑屏 / 播放毫无反应**（v1.9.0 线上事故的根因）。
-   构建前检查并清理：
+2. **Git override global membuat macOS mengompilasi plugin stub kosong**. Jika mesin
+   `git config --global` yang dikonfigurasi `url.<...>.insteadOf` untuk openhongguo
+   redirect ke tempat lain, `flutter pub get` akan mengambil dependency sesuai override, Flutter akan
+   SPM build, `OpenhongguoPlugin.swift` di dalam Runner diganti dengan stub kosong,
+   Manifestasinya adalah **layar hitam saat startup / tidak ada respons saat memutar** (akar masalah insiden v1.9.0 online).
+   Periksa dan bersihkan sebelum build:
 
    ```bash
    git config --global --get-regexp 'url\..*\.insteadof'
    ```
 
-3. **`MACOSX_DEPLOYMENT_TARGET` 不要低于 13.0**：Go 1.27 的运行时
-   在 `cmd/link` 里写死了最低 13.0，调低会在链接阶段报错（见上文）。
+3. **`MACOSX_DEPLOYMENT_TARGET` jangan di bawah 13.0**: runtime Go 1.27
+   Di `cmd/link` ditetapkan minimal 13.0, menurunkan versi akan menyebabkan error di tahap linking (lihat di atas).
 
-4. **构建机要有 Go 1.22+ 和 Xcode 命令行工具**（clang、lipo），缺了
-   `build_macos_sdk.sh` 第一步就会退出并提示。
+4. **Mesin build butuh Go 1.22+ dan Xcode command line tools** (clang, lipo), tanpa itu
+   `build_macos_sdk.sh` akan keluar dan memberi petunjuk di langkah pertama.
 
-### 快速自检
+### Cek mandiri cepat
 
-构建完先确认两件事，避免「包能开但播放没反应」的无效测试：
+Setelah build verifikasi dua hal dulu, menghindari test tidak berguna "paket terbuka tapi pemutaran tak merespons":
 
 ```bash
-# 静态库真的链进去了（空 stub 时这里没有 OHG 符号）
+# Library statis benar-benar di-link (kalau stub kosong di sini nggak ada simbol OHG)
 nm build/macos/Build/Products/Release/apexduanju.app/Contents/MacOS/apexduanju | grep OHGCall
-# 跑起来不闪退、日志无 MissingPluginException
+# Jalan nggak crash, log nggak ada MissingPluginException
 open build/macos/Build/Products/Release/apexduanju.app
 ```
 
 
-## SDK 说明
+## Penjelasan SDK
 
-项目通过 **git 依赖**引用水果平台短剧的非官方 SDK（Apache-2.0），指向自维护的 fork
-[Sxuan-Coder/openhongguo](https://github.com/Sxuan-Coder/openhongguo)（`ref` 锁定 commit），
-上游项目见 README 致谢：
+Proyek mereferensikan SDK tidak resmi drama pendek platform buah lewat **git dependency** (Apache-2.0), menunjuk fork yang dipelihara sendiri
+[Sxuan-Coder/openhongguo](https://github.com/Sxuan-Coder/openhongguo) (`ref` dikunci ke commit),
+Proyek upstream lihat terima kasih README:
 
-- Android / iOS：预编译原生库（core.jar / libgojni.so / xcframework）随 git 依赖分发，
-  `pub get` 后即可构建运行，含最新播放协议修复
-- Windows：fork 内含 cgo DLL 桥接与预编译 openhongguo.dll，源码构建完整可用；
-  桥接的构建说明见 fork 仓库 `bindings/flutter/windows/BUILD_DLL.md`
-- Linux：fork 内含 `bindings/flutter/linux` 插件实现（C++ MethodChannel 桥），构建期用
-  Go 1.22 以上把 SDK 核心编成 `libopenhongguo.so`，只支持 x86_64（构建时校验）
-- macOS：不走插件，由 Runner 自己实现同名通道（见上文「macOS 的 SDK 接入方式」）
-- 升级 SDK：在 fork 同步上游最新代码（或合入所需上游 PR）后，手动更新 `pubspec.yaml` 中该依赖的 `ref`
-- **重建 Android 原生库必须用 Go 1.26.3 及以上**：Go 1.26.0/1.26.1 在 32 位
-  Android 8.0–10（API 26–29）上会调用被 seccomp 拦截的 `futex_time64`，进程收到
-  SIGSYS 直接闪退（[golang/go#77621](https://github.com/golang/go/issues/77621)）。
-  上游 v0.4.0 的 `natives.tgz` 仍是 Go 1.26.0 构建，直接取用会复现该问题；重编后
-  在 fork 提交并更新 `ref`（见 [issue #15](https://github.com/Sxuan-Coder/open-apex-drama/issues/15)）
+- Android / iOS: library native pra-kompilasi (core.jar / libgojni.so / xcframework) didistribusikan bersama git dependency, 
+  `pub get` kemudian bisa dibangun dan dijalankan, termasuk perbaikan protokol pemutaran terbaru
+- Windows: fork berisi jembatan DLL cgo dan openhongguo.dll yang sudah dikompilasi, build dari sumber bisa dipakai penuh;
+  Petunjuk build untuk bridging ada di fork repository `bindings/flutter/windows/BUILD_DLL.md`
+- Linux: fork berisi implementasi plugin `bindings/flutter/linux` (jembatan C++ MethodChannel), saat build memakai
+  Go 1.22+ mengompilasi inti SDK menjadi `libopenhongguo.so`, hanya mendukung x86_64 (divalidasi saat build)
+- macOS: tidak lewat plugin, Runner sendiri mengimplementasikan kanal dengan nama sama (lihat "cara integrasi SDK di macOS" di atas)
+- Upgrade SDK: setelah menyinkronkan kode upstream terbaru ke fork (atau menggabungkan PR upstream yang dibutuhkan), perbarui manual `ref` dependensi tersebut di `pubspec.yaml`
+- **Rebuild library native Android harus pakai Go 1.26.3 atau lebih tinggi**: Go 1.26.0/1.26.1 di 32-bit
+  Pada Android 8.0–10 (API 26–29) akan memanggil `futex_time64` yang diblokir seccomp, proses menerima
+  SIGSYS langsung crash ([golang/go#77621](https://github.com/golang/go/issues/77621)).
+  Upstream v0.4.0 `natives.tgz` masih build Go 1.26.0, langsung menggunakannya akan mereproduksi masalah ini; setelah dibangun ulang
+  Di fork, commit dan update `ref` (lihat [issue #15](https://github.com/Sxuan-Coder/open-apex-drama/issues/15))

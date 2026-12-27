@@ -1,8 +1,8 @@
 part of 'cast_proxy.dart';
 
-/// 加密流的转发：按电视的 Range 回源，流式解密后写出。
+/// Penerusan stream terenkripsi: menarik dari sumber menurut Range TV, didekripsi streaming lalu ditulis keluar.
 extension on CastProxyServer {
-  /// 电视拿到的是一个长度、偏移都与原文件一致的普通 MP4。
+  /// TV menerima file MP4 biasa dengan panjang dan offset yang sama dengan file aslinya.
   Future<void> _serveDecrypted(
     HttpRequest request,
     CastMedia media,
@@ -33,8 +33,8 @@ extension on CastProxyServer {
       await out.close();
       return;
     }
-    // 整个文件的请求不带 Range：规范允许服务器对 Range 请求回 200（整份），
-    // 而回源侧只认 206；全量本来就是要整份，直接按普通请求拿。
+    // Seluruh permintaan file ini tanpa Range: spesifikasi mengizinkan server untuk merespons permintaan Range dengan 200 (seluruh file),
+    // But origin side only recognizes 206; full download requires the entire file, fetch as normal request.
     final bool whole = range.start == 0 && range.end == layout.total - 1;
     final HttpClientResponse response = _client == null
         ? throw const CastUpstreamException('Cast berakhir')
@@ -52,7 +52,7 @@ extension on CastProxyServer {
       layout.apply(offset, bytes);
       offset += bytes.length;
       out.add(bytes);
-      // 等设备取走这一块再回源下一块：对方暂停时不再白白消耗流量。
+      // Tunggu perangkat mengambil blok ini baru kembali ke sumber blok berikutnya: saat dijeda tidak borong bandwidth sia-sia.
       await out.flush();
     }
     await out.close();

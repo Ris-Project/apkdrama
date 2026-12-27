@@ -47,7 +47,7 @@ SyncDocument _doc({
   );
 }
 
-/// 内存版 WebDAV：只模拟同步文件本身。
+/// WebDAV versi memori: hanya mensimulasikan file yang disinkronkan.
 class _FakeWebDavClient extends WebDavClient {
   _FakeWebDavClient()
     : super(
@@ -61,16 +61,16 @@ class _FakeWebDavClient extends WebDavClient {
   String? content;
   int uploadCount = 0;
 
-  /// 云端当前的强 ETag；null 表示服务端不给。
+  /// ETag yang kuat dari cloud saat ini; null berarti server tidak menyediakannya.
   String? etag;
 
-  /// 接下来几次上传返回 412（模拟另一台设备抢先写入）。
+  /// Beberapa pengembalian upload berikutnya akan mengembalikan 412 (simulasi perangkat lain menulis lebih dulu).
   int pendingConflicts = 0;
 
-  /// 412 发生时模拟「那台设备已经写进了新内容」。
+  /// Saat 412 terjadi,  simulasi 'perangkat itu sudah menulis konten baru'.
   void Function()? onConflict;
 
-  /// 上传耗时期间本机继续写入的模拟钩子。
+  /// Hook simulasi untuk penulisan lokal berlanjut selama proses unggah.
   Future<void> Function()? duringUpload;
 
   @override
@@ -99,7 +99,7 @@ class _FakeWebDavClient extends WebDavClient {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('Linux 的模拟数据不会启用 WebDAV 同步', () async {
+  test('Data simulasi Linux tidak mengaktifkan sinkronisasi WebDAV', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.linux;
     try {
       SharedPreferences.setMockInitialValues(<String, Object>{
@@ -146,7 +146,7 @@ void main() {
   });
 
   group('mergeSyncDocuments', () {
-    // 墓碑保留 180 天，测试时间戳必须贴近当前时间，否则会被当作过期墓碑清掉。
+    // Makam dipertahankan 180 hari, timestamp tes harus mendekati waktu sekarang, atau akan dianggap makam kadaluarsa dan dibersihkan.
     final int base = DateTime.now().millisecondsSinceEpoch;
 
     test('same series keeps the newer progress', () {
@@ -166,8 +166,8 @@ void main() {
       expect(merged.history.single.progressSeconds, 88);
     });
 
-    test('起播占位不会把另一台设备的同集进度冲成 0', () {
-      // local 是刚起播的那台（progress=0 但时间更新），remote 是看到一半的那台。
+    test('Placeholder mulai memutar tidak menjerabatkan progres episode sama di perangkat lain ke 0', () {
+      // local adalah perangkat baru dimulai (progress=0 tapi waktu berubah), remote adalah perangkat sedang ditengah.
       final SyncDocument merged = mergeSyncDocuments(
         _doc(
           history: <WatchSnapshot>[
@@ -185,7 +185,7 @@ void main() {
       expect(merged.history.single.lastWatchAt, base);
     });
 
-    test('跨集仍以较新的记录为准，不被合并规则拖住', () {
+    test('Lintas musim tetap menurut catatan yang lebih baru, tidak tertahan aturan merge', () {
       final SyncDocument merged = mergeSyncDocuments(
         _doc(
           history: <WatchSnapshot>[
@@ -338,7 +338,7 @@ void main() {
       expect(second.pulledRecords, 2);
       expect(desktop.history().single.lastEpisodeNumber, 4);
       expect(desktop.favorites().single.seriesId, 'b');
-      // 拉取后内容与云端一致，不重复上传。
+      // Setelah diambil, konten sudah sama dengan di cloud, tidak perlu upload ulang.
       expect(client.uploadCount, 1);
     });
 
@@ -363,11 +363,11 @@ void main() {
       expect(desktop.history(), isEmpty);
     });
 
-    test('起播占位同步后不会把另一台设备上看到一半的进度冲掉', () async {
+    test('Placeholder mulai memutar setelah sinkron tidak menghapus progres setengah jadi yang dilihat di perangkat lain', () async {
       final _FakeWebDavClient client = _FakeWebDavClient();
       final int now = DateTime.now().millisecondsSinceEpoch;
 
-      // 手机：看到第 5 集 90%。
+      // Ponsel: sedang menonton episode 5 90%.
       final WatchStore phone = WatchStore.inMemory(
         history: <WatchSnapshot>[
           _entry('a', episode: 5, progress: 90, at: now - 2000),
@@ -375,7 +375,7 @@ void main() {
       );
       await WatchSyncService(config: client.config, client: client).sync(phone);
 
-      // 桌面：打开同一集，起播瞬间写入 progress=0 的占位记录。
+      // Desktop: membuka episode yang sama, tulis progress=0 sebagai placeholder saat mulai.
       final WatchStore desktop = WatchStore.inMemory(
         history: <WatchSnapshot>[_entry('a', episode: 5, progress: 0, at: now)],
       );
@@ -385,7 +385,7 @@ void main() {
       ).sync(desktop);
       expect(desktop.history().single.progressSeconds, 90);
 
-      // 手机再同步一次，也不能被云端的 0 反噬。
+      // Sinkronisasi ponsel lagi, juga tidak bisa dibawa balik oleh 0 di cloud.
       await WatchSyncService(config: client.config, client: client).sync(phone);
       expect(phone.history().single.progressSeconds, 90);
       expect(phone.history().single.lastEpisodeNumber, 5);
@@ -428,7 +428,7 @@ void main() {
         'local',
       ]);
       expect(remote.favorites, isEmpty);
-      // 本地数据不被云端内容改写。
+      // Data lokal tidak ditimpa oleh konten cloud.
       expect(store.history().single.seriesId, 'local');
     });
 
@@ -448,14 +448,14 @@ void main() {
       expect(client.uploadCount, 1);
     });
 
-    test('另一个设备抢先写入（412）时重新合并，不覆盖它的记录', () async {
+    test('Perangkat lain menulis lebih dulu (412): merge ulang, tidak menimpa catatannya', () async {
       final _FakeWebDavClient client = _FakeWebDavClient()
         ..content = _doc(history: <WatchSnapshot>[_entry('phone', at: 200)])
             .toJsonString()
         ..etag = '"e1"'
         ..pendingConflicts = 1;
       client.onConflict = () {
-        // 抢写的那台设备又写了一条记录，云端版本随之前进。
+        // Perangkat yang menulis lagi menulis satu catatan, versi cloud ikut maju.
         final SyncDocument cloud = SyncDocument.fromJsonString(client.content!);
         client.content = _doc(
           history: <WatchSnapshot>[...cloud.history, _entry('other', at: 300)],
@@ -476,7 +476,7 @@ void main() {
         desktop.history().map((WatchSnapshot e) => e.seriesId).toSet(),
         <String>{'desktop', 'phone', 'other'},
       );
-      // 对端记录也留在云端，没有被本机覆盖掉。
+      // Catatan di sisi lain tetap di cloud, tidak ditimpa oleh perangkat ini.
       final SyncDocument cloud = SyncDocument.fromJsonString(client.content!);
       expect(
         cloud.history.map((WatchSnapshot e) => e.seriesId).toSet(),
@@ -484,7 +484,7 @@ void main() {
       );
     });
 
-    test('冲突超过重试上限时把错误交给上层', () async {
+    test('Konflik melewati batas retry menyerahkan error ke layer atas', () async {
       final _FakeWebDavClient client = _FakeWebDavClient()
         ..content = _doc(history: <WatchSnapshot>[_entry('phone', at: 200)])
             .toJsonString()
@@ -507,7 +507,7 @@ void main() {
       expect(client.uploadCount, 0);
     });
 
-    test('上传期间新写入的进度不会被打回上传前的旧值', () async {
+    test('Progres yang ditulis baru selama upload tidak akan dikembalikan ke nilai lama sebelum upload', () async {
       final _FakeWebDavClient client = _FakeWebDavClient();
       final WatchStore store = WatchStore.inMemory(
         history: <WatchSnapshot>[

@@ -4,18 +4,18 @@ import 'package:flutter/material.dart';
 import '../app_state/tv_prefs.dart';
 import '../theme/app_colors.dart';
 
-/// 全局焦点指示层。
+/// Layer indikator fokus global.
 ///
-/// 这套界面是按触屏做的：[InkWell] 确实能被方向键 / 遥控器聚焦，但它的焦点
-/// 高亮画在 Material 的 ink 层上，会被不透明的封面图、渐变背景盖住，所以
-/// 界面上看不到"Lokasi fokus saat ini"。
+/// UI ini dibuat untuk layar sentuh: [InkWell] memang bisa difokuskan tombol arah / remote, tapi fokusnya
+/// Highlight digambar di layer ink milik Material, akan tertutup gambar sampul opaque dan latar gradasi, karena itu
+/// di UI tidak terlihat "Lokasi fokus saat ini".
 ///
-/// 与其给每个可聚焦组件单独包一层描边（漏一个就少一处提示），这里在
-/// [Navigator] 之上统一绘制：监听 [FocusManager] 的焦点变化，取当前焦点
-/// 节点的 RenderBox 矩形，在其上画一圈品牌色描边。所有路由、所有组件一次覆盖。
+/// Alih-alih membungkus setiap komponen fokusable dengan outline satu per satu (satu terlewat berarti satu tempat kurang), di sini pada
+/// Digambar seragam di atas [Navigator]: mendengarkan perubahan fokus [FocusManager], ambil fokus saat ini
+/// RenderBox rect node, di atasnya digambar satu lingkaran outline warna brand. Semua route, semua komponen tercakup sekali jalan.
 ///
-/// 是否绘制由「电视遥控模式」开关（[tvControlModeNotifier]）决定：桌面
-/// 键鼠有悬停与光标，默认不画；电视 / 手动开启后才需要（issue #88）。
+/// Menggambar atau tidak ditentukan toggle "mode remote TV" ([tvControlModeNotifier]): desktop
+/// Keyboard-mouse punya hover dan kursor, default tidak digambar; TV / setelah diaktifkan manual baru dibutuhkan (issue #88).
 class FocusRingOverlay extends StatefulWidget {
   const FocusRingOverlay({
     super.key,
@@ -25,7 +25,7 @@ class FocusRingOverlay extends StatefulWidget {
 
   final Widget child;
 
-  /// 覆盖开关来源（测试注入用）。缺省读全局 [tvControlModeNotifier]。
+  /// Sumber sakelip penutup (untuk injeksi uji); jika tidak diisi, akan dibaca dari [tvControlModeNotifier] global.
   final ValueListenable<bool>? tvControlEnabled;
 
   @override
@@ -33,10 +33,10 @@ class FocusRingOverlay extends StatefulWidget {
 }
 
 class _FocusRingOverlayState extends State<FocusRingOverlay> {
-  /// 当前焦点矩形（全局坐标）。为空表示不显示。
+  /// Persegi fokus saat ini (koordinat global). Kosong berarti tidak ditampilkan.
   final ValueNotifier<Rect?> _rect = ValueNotifier<Rect?>(null);
 
-  /// 帧回调已排队标记：滚动通知一帧能来很多次，只算一次。
+  /// Frame callback sudah di-queue: notifikasi scroll bisa datang berkali-kali per frame, hanya dihitung sekali.
   bool _syncScheduled = false;
 
   ValueListenable<bool> get _tvControlEnabled =>
@@ -46,9 +46,9 @@ class _FocusRingOverlayState extends State<FocusRingOverlay> {
   void initState() {
     super.initState();
     FocusManager.instance.addListener(_sync);
-    // 触屏与键鼠的切换同样要重算：触屏不画描边。
+    // Switch antara layar sentuh dan keyboard/mouse juga harus di-recompute: layar sentuh tidak menggambar border.
     FocusManager.instance.addHighlightModeListener(_onHighlightModeChanged);
-    // 开关切换要立即生效，不用等下一次焦点变化。
+    // perubahan toggle harus langsung berlaku, tidak perlu menunggu perubahan fokus berikutnya.
     _tvControlEnabled.addListener(_sync);
   }
 
@@ -63,10 +63,10 @@ class _FocusRingOverlayState extends State<FocusRingOverlay> {
 
   void _onHighlightModeChanged(FocusHighlightMode mode) => _sync();
 
-  /// 滚动时焦点节点没变，但它的位置变了：旧坐标会一直停在原位。
+  /// Saat digulir, node fokus tidak berubah tetapi posisinya berubah: koordinat lama akan tetap di posisi semula.
   ///
-  /// 滚动通知最多排队一次坐标检查；描边可见时也观察实际渲染的帧，
-  /// 但绝不主动请求帧或启用常驻 ticker，空闲时不会额外刷新。
+  /// Notifikasi pengguliran hanya mengantri satu kali pemeriksaan koordinat; ketika outline terlihat, pantau frame yang dirender sebenarnya,
+  /// tetapi tidak secara aktif meminta frame atau mengaktifkan ticker, tidak akan refresh tambahan saat idle.
   bool _onScrollNotification(ScrollNotification notification) {
     _scheduleSync();
     return false;
@@ -86,10 +86,10 @@ class _FocusRingOverlayState extends State<FocusRingOverlay> {
     });
   }
 
-  /// 焦点控件是不是文本输入：它自己会画光标，不需要额外描边。
+  /// Apakah kontrol fokus adalah input teks: ia akan menggambar kursor sendiri, tidak peri border tambahan.
   ///
-  /// 只看 `ctx.widget` 不够——输入框的焦点节点挂在 EditableText 内部的
-  /// Focus 上，所以还要往上看祖先。
+  /// Hanya melihat `ctx.widget` tidak cukup——node fokus input terpasang di dalam EditableText
+  /// Fokus ada di atas, jadi harus lihat ancestor.
   bool _isTextInput(BuildContext ctx) {
     if (ctx.widget is EditableText) {
       return true;
@@ -109,7 +109,7 @@ class _FocusRingOverlayState extends State<FocusRingOverlay> {
     final FocusNode? node = FocusManager.instance.primaryFocus;
     Rect? next;
 
-    // 三重门控：开关打开 + 传统键鼠/遥控交互（触屏不画）+ 非文本输入。
+    // Triple gating: switch aktif + interaksi keyboard/mouse/remote (layar sentuh tidak digambar) + input bukan teks.
     final bool showRing =
         _tvControlEnabled.value &&
         FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
@@ -120,7 +120,7 @@ class _FocusRingOverlayState extends State<FocusRingOverlay> {
       if (ro is RenderBox && ro.attached && ro.hasSize && ro.size.isFinite) {
         final Offset topLeft = ro.localToGlobal(Offset.zero);
         final Rect rect = topLeft & ro.size;
-        // 整屏大小的焦点（比如铺满的容器）画出来只会是一圈贴边的框，反而干扰。
+        // Fokus ukuran layar penuh (misal container yang memenuhi) hanya akan menggambar kotak tepi, malah mengganggu.
         final Size screen = MediaQueryData.fromView(
           WidgetsBinding.instance.platformDispatcher.views.first,
         ).size;
@@ -136,9 +136,9 @@ class _FocusRingOverlayState extends State<FocusRingOverlay> {
       _rect.value = next;
     }
     if (next != null) {
-      // 只观察下一次实际渲染的帧，不请求新帧。这样窗口缩放、路由动画、
-      // Transform 等非滚动位移也能跟随，空闲时不会启动持续刷新的 ticker。
-      // 描边隐藏或销毁后停止续订；坐标不变时不触发重建。
+      // Hanya amati bingkai render berikutnya yang sebenarnya, jangan minta bingkai baru. Dengan cara ini, resize jendela, animasi routing,
+      // Transform non-scroll displacements also follow; ticker doesn't start continuous refresh when idle.
+      // Setelah outline disembunyikan atau dihancurkan, berhenti berlangganan; tidak membangun ulang jika koordinat tidak berubah.
       _scheduleSync();
     }
   }
@@ -182,15 +182,15 @@ class _FocusRingPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // 宽高比悬殊的短条（如桌面侧边栏的胶囊条目）按胶囊半径画，
-    // 否则固定小圆角矩形会跟条目本身的胶囊形打架。
+    // Batang pendek dengan rasio aspek ekstrem (misalnya item kapsul di sidebar desktop) digambar berdasarkan radius kapsul,
+    // Kalau tidak, persegi panjang dengan sudut melengkung kecil yang tetap akan bertentangan dengan bentuk kapsul item itu sendiri.
     final bool pillLike = rect.height > 0 && rect.width >= rect.height * 3;
     final double radius = pillLike ? rect.height / 2 : 10;
     final RRect rr = RRect.fromRectAndRadius(
       rect.inflate(2),
       Radius.circular(radius),
     );
-    // 先画一圈深色打底，浅色封面上也能看清。
+    // Gambar dulu lingkaran warna gelap sebagai latar belakang, agar judul terlihat jelas bahkan di cover berwarna terang.
     canvas.drawRRect(
       rr,
       Paint()

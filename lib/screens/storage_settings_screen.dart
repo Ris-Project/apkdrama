@@ -13,7 +13,7 @@ import '../widgets/page_layout.dart';
 import '../widgets/setting_tile.dart';
 import '../widgets/settings_group.dart';
 
-/// 打开「存储与缓存」页（设置页入口）。
+/// Membuka halaman "Penyimpanan & Cache" (pintu masuk halaman setelan).
 Future<void> openStorageSettings(BuildContext context) {
   return Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -22,9 +22,9 @@ Future<void> openStorageSettings(BuildContext context) {
   );
 }
 
-/// 存储与缓存：这里只放「可以随时清掉、不影响观看记录」的东西。
+/// Penyimpanan dan cache: di sini hanya menampung "bisa dibersihkan kapan saja, tidak memengaruhi riwayat tontonan".
 ///
-/// 观看记录、收藏、播放偏好属于用户数据，不放在这一页。
+/// Riwayat tontonan, koleksi, preferensi pemutar adalah data pengguna, tidak ditaruh di halaman ini.
 class StorageSettingsScreen extends StatefulWidget {
   const StorageSettingsScreen({super.key});
 

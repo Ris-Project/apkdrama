@@ -14,11 +14,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fake_clock.dart';
 import 'support/fake_platform_player.dart';
 
-/// 生产同构的「看剧」测试：MaterialApp 必须挂 [routeObserver]。
+/// Test "Nonton Drama" isomorf dengan produksi: MaterialApp wajib memasang [routeObserver].
 ///
-/// 信息流靠 RouteAware 的 didPushNext / didPopNext 做取消与恢复；原 sleep
-/// 测试的宿主没挂 observer，路由覆盖这条链路根本没被跑到，也就漏掉了
-/// 「释放时 _loading 不复位」和「开流回包后仍在后台起播」两个问题。
+/// Feed mengandalkan didPushNext / didPopNext milik RouteAware untuk batal dan pulih; sleep lama
+/// Host test tidak memasang observer, cabang route ini sama sekali tidak pernah dijalankan, akhirnya terlewat
+/// Dua masalah: "_loading tidak di-reset saat dilepas" dan "masih memulai di latar belakang setelah balikan stream tiba".
 void main() {
   late FakeClock clock;
   late List<FakePlatformPlayer> created;
@@ -73,20 +73,20 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// 此刻真正在出声的播放器。
+  /// Pemutar yang benar-benar sedang mengeluarkan suara saat ini.
   List<FakePlatformPlayer> audible() => created
       .where((FakePlatformPlayer p) => p.state.playing && !p.disposed)
       .toList(growable: false);
 
-  testWidgets('定时关闭返回后，点画面仍能重新开始（取消链不卡死加载态）', (
+  testWidgets('Setelah kembali dari timer, mengetuk gambar masih bisa mulai lagi (rantai batal tidak membuat keadaan loading macet)', (
     WidgetTester tester,
   ) async {
     await pumpFeed(tester);
-    // 只推进 0.5s：信息流还在解析，播放页盖上来时 _loading 仍是 true。
+    // Hanya maju 0.5s: feed masih dalam parsing, saat halaman pemutaran muncul _loading masih true.
     for (int i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(created, isEmpty, reason: '预览还在解析，没有播放器');
+    expect(created, isEmpty, reason: 'Preview masih me-resolve, belum ada pemutar');
 
     await tester.tap(find.text('Lihat Semua Episode'));
     await tester.pump();
@@ -94,7 +94,7 @@ void main() {
     await settle(tester);
     expect(find.byType(PlayerScreen), findsOneWidget);
 
-    // 定时关闭：到点退页，信息流保持安静。
+    // penutupan otomatis: keluar dari halaman pada waktunya, feed tetap diam.
     await tester.tapAt(tester.getCenter(find.byType(PlayerScreen)));
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(find.byTooltip('Timer Mati Otomatis'));
@@ -106,41 +106,41 @@ void main() {
     await tester.pump(SleepTimer.tickInterval);
     await tester.pumpAndSettle();
     expect(find.byType(PlayerScreen), findsNothing);
-    expect(audible(), isEmpty, reason: '定时关闭后信息流不能自己接着出声');
+    expect(audible(), isEmpty, reason: 'Setelah timer, feed tidak boleh bersuara sendiri');
 
-    // 用户点画面：必须能重新起播。_loading 没在释放时复位就永远点不动。
+    // Pengguna mengetuk layar: harus dapat memulai pemutaran kembali. Jika _loading tidak di-reset saat dilepaskan, tidak akan bisa diketik.
     created.clear();
     await tester.tap(find.byType(WatchFeedScreen));
     await settle(tester);
-    expect(audible(), isNotEmpty, reason: '返回后点画面应能重新播放');
+    expect(audible(), isNotEmpty, reason: 'Setelah kembali mengetuk gambar harus bisa memutar ulang');
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('开流回包时应用已在后台：不会在后台自己起播', (WidgetTester tester) async {
+  testWidgets('Balikan mulai stream tiba saat app sudah di background: tidak memulai sendiri di background', (WidgetTester tester) async {
     await pumpFeed(tester);
     for (int i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(created, isEmpty, reason: '预览还在解析');
+    expect(created, isEmpty, reason: 'Preview masih me-resolve');
 
-    // inactive：paused 会停掉帧调度，开流会卡在 endOfFrame 上测不到真实路径。
-    // inactive 同样是「不在前台」，产物不应起播。
+    // inactive: paused akan menghentikan penjadwalan frame, membuka stream akan terjebak di endOfFrame dan tidak bisa mengukur path sebenarnya.
+    // inactive juga berarti 'tidak di foreground', produk tidak boleh memulai pemutaran.
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     addTearDown(() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     });
 
-    // 解析 + 开流在「不在前台」期间完成：不能自己 play。
+    // Parsing + streaming selesai saat "tidak di depan": tidak bisa play sendiri.
     await settle(tester);
-    expect(created, isNotEmpty, reason: '播放器确实是在离开前台期间建出来的');
-    expect(audible(), isEmpty, reason: '不在前台不能自动出声');
+    expect(created, isNotEmpty, reason: 'Pemutar memang dibangun selama periode meninggalkan foreground');
+    expect(audible(), isEmpty, reason: 'Tidak di foreground tidak boleh bersuara otomatis');
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('退到后台再回前台：已就绪的预览自动恢复播放', (WidgetTester tester) async {
+  testWidgets('Ke background lalu kembali: preview yang sudah siap otomatis memulihkan pemutaran', (WidgetTester tester) async {
     await pumpFeed(tester);
     await settle(tester);
-    expect(audible(), hasLength(1), reason: '预览已就绪并在播');
+    expect(audible(), hasLength(1), reason: 'Preview sudah siap dan sedang memutar');
     final FakePlatformPlayer preview = audible().single;
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -148,47 +148,47 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     });
     await tester.pump();
-    expect(preview.state.playing, isFalse, reason: '退到后台必须立即停播');
+    expect(preview.state.playing, isFalse, reason: 'Ke background wajib langsung berhenti');
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await settle(tester);
-    expect(preview.state.playing, isTrue, reason: '回前台后应恢复播放');
-    expect(audible(), hasLength(1), reason: '恢复不能额外开一路');
+    expect(preview.state.playing, isTrue, reason: 'Setelah kembali ke foreground harus memulihkan pemutaran');
+    expect(audible(), hasLength(1), reason: 'Pemulihan tidak boleh membuka jalur ekstra');
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('解析中退到后台，回前台后只建一路并正常起播', (
+  testWidgets('Keluar background saat resolve, kembali ke foreground hanya membangun satu jalur dan mulai normal', (
     WidgetTester tester,
   ) async {
     await pumpFeed(tester);
     for (int i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(created, isEmpty, reason: '预览还在解析');
+    expect(created, isEmpty, reason: 'Preview masih me-resolve');
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     addTearDown(() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     });
     await settle(tester);
-    expect(created, hasLength(1), reason: '不在前台时只建当前这一路，不预加载');
+    expect(created, hasLength(1), reason: 'Tidak di foreground hanya membangun jalur saat ini, tanpa pra-muat');
     expect(audible(), isEmpty);
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await settle(tester);
-    expect(audible(), hasLength(1), reason: '回前台后应正常起播');
-    expect(created, hasLength(2), reason: '恢复只补预加载，不能重复开当前这一路');
+    expect(audible(), hasLength(1), reason: 'Setelah kembali ke foreground harus mulai memutar normal');
+    expect(created, hasLength(2), reason: 'Pemulihan hanya melengkapi pra-muat, tidak boleh memulai ulang jalur saat ini');
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('用户手动暂停后回前台不会自己恢复', (WidgetTester tester) async {
+  testWidgets('Setelah pengguna pause manual, kembali ke foreground tidak memulihkan sendiri', (WidgetTester tester) async {
     await pumpFeed(tester);
     await settle(tester);
     final FakePlatformPlayer preview = audible().single;
 
-    // 点画面暂停（用户明确停下来的）。
+    // Tekan layar untuk jeda (pengguna berhenti secara sengaja).
     await tester.tap(find.byType(WatchFeedScreen));
     await settle(tester);
-    expect(preview.state.playing, isFalse, reason: '用户已手动暂停');
+    expect(preview.state.playing, isFalse, reason: 'Pengguna sudah pause manual');
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     addTearDown(() {
@@ -197,15 +197,15 @@ void main() {
     await tester.pump();
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await settle(tester);
-    expect(preview.state.playing, isFalse, reason: '回前台不能覆盖用户的手动暂停');
+    expect(preview.state.playing, isFalse, reason: 'Kembali ke foreground tidak boleh menimpa pause manual pengguna');
     expect(audible(), isEmpty);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('非当前 Tab 回前台不会自己起播', (WidgetTester tester) async {
+  testWidgets('Tab lain kembali ke foreground tidak memulai sendiri', (WidgetTester tester) async {
     await pumpFeed(tester, active: false);
     await settle(tester);
-    expect(created, isEmpty, reason: 'Tab 不在前台时不解析');
+    expect(created, isEmpty, reason: 'Tab tidak di foreground tidak me-resolve');
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     addTearDown(() {
@@ -213,11 +213,11 @@ void main() {
     });
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await settle(tester);
-    expect(created, isEmpty, reason: 'Tab 不在前台，回前台也不能起播');
+    expect(created, isEmpty, reason: 'Tab tidak di foreground, kembali ke foreground pun tidak boleh memulai pemutaran');
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('播放页盖住时回前台不会给信息流重新开流', (WidgetTester tester) async {
+  testWidgets('Saat halaman putar menutupi, kembali ke foreground tidak memulai ulang stream feed', (WidgetTester tester) async {
     await pumpFeed(tester);
     await settle(tester);
     expect(audible(), hasLength(1));
@@ -232,7 +232,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(audible(), isEmpty, reason: '被盖住时释放播放器');
+    expect(audible(), isEmpty, reason: 'Saat tertutup melepas pemutar');
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     addTearDown(() {
@@ -240,16 +240,16 @@ void main() {
     });
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await settle(tester);
-    expect(created.length, before, reason: '被盖住时回前台不能重新开流');
+    expect(created.length, before, reason: 'Saat tertutup, kembali ke foreground tidak boleh memulai stream ulang');
     expect(audible(), isEmpty);
 
     navigator.pop();
     await settle(tester);
-    expect(audible(), hasLength(1), reason: '退掉盖住的路由后恢复预览');
+    expect(audible(), hasLength(1), reason: 'Setelah route penutup ditarik, preview pulih');
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('定时关闭返回后，父级重建（AppShell 焦点监听）不会自动重开预览', (
+  testWidgets('Setelah kembali dari timer, rebuild parent (listener fokus AppShell) tidak otomatis membuka ulang preview', (
     WidgetTester tester,
   ) async {
     await pumpFeed(tester);
@@ -262,7 +262,7 @@ void main() {
     await settle(tester);
     expect(find.byType(PlayerScreen), findsOneWidget);
 
-    // 定时关闭：到点退页，信息流保持安静。
+    // penutupan otomatis: keluar dari halaman pada waktunya, feed tetap diam.
     await tester.tapAt(tester.getCenter(find.byType(PlayerScreen)));
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(find.byTooltip('Timer Mati Otomatis'));
@@ -274,12 +274,12 @@ void main() {
     await tester.pump(SleepTimer.tickInterval);
     await tester.pumpAndSettle();
     expect(find.byType(PlayerScreen), findsNothing);
-    expect(audible(), isEmpty, reason: '定时关闭后信息流不能自己接着出声');
+    expect(audible(), isEmpty, reason: 'Setelah timer, feed tidak boleh bersuara sendiri');
     final int afterClose = created.length;
 
-    // AppShell 的 highlight-mode listener 会 setState 重建整棵子树；宿主
-    // 用同样的监听器重建，active 保持不变——这正是「返回后画面不恢复、
-    // 但一重建就自己开流」的那条路径。
+    // highlight-mode listener dari AppShell akan setState membangun ulang seluruh subtree; host
+    // Rebuild dengan listener yang sama, active tetap tidak berubah - ini persis seperti "setelah kembali, layar tidak pulih,
+    // Tapi jalan itu adalah "tapi segera membuka stream" setelah dibangun ulang.
     FocusManager.instance.highlightStrategy =
         FocusHighlightStrategy.alwaysTraditional;
     addTearDown(() {
@@ -287,10 +287,10 @@ void main() {
           FocusHighlightStrategy.automatic;
     });
     await settle(tester);
-    expect(created.length, afterClose, reason: '重建不能重新建播放器');
-    expect(audible(), isEmpty, reason: '重建不能自动重开预览');
+    expect(created.length, afterClose, reason: 'Rebuild tidak boleh membangun ulang pemutar');
+    expect(audible(), isEmpty, reason: 'Rebuild tidak boleh otomatis membuka ulang preview');
 
-    // 定时关闭的静默也不能被「退后台再回前台」解除。
+    // penutupan otomatis juga tidak bisa dihentikan dengan"kembali ke foreground setelah ke background".
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     addTearDown(() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
@@ -298,17 +298,17 @@ void main() {
     await tester.pump();
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await settle(tester);
-    expect(created.length, afterClose, reason: '回前台不能重新建播放器');
-    expect(audible(), isEmpty, reason: '回前台不能解除定时关闭的静默');
+    expect(created.length, afterClose, reason: 'Kembali ke foreground tidak boleh membangun ulang pemutar');
+    expect(audible(), isEmpty, reason: 'Kembali ke foreground tidak boleh membuka kembali senyapnya timer');
 
-    // 用户主动点画面仍要能恢复。
+    // Pengguna masih harus dapat memulihkan saat secara aktif mengetuk layar.
     await tester.tap(find.byType(WatchFeedScreen));
     await settle(tester);
-    expect(audible(), hasLength(1), reason: '用户点画面应能恢复播放');
+    expect(audible(), hasLength(1), reason: 'Pengguna mengetuk gambar harus bisa memulihkan pemutaran');
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('定时关闭后翻页解除静默，之后的回前台仍能恢复', (
+  testWidgets('Setelah timer, mengganti halaman membuka kembali suara, kembali ke foreground setelahnya tetap bisa memulihkan', (
     WidgetTester tester,
   ) async {
     await pumpFeed(tester);
@@ -332,11 +332,11 @@ void main() {
     expect(find.byType(PlayerScreen), findsNothing);
     expect(audible(), isEmpty);
 
-    // 用户翻到下一部：明确意图，静默解除（否则这个标记会一直留到后面，
-    // 把之后的回前台恢复、失败重试都挡掉）。
+    // Pengguna beralih ke drama berikutnya: dengan niat yang jelas, lepaskan secara diam (atau tanda ini akan tetap ada sampai nanti,
+    // (memblokir pemulihan ke depan dan retry gagal berikutnya).
     await tester.fling(find.byType(PageView), const Offset(0, -720), 1800);
     await settle(tester);
-    expect(audible(), hasLength(1), reason: '翻页后新的一部应开始播放');
+    expect(audible(), hasLength(1), reason: 'Setelah ganti halaman drama baru harus mulai diputar');
     final int afterSwipe = created.length;
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -346,8 +346,8 @@ void main() {
     await tester.pump();
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await settle(tester);
-    expect(audible(), hasLength(1), reason: '残留的定时关闭静默不能挡住回前台恢复');
-    expect(created.length, afterSwipe, reason: '恢复不应重复开流');
+    expect(audible(), hasLength(1), reason: 'Senyap timer yang tersisa tidak boleh menghalangi pemulihan saat kembali ke foreground');
+    expect(created.length, afterSwipe, reason: 'Pemulihan tidak boleh mulai stream dua kali');
     expect(tester.takeException(), isNull);
   });
 
@@ -356,7 +356,7 @@ void main() {
     (WidgetTester tester) async {
       await pumpFeed(tester);
       await settle(tester);
-      expect(audible(), hasLength(1), reason: '预览已就绪并在播');
+      expect(audible(), hasLength(1), reason: 'Preview sudah siap dan sedang memutar');
       final FakePlatformPlayer preview = audible().single;
 
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
@@ -364,22 +364,22 @@ void main() {
         tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       });
       await tester.pump();
-      expect(preview.state.playing, isTrue, reason: 'macOS 失焦不应暂停播放');
+      expect(preview.state.playing, isTrue, reason: 'macOS kehilangan fokus tidak seharusnya pause pemutaran');
 
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
       await tester.pump();
-      expect(preview.state.playing, isTrue, reason: 'macOS 切到后台不应暂停播放');
+      expect(preview.state.playing, isTrue, reason: 'macOS ke background tidak seharusnya pause pemutaran');
       expect(tester.takeException(), isNull);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.macOS),
   );
 }
 
-/// 模拟 AppShell：它在焦点输入模式变化时 `setState` 重建整棵子树
+/// Mensimulasikan AppShell: ia melakukan `setState` membangun ulang seluruh subtree saat mode input fokus berubah
 /// （`addHighlightModeListener` → `_onHighlightModeChanged`）。
 ///
-/// 这里保持 `active` 不变，只重建父级，等价于生产里返回播放页后
-/// AppShell 因输入模式切换而重建 `IndexedStack` 的那一帧。
+/// Di sini `active` tetap tidak berubah, hanya membangun ulang parent, ekuivalen dengan produksi setelah kembali ke halaman putar
+/// Frame di mana AppShell membangun ulang `IndexedStack` karena berganti mode input.
 class _FeedHost extends StatefulWidget {
   const _FeedHost({
     super.key,

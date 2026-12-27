@@ -9,12 +9,12 @@ import '../../models/series_detail.dart';
 import '../mock_data.dart';
 import 'repositories.dart';
 
-/// mock 演示数据实现：离线兜底与测试用。
+/// Implementasi data demo mock: fallback offline dan untuk test.
 class MockCatalogRepository implements CatalogRepository {
-  /// 演示分页的每页条数：让 12 部演示数据正好分成两页，
-  /// 首页与「换一换」都能观察到内容变化。
+  /// Jumlah item per halaman untuk demonstrasi pagination: agar 12 data demonstrasi tepat terbagi menjadi dua halaman,
+  /// Beranda dan 'Ganti' dapat mengamati perubahan konten.
   static const int _discoverPageSize = 6;
-  /// 筛选结果演示分页每页条数：与 discover 同大小时 12 部正好两页。
+  /// Demo hasil filter dengan paginasi: jumlah item per halaman saat ukuran sama dengan discover adalah 12 item, persis dua halaman.
   static const int _filterPageSize = 6;
 
   @override
@@ -33,7 +33,7 @@ class MockCatalogRepository implements CatalogRepository {
     final List<Drama> all = channelLabel == 'Rekomendasi'
         ? mockDramas
         : mockDramas.where((Drama d) => d.kind == kindOf).toList();
-    // 游标就是下一页的起始下标；演示数据按固定页大小切分。
+    // Kursor adalah indeks awal halaman berikutnya; data demo dibagi dengan ukuran halaman tetap.
     final int start = int.tryParse(cursor) ?? 0;
     if (start >= all.length) {
       return const DramaPage(items: <Drama>[]);
@@ -54,7 +54,7 @@ class MockCatalogRepository implements CatalogRepository {
     int pageSize = 20,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 300));
-    // 演示模式一次性返回全部结果，游标留空表示没有更多页。
+    // Mode demo mengembalikan semua hasil sekaligus, kursor kosong berarti tidak ada halaman lagi.
     final List<Drama> all =
         mockDramas.where((Drama d) => d.title.contains(query)).toList();
     return SearchPage(items: all, cursor: '', hasMore: false);
@@ -147,14 +147,14 @@ class MockCatalogRepository implements CatalogRepository {
   }
 }
 
-/// mock 榜单：内容 → 榜单的两级目录 + 条目。
+/// Papan peringkat mock: direktori dua tingkat konten → papan + entri.
 ///
-/// 「全部」与「真人剧」都有同名的热播榜 / 新剧榜（线上就是这样），「演员」
-/// 没有二级榜单——这正是顶部 Tab 重复与演员榜不可达的复现数据。无参调用
-/// 仍返回热播榜 / 新剧榜 / 完结榜，保持旧测试与旧界面可用。
+/// "Semua" dan "Drama" sama-sama punya papan Tren / Drama Baru bernama sama (online memang begitu), "Aktor"
+/// Tidak ada papan level dua — justru ini data reproduksi duplikasi Tab atas dan papan aktor tak terjangkau. Pemanggilan tanpa argumen
+/// Tetap mengembalikan papan Tren / Drama Baru / Selesai, mempertahankan test lama dan UI lama tetap bisa dipakai.
 class MockRankRepository implements RankRepository {
-  /// 平铺的目录：contentId 相同即为同一个内容，boardId 为空表示该内容
-  /// 没有二级榜单（演员）。
+  /// Direktori yang di-tile: contentId sama berarti konten yang sama, boardId kosong berarti konten tersebut
+  /// Tidak ada papan peringkat tingkat dua (aktor).
   static const List<RankTab> _directory = <RankTab>[
     RankTab(label: 'Peringkat Terpopuler', contentLabel: 'Semua', contentId: 'all', boardId: 'all_hot'),
     RankTab(label: 'Peringkat Drama Baru', contentLabel: 'Semua', contentId: 'all', boardId: 'all_new'),
@@ -164,9 +164,9 @@ class MockRankRepository implements RankRepository {
     RankTab(label: 'Aktor', contentLabel: 'Aktor', contentId: 'actor'),
   ];
 
-  /// 演员样本：没有对应短剧（drama 为 null），头像留空——演示与测试环境
-  /// 不拉网络图，UI 用人物图标占位。第三条故意不带 actorId，用来覆盖
-  /// 「老数据只给名字」的情况。
+  /// Contoh aktor: tidak ada drama pendek yang sesuai (drama adalah null), foto profil kosong——untuk lingkungan demonstrasi dan pengujian
+  /// Jangan ambil gambar dari jaringan, UI menggunakan ikon karakter sebagai placeholder. Ketiga sengaja tidak ada actorId, digunakan untuk menutupi
+  /// Kasus "hanya nama data lama".
   static const List<RankEntry> _actorEntries = <RankEntry>[
     RankEntry(
       rank: 1,
@@ -196,14 +196,14 @@ class MockRankRepository implements RankRepository {
   @override
   Future<RankPage> rankPage({String? contentId, String? boardId}) async {
     await Future<void>.delayed(const Duration(milliseconds: 300));
-    // 空 contentId 等价于默认内容「全部」。
+    // contentId kosong setara dengan konten default 'Semua'.
     final String content = (contentId ?? '').isEmpty ? 'all' : contentId!;
     final String? board = (boardId ?? '').isEmpty ? null : boardId;
     final List<RankTab> boards = _directory
         .where((RankTab tab) => tab.contentId == content && tab.boardId.isNotEmpty)
         .toList(growable: false);
-    // 没指定榜单时取本地 Mock 目录里该内容的首项；线上默认榜由服务端决定，
-    // 不保证是首项。
+    // Ketika tidak ada papan peringkat yang ditentukan, ambil item pertama dari konten di direktori Mock lokal; papan peringkat default online ditentukan oleh server,
+    // Tidak menjamin menjadi item pertama.
     final String active = board ?? (boards.isEmpty ? '' : boards.first.boardId);
     return RankPage(
       tabs: <RankTab>[
@@ -223,7 +223,7 @@ class MockRankRepository implements RankRepository {
     );
   }
 
-  /// 不同榜单给不同顺序，切榜能直接看出数据变了。
+  /// Berikan urutan berbeda untuk berbagai papan peringkat, perubahan data dapat terlihat langsung saat berpindah papan.
   List<RankEntry> _entriesFor(String content, String boardId) {
     final List<Drama> pool = <Drama>[
       for (final Drama drama in mockDramas)
@@ -251,7 +251,7 @@ class MockRankRepository implements RankRepository {
 }
 
 class MockPlaybackRepository implements PlaybackRepository {
-  /// 公共测试流（Big Buck Bunny HLS），用于离线验证播放器链路。
+  /// Stream tes umum (Big Buck Bunny HLS), digunakan untuk verifikasi offline jalur pemutar.
   static const String _testHls =
       'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';
 
@@ -276,11 +276,11 @@ class MockPlaybackRepository implements PlaybackRepository {
     });
   }
 
-  /// Mock 每次都返回固定测试流，没有缓存可作废。
+  /// Mock selalu mengembalikan stream uji tetap, tidak ada cache yang bisa dibuat tidak berlaku.
   @override
   void invalidate(String episodeId) {}
 
-  /// 固定测试流不存在编码问题，恢复路径与普通解析一致。
+  /// Aliran uji tetap tidak memiliki masalah encoding, path pemulihan konsisten dengan parsing biasa.
   @override
   Future<PlaybackBundle> resolveForPlayback(String episodeId) =>
       resolve(episodeId);

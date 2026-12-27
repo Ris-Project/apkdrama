@@ -9,17 +9,17 @@ import 'device_profile.dart';
 import 'update_integrity.dart';
 import 'update_manifest.dart';
 
-/// GitHub Release 检查更新。
+/// Cek pembaruan lewat GitHub Release.
 ///
-/// Release 仓库（公开）：Ris-Project/apkdrama——存放各平台安装包
-/// （Android APK / Windows zip 等）与更新说明（Bahasa Indonesia），
-/// 代码在本仓库。仓库尚无 release 时 API 返回 404，视为无更新。
+/// Repo Release (publik): Ris-Project/apkdrama — menyimpan paket instalasi semua platform
+/// (Android APK / Windows zip dll) dan catatan pembaruan (Bahasa Indonesia),
+/// Kode ada di repo ini. Saat repo belum punya release, API mengembalikan 404, dianggap tidak ada pembaruan.
 class UpdateService {
   const UpdateService._();
 
-  /// Linux 已接入应用内更新（下载 `linux-x64.tar.gz`，由随包的
-  /// `data/update.sh` 替换安装目录），不再像早期那样整体禁用；四个平台都
-  /// 走同一套检查。
+  /// Linux sudah memiliki pembaruan dalam aplikasi (unduh `linux-x64.tar.gz`, yang
+  /// `data/update.sh` mengganti direktori instalasi), tidak lagi seperti sebelumnya yang dinonaktifkan sepenuhnya; keempat platform
+  /// Jalankan set yang sama pemeriksaannya.
   static bool get isSupported => true;
 
   static const String _owner = 'Ris-Project';
@@ -29,14 +29,14 @@ class UpdateService {
   static const String _releasesUrl =
       'https://api.github.com/repos/$_owner/$_repo/releases?per_page=20';
 
-  /// GitHub 匿名 API 限流：每小时每 IP 只有 60 次。启动、手动点击、
-  /// 反复重试都会各自消耗一次，共享出口（公司/运营商 NAT/代理）很容易打满，
-  /// 满额后一律 403。所以结果缓存 [_cacheWindow] 分钟，窗口内直接用缓存，
-  /// 不再发请求。
+  /// Rate limit GitHub anonymous API: hanya 60 per jam per IP. Startup, klik manual, 
+  /// Setiap retry akan mengkonsumsi satu kesempatan, dan shared exit (perusahaan/NAT/operator/proxy) mudah penuh.
+  /// Setelah mencapai batas, selalu 403. Jadi hasil di-cache [_cacheWindow] menit, gunakan cache langsung dalam jendela,
+  /// Tidak mengirimkan permintaan lagi.
   static const Duration _cacheWindow = Duration(minutes: 10);
 
-  /// 官方 API 与镜像清单的请求上限：失败要尽快落到兜底路径，不能让
-  /// 启动检查长时间挂着。
+  /// Batas permintaan untuk API resmi dan daftar mirror: kegagalan harus segera kembali ke jalur fallback, tidak boleh membiarkan
+  /// Periksa pemulaiian yang terlalu lama.
   static const Duration _apiTimeout = Duration(seconds: 8);
   static const Duration _manifestTimeout = Duration(seconds: 8);
   static const int _maxManifestBytes = 512 * 1024;
@@ -49,12 +49,12 @@ class UpdateService {
   static const String _cIsPrerelease = 'update.isPrerelease';
   static const String _cSha256 = 'update.sha256';
 
-  /// 缓存键按通道隔离：稳定通道保持原键名（兼容旧数据），预发布通道
-  /// 统一加 `.prerelease` 后缀，两通道互不串味。
+  /// Kunci cache diisolasi per kanal: kanal stabil mempertahankan nama kunci asli (kompatibel dengan data lama), kanal pra-rilis
+  /// Satukan dengan suffix `.prerelease`, kedua channel tidak saling mempengaruhi.
   static String _cacheKey(String base, UpdateChannel channel) =>
       channel == UpdateChannel.prerelease ? '$base.prerelease' : base;
 
-  /// 全部更新检查缓存键（两通道），是清理逻辑的唯一真相源。
+  /// Memeriksa semua kunci cache untuk pembaruan (dua saluran), ini adalah satu-satunya sumber kebenaran untuk logika pembersihan.
   static const List<String> _cacheBases = <String>[
     _cCheckedAt,
     _cVersion,
@@ -65,8 +65,8 @@ class UpdateService {
     _cSha256,
   ];
 
-  /// 清除两个通道的更新检查缓存（不含通道偏好本身与镜像测速缓存）。
-  /// 切换更新通道时调用，让下一次检查立即按新通道生效，不等 10 分钟窗口。
+  /// Hapus cache pemeriksaan pembaruan untuk kedua channel (tidak termasuk preferensi channel itu sendiri dan cache kecepatan mirror).
+  /// Dipanggil saat mengganti saluran pembaruan, agar pemeriksaan berikutnya segera menggunakan saluran baru tanpa menungu jendela 10 menit.
   static Future<void> clearCache() async {
     try {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -75,51 +75,51 @@ class UpdateService {
         await prefs.remove('$base.prerelease');
       }
     } catch (_) {
-      // 清不掉只是沿用旧缓存，不阻塞切换。
+      // Tidak bisa dihapus hanya berarti masih menggunakan cache lama, tidak memblok switch.
     }
   }
 
-  /// 检查最新版本。
+  /// Periksa versi terbaru.
   ///
-  /// 返回 [UpdateInfo] 表示有新版本可更新；返回 null 表示已是最新
-  /// （含仓库暂无 release）；仓库不可达等网络错误原样抛出 [UpdateException]，
-  /// 由调用方决定提示文案。
+  /// Mengembalikan [UpdateInfo] jika ada versi baru untuk diperbarui; mengembalikan null jika sudah versi terbaru
+  /// (Termasuk repositori yang belum memiliki release); kesalahan jaringan seperti repositori tidak dapat diakses dilemparkan [UpdateException] apa adanya,
+  /// Pesan teks petunjuk ditentukan oleh pemanggil.
   ///
-  /// [channel] 为预发布通道时改查 `/releases` 列表（含 prerelease 与正式
-  /// 版混排，挑纯数字版本号最大者），列表 API 不可达时回落稳定清单路径，
-  /// 保证预发布用户在网络受限时也能至少收到稳定版提示。
+  /// [channel] saat channel pra-rilis, ubah pencarian ke daftar `/releases` (termasuk pra-rilis dan rilis resmi
+  /// Versi dicampur, pilih nomor versi murni angka terbesar), ketika API daftar tidak dapat diakses kembali ke jalur daftar stabil,
+  /// Memastikan pengguna pra-rilis tetap menerima notifikasi versi stabil meski terbatas jaringannya.
   ///
-  /// [useCache] 为 true 时，[_cacheWindow] 内重复检查直接用上次结果，
-  /// 避免把匿名 API 配额浪费在连点上。
+  /// [useCache] saat true, di [_cacheWindow] pemeriksaan berulang langsung menggunakan hasil sebelumnya,
+  /// Hindari membuang kuota API anonim pada koneksi yang gagal.
   static Future<UpdateInfo?> check(
     String currentVersion, {
     bool useCache = true,
     UpdateChannel channel = UpdateChannel.stable,
 
-    /// 测试注入用；默认官方 latest API（稳定通道）。
+    /// Untuk injeksi tes; default API resmi terbaru (saluran stabil).
     String? apiUrl,
 
-    /// 测试注入用；预发布通道的 `/releases` 列表地址。
+    /// Untuk injeksi tes; alamat daftar `/releases` untuk saluran pra-rilis.
     String? releasesUrl,
 
-    /// 测试注入用；默认 [UpdateManifest.urls]。
+    /// Untuk injeksi tes; default [UpdateManifest.urls].
     List<String>? manifestUrls,
 
-    /// 测试注入用；默认按 dart:io 的当前平台判定。测试进程恒为宿主机
-    /// 平台，只有靠它才能覆盖 Linux / macOS 的资产筛选。
+    /// Untuk injeksi tes; default ditentukan oleh platform saat ini menggunakan dart:io. Proses tes selalu di host
+    /// Platform, hanya dengan ini aset pemfilteran untuk Linux/macOS bisa tercover.
     @visibleForTesting UpdateTarget? targetOverride,
 
-    /// 测试注入用；Android 按设备 ABI 选包的架构 token。默认查设备
-    /// 通道，查不到（非 Android、无通道）走 arm64 历史行为。
+    /// Untuk injeksi tes; token arsitektur paket yang dipilih berdasarkan ABI perangkat Android. Defaultnya periksa perangkat
+    /// Saluran, jika tidak ditemukan (bukan Android, tidak ada saluran) gunakan perilaku historis arm64.
     @visibleForTesting String? androidAbiTokenOverride,
   }) async {
     if (!isSupported) {
       return null;
     }
     final UpdateTarget target = targetOverride ?? _currentTarget();
-    // Android 按设备 ABI 选包：取一次后透传三条路径。探测失败（无
-    // binding 的纯单测、老安装包无此通道等）只回落 arm64 默认行为，
-    // 绝不能拖垮更新检查本身。
+    // Android memilih paket berdasarkan ABI perangkat: ambil sekali lalu lewatkan tiga path. Deteksi gagal (tidak ada
+    //binding murni pengujian satuan, paket lama tanpa saluran ini, dll) hanya kembali ke perilaku default arm64,
+    // Jangan pernah memperlambat pemeriksaan pembaruan itu sendiri.
     String? androidAbiToken = androidAbiTokenOverride;
     if (androidAbiToken == null && target == UpdateTarget.android) {
       try {
@@ -142,9 +142,9 @@ class UpdateService {
       }
     }
 
-    // 稳定通道：官方 latest API 优先，失败改读国内镜像上的 updates.json。
-    // 预发布通道：`/releases` 列表优先，失败同样回落清单（清单只承载
-    // 已转正的稳定版，不会把预发布版本误推出去）。
+    // Saluran stabil: API resmi 'latest' diutamakan, jika gagal baca updates.json dari mirror domestik.
+    // Saluran pra-rilis: daftar `/releases` diutamakan, kegagalan kembali ke daftar (daftar hanya menampung
+    // Versi stabil yang sudah dirilis resmi tidak akan secara tidak sengaja mempromosikan versi pre-release).
     final String primaryUrl = channel == UpdateChannel.prerelease
         ? (releasesUrl ?? _releasesUrl)
         : (apiUrl ?? _latestUrl);
@@ -166,9 +166,9 @@ class UpdateService {
             );
       return info;
     } catch (error) {
-      // 官方 API / 预发布列表失败：统一回落国内镜像清单。
-      // UpdateException 保留原文案（限流等已翻译成人话），其它异常翻成
-      // 通用网络文案；两段过去各写一遍回落，改策略时容易漏掉其中一处。
+      // Gagal pada API / daftar pra-rilis resmi: kembali ke daftar mirror domestik.
+      // UpdateException keeps original text (rate limiting etc. already translated), other exceptions translated to
+      // Teks jaringan umum; dua bagian sebelumnya ditulis ulang untuk fallback, mudah terlewatkan saat mengubah strategi.
       final (bool reached, UpdateInfo? info) = await _checkViaManifest(
         currentVersion,
         channel: channel,
@@ -186,8 +186,8 @@ class UpdateService {
     }
   }
 
-  /// 当前平台对应的更新目标。资产筛选一律以它为准，而不是各处直接问
-  /// `Platform`——测试要靠 [check] 的 `targetOverride` 覆盖这一支。
+  /// Target pembaruan untuk platform saat ini. Pemfilteran aset selalu mengacu pada ini, bukan dengan menanyakan langsung di berbagai tempat
+  /// `Platform`——pengujian bergantung pada `targetOverride` dari [check] untuk menimpa cabang ini.
   static UpdateTarget _currentTarget() {
     return UpdateTarget.current(
       isWindows: Platform.isWindows,
@@ -197,7 +197,7 @@ class UpdateService {
     );
   }
 
-  /// 官方 GitHub API 检查。404 视为仓库暂无 release，直接返回 null。
+  /// Pemeriksaan API GitHub resmi. 404 dianggap sebagai repositori belum memiliki release, langsung kembalikan null.
   static Future<UpdateInfo?> _checkViaApi(
     String currentVersion,
     String apiUrl,
@@ -218,12 +218,12 @@ class UpdateService {
       final HttpClientResponse response = await request.close().timeout(
         _apiTimeout,
       );
-      // 404：仓库还没有任何 release——正常路径，不算错误。
+      // 404: repository belum memiliki release apa pun — jalur normal, bukan error.
       if (response.statusCode == HttpStatus.notFound) {
         return null;
       }
       if (response.statusCode == HttpStatus.forbidden) {
-        // 限流是 403 的主因：把剩余等待时间翻译成人话，而不是「服务返回 403」。
+        // Rate limiting adalah penyebab utama 403: terjemahkan sisa waktu tunggu ke bahasa manusia, bukan 'server mengembalikan 403'.
         throw UpdateException(_rateLimitMessage(response));
       }
       if (response.statusCode != HttpStatus.ok) {
@@ -261,13 +261,13 @@ class UpdateService {
     }
   }
 
-  /// 预发布通道：查 `/releases` 列表，挑纯数字版本号最大的条目。
+  /// Channel pra-rilis: periksa daftar di `/releases`, pilih entri dengan nomor versi murni angka terbesar.
   ///
-  /// 列表按创建时间倒序、prerelease 与正式版混排（转正不换版本号，正式
-  /// 版就是曾发布过的那个预发布），所以按版本号比较而不是按列表顺序或
-  /// prerelease 标记挑选；tag 非纯数字（如历史手工 tag）的条目跳过。
-  /// 列表 20 条全量扫描，不做「命中当前版本提前终止」——列表按时间序，
-  /// 版本不保证单调，提前终止有漏检风险。
+  /// Daftar diurut menurut waktu pembuatan terbalik, prerelease dan rilis resmi bercampur (saat menjadi rilis resi, nomor versi tidak diubah, rilis
+  /// Versi adalah pra-rilis yang pernah diterbitkan), jadi bandingkan nomor versi bukan urutan daftar atau
+  /// prerelease tag selection; entries with non-pure-numeric tags (like historical manual tags) are skipped.
+  /// Pindai 20 item daftar secara lengkap, tidak berhenti lebih awal jika versi saat ini ditemukan — daftar diurut berdasarkan waktu,
+  /// Versi tidak menjamin monoton, berhenti lebih dini berisiko melewatkan deteksi.
   static Future<UpdateInfo?> _checkViaReleasesList(
     String currentVersion,
     String apiUrl,
@@ -303,7 +303,7 @@ class UpdateService {
         throw const UpdateException('Format data server tidak wajar');
       }
 
-      // 纯数字版本号（tag 去 v 前缀）才参与比较。
+      // Hanya nomor versi murni angka (tag hapus prefix v) yang ikut dibandingkan.
       final RegExp versionPattern = RegExp(r'^\d+(?:\.\d+)*$');
       Map<String, dynamic>? best;
       String? bestVersion;
@@ -325,8 +325,8 @@ class UpdateService {
         }
       }
       if (best == null || bestVersion == null) {
-        // 列表为空或没有可比较条目：抛错让 check() 走稳定清单兜底，
-        // 与「API 不可达时回落清单」保持同一语义。
+        // list kosong atau tidak ada item yang bisa dibandingkan: lempar error untuk check() gunakan fallback stable,
+        // gunakan semantics yang sama dengan 'fallback daftar saat API tidak terjangkau'.
         throw const UpdateException('Tidak ada versi yang bisa dibandingkan di daftar');
       }
       final bool newer = UpdateManifest.isNewerVersion(
@@ -341,9 +341,9 @@ class UpdateService {
       );
       final String tagPage =
           'https://github.com/$_owner/$_repo/releases/tag/v$bestVersion';
-      // 资产没匹配上时 _pickApkUrl 回退 /releases/latest——latest 页
-      // 永远不含预发布包，用户会「点进去下载不到」。预发布场景改回
-      // 该版本自己的 Release 页。
+      // Saat aset tidak cocok, _pickApkUrl fallback ke /releases/latest — halaman latest
+      // Jangan pernah include pre-release package, pengguna akan 'klik tapi tidak bisa diunduh'. Untuk pre-release, kembalikan ke
+      // Halaman Rilis untuk versi ini.
       final String url = picked == _releasePageUrl()
           ? tagPage
           : _trustedUrl(picked, version: bestVersion, fallback: tagPage);
@@ -364,10 +364,10 @@ class UpdateService {
     }
   }
 
-  /// 国内兜底：从镜像读取 `updates.json`。
+  /// Fallback domestik: baca `updates.json` dari mirror.
   ///
-  /// 返回 `(是否读到清单, 可更新信息)`。清单可达但版本不比当前新时，
-  /// 第二项为 null——这是正常结果，不应再抛错。
+  /// Mengembalikan `(apakah daftar terbaca, info pembaruan)`. Saat daftar tercapai tapi versi tidak lebih baru dari yang saat ini,
+  /// Item kedua adalah null——ini hasil normal, tidak boleh throw error lagi.
   static Future<(bool, UpdateInfo?)> _checkViaManifest(
     String currentVersion, {
     required UpdateChannel channel,
@@ -387,8 +387,8 @@ class UpdateService {
       entry.version,
       currentVersion,
     );
-    // 清单来自镜像，里面的 `downloads` 覆盖值不可信：只认本仓库该版本
-    // 的 Release 资产，否则一律按命名规则拼装。
+    // Daftar berasal dari mirror, nilai `downloads` di dalamnya tidak dapat dipercaya: hanya percaya versi repositori ini
+    // Aset Release, jika tidak ikuti aturan penamaan untuk menggabungkan.
     final String built = UpdateManifest.assetUrl(
       owner: _owner,
       repo: _repo,
@@ -396,8 +396,8 @@ class UpdateService {
       target: target,
       androidAbi: androidAbiToken ?? 'arm64-v8a',
     );
-    // 清单显式 `downloads.android-arm64` 只对 arm64 设备成立；32 位
-    // 设备跳过它，用按 ABI 拼出的 armeabi 地址。
+    // Daftar eksplisit `downloads.android-arm64` hanya berlaku untuk perangkat arm64; 32-bit
+    // Perangkat melewati ini, gunakan armeabi address yang disusun dari ABI.
     final bool arm64ExplicitMismatch =
         target == UpdateTarget.android &&
         androidAbiToken == 'armeabi-v7a';
@@ -416,8 +416,8 @@ class UpdateService {
     return (true, newer ? info : null);
   }
 
-  /// 下载地址过白名单（见 [UpdateIntegrity.allowedDownloadUrl]）；不合规
-  /// 回退到 [fallback]（发布页或按命名规则拼装的固定地址）。
+  /// Alamat unduhan melewati daftar putih (lihat [UpdateIntegrity.allowedDownloadUrl]); tidak sesuai
+  /// Kembali ke [fallback] (halaman rilis atau alamat tetap yang disusun menurut aturan penamaan).
   static String _trustedUrl(
     String url, {
     required String version,
@@ -432,7 +432,7 @@ class UpdateService {
         ?? fallback;
   }
 
-  /// 被选中资产的 GitHub 摘要；回退到发布页或资产没带 digest 时为 null。
+  /// Ringkasan GitHub untuk aset yang dipilih; kembali ke halaman rilis atau null jika aset tidak memiliki digest.
   static String? _digestOf(List<dynamic>? assets, String url) {
     if (assets == null) {
       return null;
@@ -445,11 +445,11 @@ class UpdateService {
     return null;
   }
 
-  /// 按顺序尝试清单镜像：xget 最新鲜且国内通常最快，失败再退到
+  /// Coba mirror daftar secara berurutan: xget yang paling segar dan biasanya tercepat di dalam negeri, gagal lalu fallback ke
   /// jsDelivr / raw。
   ///
-  /// 不用并发抢答：jsDelivr 的 `@master` 有缓存，先返回的可能是旧清单，
-  /// 会漏掉刚发布的版本。
+  /// Jangan gunakan konkurensi "jawab cepat": `@master` jsDelivr memiliki cache, yang pertama mungkin kembali daftar lama,
+  /// akan melewatkan versi yang baru dirilis.
   static Future<Map<String, dynamic>?> _fetchManifest(
     List<String>? injectedUrls,
   ) async {
@@ -464,7 +464,7 @@ class UpdateService {
     return null;
   }
 
-  /// 单个清单地址：6s 连接、8s 读超时；非 200 / 非 JSON / 过大都算失败。
+  /// Alamat daftar tunggal: 6s koneksi, 8s baca timeout; bukan 200 / bukan JSON / terlalu besar dianggap gagal.
   static Future<Map<String, dynamic>?> _fetchJson(String url) async {
     final HttpClient client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 6);
@@ -504,7 +504,7 @@ class UpdateService {
     }
   }
 
-  /// 403 的提示文案：带上 GitHub 给的配额重置时间（x-ratelimit-reset）。
+  /// Pesan untuk 403:  sertakan waktu reset kuota dari GitHub (x-ratelimit-reset).
   static String _rateLimitMessage(HttpClientResponse response) {
     final String? resetHeader = response.headers.value('x-ratelimit-reset');
     final int resetSeconds = int.tryParse(resetHeader ?? '') ?? 0;
@@ -519,7 +519,7 @@ class UpdateService {
     return 'API GitHub dibatasi, coba lagi dalam $waitMinutes menit';
   }
 
-  /// 读缓存：命中窗口内且确实有更新时返回 [UpdateInfo]。
+  /// Baca cache: jika ada dalam jendela dan benar-benar ada pembaruan, kembalikan [UpdateInfo].
   static Future<UpdateInfo?> _readCache(
     String currentVersion,
     UpdateChannel channel,
@@ -531,16 +531,16 @@ class UpdateService {
     final String version =
         prefs.getString(_cacheKey(_cVersion, channel)) ?? '';
     final String url = prefs.getString(_cacheKey(_cUrl, channel)) ?? '';
-    // 「已是最新」缓存只写版本号、不写下载地址。不能把它当成可更新
-    // 结果：用户降级后旧版本号仍大于当前版本，会弹出一个没有下载地址
-    // 的假更新。
+    // "Sudah Terbaru" cache hanya menulis nomor versi, tidak menulis alamat unduhan. Tidak bisa dianggap sebagai pembaruan.
+    // Hasil: setelah pengguna downgrade, nomor versi lama masih lebih besar dari versi saat ini, akan muncul popup tanpa alamat unduhan
+    // Pembaruan palsu.
     if (version.isEmpty ||
         url.isEmpty ||
         !UpdateManifest.isNewerVersion(version, currentVersion)) {
       return null;
     }
-    // 缓存里的地址同样要过白名单：旧版本写入的缓存或脏数据不能绕过
-    // 下载地址准入。
+    // Alamat di cache juga harus melalui whitelist: cache atau data kotor yang ditulis oleh versi lama tidak bisa melewati
+    // Pemeriksaan alamat unduhan.
     final String? trustedUrl = UpdateIntegrity.allowedDownloadUrl(
       url,
       owner: _owner,
@@ -554,7 +554,7 @@ class UpdateService {
       version: version,
       notes: prefs.getString(_cacheKey(_cNotes, channel)) ?? '',
       downloadUrl: trustedUrl,
-      // 缓存是自己写的；仍按摘要格式解析一遍，脏值不当校验依据。
+      // Cache ditulis sendiri; masih di-parse sekali dalam format ringkasan, nilai kotor tidak boleh dijadikan dasar validasi.
       sha256: UpdateIntegrity.parseDigest(
         'sha256:${prefs.getString(_cacheKey(_cSha256, channel)) ?? ''}',
       ),
@@ -565,10 +565,10 @@ class UpdateService {
     );
   }
 
-  /// 读缓存：窗口内上次检查判定「已是最新」时返回 true。
+  /// Baca cache: jika dalam jendela dan pemeriksaan sebelumnya menandai 'sudah terbaru', kembalikan true.
   ///
-  /// 缓存版本比当前版本新时不能算数：这是更高版本写下的标记（用户
-  /// 降级或运行测试包），对当前版本应重新检查。
+  /// Versi cache tidak boleh dianggap valid jika lebih baru dari versi saat ini: ini adalah penanda yang ditulis oleh versi yang lebih tinggi (pengguna
+  /// Versi saat ini harus diperiksa ulang saat di-downgrade atau menjalankan paket uji.
   static Future<bool?> _readCacheSaysLatest(
     String currentVersion,
     UpdateChannel channel,
@@ -610,7 +610,7 @@ class UpdateService {
     final String kIsPrerelease = _cacheKey(_cIsPrerelease, channel);
     await prefs.setInt(kCheckedAt, DateTime.now().millisecondsSinceEpoch);
     if (!newer) {
-      // 已是最新：保留版本号用于判定命中，但不当作可更新结果。
+      // Sudah versi terbaru: simpan nomor versi untuk pengecekan, tapi tidak dianggap sebagai hasil yang dapat diperbarui.
       await prefs.setString(
         kVersion,
         info.version.isEmpty ? '0.0.0' : info.version,
@@ -638,14 +638,14 @@ class UpdateService {
     await prefs.setBool(kIsPrerelease, info.isPrerelease);
   }
 
-  /// 从 release assets 里挑当前平台的下载资产（按 [target] 分支）：
-  /// - Windows：名称含 `windows-x64` 的安装器 exe 优先，其次同名 zip/msix；
-  /// - macOS：`.zip`，名称含 `macos` 优先；
-  /// - Linux：`.tar.gz`，名称含 `linux-x64` 优先；
-  /// - iOS：`.ipa`，名称含 `ios` 优先；
-  /// - Android：`.apk`，按设备 ABI（[androidAbiToken]）选架构，未知时
-  ///   保持 arm64-v8a 优先的旧行为；
-  /// 都没有则回退 release 页面（浏览器里手动选择）。
+  /// Pilih aset unduhan platform saat ini dari release assets (percabangan menurut [target]):
+  /// - Windows: installer exe dengan nama `windows-x64` diutamakan, kemudian zip/msix dengan nama sama;
+  /// - macOS: `.zip`, nama yang mengandung `macos` diutamakan;
+  /// - Linux: `.tar.gz`, nama yang mengandung `linux-x64` diutamakan;
+  /// - iOS: `.ipa`, nama yang mengandung `ios` diutamakan;
+  /// - Android: `.apk`, pilih arsitektur ber ABI perangkat ([androidAbiToken]), unknown
+  ///   Pertahankan perilaku lama dengan arm64-v8a diutamakan;
+  /// Jika tidak ada, kembali ke halaman release (pilih manual di browser).
   static String _pickApkUrl(
     List<dynamic>? assets,
     UpdateTarget target, {
@@ -664,15 +664,15 @@ class UpdateService {
     };
   }
 
-  /// Linux 资产筛选：只认名称含 `linux-x64` 的 tar.gz（发布命名约定
-  /// `ApexDrama-<版本>-linux-x64.tar.gz`），找不到就回退 release 页面。
+  /// Filter aset Linux: hanya mengenali tar.gz dengan nama yang mengandung `linux-x64` (konvensi penamaan rilis
+  /// `ApexDrama-<versi>-linux-x64.tar.gz`), tidak ditemukan akan kembali ke halaman rilis.
   ///
-  /// 与 macOS 一样不能宽松到「任意 tar.gz 都算」：仓库里的源码包也是
-  /// tar.gz，下回来只会得到一个解不出安装目录的包。Windows / macOS 用户
-  /// 的资产后缀不同，天然挑不到。
+  /// Tidak bisa longgar seperti "semua tar.gz dianggap valid": paket sumber di repo juga termasuk
+  /// tar.gz, downloaded package will be unextractable with no install directory. Windows / macOS users
+  /// aset dengan suffix berbeda, tidak akan terpilih secara alami.
   ///
-  /// 拿到地址后由 [UpdatePrompt] 下载，再交给随包的 `data/update.sh`
-  /// 替换安装目录——Linux 没有「系统安装器」可交合。
+  /// Setelah mendapatkan alamat, diunduh oleh [UpdatePrompt], lalu diberikan ke `data/update.sh` yang terdapat dalam paket.
+  /// Ganti direktori instalasi—Linux tidak memiliki 'installer sistem' yang dapat digabungkan.
   static String _pickLinuxAssetUrl(List<dynamic> assets) {
     for (final dynamic asset in assets) {
       final Map<String, dynamic> a = asset as Map<String, dynamic>;
@@ -688,16 +688,16 @@ class UpdateService {
     return _releasePageUrl();
   }
 
-  /// macOS 资产筛选：只认名称含 `macos` 的 zip（发布命名约定
-  /// `ApexDrama-<版本>-macos-universal.zip`），找不到就回退 release 页面。
+  /// macOS asset filtering: hanya mengenali zip dengan nama mengandung `macos` (konvensi penamaan rilis
+  /// `ApexDrama-<versi>-macos-universal.zip`), tidak ditemukan akan kembali ke halaman rilis.
   ///
-  /// 这里不能像 Windows 那样退而求其次接受「任意 zip」：仓库同时发布
-  /// `ApexDrama-<版本>-windows-x64.zip`，宽松匹配会把 Windows 包给 macOS
-  /// 用户，下载下来根本打不开。
+  /// Di sini tidak bisa seperti Windows yang menerima 'zip apa saja' sebagai fallback: repositori merilis secara bersamaan
+  /// `ApexDrama-<versi>-windows-x64.zip`, pencocokan longgar akan memasang paket Windows ke macOS
+  /// Pengguna, file yang diunduh tidak bisa dibuka sama sekali.
   ///
-  /// 不进应用内自动安装：替换正在运行的 .app 需要先杀掉自己再起辅助进程，
-  /// 分发场景下不划算。拿到地址后由 [UpdatePrompt] 打开网页，用户自己拖进
-  /// 「应用程序」。
+  /// Tidak masuk ke instalasi otomatis dalam aplikasi: mengganti .app yang sedang berjalan perlu membunuh diri sendiri dulu lalu memulai proses pembantu,
+  /// Tidak efisien dalam skenario distribusi. Setelah mendapatkan alamat, [UpdatePrompt] membuka web, dan pengguna menariknya sendiri ke dalam
+  /// "Aplikasi".
   static String _pickMacosAssetUrl(List<dynamic> assets) {
     for (final dynamic asset in assets) {
       final Map<String, dynamic> a = asset as Map<String, dynamic>;
@@ -713,22 +713,22 @@ class UpdateService {
     return _releasePageUrl();
   }
 
-  /// 仅测试用：暴露 [macOS 资产筛选][_pickMacosAssetUrl]。
+  /// Hanya untuk pengujian: ekspos [filter aset macOS][_pickMacosAssetUrl].
   ///
-  /// `_pickApkUrl` 按 [UpdateTarget] 分支，测试进程跑在宿主机上，
-  /// 没法靠默认平台覆盖到 macOS 这一支，所以单独开口。
+  /// `_pickApkUrl` mengikuti cabang [UpdateTarget], proses pengujian berjalan di host,
+  /// Tidak bisa mencakup macOS dengan platform default, jadi dikelompokkan secara terpisah.
   @visibleForTesting
   static String pickMacosAssetUrlForTest(List<dynamic> assets) =>
       _pickMacosAssetUrl(assets);
 
-  /// iOS 资产筛选：只认名称含 `ios` 的 ipa（发布命名约定
-  /// `ApexDrama-<版本>_ios_unsigned.ipa`），找不到就回退 release 页面。
+  /// iOS asset filtering: hanya mengenali ipa dengan nama mengandung `ios` (konvensi penamaan rilis
+  /// `ApexDrama-<versi>_ios_unsigned.ipa`), tidak ditemukan akan kembali ke halaman rilis.
   ///
-  /// 与 macOS 同理不能宽松匹配：落到 Android 分支会把 APK 给 iOS
-  /// 用户，下载下来无法安装。
+  /// Sama seperti macOS tidak bisa longgar: APK di cabang Android akan masuk ke iOS
+  /// Pengguna, file yang diunduh tidak dapat diinstal.
   ///
-  /// 不进应用内自动安装：包是未签名 IPA，须由 SideStore / AltStore
-  /// 等工具签名安装（见 [UpdatePrompt] 的直装按钮）。
+  /// Tidak masuk ke instalasi otomatis dalam aplikasi: paket adalah IPA yang tidak ditandatangani, harus melalui SideStore / AltStore
+  /// Tunggu tanda tangan instalasi (lihat tombol instalasi langsung di [UpdatePrompt]).
   static String _pickIosAssetUrl(List<dynamic> assets) {
     for (final dynamic asset in assets) {
       final Map<String, dynamic> a = asset as Map<String, dynamic>;
@@ -744,17 +744,17 @@ class UpdateService {
     return _releasePageUrl();
   }
 
-  /// 仅测试用：暴露 [iOS 资产筛选][_pickIosAssetUrl]，理由同 macOS。
+  /// Hanya untuk pengujian: ekspos [filter aset iOS][_pickIosAssetUrl], alasan sama dengan macOS.
   @visibleForTesting
   static String pickIosAssetUrlForTest(List<dynamic> assets) =>
       _pickIosAssetUrl(assets);
 
-  /// Windows 资产筛选：名称含 `windows-x64` 的安装器 exe 优先（下载完
-  /// 直接运行安装），其次同名的 zip/msix 便携包，再其次任意匹配扩展名
-  /// 的资产，都没有则回退 release 页面。
+  /// Filter aset Windows: installer exe dengan nama mengandung `windows-x64` diutamakan (setelah selesai mengunduh
+  /// langsung menjalankan instalasi), kedua paket portabel zip/msix dengan nama sama, ketiga file dengan ekstensi apa pun yang cocok
+  /// aset, jika tidak ada keduanya akan fallback ke halaman release.
   ///
-  /// 不能只「第一个 windows-x64 就返回」：Release 同时有便携 zip，
-  /// 列表顺序一变就会下成 zip，还得手动解压找安装器。
+  /// Tidak bisa hanya "windows-x64 pertama yang dikembalikan": Rilis memiliki zip portabel sekaligus,
+  /// Urutan daftar berubah maka akan diunduh sebagai zip, lalu harus diekstrak manual untuk menemukan installer-nya.
   static String _pickWindowsAssetUrl(List<dynamic> assets) {
     String? windowsAny;
     String? any;
@@ -778,7 +778,7 @@ class UpdateService {
     return windowsAny ?? any ?? _releasePageUrl();
   }
 
-  /// 仅测试用：暴露 [Windows 资产筛选][_pickWindowsAssetUrl]，理由同 macOS。
+  /// Hanya untuk pengujian: ekspos [filter aset Windows][_pickWindowsAssetUrl], alasan sama dengan macOS.
   @visibleForTesting
   static String pickWindowsAssetUrlForTest(List<dynamic> assets) =>
       _pickWindowsAssetUrl(assets);
@@ -789,11 +789,11 @@ class UpdateService {
         name.endsWith('.exe');
   }
 
-  /// Android 资产筛选：按设备 ABI（`abiToken`）选架构包。
-  /// - 已知 32 位（`armeabi-v7a`）：优先 armeabi 包，绝不给 arm64 包
-  ///   （装不上），没有匹配时回退 release 页面；
-  /// - arm64 或 ABI 未知：优先 arm64 包，其次任意 .apk（armeabi 包可在
-  ///   arm64 设备上兼容运行），保持历史行为。
+  /// Filter aset Android: pilih paket arsitektur berdasarkan ABI perangkat (`abiToken`) .
+  /// - Diketahui 32-bit (`armeabi-v7a`): paket armeabi diutamakan, tidak pernah beri paket arm64
+  ///   (tidak bisa dipasang), fallback ke halaman release jika tidak ada yang cocok;
+  /// - arm64 atau ABI unknown: paket arm64 diutamakan, lalu sembarang .apk (armeabi bisa di
+  ///   (kompatibel di perangkat arm64), pertahankan perilaku lama.
   static String _pickAndroidApkUrl(
     List<dynamic> assets, {
     String? abiToken,
@@ -812,7 +812,7 @@ class UpdateService {
       if (name.contains(preferredToken)) {
         return url;
       }
-      // 32 位设备只收 armeabi 包：没有匹配时宁可回退页面也不给 arm64 包。
+      // Perangkat 32-bit hanya menerima paket armeabi: tidak ada match lebih baik kembali ke halaman daripada memberi paket arm64.
       if (is32BitOnly && name.contains('arm64-v8a')) {
         continue;
       }
@@ -821,7 +821,7 @@ class UpdateService {
     return any ?? _releasePageUrl();
   }
 
-  /// 仅测试用：暴露 [Android 资产筛选][_pickAndroidApkUrl]，理由同 macOS。
+  /// Hanya untuk pengujian: ekspos [filter aset Android][_pickAndroidApkUrl], alasan sama dengan macOS.
   @visibleForTesting
   static String pickAndroidApkUrlForTest(
     List<dynamic> assets, {
@@ -832,7 +832,7 @@ class UpdateService {
       'https://github.com/$_owner/$_repo/releases/latest';
 }
 
-/// 可用的更新信息。
+/// Info pembaruan yang tersedia.
 class UpdateInfo {
   const UpdateInfo({
     required this.version,
@@ -843,27 +843,27 @@ class UpdateInfo {
     this.isPrerelease = false,
   });
 
-  /// 新版本号（tag 去掉 v 前缀），如 1.0.1。
+  /// Nomor versi baru (tag tanpa prefix v), misalnya 1.0.1.
   final String version;
 
-  /// Release 说明正文（Markdown 原文，UI 以纯文本分行展示）。
+  /// Isi penjelasan Release (Markdown asli, UI ditampilkan sebagai teks biasa per baris).
   final String notes;
 
-  /// 下载地址（浏览器打开）：Android 为 APK，Windows 为 zip/msix/exe
-  /// 安装包；没有匹配资产时回退 release 页面。
+  /// Alamat unduhan (buka di browser): Android adalah APK, Windows adalah zip/msix/exe
+  /// Paket instalasi; jika tidak ada aset yang cocok, kembali ke halaman release.
   final String downloadUrl;
 
-  /// GitHub API 给出的该资产 SHA-256（小写十六进制），是下载校验的可信
-  /// 依据；来自镜像清单、或回退到发布页时为 null。
+  /// SHA-256 dari GitHub API untuk asset ini (heksadesimal kecil) , sumber tepercaya untuk verifikasi download.
+  /// dasarnya; dari mirror list, atau fallback ke halaman rilis adalah null.
   final String? sha256;
 
   final DateTime? publishedAt;
 
-  /// 是否为 GitHub prerelease Release（预发布通道才会为 true）。
+  /// apakah ini adalah Prerelease Release GitHub (hanya true untuk saluran pra-rilis).
   final bool isPrerelease;
 }
 
-/// 检查失败（网络不可达 / 服务异常）。
+/// Gagal pemeriksaan (jaringan tak terjangkau / layanan bermasalah).
 class UpdateException implements Exception {
   const UpdateException(this.message);
 

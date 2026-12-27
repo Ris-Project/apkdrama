@@ -1,5 +1,5 @@
-// HEIC 封面回退专项测试：格式判定 + 封面组件的回退、复用与资源释放行为。
-// FFI→libheif 链路依赖随包 DLL，这里通过测试注入验证组件生命周期与状态管理。
+// Test khusus fallback sampul HEIC: penentuan format + perilaku fallback, reuse dan pelepasan resource komponen sampul.
+// Rantai FFI→libheif bergantung pada DLL yang dibundel; di sini verifikasi lifecycle komponen dan manajemen state lewat injeksi test.
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -46,7 +46,7 @@ Future<void> _settleRealIo(WidgetTester tester, {int rounds = 8}) async {
   }
 }
 
-/// 标准 ftyp 盒：size(4) + 'ftyp'(4) + major_brand(4) + minor_version(4) + 兼容品牌。
+/// Box ftyp standar: size(4) + 'ftyp'(4) + major_brand(4) + minor_version(4) + compatible brands.
 Uint8List _ftypBox({
   String major = 'heic',
   List<String> minorVersion = const ['\u0000\u0000\u0000\u0000'],
@@ -70,36 +70,36 @@ Uint8List _ftypBox({
 }
 
 void main() {
-  group('looksLikeHeic 格式判定', () {
-    test('主要品牌 heic/mif1 直接命中', () {
+  group('Penilaian format looksLikeHeic', () {
+    test('Brand utama heic/mif1 langsung kena', () {
       expect(looksLikeHeic(_ftypBox(major: 'heic')), isTrue);
       expect(looksLikeHeic(_ftypBox(major: 'mif1')), isTrue);
       expect(looksLikeHeic(_ftypBox(major: 'heix')), isTrue);
     });
 
-    test('主要品牌是通用值、兼容品牌含 heic 也命中', () {
+    test('Brand utama nilai generik, compatible brands mengandung heic juga kena', () {
       expect(
         looksLikeHeic(_ftypBox(major: 'mp42', compat: ['isom', 'heic'])),
         isTrue,
       );
     });
 
-    test('纯 MP4（isom/mp42，Tidak ada HEIF 品牌）不命中', () {
+    test('MP4 murni (isom/mp42, tanpa brand HEIF) tidak kena', () {
       expect(
         looksLikeHeic(_ftypBox(major: 'isom', compat: ['mp42'])),
         isFalse,
       );
     });
 
-    test('minor_version 字段恰好是品牌字节时不误判', () {
-      // 偏移 12 是 minor_version 而非兼容品牌，不应被当成 heic 命中。
+    test('Field minor_version kebetulan byte brand tidak salah deteksi', () {
+      // Offset 12 adalah minor_version bukan kompatibilitas brand, tidak boleh dianggap sebagai heic.
       expect(
         looksLikeHeic(_ftypBox(major: 'isom', minorVersion: ['heic'])),
         isFalse,
       );
     });
 
-    test('JPEG 头（FF D8 FF）不命中', () {
+    test('Header JPEG (FF D8 FF) tidak kena', () {
       final Uint8List jpeg = Uint8List(16);
       jpeg[0] = 0xFF;
       jpeg[1] = 0xD8;
@@ -107,21 +107,21 @@ void main() {
       expect(looksLikeHeic(jpeg), isFalse);
     });
 
-    test('截断到不足 12 字节不命中', () {
+    test('Terpotong sampai kurang 12 byte tidak kena', () {
       expect(looksLikeHeic(_ftypBox().sublist(0, 8)), isFalse);
       expect(looksLikeHeic(Uint8List(0)), isFalse);
     });
 
-    test('ftyp 盒长度异常（超上限）不命中', () {
+    test('Panjang box ftyp tidak normal (melewati batas atas) tidak kena', () {
       final Uint8List bad = _ftypBox(major: 'isom');
       bad[0] = 0x7F;
       bad[1] = 0xFF;
       bad[2] = 0xFF;
-      bad[3] = 0xFF; // 盒长声明为超大值
+      bad[3] = 0xFF; // Deklarasi kotak sebagai nilai super besar
       expect(looksLikeHeic(bad), isFalse);
     });
 
-    test('fileLooksLikeHeic：真实 JPEG 文件不命中', () async {
+    test('fileLooksLikeHeic: file JPEG nyata tidak kena', () async {
       final File f = File(
         '${Directory.systemTemp.path}/heic_test_jpg.bin',
       );
@@ -130,26 +130,26 @@ void main() {
       expect(await fileLooksLikeHeic(f.path), isFalse);
     });
 
-    test('fileLooksLikeHeic：不存在的文件按非 HEIC 处理', () async {
+    test('fileLooksLikeHeic: file yang tidak ada diperlakukan bukan-HEIC', () async {
       expect(await fileLooksLikeHeic('Z:/no/such/file.heic'), isFalse);
     });
   });
 
-  group('平台判据与 shim 路径', () {
-    test('Windows 与 Linux 启用回退，macOS / 移动端不启用', () {
+  group('Kriteria platform dan path shim', () {
+    test('Windows dan Linux mengaktifkan fallback, macOS / mobile tidak', () {
       expect(heicFallbackEnabledFor(isWindows: true, isLinux: false), isTrue);
       expect(heicFallbackEnabledFor(isWindows: false, isLinux: true), isTrue);
       expect(heicFallbackEnabledFor(isWindows: false, isLinux: false), isFalse);
     });
 
-    test('Windows 只尝试裸文件名', () {
+    test('Windows hanya mencoba nama file telanjang', () {
       expect(
         heicShimCandidates(isWindows: true, executablePath: 'C:/app/x.exe'),
         <String>['heifshim.dll'],
       );
     });
 
-    test('Linux 先试 bundle/lib 绝对路径，再退回裸文件名', () {
+    test('Linux mencoba path absolut bundle/lib dulu, baru fallback nama file telanjang', () {
       const String exe = '/opt/apex/apexduanju';
       final List<String> candidates =
           heicShimCandidates(isWindows: false, executablePath: exe);
@@ -162,12 +162,12 @@ void main() {
     });
   });
 
-  group('封面组件回退行为', () {
-    testWidgets('解码失败且非 HEIC 文件时保持渐变占位，不影响页面',
+  group('Perilaku fallback komponen sampul', () {
+    testWidgets('Dekode gagal dan bukan file HEIC tetap placeholder gradasi, tidak memengaruhi halaman',
         (WidgetTester tester) async {
-      // 注入一个吐出坏图文件的假缓存：Image.file 解码失败 → 走回退判定
-      // → 文件非 HEIC → 不调用包内解码 → 露出底层渐变占位。
-      // 唯一文件名：解码器可能仍持句柄，teardown 删除会失败；留给系统临时目录清理。
+      // Masukkan cache palsu yang me-return file gambar rusak: Image.file decode gagal → jalankan fallback check
+      // → Bukan file HEIC → tidak memanggil decoder di dalam package → menampilkan placeholder gradien dasar.
+      // Nama file unik: decoder mungkin masih punya handle, penghapusan di teardown akan gagal; biarkan sistem membersihkan di direktori temporary.
       final File bad = File(
         '${Directory.systemTemp.path}/heic_test_bad_'
         '${DateTime.now().microsecondsSinceEpoch}.bin',
@@ -202,18 +202,18 @@ void main() {
           ),
         ),
       );
-      // 固定帧数代替 pumpAndSettle：坏图文件的解码重试可能持续排帧。
+      // Gunakan frame count tetap sebagai ganti pumpAndSettle: retry decoding file gambar buruk mungkin berlanjut terus.
       await tester.pump();
-      // runAsync 让真实 I/O（文件头读取）能完成，再回 fakeAsync 收帧。
+      // runAsync biarkan I/O sebenarnya (baca header file) selesai, baru kembali ke fakeAmbil frame.
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1));
 
-      // 渐变占位仍然存在（GradientArtwork 未被破坏），页面不崩溃。
+      // Placeholder gradient masih ada (GradientArtwork tidak rusak), page tidak crash.
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('HEIC 回退复用换剧会重置并释放旧 ui.Image，且新剧可再次回退',
+    testWidgets('Reuse fallback HEIC saat ganti drama me-reset dan melepas ui.Image lama, dan drama baru bisa fallback lagi',
         (WidgetTester tester) async {
       await tester.runAsync(() async {
         final int ts = DateTime.now().microsecondsSinceEpoch;
@@ -251,7 +251,7 @@ void main() {
         expect(imageA.height, 2);
         expect(imageA.debugDisposed, isFalse);
 
-        // 同位置复用到 B 剧：A 剧的 ui.Image 应被释放，且 B 剧重新走 HEIC 回退。
+        // Lokasi yang sama digunakan untuk drama B: ui.Image dari drama A harus dilepaskan, dan drama B melewati fallback HEIC.
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(
@@ -268,21 +268,21 @@ void main() {
         expect(imageB.height, 3);
         expect(imageB.debugDisposed, isFalse);
 
-        // 卸载组件：B 剧的 ui.Image 也应释放。
+        // Uninstall komponen: ui.Image dari drama B juga harus dilepaskan.
         await tester.pumpWidget(const SizedBox.shrink());
         expect(imageB.debugDisposed, isTrue);
         expect(tester.takeException(), isNull);
       });
     });
 
-    testWidgets('换剧前在途的 HEIC 解码晚返回时不会覆盖新剧封面',
+    testWidgets('Dekode HEIC episode lama yang datang terlambat sebelum ganti drama tidak menimpa sampul drama baru',
         (WidgetTester tester) async {
       await tester.runAsync(() async {
         final int ts = DateTime.now().microsecondsSinceEpoch;
         final File fileA = File('${Directory.systemTemp.path}/heic_race_a_$ts.heic');
         final File fileB = File('${Directory.systemTemp.path}/heic_race_b_$ts.heic');
         await fileA.writeAsBytes(_ftypBox(major: 'heic'));
-        await fileB.writeAsBytes(List<int>.filled(64, 0x00)); // B 为非 HEIC 坏图
+        await fileB.writeAsBytes(List<int>.filled(64, 0x00)); // B adalah gambar rusak yang bukan HEIC
 
         final Completer<HeicDecodeResult> slowDecodeA =
             Completer<HeicDecodeResult>();
@@ -315,7 +315,7 @@ void main() {
         await _settleRealIo(tester);
         expect(decodeStarted.isCompleted, isTrue);
 
-        // A 尚未解码完成即切换到 B。
+        // A belum selesai decoding saat beralih ke B.
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(
@@ -325,7 +325,7 @@ void main() {
         );
         await tester.pump();
 
-        // 此时让 A 的延迟解码结果返回，应被丢弃、不能污染 B。
+        // Saat ini hasil decode terlambat dari A harus diabaikan, tidak boleh mempengaruhi B.
         slowDecodeA.complete(_rgbaResult(2, 2));
         await _settleRealIo(tester);
 
@@ -334,7 +334,7 @@ void main() {
       });
     });
 
-    testWidgets('Linux 分支：HEIC 封面原解码失败后走包内解码并出图',
+    testWidgets('Cabang Linux: sampul HEIC setelah dekode asli gagal memakai dekode dalam paket dan menghasilkan gambar',
         (WidgetTester tester) async {
       await tester.runAsync(() async {
         final int ts = DateTime.now().microsecondsSinceEpoch;
@@ -345,8 +345,8 @@ void main() {
         CoverCache.instance = CoverCache.forTesting(
           (String url, String key) => Stream<File>.value(file),
         );
-        // Linux 上 isHeicFallbackPlatform() 为真；这里用同样的判据注入，
-        // 让「平台放行 → 文件头判定 → 包内解码 → 出图」整条链路都可断言。
+        // Di Linux isHeicFallbackPlatform() benar; gunakan kriteria yang sama untuk injeksi di sini,
+        // Biarkan seluruh jalur 'platform izinkan → header file → dekode dalam paket → tampil gambar' bisa diassert.
         int decodeCalls = 0;
         heicFallbackPlatformOverride = () => heicFallbackEnabledFor(
               isWindows: false,

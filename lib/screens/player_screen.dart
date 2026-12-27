@@ -59,11 +59,11 @@ import '../widgets/poster_artwork.dart';
 
 part 'player_cast_part.dart';
 
-/// 打开播放页。
+/// Membuka halaman putar.
 ///
-/// 返回 true 表示播放页是被「定时关闭」退出的：调用方不应接着恢复自己的播放
-///（例如「看剧」信息流内嵌的播放器）。用户手动返回、或该剧未开播而没打开时
-/// 返回 false。
+/// Mengembalikan true berarti halaman putar keluar karena "timer": pemanggil tidak boleh lanjut memulihkan pemutarannya sendiri
+///(misal pemutar yang ter-embed dalam feed "Nonton Drama"). Pengguna kembali manual, atau drama belum tayang dan tidak dibuka
+/// mengembalikan false.
 Future<bool> openPlayer(
   BuildContext context,
   Drama drama, {
@@ -72,10 +72,10 @@ Future<bool> openPlayer(
   PlayerEnvironment environment = PlayerEnvironment.live,
   String? localEpisodeId,
 }) async {
-  // 预约中 / 未开播的剧集没有分集，分集接口会返回空结果，SDK 会把它当成
-  // 「匿名设备受限」报错（实测多季剧的新一季显示"Total 0 episode"）。在这里直接拦住。
-  // 看剧流已经实际播放过第一集，可使用 assumePlayable 跳过该兜底。
-  // 带 localEpisodeId 的离线播放不查分集接口，跳过该兜底。
+  // Episode yang sedang dijadwalkan / belum tayang tidak memiliki episode, API episode akan mengembalikan hasil kosong, SDK akan menganggapnya
+  // Kesalahan"perangkat anonim terbatas" (diuji, musim baru drama multi-musim menampilkan"Total 0 episode"). Diblokir di sini.
+  // Jika episode pertama sudah diputar secara real, dapat menggunakan assumePlayable untuk melewati fallback ini.
+  // Pemutaran offline dengan localEpisodeId tidak memeriksa API episode, lewati fallback.
   if (!assumePlayable &&
       localEpisodeId == null &&
       drama.episodes <= 0) {
@@ -115,23 +115,23 @@ Future<bool> openPlayer(
   return closedBySleepTimer ?? false;
 }
 
-/// 沉浸式播放页：解析真实播放地址（含加密密钥）后用 media_kit 播放。
+/// Halaman putar imersif: setelah resolve alamat pemutaran nyata (termasuk kunci enkripsi) diputar dengan media_kit.
 ///
-/// 渲染输出模式按平台选择（[defaultVideoOutputMode]）：Android 用
-/// [VideoOutputMode.embed]（MediaCodec 直出 Surface，mpv 的 vo=gpu 在
-/// Android 模拟器上无法创建 GL 上下文）；Windows 等桌面平台用
-/// [VideoOutputMode.texture]（render API 纹理渲染，vo=gpu 会弹独立
-/// 原生窗口）。
+/// Mode output render dipilih menurut platform ([defaultVideoOutputMode]): Android memakai
+/// [VideoOutputMode.embed] (MediaCodec langsung ke Surface, vo=gpu milik mpv di
+/// Di emulator Android tidak bisa membuat konteks GL); platform desktop seperti Windows memakai
+/// [VideoOutputMode.texture] (render API render tekstur, vo=gpu akan memunculkan
+/// jendela native).
 ///
-/// 桌面键盘快捷键（CallbackShortcuts 挂在本页范围，随路由销毁失效）：
-/// ↑/PgUp 上一集、↓/PgDn 下一集、空格 播放/暂停、← 快退、
-/// → 点按快进 / 长按临时倍速（松手恢复，见 [_handleArrowRight]）、
-/// M 静音切换、F 全屏切换（Windows 为窗口全屏）、Esc 全屏中退出全屏、
-/// 老板键组合（默认 Ctrl+Alt+B，设置里可改；issue #159：
-/// 隐藏/恢复窗口并按偏好自动暂停/续播）。
+/// Shortcut keyboard desktop (CallbackShortcuts dipasang dalam cakupan halaman ini, hilang saat route dimusnahkan):
+/// ↑/PgUp episode sebelumnya, ↓/PgDn episode berikutnya, spasi putar/jeda, ← mundur cepat,
+/// → klik maju cepat / tekan lama kecepatan sementara (lepas memulihkan, lihat [_handleArrowRight]),
+/// M toggle mute, F toggle layar penuh (di Windows jendela penuh), Esc keluar dari layar penuh,
+/// Kombinasi boss key (default Ctrl+Alt+B, bisa diubah di setelan; issue #159:
+/// menyembunyikan/memulihkan jendela dan auto pause/lanjut menurut preferensi).
 ///
-/// 支持多档清晰度切换（dispose 重建整条链路，避免 Surface 复用黑屏）
-/// 与倍速调节（切集 / 切清晰度后保持）。
+/// Mendukung pergantian multi-tingkat kualitas (dispose membangun ulang seluruh rantai, menghindari layar hitam karena reuse Surface)
+/// Bersama pengaturan kecepatan (tetap setelah ganti episode / ganti kualitas).
 class PlayerScreen extends ConsumerStatefulWidget {
   const PlayerScreen({
     super.key,
@@ -144,22 +144,22 @@ class PlayerScreen extends ConsumerStatefulWidget {
   final Drama drama;
   final int episodeNumber;
 
-  /// 下载页冷启动离线播放用的入口：指定这一集的 episodeId，分集列表拉不到
-  /// 时按它找本地文件直接播（下一集等在线功能仍不可用，属预期降级）。
+  /// Titik masuk untuk pemutaran offline saat halaman unduhan dimuat dinginkan: tentukan episodeId untuk episode ini, daftar episode tidak bisa diambil
+  /// cari file lokal berdasar itu dan putar langsung (fitur online seperti episode berikutnya tetap tidak tersedia, ini degradasi yang diharapkan).
   final String? localEpisodeId;
 
-  /// 播放器依赖：时钟与播放器工厂。widget 测试没有 media_kit 的原生库，
-  /// 用它注入假播放器和假时钟。
+  /// Ketergantungan pemutar: clock dan pemutar factory. Widget test tidak memiliki library media_kit asli,
+  /// Gunakan ini untuk memasukkan pemutar palsu dan jam palsu.
   final PlayerEnvironment environment;
 
   @override
   ConsumerState<PlayerScreen> createState() => _PlayerScreenState();
 }
 
-/// 一个「可见状态 + 空闲超时自动隐藏」槽位。
+/// Satu slot "status terlihat + auto-hide saat idle timeout".
 ///
-/// 控制层与解锁角标共用同一套计时启停、条件校验和显隐入口，避免维护两份
-/// 几乎相同的计时器逻辑；具体状态读写与可隐藏条件由调用方注入。
+/// Control layer dan badge unlock memakai satu set start-stop timer, pemeriksaan syarat dan pintu masuk show/hide yang sama, menghindari memelihara dua set
+/// Logika timer hampir identik; pembacaan-penulisan status konkret dan syarat bisa-disembunyikan di-inject pemanggil.
 class _AutoHideSlot {
   _AutoHideSlot({
     required this.readVisible,
@@ -211,45 +211,45 @@ class _AutoHideSlot {
 
 class _PlayerScreenState extends ConsumerState<PlayerScreen>
     with SingleTickerProviderStateMixin {
-  // media_kit 依赖原生库；纯 Dart 环境（如 widget 测试）初始化会抛错，
-  // 因此构建失败时降级为「仅 UI」而不是崩溃。
+  // media_kit bergantung pada library asli; lingkuan Dart murni (seperti widget test) akan melempar kesalahan saat inisialisasi,
+  // Jadi saat build gagal, fallback ke "hanya UI" bukan crash.
   Player? _player;
   VideoController? _controller;
 
-  /// 当前主播放器的诊断探针（未启用诊断时为 null）。
+  /// Probe diagnostik untuk pemutar utama saat ini (null jika diagnostik tidak diaktifkan).
   PlayerProbe? _probe;
 
-  /// 桌面端下一集预加载播放器的诊断探针，随预加载播放器一起释放。
+  /// Probe diagnostik pemutar pra-pemuatan untuk episode berikutnya di sisi desktop, dilepaskan bersama pemutar pra-pemuatan.
   PlayerProbe? _preloadProbe;
 
   StreamSubscription<bool>? _completedSub;
   StreamSubscription<Duration>? _positionSub;
   StreamSubscription<bool>? _playingSub;
 
-  /// 复用预取地址开流时的一次性错误监听：地址过期时丢弃缓存重试一次。
+  /// Listener error sekali saat membuka stream dengan aliran pra-ambil yang digunakan: buang cache dan coba lagi jika alamat kedaluwarsa.
   StreamSubscription<String>? _cachedOpenErrorSub;
 
-  // 当前分集解析结果（含全部清晰度档位）与正在播放的流。
+  // Hasil parsing episode saat ini (termasuk semua kualitas) dan stream yang sedang diputar.
   PlaybackBundle? _bundle;
   StreamInfo? _currentStream;
 
-  /// 停滞检测与恢复决策：纯 Dart 对象，每次换集/换档重置。
+  /// Deteksi stagnasi dan keputusan pemulihan: objek Dart murni, direset setiap kali ganti episode/ganti kualitas.
   final PlaybackHealth _health = PlaybackHealth();
   final PlaybackRecovery _recovery = PlaybackRecovery();
 
-  /// 停滞定时器；恢复链自身也会开流，执行期间跳过检测避免误判。
+  /// Timer untuk deteksi stagnasi; rantai pemulihan juga akan membuka stream, melewati deteksi selama eksekusi untuk menghindari deteksi palsu.
   Timer? _stallTimer;
   bool _recoveryBusy = false;
 
-  /// 当前启动所解析的分集 id（App 侧请求用的 id；bundle 里的 episodeId
-  /// 由服务端回填，可能为空）。作废解析缓存时用它。
+  /// ID episode yang diuraikan saat startup ini (ID yang digunakan oleh permintaan sisi App; episodeId di bundle
+  /// Diisi oleh server, mungkin kosong). Digunakan saat parsing cache dibatalkan.
   String _resolvedEpisodeId = '';
 
-  /// 相邻集预解析缓存：只缓存解析结果，不建第二个 Player。
+  /// cache parsing episode berdekatan: hanya cache hasil parsing, tidak membuat Player kedua.
   ///
-  /// Android 的 `vo=mediacodec_embed` 在真机上无法稳定共存两路视频输出，
-  /// 双播放器会抢走主画面，表现为「有声音、没画面」（v1.5.0 线上问题）。
-  /// 解析额度才是真正贵的一步，缓存 bundle 已足够让切集免二次解析。
+  /// `vo=mediacodec_embed` Android di perangkat asli tidak stabil untuk dua output video, 
+  /// Dua pemutar video akan merebut layar utama, ditandai dengan 'ada suara, tidak ada gambar' (masalah v1.5.0 di produksi).
+  /// Parsing quota is the expensive step; caching the bundle is enough to avoid re-parsing when changing episodes.
   PlaybackBundle? _prefetchedBundle;
   int? _prefetchedEpisode;
   bool _prefetching = false;
@@ -258,11 +258,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   EpisodeHeadCache? _activeHead;
   bool _headPrefetchAttempted = false;
 
-  /// 桌面端无缝连播：下一集预加载播放器（静音、暂停在首帧）。
+  /// Pemutaran beruntun di desktop: pramuat episode berikutnya di pemutar (dibisukan, dijeda di bingkai pertama).
   ///
-  /// 只在这台机器是桌面、且没有注入假播放器（测试 / 嵌入）时启用：
-  /// Android 的 `mediacodec_embed` 不能共存两路 Surface，桌面 texture
-  /// 管线则可以，切集时直接换纹理，不用重新 open 当前播放器。
+  /// Hanya diaktifkan saat mesin ini adalah desktop dan tidak ada pemutar palsu yang disuntik (tes / embedding):
+  /// `mediacodec_embed` Android tidak bisa dua Surface, texture desktop
+  /// Pipeline bisa, saat mengganti episode, langsung ganti tekstur, tidak perlu membuka ulang pemutar saat ini.
   Player? _preloadPlayer;
   VideoController? _preloadController;
   int? _preloadEpisode;
@@ -271,49 +271,49 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   bool _preloading = false;
   int _preloadGeneration = 0;
 
-  /// 预加载失败过的集号：失败后在当前集内不再反复重试。
+  /// Nomor episode yang gagal pra-muat: setelah gagal, tidak akan diulang lagi dalam episode saat ini.
   int? _preloadFailedEpisode;
 
-  /// 纹理路被提升后出现过黑帧：本场页面内不再尝试纹理预加载（#149 兜底），
-  /// 之后切集一律回退到片头暖存 + embed 重新开流。
+  /// Setelah peningkatan jalur tekstur terjadi frame hitam: jangan mencoba pra-muat tekstur lagi di halaman ini (#149 fallback),
+  /// Setelah itu, pergantian episode selalu kembali ke cache pembuka + embed buka ulang stream.
   bool _texturePreloadDisabled = false;
 
-  /// 黑帧回退重建进行中（单飞）：期间拒绝切清晰度，避免两条重建链并发。
+  /// Fallback rebuild hitam sedang berlangsung (single): menolak perubahan resolusi untuk menghindari dua jalur rebuild berjalan bersamaan.
   bool _textureBlackRebuilding = false;
 
-  /// Windows 和 Android 共用片尾窗口，其余桌面平台保留 8 秒窗口。
+  /// Jendela akhir episode digunakan bersama oleh Windows dan Android, platform desktop lainnya mempertahankan jendela 8 detik.
   Duration get _preloadLead =>
       _isWindowsPlatform || defaultTargetPlatform == TargetPlatform.android
           ? _nextEpisodeLead
           : const Duration(seconds: 8);
   static const Duration _preloadMinRemaining = Duration(seconds: 1);
 
-  /// 连播过渡兜底：解析挂住 / bytevc2 重试时不能一直“冻结帧 + 无控件”。
+  /// Fallback transisi pemutaran berantai: Saat parsing macet / bytevc2 mencoba ulang, tidak boleh terus "frame beku + tanpa kontrol".
   static const Duration _autoAdvanceTimeoutLimit = Duration(seconds: 10);
   Timer? _autoAdvanceTimeout;
 
-  /// 播放进度落盘节流间隔（毫秒）：播放中每 5 秒最多写一次。
+  /// Interval throttle penyimpanan kemajuan pemutaran (milidetik): maksimal satu kali penulisan setiap 5 detik saat pemutaran.
   static const int _progressWriteIntervalMs = 5000;
   int _lastProgressWriteAt = 0;
   late final HistoryNotifier _history;
   late final AppLifecycleListener _lifecycle;
   bool _lookingForNextSeason = false;
 
-  /// 用户最近一次选择的清晰度；切集后尽量保持同一档位。
-  /// 初始值取自设置页的「默认清晰度」，为空表示自动（按最高可用档选）。
+  /// Kualitas terakhir yang dipilih pengguna; usahakan pertahankan level yang sama saat ganti episode.
+  /// Nilai awal diambil dari halaman Pengaturan 'Kualitas default', kosong berarti otomatis (pilih ketersediaan tertinggi).
   String _preferredDefinition = preferredDefinitionNotifier.value;
 
-  /// 用户倍速：全局值（上次选的），切集 / 切清晰度后保持，不回落 1.0。
+  /// Kecepatan putar pengguna: nilai global (pilihan terakhir), dipertahankan saat ganti episode / ganda kualitas, tidak kembali ke 1.0.
   double _rate = playbackRateNotifier.value;
 
-  /// 清晰度切换进行中（防重入）。
+  /// Pergantian resolusi sedang berlangsung (mencegah re-entrance).
   bool _switchingQuality = false;
 
-  /// 当前渲染输出模式。Android 默认 mediacodec_embed；解码器起不来时
-  /// 退回 texture（软解码 + 纹理渲染），见 [_rebuildWithSoftwareDecode]。
+  /// Mode output rendering saat ini. Bawaan Android adalah mediacodec_embed; ketika decoder tidak dapat dijalankan,
+  /// Fallback ke texture (soft decode + texture rendering), lihat [_rebuildWithSoftwareDecode].
   VideoOutputMode _outputMode = defaultVideoOutputMode();
 
-  /// DLNA 投屏会话；null 表示未投屏。
+  /// Sesi DLNA screen casting; null berarti tidak ada casting.
   CastController? _cast;
   bool _castLocalWasPlaying = false;
 
@@ -323,58 +323,58 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  /// 解码兜底进行中（防重入：兜底只对本页做一次）。
+  /// Fallback decoding in progress (prevent re-entry: fallback only runs once for this page).
   bool _decodeFallbackInFlight = false;
 
   late int _episode;
   int _episodeCount = 0;
   List<EpisodeInfo> _episodes = const <EpisodeInfo>[];
 
-  /// 选集面板的开合互斥：从点击到面板关闭全程持有，期间的重复点击直接丢弃。
+  /// Panel pemilihan episode: pembukaan dan penutupan saling eksklusif: tahan dari klik hingga panel tertutup, klik berulang di antaranya langsung diabaikan.
   ///
-  /// 打开面板要先取季列表（从首页直接进播放页时详情还没缓存，要等一次请求），
-  /// 这段异步窗口里页面没有任何反馈，用户会连点；没有这把锁，每次点击都会在
-  /// 请求返回后各开一层弹窗，最后叠成一摞。
+  /// Membuka panel harus mengambil daftar musim dulu (saat masuk ke halaman pemutar dari beranda, detail belum di-cache, harus menunggu satu permintaan),
+  /// Di jendela asinkron ini tidak ada umpan balik dari halaman, pengguna akan mengklik berulang; tanpa kunci ini, setiap klik akan dijalankan di
+  /// Setelah permintaan kembali, masing-masing membuka popup, lalu saling menumpuk.
   bool _episodesSheetOpen = false;
 
-  /// 当前播放的那一季对应的剧；切季时整体替换（进度/收藏都按 seriesId 记账）。
+  /// Drama yang sedang diputar untuk musim ini; seluruhnya diganti saat beralih musim (progress/koleksi dicatat berdasarkan seriesId).
   late Drama _activeDrama = widget.drama;
 
-  /// 当前季的 seriesId：拉分集、解析播放都用它，而不是固定的 widget.drama.id。
+  /// seriesId untuk musim ini: digunakan untuk mengambil episode dan memutar, bukan widget.drama.id yang tetap.
   late String _seriesId = widget.drama.id;
 
-  /// 自动连播：与设置页共用同一份全局偏好，任一处改动都落盘并同步。
+  /// Putar otomatis berkelanjutan: berbagi preferensi global dengan halaman pengaturan, perubahan di satu tempat akan disimpan dan disinkronkan.
   bool _autoPlay = autoPlayNotifier.value;
 
-  /// 切换自动连播：本页状态 + 全局偏好一起改，设置页与下次启动都跟着变。
+  /// Mengganti otomatis pemutaran berikutnya: Status halaman ini + preferensi global diubah bersama, halaman setelan dan startup berikutnya akan mengikuti perubahan ini.
   void _setAutoPlay(bool value) {
     setState(() => _autoPlay = value);
     if (!value) _cancelNextHead();
     unawaited(saveAutoPlay(value));
   }
 
-  /// 自然播完自动切集中的防重入（动画期间 completed 可能再次触发）。
+  /// Mencegah re-entransi saat pemutaran otomatis selesai dan beralih ke episode berikutnya (completed bisa dipicu lagi selama animasi).
   bool _autoAdvancing = false;
 
-  /// 连播过渡：本集播完到下一集真正起播之间为 true。
+  /// Transisi pemutaran berantai: Bernilai true antara selesai memutar episode ini dan mulai benar-benar memutar episode berikutnya.
   ///
-  /// 片尾 mpv 会先发 playing(false)，旧逻辑把它当成用户暂停而强制唤出
-  /// 控制层，于是每次自动连播交界都会弹出标题栏与进度条。过渡期用它压住
-  /// 这次误判，并让加载圈与暂停浮标一起让位；下一集起播时结束。
+  /// Di akhir film, mpv akan mengirim playing(false) terlebih dahulu, logika lama menganggap ini jeda pengguna dan memaksa menampilkan
+  /// Lapisan kontrol, jadi setiap transisi otomatis pemutaran berurutan akan menampilkan bilah judul dan progress bar. Gunakan ini untuk menekan
+  /// Kesalahan deteksi ini, dan biarkan lingkaran pemuatan serta indikasi jeda bersama-sama mundur; berakhir saat episode berikutnya dimulai.
   bool _autoAdvanceTransition = false;
 
-  /// 片尾最后一帧：桌面端自动连播时先盖在画面上，遮住 mpv 重新 open
-  /// 导致的瞬间黑屏；截图失败就退回原来的黑帧表现，不影响播放。
+  /// Frame terakhir di akhir film: saat penayangan beruntun otomatis di desktop, ditutupi di atas layar, menutupi mpv yang membuka ulang
+  /// menyebabkan layar hitam sesaat; jika gagal mengambil cuplikan, kembali ke frame hitam asli, tidak mempengaruhi pemutaran.
   ui.Image? _lastFrame;
   ui.Image? _freezeFrame;
   bool _capturingFrame = false;
   bool _loading = true;
   bool _controlsVisible = true;
 
-  /// 控制栏里的「播放/暂停」按钮。
+  /// Tombol 'Putar/Jeda' di bilah kontrol.
   ///
-  /// 遥控器场景下控制栏一出现就把焦点放在它上面：一来有可见的焦点描边，
-  /// 二来方向键能在控制栏内部走位、OK 直接点按，不用再靠"Tebak"当前在哪。
+  /// Dalam skenario remote, saat kontrol muncul, letakkan fokus di atasnya: pertama, ada outline fokus yang terlihat,
+  /// Kedua, tombol arah bisa bergerak di dalam bilah kontrol, OK langsung klik, tidak perlu menebak lagi posisi saat ini.
   final FocusNode _playButtonFocus =
       FocusNode(debugLabel: 'player.playPause');
   bool _muted = false;
@@ -382,49 +382,49 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   static const MethodChannel _miniPlayerChannel =
       MethodChannel('apexduanju/mini_player');
 
-  /// 老板键通道（issue #159）：Windows / macOS 原生注册全局热键并隐藏
-  /// 「当前可见窗口」（小窗模式下是小窗 HWND/NSWindow，不是主窗口）；
-  /// Linux 无全局热键实现，走应用内快捷键 + window_manager 兜底。
+  /// Kanal tombol boss key (issue #159): Windows / macOS mendaftarkan hotkey global dan menyembunyikan
+  /// "window yang saat ini terlihat" (dalam mode jendela kecil adalah HWND/NSWindow kecil, bukan jendela utama);
+  /// Tidak ada implementasi hotkey global di Linux, menggunakan shortcut dalam aplikasi + window_manager sebagai fallback.
   static const MethodChannel _bossKeyChannel =
       MethodChannel('apexduanju/boss_key');
   bool _bossHidden = false;
 
-  /// 隐藏时由老板键主动暂停过（本地或投屏）：恢复时只续播这种情况，
-  /// 用户本来就暂停着的不能被老板键顺手播起来。
+  /// Saat disembunyikan, pemutusan aktif oleh tombol boss key (lokal atau screen casting): saat dipulihkan, lanjutkan pemutusan hanya dalam kasus ini,
+  /// Pengguna yang sudah berhenti tidak boleh diputar oleh boss key.
   bool _bossPausedByMe = false;
   bool _bossBusy = false;
 
-  /// 原生全局热键注册成功（Windows/macOS）：隐藏/恢复走原生通道，
-  /// 它知道小窗在哪；失败或未注册完成的平台回退 window_manager。
+  /// Pendaftaran hotkey global asli berhasil (Windows/macOS): sembunyikan/tampilkan melalui asli native channel.
+  /// Tahu di mana jendela kecil berada; jika gagal atau platform belum terdaftar sepenuhnya, akan kembali ke window_manager.
   bool _bossNative = false;
   bool _miniPlayer = false;
   double? _miniSeekPreview;
   bool _windowBusy = false;
 
-  /// 全屏中进的小窗（仅 macOS 有此路径）：macOS 的原生全屏是独立 Space，
-  /// 主窗口带全屏没法直接搬视图，原生 enter 里会先退全屏再搬。Dart 的
-  /// [_isFullscreen] 全程不变（对齐 Windows「主窗口全程保持全屏」的表现），
-  /// 退小窗后按这个标记经 window_manager 补回全屏。
+  /// Jendela kecil saat dalam mode layar penuh (hanya macOS yang memiliki jalur ini): layar penuh asli macOS adalah Space terpisah,
+  /// Jendela utama dengan mode layar penuh tidak bisa memindahkan tampilan secara langsung, di native enter akan keluar dari layar penuh dulu baru pindah. Dart
+  /// [_isFullscreen] tetap tidak berubah (sejalan dengan perilaku Windows"jendela utama tetap layar penuh"),
+  /// Setelah keluar dari jendela kecil, gunakan tanda ini untuk dipulihkan ke layar penuh melalui window_manager.
   bool _miniWasFullscreen = false;
 
-  /// macOS 窗口置顶：原生标题栏图钉（见 macos/Runner/MainFlutterWindow.swift
-  /// 的 WindowPinManager），状态归原生所有，与 Windows 的 caption 图钉一致。
-  /// 窗口被遮挡时 AppKit 会节流渲染导致画面定格、声音停，置顶即持续播放。
+  /// macOS window always-on-top: native title bar pin (lihat macos/Runner/MainFlutterWindow.swift
+  /// dari WindowPinManager), status dimiliki oleh native, konsisten dengan pin caption di Windows.
+  /// Saat window tertutup, AppKit akan throttle rendering menyebabkan gambar statis dan suara berhenti, pinned untuk terus memutar.
   static const MethodChannel _windowPinChannel =
       MethodChannel('apexduanju/window_pin');
   double _volume = 1.0;
   Offset? _pointerStart;
   String? _error;
 
-  /// 已成功 open 的剧集（seriesId / 集号），用于区分「当前集自行恢复播放」
-  /// 与「切集失败后旧集仍在后台播放」。
+  /// Serial yang sudah berhasil dibuka (seriesId / nomor episode) , digunakan untuk membedakan 'episode saat ini dipulihkan sendiri'
+  /// Sama dengan "gagal ganti episode, episode lama masih diputar di background".
   String? _openedSeriesId;
   int? _openedEpisode;
 
-  /// 进入错误态时的播放位置；仅当前集继续播放且进度推进时自动清除 [_error]。
+  /// Posisi pemutaran saat masuk ke status error; hanya episode saat ini yang melanjutkan pemutaran dan [_error] akan dihapus otomatis saat maju.
   Duration? _errorPosition;
 
-  /// 当前集的弹幕与开关。弹幕是锦上添花：拉取失败就当没有，不影响播放。
+  /// Danmaku episode saat ini dan tombolnya. Danmaku adalah tambahan opsional: jika gagal diambil, anggap saja tidak ada, tidak mempengaruhi pemutaran.
   List<DanmakuCue> _danmakuCues = const <DanmakuCue>[];
   String _danmakuEpisodeId = '';
   bool _danmakuOn = danmakuEnabledNotifier.value;
@@ -445,7 +445,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   /// true saat volume video sedang diturunkan untuk memberi ruang TTS.
   bool _ttsDucked = false;
 
-  /// 弹幕层用的播放位置（随 position 流更新，层内部再做补间）。
+  /// Posisi pemutaran yang digunakan oleh lapisan danmaku (diperbarui bersama position dengan streaming, interpolasi dilakukan di dalam lapisan).
   final ValueNotifier<Duration> _danmakuClock =
       ValueNotifier<Duration>(Duration.zero);
 
@@ -458,29 +458,29 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   /// dibacakan TTS, supaya seek tidak memicu rentetan suara tertinggal.
   static const int kTtsFreshWindowMs = 1500;
 
-  /// 弹幕层用的播放状态：暂停时弹幕停住，避免脱离进度条继续滚动。
+  /// Status pemutaran yang digunakan oleh lapisan danmaku: saat dijeda, danmaku berhenti bergerak untuk menghindari melampaui bilah kemajuan.
   final ValueNotifier<bool> _danmakuPlaying = ValueNotifier<bool>(false);
 
-  /// 当前视频显示尺寸：把弹幕限制在画面内，竖屏手机不落到黑边/状态栏。
+  /// Ukuran tampilan video saat ini: membatasi komentar berjalan di dalam gambar, ponsel mode potret tidak jatuh ke pinggir hitam/status bar.
   int _videoWidth = 0;
   int _videoHeight = 0;
   StreamSubscription<VideoParams>? _videoParamsSub;
 
-  /// 启动序号：每次 [_boot] 自增，异步返回后比对。重试连点 / 切集途中
-  /// 会同时存在多次启动，只有最后一次的结果允许改写界面状态，否则先失败的
-  /// 旧启动会把已经开播的画面覆盖成错误态（表现为有声音、没画面、还挂着报错）。
+  /// Urutan pemulaiian: setiap [_boot] bertambah, dibandingkan setelah asinkron selesai. Saat retry klik beruntun / ganti episode
+  /// Bisa ada beberapa kali start bersamaan; hanya hasil start terakhir yang boleh menimpa status UI, kalau tidak start yang gagal lebih dulu
+  /// Klien lama akan menimbulkan tampilan error (ada suara, tidak ada gambar, dan menampilkan pesan kesalahan) saat sudah dimulai.
   int _bootToken = 0;
 
-  /// 长按画面（移动端）/ 长按 → 键（桌面）：临时切到 [_activeHoldRate]
-  /// 倍速，松手恢复用户原倍速。桌面点按 → 照旧快进 5 秒。
-  /// 快进/快退由左右滑动与键盘 ←/→ 承担，长按不再做 10 秒步进。
+  /// Tekan lama pada gambar (mobile) / tekan lama tombol → (desktop): sementara kecepatan berubah ke [_activeHoldRate]
+  /// Kecepatan putar; lepaskan untuk kembali ke kecepatan asli pengguna. Tekan di desktop → maju 5 detik seperti biasa.
+  /// Fast-forward/rewind ditangani oleh geser kiri/kanan dan tombol keyboard ←/→, tekan lama tidak lagi melakukan langkah 10 detik.
   bool _holdSpeedActive = false;
   static const double _holdRate = 2.0;
   static const double _holdRateHigh = 3.0;
 
-  /// 长按倍速必须比用户当前倍速快，否则用户在 2.5x/3x 下长按反而会变慢。
-  /// 3x 以上在共用档位表里取下一档；到顶档（6x）保持原速——但仍占用
-  /// 「长按」语义，桌面松手不能补一次点按快进。
+  /// Kecepatan tekan lama harus lebih cepat dari kecepatan saat ini, jika tidak, tekan lama di 2.5x/3x akan memperlambat.
+  /// 3x+ mengambil tingkat berikutnya dari tabel bersama; ke tingkat atas (6x) tetap kecepatan asli——tetap memakan
+  /// Tekan lama, desktop melepaskan tangan tidak bisa menambahkan sekali ketukan untuk maju cepat.
   double get _activeHoldRate {
     if (_rate < _holdRate) {
       return _holdRate;
@@ -496,28 +496,28 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     return _rate;
   }
 
-  /// 桌面 ←/→ 单次快进/快退的步长。
+  /// Langkah cepat maju/mundur tunggal desktop ←/→.
   static const Duration _keyboardSeekStep = Duration(seconds: 5);
 
-  /// 桌面长按 → 键：按住超过该时长进入临时倍速；松手时不足该时长
-  /// 视为「点按」，照旧快进 5 秒（[_keyboardSeekStep]）。
+  /// Desktop tekan lama → tombol: tahan lebih dari durasi tertentu untuk masuk ke kecepatan putar sementara; lepaskan jika kurang dari durasi tersebut
+  /// Dianggap sebagai 'ketukan', maju cepat 5 detik seperti biasa ([_keyboardSeekStep]).
   static const Duration _keyboardHoldThreshold = Duration(milliseconds: 450);
 
-  /// 长按 → 键的判定计时器。← 键与移动端行为不变。
+  /// Timer untuk deteksi tekan lama pada tombol. ← Tombol tidak berubah di mobile.
   Timer? _arrowRightHoldTimer;
 
-  /// 桌面 → 键按下/松开的统一判定：点按 = 快进，长按 = 临时倍速。
-  /// 只在这里处理 →，CallbackShortcuts 不再挂 →（见 [_shortcutBindings]），
-  /// 否则按住期间的自动重复会把快进打成一串。
+  /// Penentuan seragam untuk tombol desktop → ditekan/dilepas: tekan = cepat maju, tekan lama = kecepatan putar sementara.
+  /// Hanya di sini yang menangani →, CallbackShortcuts tidak lagi menangani → (lihat [_shortcutBindings]),
+  /// Jika tidak, auto-repeat saat menahan akan membuat fast-forward menjadi berantakan.
   bool _handleArrowRight(KeyEvent event) {
     if (event.logicalKey != LogicalKeyboardKey.arrowRight) {
       return false;
     }
-    // 弹层（选集/清晰度/倍速）是独立路由，打开时 → 不归本页管，
-    // 与 CallbackShortcuts 的暂停语义保持一致。
+    // Popup (pilih episode/kualitas/kecepatan putar) adalah rute independen, saat dibuka → tidak dikelola oleh halaman ini,
+    // Tetap konsisten dengan semantik jeda di CallbackShortcuts.
     final ModalRoute<Object?>? route = _route;
     if (route == null || !route.isCurrent) {
-      // 长按途中被弹层打断：计时取消、倍速复位，KeyUp 也别再补快进。
+      // Tekan lama terganggu oleh popup: timer dibatalkan, kecepatan putar direset,KeyUp juga tidak boleh mengompensasi pemutaran cepat.
       _arrowRightHoldTimer?.cancel();
       _arrowRightHoldTimer = null;
       if (_holdSpeedActive) {
@@ -526,11 +526,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       return false;
     }
     if (event is KeyRepeatEvent) {
-      return true; // 长按的系统自动重复，忽略。
+      return true; // Sistem otomatis mengulangi saat ditekan lama, diabaikan.
     }
     if (event is KeyDownEvent) {
       if (_arrowRightHoldTimer != null) {
-        return true; // 已有一轮未结算的按下，忽略。
+        return true; // Sudah ada satu penekanan yang belum selesai, diabaikan.
       }
       _arrowRightHoldTimer = Timer(_keyboardHoldThreshold, () {
         _arrowRightHoldTimer = null;
@@ -544,7 +544,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       if (_holdSpeedActive) {
         _stopHoldSpeed();
       } else {
-        // 按住时长未过阈值：点按语义，快进一步。
+        // Durasi tekan belum melewati ambang: artinya klik, bukan tekan lama.
         _seekBy(_keyboardSeekStep);
       }
       return true;
@@ -552,33 +552,33 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     return false;
   }
 
-  /// 左右滑调进度：拖动中持续更新目标位置（整屏宽 = 整集时长），
-  /// 松手提交 seek。
+  /// Geser kiri-kanan atur progress: saat men-drag terus memperbarui posisi target (lebar layar penuh = durasi episode penuh) , 
+  /// Lepas seek untuk submit.
   bool _scrubbing = false;
   Duration _scrubTarget = Duration.zero;
 
-  /// 上下滑切集：跟手位移与动画控制器。
-  /// [_swipeDirection] 1 = 下一集（从底部进入），-1 = 上一集（从顶部进入）。
+  /// Geser atas/bawah untuk ganti episode: pergerakan ikut jari dan pengendali animasi.
+  /// [_swipeDirection] 1 = episode berikutnya (masuk dari bawah), -1 = episode sebelumnya (masuk dari atas).
   double _swipeDy = 0;
   int _swipeDirection = 0;
   int _swipeToken = 0;
   late final AnimationController _swipeController;
   Animation<double>? _swipeAnimation;
 
-  /// 空格播放/暂停的硬件级兜底：控件点击后焦点会落到按钮上，
-  /// CallbackShortcuts 随之失效（空格变成「按下聚焦的按钮」）；
-  /// HardwareKeyboard 处理器优先于焦点链，保证任意焦点下空格
-  /// 都切播放。仅在播放页路由处于栈顶时接管。
+  /// Fallback hardware untuk spasi putar/jeda: setelah klik kontrol, fokus akan jatuh ke tombol,
+  /// CallbackShortcuts tidak berfungsi (spasi jadi 'tekan tombol yang difokuskan') ; 
+  /// HardwareKeyboard processor diutamakan dari chain fokus, jamin spasi berfungsi di bawah fokus apa pun
+  /// Semua mengganti pemutar. Hanya mengambil alih saat rute halaman pemutar berada di puncak stack.
   ModalRoute<Object?>? _route;
   bool _handleKeyEvent(KeyEvent event) {
-    // 桌面：→ 键由长按判定独占处理（点按快进 / 长按临时倍速）。
-    // 用真正的桌面判定：电视也是 Android，屏幕宽时 _isMobilePlatform 为
-    // false，若按「非移动端」当桌面，电视遥控器的 → 会被这里抢去快进。
+    // Desktop: tombol → ditangani secara eksklusif oleh tekan lama (tekan cepat untuk maju cepat / tekan lama untuk kecepatan putar sementara).
+    // Gunakan deteksi desktop sejati: TV juga Android, saat layar lebar _isMobilePlatform adalah
+    // false, jika diatur sebagai 'desktop' (bukan mobile), tombol → dari remote TV akan disalahartikan sebagai maju cepat.
     if (_isDesktopPlatform && _handleArrowRight(event)) {
       return true;
     }
-    // 其余按键只响应按下；KeyUp 不处理——否则按下切一次、松开又切一次，
-    // 表现为「短暂切状态然后切回来」。
+    // Tombol lain hanya merespons tekan;KeyUp tidak diproses - kalau tidak, tekan sekali ganti, lepas lagi ganti lagi,
+    // Manifests as 'briefly changes state then changes back'.
     if (event is! KeyDownEvent) {
       return false;
     }
@@ -593,32 +593,32 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     if (route == null || !route.isCurrent) {
       return false;
     }
-    // 控制栏可见时「确定」交给焦点上的控件（默认落在播放/暂停按钮上），
-    // 这里不抢，否则又会和按钮的点击各切一次状态。
+    // Saat kontrol terlihat, tombol 'OK' diberikan ke kontrol yang difokuskan (default di tombol putar/jeda),
+    // Jangan ambil alih di sini, jika tidak status akan berubah lagi setiap kali tombol diklik.
     //
-    // 空格例外：它是键盘快捷键，必须始终由这里消费。手机 compact 布局
-    // 底部没有播放/暂停按钮，交给焦点链就再也回不来——暂停后控制层重显，
-    // 焦点无处可落，第二次按空格毫无反应（外接键盘上表现为按一下就播不了）。
+    // Pengecualian spasi: ini adalah shortcut keyboard, harus dikonsumsi di sini. Tata letak compact di ponsel
+    // Tanpa tombol putar/jeda di bagian bawah, fokus tidak bisa kembali ke kontrol—setelah jeda, kontrol muncul kembali,
+    // Tidak ada tempat untuk fokus, menekan spasi kedua tidak bereaksi (pada keyboard eksternal terlihat seperti sekali tekan tidak bisa memutar).
     //
-    // 但焦点确实停在播放/暂停按钮上时，空格必须**放行**给按钮：HardwareKeyboard
-    // 的处理器与焦点链的 ActivateIntent 会各切一次（桌面实测两个都触发），
-    // 表现为「按空格播一下就停、再按又播一下就停」。按钮在点按时会拿到焦点，
-    // 所以这条路径很常见。
+    // Tapi fokus benar-benar di tombol putar/jeda, spasi harus dilepaskan ke tombol: HardwareKeyboard
+    // Processor dan ActivateIntent dari chain focus masing-masing akan memotong sekali (di desktop keduanya terpicu),
+    // Manifests as 'press space to play once then stop, press again to play once then stop'. Button gets focus when clicked,
+    // Jadi path ini sangat umum.
     if (isSpace && _playButtonFocus.hasFocus) {
       return false;
     }
     if (!isSpace && _controlsVisible && !_controlsLocked) {
       return false;
     }
-    // 必须在这里消费掉（返回 true）：HardwareKeyboard 的处理器跑在焦点链之前，
-    // 返回 true 后焦点上的按钮就收不到这次「确定」。之前同时在
-    // CallbackShortcuts 里绑了一份，等于一次按键切两次播放状态——于是
-    // 看起来就是「按 OK 暂停了，再按回不来」。
+    // Harus dikonsumsi di sini (return true): HardwareKeyboard handler berjalan sebelum fokus chain,
+    // Setelah mengembalikan true, tombol yang difokuskan tidak akan menerima 'konfirmasi' ini. Sebelumnya secara bersamaan
+    // Ada satu di CallbackShortcuts, artinya satu tombol menekan dua kali status pemutaran — lalu
+    // Sepertinya 'tekan OK untuk jeda, tekan lagi tidak kembali'.
     _togglePlay();
     return true;
   }
 
-  /// 鼠标滚轮切集：累计滚动量过阈值触发，带冷却防一格滚多切。
+  /// Scroll mouse untuk mengganti episode: jumlah scroll yang terakumulasi melebihi ambang batas untuk memicu, dengan cooldown untuk mencegah pergantian berlebihan saat scroll satu grid.
   double _wheelAccum = 0;
   DateTime _lastWheelAt = DateTime.fromMillisecondsSinceEpoch(0);
   void _handleWheelSignal(PointerSignalEvent event) {
@@ -641,14 +641,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  /// 控制层自动隐藏延时：桌面 3 秒；移动端 2 秒。
+  /// Penundaan otomatis penyembunyian lapisan kontrol: 3 detik untuk desktop; 2 detik untuk mobile.
   static const Duration _controlsAutoHideDelay = Duration(seconds: 3);
   static const Duration _mobileControlsAutoHideDelay = Duration(seconds: 2);
 
-  /// 解锁角标自动隐藏延时：桌面端与移动端统一 5 秒。
+  /// Jeda auto-hide badge unlock: desktop dan mobile diseragamkan 5 detik.
   static const Duration _unlockAutoHideDelay = Duration(seconds: 5);
 
-  /// 当前按下的指针：按住按钮、拖动滑块期间不自动隐藏控制层/解锁角标。
+  /// Pointer yang saat ini ditekan: saat menahan tombol atau menggeser slider, lapisan kontrol/ikon kunci tidak disembunyikan secara otomatis.
   final Set<int> _activePointers = <int>{};
 
   Duration get _controlsAutoHideDuration => _isMobilePlatform
@@ -669,9 +669,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     setState(() => _controlsVisible = visible);
   }
 
-  /// 当前是否满足控制层自动隐藏前提。
+  /// Apakah syarat untuk otomatis menyembunyikan lapisan kontrol terpenuhi.
   ///
-  /// 只判断状态，不关心计时器是否已经启动。
+  /// Hanya periksa status, tidak peduli apakah timer sudah dijalankan.
   bool get _canAutoHideControls =>
       _controlsVisible &&
       !_portraitAlwaysVisible &&
@@ -684,10 +684,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
 
   void _cancelControlsHide() => _controlsHide.cancel();
 
-  /// 安排控制层自动隐藏。
+  /// Atur lapisan kontrol untuk menyembunyikan secara otomatis.
   ///
-  /// 移动端与桌面统一：播放中 2 秒（桌面 3 秒）后隐藏；
-  /// 暂停、按住/拖动、弹层打开等状态不隐藏，见 [_canAutoHideControls]。
+  /// Mobile dan desktop disatukan: setelah 2 detik pemutaran (desktop 3 detik) disembunyikan;
+  /// Status jeda, tekan/tahan, atau dialog terbuka tidak disembunyikan, lihat [_canAutoHideControls].
   void _scheduleControlsHide() => _controlsHide.schedule();
 
   void _showControls({bool autoHide = true}) =>
@@ -695,26 +695,26 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
 
   void _hideControlsNow() => _controlsHide.hideNow();
 
-  /// 片尾暂停的「补弹」计时：media_kit 播完先发 playing(false)，此刻还不能
-  /// 确定是播完还是用户暂停。先压 350ms，completed 一到就取消；真不是播完
-  /// （例如拖到片尾后手动暂停）再把控制层放出来。
+  /// Timer "penambahan" untuk jeda di akhir film: media_kit selesai mengirim playing(false), pada saat ini belum bisa
+  /// Menentukan apakah selesai diputar atau dijeda oleh pengguna. Tekan dulu 350ms, saat completed tiba dibatalkan; jika benar-benar tidak selesai diputar
+  /// (misalnya, setelah drag ke akhir episode dan manual pause) lalu menampilkan lapisan kontrol.
   Timer? _pendingControlsReveal;
   bool _playing = false;
 
-  /// 手动切集（上滑 / 下一集按钮 / 选集面板 / 滚轮 / 快捷键）期间是否保持
-  /// 控制层收起。
+  /// Saat manual beralih episode (swipe atas / tombol episode berikutnya / panel pemilihan episode / roda / tombol pintas), apakah harus mempertahankan
+  /// Lapisan kontrol disusun.
   ///
-  /// 切集时播放器会先发一次 playing(false)，按用户暂停处理会把控制层弹出来。
-  /// 切集前控制层本来收起（见 [_playNext]），这一路暂停就不该唤出它；
-  /// 切集前可见（用户正在操作）则照常显示。只在开流期间（[_loading]）
-  /// 生效：启动失败或起播后都回到「暂停常显」。
+  /// Saat pergantian episode, pemutar akan mengirim playing(false) dulu, menangani jeda pengguna akan memunculkan lapisan kontrol.
+  /// Lapisan kontrol seharusnya sudah terlipat sebelum pergantian episode (lihat [_playNext]), jadi jangan tampilkan saat jeda;
+  /// Terlihat sebelum pergantian episode (pengguna sedang berinteraksi) maka ditampilkan normal. Hanya saat proses streaming ([_loading])
+  /// Masa berlaku: gagal memulai atau setelah memulai kembali ke 'jeda selalu tampil'.
   bool _switchKeepsControlsHidden = false;
 
   bool get _pauseByEpisodeSwitch =>
       _switchKeepsControlsHidden && _loading;
 
-  /// 控制层锁定（防误触）：锁定后所有画面手势与控制层全部禁用，
-  /// Windows 窗口和移动端横屏提供入口。
+  /// Kunci lapisan kontrol (mencegah sentuhan yang tidak sengaja): setelah dikunci, semua gestur gambar dan lapisan kontrol dinonaktifkan,
+  /// Jendela Windows dan mode lanskap di seluler menyediakan akses.
   bool _controlsLocked = false;
   bool _unlockVisible = false;
   bool _playerRouteCurrent = true;
@@ -736,11 +736,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   bool get _desktopFullscreen =>
       _isWindowFullscreenPlatform && _isFullscreen && !_miniPlayer;
 
-  /// 当前是否满足解锁角标自动隐藏前提。
+  /// Apakah syarat untuk otomatis menyembunyikan ikon terkunci terpenuhi.
   ///
-  /// 与控件控制层同一套“活动 + 超时”模型：锁定态下任意用户活动显示并
-  /// 重置计时；播放中才按 [_unlockAutoHideDelay] 超时隐藏，暂停时与控制栏
-  /// 一样常显；指针静止在角标上不冻结计时，弹层打开/指针按住期间不隐藏。
+  /// Menggunakan model "aktif + timeout" yang sama dengan lapisan kontrol: dalam keadaan terkunci, aktivitas apa pun menampilkan dan
+  /// Reset timer; hanya menyembunyikan dengan timeout [_unlockAutoHideDelay] saat diputar, dijeda dengan kontrol bar
+  /// Selalu tampil; pointer diam di ikon tidak membekukan timer, lapisan terbuka/pointer ditekan tidak disembunyikan.
   bool get _canAutoHideUnlockBadge =>
       _controlsLocked &&
       _unlockVisible &&
@@ -751,7 +751,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   void _cancelUnlockHide() => _unlockHide.cancel();
   void _scheduleUnlockHide() => _unlockHide.schedule();
 
-  /// 用户活动时显示/保持解锁角标并重置隐藏计时。
+  /// Saat pengguna aktif tampilkan/pertahankan ikon terbuka dan reset timer tersembunyi.
   void _showUnlockBadge({bool autoHide = true}) {
     if (!_controlsLocked) return;
     _unlockHide.show(autoHide: autoHide);
@@ -759,76 +759,76 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
 
   void _hideUnlockBadgeNow() => _unlockHide.hideNow();
 
-  /// 定时关闭：倒计时到点或本集播完时停止播放并退出，见 [_closeForSleepTimer]。
+  /// Penutupan otomatis: saat hitung mundur selesai atau episode selesai, hentikan pemutaran dan keluar, lihat [_closeForSleepTimer].
   late final SleepTimer _sleepTimer = SleepTimer(
     now: widget.environment.now,
     onElapsed: _closeForSleepTimer,
   );
 
-  /// 定时关闭的退页只执行一次（completed 流事件与到点回调可能先后到达）。
+  /// Keluar dari halaman untuk penutupan otomatis hanya dijalankan sekali (event flow completed dan callback waktu habis mungkin tiba secara berurutan).
   bool _sleepTimerClosing = false;
 
-  /// 当前是否横屏全屏布局（全屏请求或物理旋转任一成立）。
+  /// Apakah tata letak layar penuh mode lanskap saat ini (berlaku jika permintaan layar penuh atau rotasi fisik).
   bool get _isWideLayout =>
       _isFullscreen ||
       MediaQuery.orientationOf(context) == Orientation.landscape;
 
-  /// 全屏按钮图标/文案所依据的全屏态。
+  /// Status layar penuh yang menjadi dasar ikon/teks tombol layar penuh.
   ///
-  /// 不能直接用 [_isWideLayout]：Windows 窗口本身就是横的宽窗，它恒为 true，
-  /// 于是进/退全屏图标永远不变（桌面用户实际遇到的问题）。Windows 全屏是
-  /// 窗口级全屏，只认 [_isFullscreen]；其它平台的全屏靠强制横屏实现，
-  /// 物理旋转后同样是全屏态，沿用 [_isWideLayout]。
+  /// Tidak bisa langsung menggunakan [_isWideLayout]: jendela Windows itu sendiri adalah jendela lebar, selalu true,
+  /// Jadi ikon masuk/keluar layar penuh tidak berubah (masalah yang sesungguhnya dihadapi pengguna desktop). Mode layar penuh Windows adalah
+  /// Full-screen level window, hanya mengenali [_isFullscreen]; full-screen di platform lain diwujudkan dengan paksa mode lanskap,
+  /// Setelah rotasi fisik juga tetap dalam keadaan layar penuh, gunakan [_isWideLayout].
   bool get _fullscreenIndicator =>
       _isWindowFullscreenPlatform ? _isFullscreen : _isWideLayout;
 
-  /// 是否走移动端竖屏播放布局。
+  /// Apakah menggunakan tata letak pemutaran potret di perangkat seluler.
   ///
-  /// 用 [defaultTargetPlatform] 而不是 [Platform.isWindows]：运行时桌面仍然
-  /// 走原布局，widget 测试则能直接覆盖移动分支。macOS/Linux 桌面不在
-  /// 发版范围，按桌面处理。
-  /// 平板（shortestSide ≥ 600）不按手机处理：与 Windows 端一致走桌面
-  /// 布局——底部完整控制行、下一集面板，不做胶囊右栏与上下滑手势。
+  /// Gunakan [defaultTargetPlatform] bukan [Platform.isWindows]: desktop saat runtime masih
+  /// Gunakan layout asli, sehingga widget test bisa langsung menutupi cabang mobile. desktop macOS/Linux tidak termasuk
+  /// Cakupan rilis, ditangani seperti desktop.
+  /// Tablet (shortestSide ≥ 600) tidak dianggap ponsel: konsisten dengan versi desktop Windows
+  /// Tata letak—bar kontrol penuh di bawah, panel episode berikutnya; tidak ada kolom kapsul kanan dan geser vertikal.
   bool get _isMobilePlatform =>
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS) &&
       MediaQuery.sizeOf(context).shortestSide < 600;
 
-  /// 安卓手机全屏走「伪横屏」（issue #160）：锁竖屏方向、整棵应用树
-  /// 旋转 90°，窗口不发生 resize——请求系统横屏时引擎要在表面
-  /// resize 的栅栏上干等数秒（报告机型卡 7–8 秒）。iOS 与安卓大屏
-  /// （平板/电视，本就走宽布局）维持系统横屏原路径。
+  /// Mode layar penuh di Android menggunakan 'layar lebar palsu' (issue #160): kunci orientasi layar tegak, seluruh pohon aplikasi
+  /// Rotasi 90°, jendela tidak ter-resize—saat meminta mode lanskap ke sistem, mesin harus memutar permukaan
+  /// resize fence for several seconds (reports 7–8 second lag on certain models). iOS and large-screen Android
+  /// (tablet/TV, memang sudah memakai layout lebar) mempertahankan jalur lanskap sistem semula.
   bool get _useRotatedFullscreen =>
       !kIsWeb &&
       defaultTargetPlatform == TargetPlatform.android &&
       _isMobilePlatform;
 
-  /// 真正的桌面端。
+  /// Desktop yang sebenarnya.
   ///
-  /// 不能用 `!_isMobilePlatform` 当作"Desktop"：电视也是 Android，但屏幕最短边
-  /// ≥600，会掉进"Seperti desktop"的分支——于是第二路预加载播放器（texture 软解）
-  /// 和片尾截图这些桌面专属逻辑全在电视上跑起来。前者直接导致两路播放器
-  /// 同时出声、CPU 翻倍；后者在 mediacodec_embed 下必然失败，还会每帧重试。
+  /// Tidak bisa menggunakan `!_isMobilePlatform` sebagai "Desktop": TV juga Android, tetapi sisi terpendek layar
+  /// ≥600, falls into "Seperti desktop" branch—thus second preloaded player (texture soft-decode)
+  /// Screenshot akhir episode dan logika desktop lainnya dijalankan di TV. Yang pertama langsung menyebabkan dua pemutar
+  /// Suara keluar bersamaan, CPU digandakan; yang kedua ini pasti gagal di bawah mediacodec_embed, dan akan mencoba ulang setiap frame.
   bool get _isDesktopPlatform =>
       defaultTargetPlatform == TargetPlatform.macOS ||
       defaultTargetPlatform == TargetPlatform.windows ||
       defaultTargetPlatform == TargetPlatform.linux;
 
-  /// 移动端全屏态按返回需要先恢复竖屏再退出页面。
+  /// Saat dalam mode layar penuh di mobile, tombol kembali perlu mengembalikan mode potret dulu sebelum keluar dari halaman.
   ///
-  /// 不拦的话系统直接 pop：详情页先被横屏宽布局渲染一帧，随后系统旋转
-  /// 动画 + 竖屏全量重排叠在页面转场上，表现就是「返回卡、闪一下平板样式」。
+  /// Jangan dicegat sistem akan langsung pop: halaman detail dirender satu frame dengan layout lebar lanskap terlebih dahulu, kemudian sistem memutar
+  /// Animasi + mode potret menyusun ulang penuh di transisi halaman, hasilnya adalah 'kembali macet, kedip sekali tampilan tablet'.
   bool get _backNeedsPortraitExit =>
       _isMobilePlatform && !_isWindowFullscreenPlatform && !_miniPlayer && _isFullscreen;
 
-  /// 返回前把方向与系统栏恢复成竖屏态，并等系统真正转回竖屏。
+  /// Kembalikan orientasi dan status bar ke mode potret sebelum kembali, dan tunggu sistem benar-benar kembali ke mode potret.
   ///
-  /// 轮询 MediaQuery 方向（最多 1.2 秒），旋转完成后再留两帧让详情页
-  /// 先完成竖屏布局，pop 时它就是以竖屏姿态接住转场，不再有横屏帧。
+  /// Putar arah MediaQuery (maks 1.2 detik), biarkan dua frame lagi setelah rotasi selesai agar halaman detail
+  /// Selesaikan tata letak potret terlebih dahulu, saat di-pop, ia akan menerima transisi dalam mode potret, tanpa lagi memiliki frame lanskap.
   Future<void> _restorePortraitBeforePop() async {
-    // 伪横屏（issue #160）先复位整树旋转：不复位的话 MediaQuery 里是
-    // 转置后的虚拟尺寸，轮询永远等不到「竖屏」，白白耗满 1.2 秒，
-    // 且退场转场会带着整树旋转。
+    // Palsu lanskap (issue #160) pertama-tama reset rotasi pohon: jika tidak direset, MediaQuery menjadi
+    // Ukuran virtual yang ditransposisi, polling tidak akan pernah menunggu 'mode potret', sia-sia menghabiskan 1.2 detik,
+    // Dan transisi keluar akan membawa seluruh pohon berotasi.
     _resetScreenRotationIfAny();
     if (_isFullscreen) {
       _isFullscreen = false;
@@ -853,11 +853,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     await Future<void>.delayed(const Duration(milliseconds: 120));
   }
 
-  /// 是否启用第二路预加载实现无缝连播。
+  /// apakah mengaktifkan implementasi pramuat dua jalur untuk pemutaran berkelanjutan tanpa jeda.
   ///
-  /// 仅桌面且未注入假播放器：widget 测试没有原生解码器，注入的假播放器
-  /// 也不该真的多开一路。Android 已关此门禁（理由见
-  /// [seamlessPreloadEnabledForPlatform]），连播走 embed 主路 + 片头暖存。
+  /// Hanya desktop dan tidak memainkan pemutar palsu: tes widget tidak memiliki decoder asli, pemutar palsu yang disuntikkan
+  /// Juga tidak boleh benar-benar membuka satu jalur lagi. Android telah menutup pintu ini (alasan lihat
+  /// [seamlessPreloadEnabledForPlatform]), untuk penayangan beruntun menggunakan jalur utama embed + pemanasan awal pembukaan.
   bool get _seamlessPreloadEnabled =>
       seamlessPreloadEnabledForPlatform(defaultTargetPlatform) &&
       !_texturePreloadDisabled &&
@@ -879,10 +879,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  /// Windows 窗口和移动端（含竖屏，issue #161）均可锁定控制层。
+  /// Jendela Windows dan perangkat seluler (termasuk mode potret, issue #161) dapat mengunci lapisan kontrol.
   bool get _lockAvailable => _isWindowsPlatform || _isMobilePlatform;
 
-  /// 竖屏控制栏常显档（播放设置）：只对手机竖屏生效，横屏/全屏/小窗不掺和。
+  /// Mode kontrol bar selalu tampil (pengaturan putar): hanya efektif untuk ponsel mode potret, tidak berlaku untuk mode lanskap/full-screen/pintu kecil.
   bool get _portraitAlwaysVisible =>
       _isMobilePlatform &&
       !_isWideLayout &&
@@ -890,7 +890,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       portraitControlsModeNotifier.value ==
           PortraitControlsMode.alwaysVisible;
 
-  /// 旧手势档：竖屏单击暂停并唤出控制栏（用户可在播放设置改选另两档）。
+  /// Gestur lama: mode potret klik sekali untuk jeda dan tampilkan bilah kontrol (pengguna dapat mengubah pilihan di pengaturan putar).
   bool get _portraitPauseOnSingleTap =>
       portraitControlsModeNotifier.value ==
       PortraitControlsMode.pauseWithControls;
@@ -903,10 +903,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _showControls();
   }
 
-  /// 片尾暂停的补弹：先压一小会儿，等 completed 确认是否进入自动连播。
+  /// Penambahan untuk jeda di akhir film: tekan sebentar, tunggu completed untuk memastikan apakah akan masuk ke penayangan beruntun otomatis.
   ///
-  /// 若 350ms 内没有进入连播过渡（用户拖到片尾后暂停），说明这次暂停不会
-  /// 切集，控制层需要正常出现，否则用户没有入口继续操作。
+  /// Jika dalam 350ms tidak masuk transisi pemutaran beruntun (user men-scroll ke akhir episode kemudian jeda), berarti jeda ini tidak
+  /// Saat pergantian episode, lapisan kontrol harus muncul normal, jika tidak pengguna tidak bisa melanjutkan.
   void _scheduleControlsReveal() {
     _pendingControlsReveal?.cancel();
     _pendingControlsReveal = Timer(const Duration(milliseconds: 350), () {
@@ -918,25 +918,25 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     });
   }
 
-  /// 鼠标单击画面：切换播放状态。
+  /// Klik sekali pada gambar: beralih status pemutaran.
   ///
-  /// 桌面鼠标维持桌面语义（单击立即切播放/暂停，不做双击延迟）；
-  /// 触屏/触控笔点击走 [_handleScreenTapUp] 的来源分流。
+  /// Desktop mempertahankan semantik mouse (klik langsung ganti putar/jeda, tanpa delay klik ganda);
+  /// Touch/touchscreen tap source routing through [_handleScreenTapUp].
   void _onDesktopTap() {
     _togglePlay();
   }
 
-  /// 触摸/触控笔（含倒置触控笔）属于直接输入，不走桌面鼠标语义。
+  /// Touch/touchscreen (including inverted stylus) is direct input, not desktop mouse semantics.
   bool _isDirectPointerKind(PointerDeviceKind kind) =>
       kind == PointerDeviceKind.touch ||
       kind == PointerDeviceKind.stylus ||
       kind == PointerDeviceKind.invertedStylus;
 
-  /// Windows 触摸会同时合成鼠标事件：记录最近一次直接输入的位置，
-  /// 在很短的 [_directInputDedupeWindow] 内同一位置的鼠标点击视为同一批
-  /// 合成事件并忽略。窗口不能超过双击判定窗口：Windows 会把鼠标坐标移到
-  /// 触摸位置，过宽的时间窗会把随后同位置的真实鼠标点击误吞。一次真实触摸
-  /// 只吞掉一次合成鼠标点击。
+  /// Sentuhan Windows akan mensintesis event mouse secara bersamaan: catat posisi input langsung terakhir,
+  /// Dalam jendela [_directInputDedupeWindow] yang sangat singkat, klik mouse di posisi yang sama dianggap sebagai satu batch
+  /// Sintesis peristiwa dan diabaikan. Jendela tidak boleh melebihi jendela penentukan klik ganda: Windows akan memindahkan koordinat mouse ke
+  /// Touch position, too wide a time window will mistakenly swallow subsequent real mouse clicks at same position. One real touch
+  /// Hanya abaikan satu kali klik mouse sintetis.
   static const Duration _directInputDedupeWindow = Duration(milliseconds: 50);
   static const double _directInputDedupeDistance = 24;
   Timer? _directInputDedupeTimer;
@@ -965,9 +965,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _lastDirectInputPos = null;
   }
 
-  /// 双击判定窗口。比 Flutter 默认的 300ms 略宽：手速稍慢或设备输入
-  /// 有延迟时，300ms 会把一次双击退化成两次单击——横屏表现为控制栏
-  /// 「出又收」（看不出切换），竖屏表现为「播了又停」。
+  /// Jendela untuk mendeteksi double klik. Lebar sedikit lebih dari 300ms default Flutter: untuk kecepatan tangan yang lebih lambat atau perangkat input yang lebih lambat.
+  /// Ada delay: 300ms akan mengubah klik dua kali menjadi dua kali klik sekali — di mode lanskap ini muncul sebagai kontrol bar
+  /// "play-pause" (tidak terlihat pergantian), mode potret menampilkan "play-pause".
   static const Duration _doubleTapWindow = Duration(milliseconds: 320);
   Timer? _pendingTapTimer;
   DateTime? _lastTapAt;
@@ -980,21 +980,21 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _lastTapPos = null;
   }
 
-  /// 统一的画面点击序列：按 PointerEvent 来源分流。
+  /// Urutan klik yang konsisten untuk gambar: arahkan berdasarkan sumber PointerEvent.
   ///
-  /// - 鼠标：立即切换播放/暂停（桌面语义）；真实鼠标点击会取消尚未落地的
-  ///   触摸待定单击，避免触摸单击延迟执行反向覆盖鼠标操作结果；
-  /// - 触摸/触控笔：延后 [_doubleTapWindow] 判定单击/双击。桌面触屏、
-  ///   Android 平板与移动端横屏复用「单击显隐控制栏、双击切播放」；
-  ///   移动端竖屏按播放设置三档（见 [_onScreenSingleTap]）；
-  /// - Windows 触摸合成的鼠标事件按位置与时间窗去重，优先真实触摸；
-  /// - 锁定态的点击由 `onTapUp` 直接唤出解锁角标，不进入本方法。
+  /// - Mouse: Segera beralih putar/jeda (semantik desktop); klik mouse nyata akan membatalkan yang belum
+  ///   Klik tunggu sentuhan, hindari delay klik sentuhan menimpa hasil operasi mouse;
+  /// - Sentuh/stilus: tunda [_doubleTapWindow] untuk menentukan klik tungga/dobel. Desktop sentuh,
+  ///   Tablet Android dan mode landscape ponsel: reuse "klik untuk tampilkan/sembunyikan kontrol, klik ganda untuk putar/jeda";
+  ///   Ponsel mode portrait: 3 tingkat pengaturan layar (lihat [_onScreenSingleTap]);
+  /// - Windows: penggabungan sentuh mouse di Windows didedup ber lokasi & jendela waktu, sentuhan asli diutamakan;
+  /// - Kunci di `onTapUp` langsung tampilkan ikon unlock, tidak masuk method ini.
   void _handleScreenTapUp(TapUpDetails details) {
     final DateTime now = DateTime.now();
     final bool directInput = _isDirectPointerKind(details.kind);
     if (!directInput && _isRecentDirectInput(details.globalPosition)) {
-      // Windows 触摸合成的鼠标点击：交给真实触摸事件处理，避免同一次
-      // 点按被触摸和合成鼠标各触发一次。
+      // Windows touch composite mouse clicks: pass to real touch event handler to avoid same
+      // Single trigger oleh touch dan synthetic mouse masing-masing sekali.
       _consumeDirectInputDedupe();
       return;
     }
@@ -1004,7 +1004,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       return;
     }
     _recordDirectInput(details.globalPosition);
-    // 竖屏非旧档时与横屏同语义（单击显隐、双击切播放），故并入同一标志。
+    // Di mode potret (bukan arsip lama) memiliki semantik yang sama dengan mode lanskap (klik untuk tampilkan/sembunyikan, klik ganda untuk beralih pemutaran), jadi digabungkan ke dalam satu flag.
     final bool touchControlsMode =
         !_isMobilePlatform || _isWideLayout || !_portraitPauseOnSingleTap;
     final bool isDouble =
@@ -1031,13 +1031,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     });
   }
 
-  /// 触摸/触控笔单击语义：
-  /// - 桌面触屏、Android 平板与移动端横屏（长视频惯例）：只管唤出/收起
-  ///   控制栏；暂停态通用常显，不响应收起；
-  /// - 移动端竖屏（播放设置三档，issue #161）：常显——单击切换播放/暂停，
-  ///   控制层保持常显（不走双击等待变通，控制层在时单击暂停最直接）；
-  ///   单击出现不暂停——显隐切换，不停播（与横屏同走下分支）；
-  ///   单击暂停并出现（旧档）——唤出控制栏并切播放状态。
+  /// Touch/touchscreen single-click semantics:
+  /// - Desktop sentuh, tablet Android dan ponsel mode landscape (konvensi video panjang): hanya tampilkan/sembunyikan
+  ///   Kontrol bar; status jeda selalu tampil, tidak merespons penutupan;
+  /// - Ponsel mode portrait (3 tingkat pengaturan, issue #161): selalu tampil—klik toggle putar/jeda,
+  ///   Kontrol layer tetap tampil (tidak menggunakan fallback klik ganda, kontrol layer tampil saat klik jeda paling langsung);
+  ///   Klik tampil tanpa jeda—toggle tampil/sembunyi, tidak berhenti memutar (sama dengan landscape ke cabang bawah);
+  ///   Klik jeda dan tampil (versi lama)—tampilkan kontrol bar dan toggle status putar.
   void _onScreenSingleTap({required bool touchControlsMode}) {
     if (!mounted || _controlsLocked) {
       return;
@@ -1063,8 +1063,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _togglePlay();
   }
 
-  /// 触摸/触控笔双击语义：桌面触屏、移动端横屏与竖屏非旧档切播放/暂停；
-  /// 竖屏旧档双击无动作（单击已负责切播放）。
+  /// Touch/touchscreen double-click semantics: desktop touch screen, mobile landscape/portrait non-old episode toggle play/pause;
+  /// Dua kali klik tidak ada aksi di mode potret lama (satu kali klik sudah menangani pemutaran).
   void _onScreenDoubleTap({required bool touchControlsMode}) {
     if (!mounted || _controlsLocked) {
       return;
@@ -1074,8 +1074,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  /// 切换控制层锁定。锁定时立即收起控制层并取消隐藏计时，同时显示解锁
-  /// 角标并按“活动 + 5 秒超时”自动隐藏；解锁时收起角标。
+  /// Menggunci/membuka kunci lapisan kontrol. Saat terkunci, lapisan kontrol segera disembunyikan, timer disembunyikan dihentikan, dan tombol buka kunci ditampilkan.
+  /// Badge disembunyikan otomatis setelah 'Aktivitas + 5 detik timeout'; badge diciutkan saat dibuka kunci.
   void _toggleLock() {
     final bool locking = !_controlsLocked;
     setState(() {
@@ -1088,17 +1088,17 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     } else {
       _activePointers.clear();
       _hideUnlockBadgeNow();
-      // 解锁后重新展示一次控制栏作为操作反馈；播放中按当前平台超时自动隐藏，
-      // 暂停时保持常显。
+      // Setelah dibuka kunci, tampilkan kontrol bar sekali lagi sebagai umpan balik; saat diputar, disembunyikan secara otomasi berdasarkan batas waktu platform saat ini,
+      // Tetap terlihat saat di-pause.
       _showControls();
     }
   }
 
-  /// 本集是否已经播到片尾。
+  /// Apakah episode ini sudah diputar hingga akhir.
   ///
-  /// media_kit 播完时**先**发 playing(false)、**后**发 completed(true)
-  ///（见 test/support/fake_platform_player.dart），所以不能只看
-  /// [PlayerState.completed]；位置已经贴到片尾同样按播完处理。
+  /// media_kit saat selesai memutar**pertama**kali mengirim playing(false),**kemudian**completed(true)
+  /// (Lihat test/support/fake_platform_player.dart), jadi tidak bisa hanya melihat
+  /// [PlayerState.completed]; jika posisi sudah di akhir episode, perlakukan seperti selesai diputar.
   bool get _atEpisodeEnd {
     final Player? player = _player;
     if (player == null) {
@@ -1112,22 +1112,22 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         player.state.position >= total - const Duration(milliseconds: 700);
   }
 
-  /// 是否还有下一集可连播。
+  /// Apakah ada episode berikutnya yang dapat diputar secara berurutan.
   bool get _hasNextEpisode =>
       _episodeCount == 0 || _episode < _episodeCount;
 
-  /// 片尾是否真的会连播下一集。
+  /// Apakah akhir film benar-benar akan menayangkan episode berikutnya secara otomatis.
   ///
-  /// 关闭自动播放、定时选了「播完本集」、已经是最后一集，这三种情况的
-  /// 暂停仍应正常唤出控制层（用户需要操作），只有自动连播要压住。
+  /// Tiga kasus ini: putar otomatis dimatikan, dipilih secara otomatis 'setelah episode ini selesai', dan ini adalah episode terakhir,
+  /// Saat jeda, lapisan kontrol tetap harus muncul normal (pengguna membutuhkan operasi), hanya pemutaran otomatis berurutan yang perlu ditahan.
   bool get _autoAdvanceExpected =>
       _autoPlay && !_sleepTimer.stopsAtEpisodeEnd && _hasNextEpisode;
 
-  /// 片尾前抓一帧，供连播过渡遮挡黑帧；截图失败就维持原样。
+  /// Ambil satu frame sebelum akhir film, untuk transisi penayangan beruntun untuk menutupi frame hitam; jika gagal ambil tangkapan, tetap seperti semula.
   void _maybeCaptureLastFrame(Duration position) {
-    // 遮罩只在桌面端渲染；Android（含电视）在 mediacodec_embed 下截图必然失败，
-    // 之前用 !_isMobilePlatform 判断，电视因屏幕够大被判成桌面，于是片尾每帧
-    // 都在尝试截图并失败。
+    // Overlay hanya di-render di desktop; Android (termasuk TV) pasti gagal screenshot di mediacodec_embed,
+    // Sebelumnya menggunakan !_isMobilePlatform, TV karena layar besar diklasifikasikan sebagai desktop, sehingga setiap frame akhir episode
+    // Semua mencoba mengambil cuplikan layar dan gagal.
     if (!mounted || !_isDesktopPlatform) {
       return;
     }
@@ -1141,7 +1141,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     if (total <= Duration.zero) {
       return;
     }
-    // 提前约 1.2 秒截：太晚会截到 mpv 已经清空的帧。
+    // Potong sekitar 1.2 detik lebih awal: terlambat akan memotong frame yang sudah dikosongkan oleh mpv.
     if (position < total - const Duration(milliseconds: 1200)) {
       return;
     }
@@ -1166,14 +1166,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _lastFrame?.dispose();
       _lastFrame = frame.image;
     } catch (error) {
-      // Android 的 mediacodec_embed 或某些流不支持截图：静默退回黑帧。
+      // mediacodec_embed Android atau beberapa stream tidak mendukung screenshot: kembali ke frame hitam tanpa pemberitahuan.
       debugPrint('[player] tangkapan layar akhir episode gagal: $error');
     } finally {
       _capturingFrame = false;
     }
   }
 
-  /// 新流就绪后让最后一帧多盖 200ms：等纹理真正出第一帧，避免又闪一下黑。
+  /// Setelah stream baru siap, tahan frame terakhir 200ms lagi: tunggu frame tekstur benar-benar muncul pertama kali, hindari layar hitam berkedip lagi.
   void _scheduleFreezeFrameRelease() {
     if (_freezeFrame == null) {
       return;
@@ -1189,7 +1189,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     });
   }
 
-  /// 播放状态流回调：维护 [_playing] 并驱动控制层自动隐藏。
+  /// Callback status pemutaran: memelihara [_playing] dan menggerakkan kontrol lapisan untuk menyembunyikan secara otomatis.
   void _onPlayingChanged(bool playing) {
     final bool wasPlaying = _playing;
     _playing = playing;
@@ -1197,21 +1197,21 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _switchKeepsControlsHidden = false;
       _pendingControlsReveal?.cancel();
       _pendingControlsReveal = null;
-      // 开流还没结束（_loading）时先留在过渡态：等 [_boot] 真正就绪再收尾，
-      // 否则起播瞬间会闪一下加载圈。
+      // Streaming belum selesai (_loading) tetap di status transisi: tunggu [_boot] benar-benar siap baru diselesaikan,
+      // Kalau tidak, lingkaran loading akan muncul sebentar saat video mulai diputar.
       if (!_loading) {
         _autoAdvanceTransition = false;
         _autoAdvanceTimeout?.cancel();
         _autoAdvanceTimeout = null;
       }
       _scheduleControlsHide();
-      // 锁定态恢复播放后，解锁角标同步恢复超时隐藏计时。
+      // Setelah pemutaran dipulihkan dari keadaan terkunci, ikon kunci kembali dan timer sembunyi otomatis untuk timeout juga dipulihkan.
       _scheduleUnlockHide();
     } else {
-      // 暂停时常显，方便操作面板；但片尾自动连播不是用户暂停，控制层
-      // 必须保持收起，否则每次切集都会弹出标题栏和进度条。
+      // Tetap terlihat saat di-pause untuk memudahkan aksi panel; tetapi auto-play setelah akhir episode bukan pause pengguna, lapisan kontrol
+      // Harus tetap terlipat, kalau tidak setiap ganti episode akan munculkan bilah judul dan progress bar.
       _cancelControlsHide();
-      // 暂停态解锁角标同样常显，不继续倒计时隐藏。
+      // Badge kunci saat di-pause juga tetap terlihat, tidak disembunyikan dengan timer mundur.
       _cancelUnlockHide();
       final bool suppress = shouldSuppressPauseControls(
         autoPlay: _autoPlay,
@@ -1222,7 +1222,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       if (suppress) {
         _scheduleControlsReveal();
       } else if (_pauseByEpisodeSwitch) {
-        // 手动切集引起的暂停：保持收起，新集起播后照常计时隐藏。
+        // Paus akibat pergantian episode manual: tetap ditutup, timer disembunyikan kembali saat episode baru dimulai.
         _pendingControlsReveal?.cancel();
         _pendingControlsReveal = null;
       } else {
@@ -1231,10 +1231,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         _showControls(autoHide: false);
       }
     }
-    // 播放/暂停切换必须重建：中央暂停浮标的透明度读的是 [_playing]，
-    // 上面两个分支都可能不触发 setState——不重建会出现「恢复播放后
-    // 图标还挂着，要等控制层自动隐藏那次重建才消失」，暂停时也可能
-    // 不出现图标。状态切换频率低（非每帧），重建开销可忽略。
+    // Putar/Jeda harus dibangun ulang: transparan simbol jeda tengah membaca [_playing],
+    // Dua cabang di atas mungkin tidak memicu setState——tidak ada rebuild akan muncul "setelah pemutaran dipulihkan
+    // Ikon masih terpasang, harus menungung proses rebuild saat lapisan kontrol menyembunyikan secara otomatis', saat jeda juga bisa
+    // Tidak menampilkan ikon. Frekuensi pergantian status rendah (bukan setiap frame), biaya rebuild dapat diabaikan.
     if (mounted && wasPlaying != playing) {
       setState(() {});
     }
@@ -1272,12 +1272,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       unawaited(IndonesianTts.instance.warmup());
     }
     _lifecycle = AppLifecycleListener(
-      // 息屏 / 最小化：落盘失败只记日志，不能反过来打断应用生命周期回调。
+      // Layar mati / diminimalkan: kegagalan penyimpanan hanya dicatat di log, tidak boleh membatasi lifecycle callback aplikasi.
       onHide: () {
         _cancelNextHead();
         _persistProgressSafe();
       },
-      // 关窗请求必须等落盘完成，但落盘失败也绝不能取消退出。
+      // Permintaan penutupan jendela harus menunggu penulisan selesai, tetapi kegagalan penulisan tidak boleh membatalkan keluar.
       onExitRequested: () async {
         try {
           await _persistProgress(force: true);
@@ -1305,14 +1305,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  /// 创建 Player / VideoController 并挂好事件监听。
+  /// Buat Player / VideoController dan pasang event listener.
   ///
-  /// 首次进入与「切清晰度销毁重建」共用：mediacodec_embed 下在旧
-  /// Player 上直接 open 新流，Surface 复用可能导致 MediaCodec 初始化
-  /// 失败黑屏，因此切档走 dispose → 重建 → 重新 open 的完整链路。
+  /// Masuk pertama kali dan 'ganti kualitas hancur dan buat ulang' digunakan bersama: di bawah mediacodec_embed yang lama
+  /// Buka stream baru langsung di Player, Surface reuse dapat menyebabkan inisialisasi MediaCodec
+  /// Layar hitam saat gagal, sehingga alur lengkap dispose → rebuild → open kembali dijalankan.
   void _buildPlayer() {
-    // 重建前先把上一路释放掉：之前直接覆盖 _player / _controller / _probe，
-    // 旧的 mpv 实例没人回收，切集几轮之后就是明显的卡顿和内存上涨。
+    // Sebelum membangun ulang, lepaskan dulu yang sebelumnya: sebelumnya langsung menimpa _player / _controller / _probe,
+    // Instance mpv lama tidak ada yang recycle, setelah beberapa ganti episode jadi lag dan memory naik.
     final Player? previous = _player;
     final PlayerProbe? previousProbe = _probe;
     final PlayerBundle bundle = widget.environment.createPlayer(
@@ -1337,8 +1337,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       previousProbe?.release();
     }
 
-    // 每秒检查一次「播放中但进度不动」：网络层断流不会抛 error，
-    // 只能靠位置停滞发现。恢复链自身也会开流，_recoveryBusy 期间跳过。
+    // Periksa setiap detik 'sedang diputar tetapi tidak ada kemajuan': jaringan terputus tidak melempar error,
+    // Hanya bisa ditemukan dengan menemukan stagnasi posisi. Rantai pemulihan juga akan membuka stream, lewati saat _recoveryBusy.
     _stallTimer?.cancel();
     _stallTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       final Player? player = _player;
@@ -1379,7 +1379,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     });
   }
 
-  /// 音轨/解码诊断：mpv 的报错只在日志里，静默失败时表现为「有画面没声音」。
+  /// Diagnostik trek audio/dekoder: kesalahan mpv hanya ada di log, saat gagal diam terlihat sebagai 'ada gambar tapi tidak ada suara'.
   void _listenPlayerLog(Player player) {
     player.stream.log.listen((PlayerLog event) {
       if (event.level.contains('error')) {
@@ -1389,15 +1389,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     });
   }
 
-  /// mediacodec_embed 硬解起不来时退回软解码。
+  /// mediacodec_embed fallback ke soft decode saat hard decode gagal diaktifkan.
   ///
-  /// 现象：模拟器（及缺少 HEVC 硬解的低端真机）上 MediaCodec 初始化失败，
-  /// mpv 报 `hevc_mediacodec: MediaCodec 0x0 failed to start`，表现为音频
-  /// 与字幕正常、画面全黑。此时换到 texture 模式（media_kit 软渲染管线）
-  /// 重新开流即可出画。
+  /// Fenomena: MediaCodec gagal diinisialisasi di emulator (dan perangkat nyata rendah tanpa HEVC hard decode),
+  /// mpv melaporkan `hevc_mediacodec: MediaCodec 0x0 failed to start`, ditandai dengan audio
+  /// Sama dengan subtitle normal, layar hitam total. Ganti ke mode texture (pipeline rendering media_kit soft)
+  /// Buka ulang stream untuk menampilkan gambar.
   void _maybeFallbackDecode(String text) {
     if (_outputMode != VideoOutputMode.embed) {
-      return; // 已经是软解码管线，不再重复兜底
+      return; // Sudah pipeline dekode lunak, tidak perlu fallback lagi
     }
     if (_decodeFallbackInFlight || !mounted) {
       return;
@@ -1412,7 +1412,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     unawaited(_rebuildWithSoftwareDecode());
   }
 
-  /// 用 texture 模式重建播放器，并接着当前进度重开同一流。
+  /// Bangun ulang pemutar dalam mode texture, lanjutkan aliran yang sama dari posisi saat ini.
   Future<void> _rebuildWithSoftwareDecode() async {
     final Player? player = _player;
     final StreamInfo? stream = _currentStream;
@@ -1430,7 +1430,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       try {
         await player.dispose();
       } catch (_) {
-        // 旧 Player 销毁失败不阻塞重建。
+        // Gagal menghancurkan Player lama tidak menghambat pembangunan ulang.
       }
       _player = null;
       _controller = null;
@@ -1447,8 +1447,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       );
     } catch (_) {
       _decodeFallbackInFlight = false;
-      // 旧探针已在重建前释放；若失败发生在 _buildPlayer() 里，新探针还没挂上，
-      // 这时直接走诊断服务，否则这次失败在报告里完全消失。
+      // Probe lama telah dilepas sebelum pembangunan ulang; jika gagal terjadi di _buildPlayer(), probe baru belum terpasang,
+      // Saat ini langsung ke layanan diagnostik, jika tidak kegagalan ini akan sepenuhnya hilang di laporan.
       final PlayerProbe? probe = _probe;
       if (probe != null) {
         probe.note('player_open_failure', <String, Object>{
@@ -1470,8 +1470,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  /// 释放主播放器的诊断探针：重建 / 切档 / 退页时调用，先于播放器销毁，
-  /// 让日志的时间线停在真实释放点上。
+  /// Lepaskan probe diagnostik pemutar utama: dipanggil saat membangun ulang / ganti file / keluar dari halaman, sebelum pemutar dihancurkan,
+  /// Keep log timeline at actual release point.
   void _releaseProbe() {
     _probe?.release();
     _probe = null;
@@ -1480,31 +1480,31 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   @override
   void dispose() {
     _stallTimer?.cancel();
-    // 旋转态兜底复位：正常退页已在 PopScope 里还原，这里兜系统返回 /
-    // 其他 pop 路径（dispose 必然晚于页面退场）。
+    // Reset fallback mode rotasi: keluar normal sudah di PopScope, ini fallback untuk tombol sistem /
+    // Path pop lainnya (dispose pasti setelah halaman dihapus).
     _resetScreenRotationIfAny();
-    // 必须最先释放生命周期监听：后续 _player.dispose() 之后若还有
-    // onHide 回调进来，_persistProgress 读到已销毁的 player 会抛。
+    // Harus melepaskan lifecycle listener dulu: setelah _player.dispose() jika masih ada
+    // saat callback onHide masuk, _persistProgress membaca player yang sudah dihancurkan akan melempar. 
     _lifecycle.dispose();
     _cancelUnlockHide();
     _pendingTapTimer?.cancel();
     _directInputDedupeTimer?.cancel();
-    // macOS 置顶必须在退页时复位，否则退出播放页后窗口永久悬浮。
+    // Pin di macOS harus direset saat keluar dari halaman, jika tidak jendela akan tetap mengapak setelah keluar dari halaman pemutaran.
     _resetWindowPin();
-    // 老板键：注销全局热键；若正隐藏着，先把窗口放回来（见 _releaseBossKey）。
+    // boss key: Unregister global hotkey; if window is hidden, bring it back first (see _releaseBossKey).
     _releaseBossKey();
     if (_miniPlayer) {
       unawaited(_miniPlayerChannel.invokeMethod<void>('exit').catchError(
         (Object error) => debugPrint('mini player restore error: $error'),
       ));
     }
-    // 全屏态退出时最先恢复窗口/系统形态——必须放在最前且独立保护，
-    // 后续进度落盘/播放器销毁若抛错，不能跳过恢复（否则退出播放页后
-    // 桌面残留全屏窗口、移动端残留横屏）。
+    // Saat keluar dari mode layar penuh, pulihkan bentuk/window sistem terlebih dahulu - harus diletakkan di paling depan dan dilindungi secara terpisah,
+    // Jika penulisan progres berikutnya/penghancuran pemutar gagal, tidak boleh dilewati saat pemulihan (kalau tidak, setelah keluar dari halaman pemutar,
+    // Jendela layar penuh yang tersisa di desktop, mode lanskap yang tersisa di mobile).
     if (_isFullscreen) {
       _isFullscreen = false;
       if (_isWindowFullscreenPlatform) {
-        // 窗口全屏态退出时恢复窗口与标题栏；dispose 不能 await，fire-and-forget。
+        // Saat keluar dari mode layar penuh jendela, pulihkan jendela dan bilah judul; dispose tidak bisa di-await, fire-and-forget.
         unawaited(_restoreWindowsWindow());
       } else {
         SystemChrome.setPreferredOrientations(<DeviceOrientation>[
@@ -1513,13 +1513,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
       }
     } else if (_isWindowFullscreenPlatform) {
-      // 没进过全屏也兜一次：上一页/异常退出可能留下不可 resize 的状态。
+      // Jika belum pergi fullscreen, coba sekali: halaman sebelumnya/keluar abnormal mungkin meninggalkan state yang tidak bisa di-resize.
       unawaited(_ensureWindowInteractive());
     }
-    // 退出前的最后一次进度落盘（fire-and-forget，不阻塞销毁）。
+    // Simpan progress terakhir sebelum keluar (fire-and-forget, tidak blokir destrusi).
     _persistProgressSafe();
-    // 直接退出页面（没走「结束投屏」）：把投屏侧最后一个已知进度留下，
-    // 否则历史停在上一次周期上报的位置。
+    // Keluar dari halaman langsung (tanpa melalui 'Akhirkan screen casting'): simpan progress terakhir dari sisi screen casting,
+    // Kalau tidak, riwayat akan berhenti di posisi pelaporan siklus terakhir.
     final CastController? cast = _cast;
     if (cast != null) {
       _recordCastProgress(CastProgress(
@@ -1557,11 +1557,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _cancelFocusRetry();
     _pageFocus.dispose();
     _playButtonFocus.dispose();
-    // 探针先于播放器释放：日志的时间线停在真正释放的这一路。
+    // Probe dilepaskan sebelum pemutar: garis waktu log berhenti pada rilis sesungguhnya dari aliran ini.
     _probe?.release();
     _probe = null;
-    // 先同步发出停止命令（立即静音），再销毁；media_kit 的 dispose 是
-    // 异步释放 native 资源，直接 dispose 偶尔会残留音频线程出声。
+    // Kirim perintah stop secara sync terlebih dahulu (mute segera), lalu dispose; media_kits dispose adalah
+    // Lepas native resource secara asinkron, dispose langsung bisa menyisakan audio thread yang masih berbunyi.
     try {
       _player?.stop();
     } catch (_) {}
@@ -1569,20 +1569,20 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     super.dispose();
   }
 
-  /// 挂「本集播完」监听；切集 / 提升预加载播放器时复用。
+  /// Pasang pendengar 'episode selesai'; digunakan ulang saat pergantian episode/meningkatkan pemutar pramuat.
   void _listenCompleted(Player player) {
     _completedSub?.cancel();
     _completedSub = player.stream.completed.listen((bool done) {
-      // 开流中 / 切档中不重复响应，避免 completed 连发时连跳两集。
+      // Saat streaming / berpindah episode tidak merespons duplikat, hindari completed yang beruntun melompati dua episode.
       if (done && mounted && !_loading && !_switchingQuality) {
         _onStreamCompleted();
       }
     });
   }
 
-  /// 监听 position 流做节流写入（每 5 秒一次），并捕获暂停节点。
+  /// listen ke position stream untuk throttling penulisan (setiap 5 detik), dan tangkap node jeda.
   ///
-  /// 切清晰度销毁重建 Player 时由 [_buildPlayer] 重新挂载，旧订阅先取消。
+  /// Saat mengganti resolusi dan membangun ulang Player, [_buildPlayer] akan mengganti kembali, langganan lama dibatalkan terlebih dahulu.
   void _observeProgress(Player player) {
     _positionSub?.cancel();
     _playingSub?.cancel();
@@ -1596,24 +1596,24 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _maybePreloadNext(position);
       _maybePrefetchAndroidHead(player, position);
     });
-    // 弹幕层与播放状态同步：暂停即冻结，恢复后按真实进度继续。
+    // Layer danmaku sinkron dengan status pemutaran: jeda = membeku, dilanjutkan = lanjut dengan progress aktual.
     _danmakuPlaying.value = player.state.playing;
     _playingSub = player.stream.playing.listen((bool playing) {
       _danmakuPlaying.value = playing;
-      // 暂停（含播完自动暂停）立即落盘当前进度。
+      // Pause (termasuk auto-pause setelah selesai) langsung menyimpan progress saat ini ke disk.
       if (!playing) {
         _persistProgress(force: true);
       }
       _onPlayingChanged(playing);
     });
-    // 视频尺寸：弹幕层据此收进画面区域（手机竖屏上下黑边不放弹幕）。
+    // Ukuran video: lapisan danmaku (komentar berjalan) menyesuaian area gambar (ponsel potret ada sisi hitam atas/bawah untuk menahan danmaku).
     _videoParamsSub?.cancel();
     _videoSizeFromParams(player.state.videoParams, notify: false);
     _videoParamsSub = player.stream.videoParams.listen(_videoSizeFromParams);
   }
 
-  /// 当前集已在播放且进度向前推进时，说明底层流已从网络抖动中自行恢复，
-  /// 清除残留的错误遮罩，并复位停滞检测与恢复配额。
+  /// Saat episode sedang diputar dan progress maju, ini menunjukkan bahwa streaming dasar telah pulih sendiri dari jaringan,
+  /// Hapus masker kesalahan yang tersisa, dan reset deteksi stagnasi serta kuota pemulihan.
   void _maybeClearRecoveredError(Player player, Duration position) {
     if (_error == null || _loading || !mounted) {
       return;
@@ -1635,7 +1635,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     });
   }
 
-  /// 优先取 display 宽高，再按旋转角度换算为画面实际显示的方向。
+  /// Prioritaskan lebar-tinggi display, lalu konversi menurut sudut rotasi menjadi orientasi tampilan gambar sebenarnya.
   void _videoSizeFromParams(VideoParams params, {bool notify = true}) {
     int width = params.dw ?? 0;
     int height = params.dh ?? 0;
@@ -1648,12 +1648,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       width = height;
       height = swap;
     }
-    // 换流时 media_kit 会先发空尺寸，避免沿用上一集的方向。
+    // Sauk perpindahan media, media_kit akan mengirim ukuran kosong terlebih dahulu untuk menghindari penggunaan orientasi episode sebelumnya.
     if (!mounted || (width == _videoWidth && height == _videoHeight)) {
       return;
     }
     if (_miniPlayer && width > 0 && height > 0) {
-      // 先同步比例再换向，原生换向时即用新比例钳制窗口。
+      // Sinkronkan rasio terlebih dahulu baru beralih arah, saat beralih arah native menggunakan rasio baru untuk membatasi jendela.
       unawaited(_syncMiniPlayerAspectRatio(width / height));
       if (_videoWidth <= 0 ||
           _videoHeight <= 0 ||
@@ -1678,11 +1678,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  /// 关键节点（息屏 / 退出 / 销毁）的强制落盘：吞掉异常只记日志。
+  /// Titik kritis (matikan layar / keluar / hancurkan) yang memaksa penyimpanan: abaikan pengecualian dan hanya catat log.
   ///
-  /// [_persistProgress] 是 async 的，直接 `try { ... } catch` 捕不到任何
-  /// 东西——异常装在返回的 Future 里。这些调用点又都在不能失败的位置
-  /// （销毁、生命周期回调、退出请求），所以统一在这里收口。
+  /// [_persistProgress] adalah async, langsung `try { ... } catch` tidak akan menangkap apa pun
+  /// Hal ini - error ditempatkan di Future yang dikembalikan. Titik panggilan ini juga berada di posisi yang tidak boleh gagal
+  /// (Destroy, lifecycle callbacks, exit requests) — jadi semua ditangani di sini.
   void _persistProgressSafe() {
     unawaited(
       _persistProgress(force: true).catchError((Object error) {
@@ -1691,12 +1691,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     );
   }
 
-  /// 写入观看进度：seriesId / 集号 / 集标题 / 已播秒数 / 总秒数。
+  /// Tulis kemajuan menonton: seriesId / nomor episode / judul episode / detik yang sudah diputar / total detik.
   ///
-  /// [force] 为 true 时跳过节流（暂停 / 切集 / 切清晰度 / 退出等关键
-  /// 节点）；尚未解析出有效时长且未开播时不写，避免覆盖已有进度。
-  /// 开流中（[_loading]）与错误页（[_error]）一律不写：此时 position /
-  /// duration 都不可信，写了反而会把已有进度冲成 0。
+  /// [force] saat true, melewati throttle (jeda / ganti episode / ganti kualitas / keluar dll operasi kunci
+  /// Node); tidak menulis jika durasi valid belum di-parse dan belum dimulai, untuk menghindari menimpa kemajuan yang ada.
+  /// Saat streaming ([_loading]) dan halaman error ([_error]), jangan menulis apa pun: position /
+  /// duration tidak dapat dipercaya, menuliskannya malah akan mengatur ulang progres yang ada menjadi 0.
   Future<void> _persistProgress({bool force = false}) async {
     final Player? player = _player;
     if (player == null || _loading || _error != null) {
@@ -1709,8 +1709,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     final int positionSeconds = player.state.position.inSeconds;
     final int durationSeconds = player.state.duration.inSeconds;
     if (_cast != null) {
-      // 投屏会话存在期间（含已播完 / 出错），进度以电视侧上报为准；
-      // 本地播放器停在投屏前那一刻，拿它的位置写历史会把记录冲回去。
+      // Selama sesi screen casting berlangsung (termasuk sudah selesai / error), progress diambil dari sisi TV;
+      // Pemutar lokal berhenti pada saat sebelum casting, menulis posisinya ke riwayat akan menimpa catatan.
       return;
     }
     if (positionSeconds <= 0 && (!force || durationSeconds <= 0)) {
@@ -1728,8 +1728,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     );
   }
 
-  /// 新流的时长：已经有就直接用，否则等播放器报出第一个非零时长。
-  /// 拿不到（超时 / 出错）返回零，调用方按「时长未知」处理。
+  /// Durasi stream baru: jika sudah ada, gunakan langsung; jika tidak, tunggu pemutar melaporkan durasi non-nol pertama.
+  /// Jika tidak bisa didapatkan (timeout/error), kembalikan nol, pemanggilanganggap 'durasi tidak diketahui'.
   Future<Duration> _durationWhenLoaded(Player player) async {
     if (player.state.duration > Duration.zero) {
       return player.state.duration;
@@ -1743,12 +1743,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  /// 拉取分集 → resolve → 设密钥 → open 的完整启动链路。
+  /// Mengambil daftar episode → resolve → set kunci → open jalur penuh.
   ///
-  /// [stream] 指定要播放的清晰度档位（切清晰度时传入）；
-  /// [resumeFrom] 打开后回跳的进度（切清晰度时保持原位置）；
-  /// [playWhenReady] 为 false 时打开后保持暂停；
-  /// [isQualitySwitch] 标记本次启动来自切档，失败时走专属兜底。
+  /// [stream] menentukan level kualitas yang akan diputar (saat mengganti kualitas);
+  /// [resumeFrom] posisi lompatan setelah dibuka (saat mengganti kualitas, posisi asli dipertahankan);
+  /// [playWhenReady] saat false, setelah dibuka tetap dijeda;
+  /// [isQualitySwitch] menandai startup ini berasal dari pergantian kualitas, saat gagal menggunakan fallback khusus.
   Future<void> _boot({
     StreamInfo? stream,
     Duration resumeFrom = Duration.zero,
@@ -1765,7 +1765,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     if (_cast != null) {
       unawaited(_stopCast(resumeLocal: false));
     }
-    // 换集 / 换档后，上一集抓的片尾帧与预加载失败标记都不再有效。
+    // Sauk episode / kualitas, frame akhir episode sebelumnya dan penanda gagal pra-muatan tidak lagi valid.
     _lastFrame?.dispose();
     _lastFrame = null;
     _preloadFailedEpisode = null;
@@ -1775,11 +1775,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _cancelNextHead();
     _headPrefetchAttempted = false;
     final EpisodeHeadCache? previousHead = _activeHead;
-    // 取到本次要播的分集之前为空：这期间若走切档失败兜底，不作废上一集的缓存。
+    // Sebelum mendapatkan episode yang akan diputar saat ini adalah null: selama ini jika fallback ganti episode gagal, jangan invalidasi cache episode sebelumnya.
     _resolvedEpisodeId = '';
     _cachedOpenErrorSub?.cancel();
     _cachedOpenErrorSub = null;
-    // 本次是否复用了相邻集预解析结果（失败时丢弃缓存重试一次）。
+    // Apakah hasil pre-parsing dari episode yang berdekatan digunakan ulang (cache dibuang dan dicoba ulang jika gagal).
     bool usedCachedBundle = false;
     bool superseded() => !mounted || token != _bootToken;
     setState(() {
@@ -1797,8 +1797,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         try {
           episodes = await repo.episodes(_seriesId);
         } catch (_) {
-          // 离线兜底：下载页带着 localEpisodeId 冷启动时，分集列表拉不到，
-          // 用占位分集直接走本地文件；确实没有本地文件则按原样报错。
+          // Fallback offline: saat halaman unduh dimulai ulang dengan localEpisodeId, daftar episode tidak bisa diambil,
+          // Gunakan placeholder episode untuk langsung menggunakan file lokal; jika tidak ada file lokal, error ditampilkan seperti aslinya.
           final PlaybackBundle? local =
               _localBundleIfDownloaded(_seriesId, widget.localEpisodeId ?? '');
           if (widget.localEpisodeId == null || local == null) {
@@ -1816,7 +1816,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         }
       }
       if (superseded()) {
-        return; // 已有更新的启动在跑，旧结果丢弃。
+        return; // Ada proses startup yang lebih baru berjalan, hasil lama dibuang.
       }
       _episodes = episodes;
       if (episodes.isNotEmpty) {
@@ -1835,11 +1835,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       }
       _episode = episode.number;
       _resolvedEpisodeId = episode.id;
-      // 换集/换档是新的恢复会话：备用地址与重解析各重新获得一次机会。
+      // Pergantian episode/musim memulai sesi baru: alamat cadangan dan reparsing mendapat satu kesempatan lagi.
       _recovery.reset();
       _health.reset();
 
-      // 优先复用相邻集预解析结果：解析额度是限量的，切集不再重复请求。
+      // Lebih utama gunakan hasil parsing tetangga: kuota parsing terbatas, tidak perlu request ulang saat ganti episode.
       PlaybackBundle? cached = directRetryBundle;
       if (cached == null &&
           stream == null &&
@@ -1848,20 +1848,20 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         _clearPrefetch();
       }
       usedCachedBundle = cached != null;
-      // 预取到的若是全坏流地址（bytevc2），没被缓存也没必要拿它开流，
-      // 交给前台解析去争取恢复机会。
+      // Jika stream address rusak total (bytevc2), tidak perlu di-cache atau dibuka.
+      // Serahkan ke parser untuk mencoba kesempatan pemulihan.
       if (cached != null && !cached.hasPlayableStream) {
         cached = null;
         usedCachedBundle = false;
       }
-      // 已下载的集直接放本地文件：不消耗解析额度，断网也能播（连 resolve
-      // 都省掉——resolve 本身要联网，离线时会抛）。
+      // Episode yang sudah diunduh langsung dimainkan dari file lokal: tidak mengkonsumsi kuota parsing, bisa diputar tanpa jaringan (bahkan resolve
+      // Semua dihilangkan -- resolve sendiri memerlukan koneksi jaringan, akan dilempar saat offline).
       final PlaybackBundle? localBundle =
           _localBundleIfDownloaded(_seriesId, episode.id);
       final PlaybackBundle bundle = localBundle ??
           (cached ?? await repo.resolveForPlayback(episode.id));
       if (superseded()) {
-        return; // 页面已退出或已被更新的启动取代：不再 open，避免覆盖现场。
+        return; // Halaman telah keluar atau digantikan oleh startup baru: tidak di open, hindari menimpa.
       }
       _bundle = bundle;
       final StreamInfo chosen = _pickStream(bundle, stream);
@@ -1873,9 +1873,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       if (chosen.url.isEmpty) {
         throw StateError('Tidak ada alamat pemutar tersedia');
       }
-      // issue #8：全部清晰度都是 bytevc2 时 mpv 无法解码（画面黑屏但
-      // 弹幕正常）。重解析与换设备的重试已收进仓库的 resolveForPlayback，
-      // 这里只负责在仍然失败时给出明确原因，而不是黑屏。
+      // issue #8: semua resolusi bytevc2 menyebabkan mpv gagal dekode (layar hitam tapi
+      // Danmaku normal). Reparsing dan retry perangkat sudah masuk ke resolveForPlayback di repositori,
+      // Di sini hanya bertanggung jawab memberikan alasan yang jelas jika masih gagal, bukan layar hitam.
       if (!bundle.streams.first.url.startsWith('file:') &&
           bundle.allUndecodable) {
         if (mounted) {
@@ -1892,9 +1892,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         return;
       }
 
-      // Surface 就绪后再 open，否则 MediaCodec 会因 surface 为空初始化失败。
-      // macOS 窗口在后台/被遮挡时无 VSync 帧回调，endOfFrame 会一直挂起导致
-      // 后台切集与加载卡死；macOS 加短超时兜底，其余平台保持原行为。
+      // Surface baru di-open setelah siap, jika tidak MediaCodec akan gagal inisialisasi karena surface null.
+      // Di macOS, jendela di latar belakang/ditutup tidak memiliki callback frame VSync, menyebabkan endOfFrame terus menunggu dan terhenti
+      // Ganti episode di background dan loading macet; gunakan fallback timeout singkat di macOS, platform lain tetap perilaku asli.
       if (!androidAutoAdvance ||
           _currentStream == null ||
           _videoWidth <= 0 ||
@@ -1911,13 +1911,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         await Future<void>.delayed(const Duration(milliseconds: 350));
       }
       if (superseded()) {
-        return; // 等待期间退出或已被取代：保持销毁状态，不再 open。
+        return; // Keluar saat menunggu atau telah digantikan: tetap dalam keadaa dihancurkan, tidak di open.
       }
-      // 本地文件不走 CDN 也没有备用地址，先算出结果供下面的监听判断。
+      // File lokal tidak menggunakan CDN dan tidak ada alamat cadangan, hitung dulu hasilnya untuk mendengarkan penilaian berikutnya.
       final bool isLocalFile = bundle.streams.first.url.startsWith('file:');
 
-      // 在线流统一挂开流失败监听：缓存地址用旧头、备用地址、重解析依次尝试。
-      // 本地文件没有这些退路，失败直接抛给上层。
+      // Untuk streaming online, pasang listener gagal buka stream secara seragam: coba gunakan header lama, alamat cadangan, dan re-parse secara berurutan.
+      // File lokal tidak memiliki opsi fallback, kegagalan langsung dilempar ke atas.
       if (!isLocalFile) {
         StreamSubscription<String>? sub;
         sub = player.stream.error.listen((String message) {
@@ -1928,7 +1928,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           }
           if (!mounted || token != _bootToken) return;
           if (cachedUri != null) {
-            // 预取头部还没用过，优先重试它（保留原行为）。
+            // Prefetch header belum pernah digunakan, prioritas coba ulang (pertahankan perilaku asli).
             unawaited(
               _boot(
                 androidAutoAdvance: true,
@@ -1951,15 +1951,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         _cachedOpenErrorSub = sub;
       }
 
-      // 加密流：内容密钥交给 ffmpeg 解复用层（解密后编码器收到明文）。
-      // 每次重建 / 切流后都必须重设，否则黑屏或无声。
+      // Aliran terenkripsi: kunci konten diberikan ke lapisan demuxer ffmpeg (setelah dekripsi, encoder menerima plaintext).
+      // Setiap rebuild/pemutaran ulang harus direset ulang, jika tidak akan terjadi layar hitam atau suara hilang.
       if (bundle.hasKey) {
         await (player.platform as dynamic).setProperty(
           'demuxer-lavf-o',
           'decryption_key=${bundle.contentKeyHex}',
         );
       }
-      // 线上流必须带官方 UA（mpv 默认 UA 拉视频 CDN 会被拒，W2 Windows 实测 + POC 结论）。
+      // Streaming online wajib pakai UA resmi (UA default mpv ditolak CDN video, hasil uji W2 Windows + POC).
       if (!isLocalFile) {
         await (player.platform as dynamic).setProperty(
           'user-agent',
@@ -1969,18 +1969,18 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       if (superseded()) return;
       await _configureWindowsAudio(player);
       if (superseded()) return;
-      // play:false —— 不能让 open 自己起播。
+      // play:false —— tidak boleh biarkan open memulai sendiri.
       //
-      // open 默认会立刻开始播放：断点续播时先从头响了不到一秒，再 seek 到
-      // 上次位置重新开始，听感就是"Episode yang sama diputar dua kali"。改成开流后静音待命，
-      // 等续播位置 seek 到位再统一起播。
+      // open akan langsung mulai play: resume dari titik terputar dulu suara kurang dari 1 detik, lalu seek ke
+      // Mulai ulang dari posisi terakhir, akan terdengar 'Episode yang sama diputar dua kali'. Diubah menjadi diam siaga setelah stream dibuka,
+      // Tunggu posisi lanjut putar seek sebelum mulai putar bersamaan.
       try {
         await player.open(
           Media(isLocalFile ? playUrl : cachedUri?.toString() ?? playUrl),
           play: false,
         );
       } catch (_) {
-        // 本地文件没有缓存地址可退：开流失败直接交给上层报错。
+        // File lokal tidak ada cache fallback: kegagalan membuka stream langsung throw ke atas.
         if (isLocalFile || cachedUri == null || superseded()) rethrow;
         await _boot(androidAutoAdvance: true, directRetryBundle: bundle);
         return;
@@ -1996,13 +1996,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         });
       }
 
-      // 确保声音开启（部分设备/模拟器默认音量或静音状态会继承系统设置）。
+      // Pastikan suara dinyalakan (beberapa perangkat/simulator default volume atau mode senyum akan mewarisi pengaturan sistem).
       await player.setVolume(_muted ? 0 : _volume * 100);
-      // 保持用户设置的倍速（切集 / 切清晰度不回落 1.0）。
+      // Pertahankan kecepatan putar pengaturan (ganti episode / ganti resolusi tidak kembali ke 1.0).
       await player.setRate(_rate);
       if (resumeFrom > Duration.zero) {
-        // open() 只下达加载命令就返回，此时发的 seek 会被 mpv 丢掉：
-        // 等拿到时长（流已加载完）再跳。已知时长且短于原进度则钳到结尾。
+        // open() hanya mengeluarkan perintah load lalu langsung return, seek yang dikirim pada saat ini akan diabaikan oleh mpv:
+        // Tunggu sampai durasi tercapai (stream sudah dimuat) baru loncat. Jika durasi diketahui dan lebih pendek dari posisi sebelumnya, rem ke akhir.
         final Duration total = await _durationWhenLoaded(player);
         if (superseded()) {
           return;
@@ -2014,9 +2014,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           await player.seek(target);
         }
       }
-      // seek / 倍速设置等待期间可能已经切集，旧请求不能再改变新流的播停态。
+      // seek / kecepatan putar saat menunggu mungkin sudah ganti episode, request lama tidak bisa ubah state stream baru.
       if (superseded()) return;
-      // 位置就位之后才决定播还是停，避免"Putar sejenak lalu lompat"。
+      // Baru putar atau henti setelah posisi siap, hindari 'Putar sejenak lalu lompat'.
       if (playWhenReady) {
         await player.play();
       } else {
@@ -2034,8 +2034,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       if (mounted) {
         setState(() {
           _loading = false;
-          // 自动连播的过渡到「新流已就绪」为止：控制层保持收起，加载圈
-          // 也不再出现；下一帧起就是正常播放的观感。
+          // Transisi pemutaran otomatis hingga 'stream baru siap': layer kontrol tetap terlipat, lingkaran pemuatan
+          // Juga tidak muncul lagi; mulai dari frame berikutnya adalah tampilan normal saat memutar.
           _autoAdvanceTransition = false;
         });
             _autoAdvanceTimeout?.cancel();
@@ -2043,16 +2043,16 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         _scheduleFreezeFrameRelease();
         _lastProgressWriteAt = 0;
         unawaited(_persistProgress(force: true));
-        // 当前集开播后再预解析下一集，避免未观看也消耗解析额度。
+        // Parse episode berikutnya setelah episode saat ini mulai, hindari mengkonsumsi kuota parse untuk episode yang belum ditonton.
         unawaited(_prefetchNext());
       }
     } on ApiException catch (error) {
       debugPrint('[player] gagal resolusi ${error.code}: ${error.message}');
       if (superseded()) {
-        return; // 旧启动的失败不能覆盖新启动的结果。
+        return; // Gagalnya startup lama tidak boleh menimpa hasil startup baru.
       }
       if (usedCachedBundle && !isQualitySwitch) {
-        // 预取地址有时效，暂停久了可能已过期：丢弃缓存按正常链路重试一次。
+        // Pre-fetch address kadaluwarsa, lama pause mungkin sudah expired: buang cache dan retry sekali melalui jalur normal.
         unawaited(
           _retryWithoutCache(
             stream: stream,
@@ -2108,9 +2108,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  /// 已下载则返回只含本地文件的假 bundle（成品是已解密 MP4）；未下载返回
-  /// null。纯同步探测（目录列表缓存在内存、existsSync 不进事件循环），
-  /// widget 测试的 fake async 里也能安全调用。
+  /// Jika sudah diunduh, kembalikan bundle palsu yang hanya berisi file lokal (hasilnya adalah MP4 terdekripsi) ; belum diunduh kembalikan
+  /// null. Pure synchronous probe (directory list cached in memory, existsSync doesn't enter event loop),
+  /// widget test's fake async can also be safely called.
   PlaybackBundle? _localBundleIfDownloaded(
     String dramaId,
     String episodeId,
@@ -2134,14 +2134,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         }
       }
     } catch (_) {
-      // 文件系统探测失败按未下载处理，走线上解析。
+      // Deteksi gagal sistem file dianggap sebagai unduh gagal, lanjutkan dengan parsing online.
     }
     return null;
   }
 
-  /// 从 bundle 里挑出要播放的流：优先显式指定的档位，其次用户最近
-  /// 选择的清晰度，最后按 [PlaybackBundle.preferred]（未加密 + 最高分辨率）。
-  /// 同档位/兜底选择都优先跳过无法解码的流（bytevc2，issue #8）。
+  /// Pilih stream yang akan diputar dari bundle: prioritas kualitas yang ditentukan eksplisit, berikutnya pilihan terakhir pengguna
+  /// Definisi yang dipilih, akhirnya mengikuti [PlaybackBundle.preferred] (tidak dienkripsi + resolusi tertinggi).
+  /// Pilihan di level yang sama/fallback lebih memilih untuk melewatkan stream yang tidak bisa di-decode (bytevc2, issue #8).
   StreamInfo _pickStream(PlaybackBundle bundle, StreamInfo? requested) {
     if (requested != null) {
       for (final StreamInfo item in bundle.streams) {
@@ -2176,9 +2176,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         const StreamInfo(definition: 'Tidak diketahui', url: '', backupUrl: '');
   }
 
-  /// 清晰度切换：mediacodec_embed 下在旧 Player 上复用 Surface 直接
-  /// open 新流可能黑屏，因此走 dispose → 重建 Player → [._boot] 重开
-  /// → seek 回原位置的整条链路，Surface 等待时序与首次进场完全一致。
+  /// Pergantian resolusi: di bawah mediacodec_embed, gunakan ulang Surface secara langsung di Player lama
+  /// opening a new stream may cause black screen, so go through dispose → rebuild Player → [._boot] to reopen
+  /// → seek back to original position, Surface waiting timing is exactly the same as first entry.
   Future<void> _switchQuality(StreamInfo target) async {
     if (_switchingQuality || _loading || _textureBlackRebuilding) {
       return;
@@ -2189,9 +2189,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
     final Duration resume = player.state.position;
     final bool wasPlaying = player.state.playing;
-    // 换清晰度会重建当前播放器，预加载的下一集也要作废重来。
+    // Sauk perubahan resolusi, pemutar saat ini akan dibangun ulang, dan episode berikutnya yang telah di-praload harus dibuang dimulai dari awal.
     _disposePreload();
-    // 换流前落盘当前进度；重建后节流写入会在新流上继续。
+    // Simpan progres saat sebelum mengganti stream; setelah dibangun kembali, throttled write akan dilanjutkan di stream baru.
     _persistProgress(force: true);
     _switchingQuality = true;
     _probe?.note('player_quality_switch');
@@ -2202,7 +2202,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       try {
         await player.dispose();
       } catch (_) {
-        // 旧 Player 销毁失败不阻塞重建，继续尝试换新实例。
+        // Gagal menghancurkan Player lama tidak menghambat pembangunan ulang, lanjutkan coba instance baru.
       }
       _player = null;
       _controller = null;
@@ -2236,8 +2236,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  /// 统一恢复入口：按「备用地址 → 作废缓存重解析 → 停止」依次尝试。
-  /// 每个会话内 backup / refresh 各最多一次，由 [_recovery] 保证。
+  /// Satukan pemulihan entri: coba secara berurutan 'alamat cadangan → hapus cache dan parsing ulang → hentikan'.
+  /// Setiap sesi memiliki maksimal satu backup/refresh, dijamin oleh [_recovery].
   Future<void> _runRecovery({
     required PlaybackBundle bundle,
     required StreamInfo stream,
@@ -2278,9 +2278,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  /// 复用的预取地址开流 / 启动失败：先作废该集在仓库里的解析缓存再重试。
-  /// 只作废这一集——仓库缓存不淘汰，不作废的话 [._boot] 会拿回同一个
-  /// 失效地址；整库作废则会丢掉其余分集已解析的结果。
+  /// Gagal membuka stream/memulai dengan aliran pra-ambil yang digunakan: invalidasi cache parsing episode di gudang sebelum mencoba lagi.
+  /// Hanya batalkan episode ini — cache repositori tidak dibuang, jika tidak dibatalkan [._boot] akan mengambil kembali yang sama.
+  /// Alamat tidak valid; jika seluruh library bermasalah, hasil parsing episode yang sudah dihilangkan.
   Future<void> _retryWithoutCache({
     StreamInfo? stream,
     Duration resumeFrom = Duration.zero,
@@ -2296,9 +2296,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     );
   }
 
-  /// 切档失败兜底：流 URL 带 expiresAt，过期是失败主因。
-  /// 作废本集的解析缓存（下次 resolve 强制重新拉取），提示后用新地址重试一次；
-  /// 重试再失败则落到通用错误态，不无限递归。
+  /// Fallback gagal pergantian profil: URL streaming memiliki expiresAt, kedaluwarsa adalah alasan utama kegagalan.
+  /// batalkan cache parsing untuk episode ini (paksa fetch ulang saat resolve berikutnya), setelah notifikasi coba lagi dengan alamat baru;
+  /// Jika gagal lagi, kembali ke state error umum, tidak rekursif tak terbatas.
   Future<void> _handleSwitchFailure(
     StreamInfo? target,
     Duration resumeFrom,
@@ -2329,7 +2329,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     await _boot(stream: target, resumeFrom: resumeFrom);
   }
 
-  /// 流自然播完：定时选了「播完本集」就退出，否则按自动播放决定是否切下一集。
+  /// Stream selesai diputar secara alami: jika timer memilih 'setelah episode ini selesai' keluar, lainnya putar otomatis untuk memutuskan apakah ganti episode berikutnya.
   void _onStreamCompleted() {
     switch (episodeEndAction(
       autoPlay: _autoPlay,
@@ -2361,7 +2361,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       }
       final current = seasons.where((s) => s.seriesId == _seriesId).firstOrNull;
       if (current == null) {
-        // 单季剧、或 seriesId 与季列表对不上：没有可续播的下一季。
+        // Drama satu musim atau seriesId tidak cocok dengan daftar musim: tidak ada musim berikutnya untuk dilanjutkan.
         debugPrint('[player] lanjutan akhir musim dilewati: musim saat ini tidak ada di daftar($_seriesId)');
         return;
       }
@@ -2371,24 +2371,24 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         _switchSeason(next);
       }
     } catch (error) {
-      // 续播失败只能放弃本次：片尾已经停住，用户仍可手动选集切季。
+      // Gagal melanjutkan pemutaran harus ditinggalkan: akhir episode sudah berhenti, pengguna masih dapat memilih episode/musim secara manual.
       debugPrint('[player] lanjutan akhir musim gagal: $error');
     } finally {
       _lookingForNextSeason = false;
     }
   }
 
-  /// 进入自动连播过渡：立即收起控制层且不做淡出。
+  /// Masuk ke transisi pemutaran otomatis: langsung sembunyikan lapisan kontrol dan jangan lakukan fade-out.
   ///
-  /// 若只靠上面 [_onPlayingChanged] 的压制，控制层本来已经收起时没问题；
-  /// 但用户刚暂停/暂停中播完时它是可见的，这里要让它立刻消失，避免旧标题、
-  /// 旧进度条与下一集集号在同一帧里闪一下。
+  /// Jika hanya bergantung pada penekanan dari [_onPlayingChanged] di atas, tidak masalah jika lapisan kontrol sudah terlipat;
+  /// tetapi judul lama akan terlihat saat baru saja dijeda/sedang dijeda dan episode selesai, jadi harus dihilangkan segera untuk menghindari judul lama,
+  /// Bilah kemajuan lama dan nomor episode berikutnya muncul bersamaan dalam satu frame.
   void _beginAutoAdvance() {
     _autoAdvanceTransition = true;
     _cancelControlsHide();
     _pendingControlsReveal?.cancel();
     _pendingControlsReveal = null;
-    // 解析挂住 / bytevc2 重试时不能一直“冻结帧 + 无控件 + 无加载圈”。
+    // Parsing macet / bytevc2 retry tidak boleh "freeze frame + no control + no loading circle" terus.
     _autoAdvanceTimeout?.cancel();
     _autoAdvanceTimeout = Timer(_autoAdvanceTimeoutLimit, () {
       if (!mounted || !_autoAdvanceTransition) {
@@ -2399,7 +2399,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         _endAutoAdvanceTransition(revealControls: true);
       });
     });
-    // 预加载播放器已经出好首帧：直接换纹理，既没有黑帧也没有冻结帧。
+    // Pemutar pra-muat sudah siap dengan frame pertama: langsung ganti tekstur, tidak ada frame hitam atau beku.
     if (_preloadReady) {
       _freezeFrame?.dispose();
       _freezeFrame = null;
@@ -2409,7 +2409,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _promotePreload();
       return;
     }
-    // 用片尾截到的最后一帧盖住重新 open 的黑帧；没有截图就维持原样。
+    // Gunakan frame terakhir yang diambil dari akhir video untuk menutupi frame hitam saat reopen; jika tidak ada tangkapan layar, pertahankan kondisi semula.
     _freezeFrame?.dispose();
     _freezeFrame = _lastFrame;
     _lastFrame = null;
@@ -2420,7 +2420,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  /// 结束连播过渡。[revealControls] 用于启动失败：错误页不能没有控制栏。
+  /// Akhiri transisi pemutaran berkelanjutan. [revealControls] digunakan saat gagal memulai: halaman error harus memiliki kontrol bar.
   void _endAutoAdvanceTransition({bool revealControls = false}) {
     if (!_autoAdvanceTransition) {
       return;
@@ -2448,7 +2448,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _applySleepTimer(picked);
   }
 
-  /// 应用定时选项并提示。重新选择即覆盖：倒计时与「播完本集」互斥。
+  /// Terapkan opsi timer dan beri notifikasi. Pemilihan ulangi menimpa: timer dan 'setelah episode ini selesai' saling eksklusif.
   void _applySleepTimer(SleepTimerOption option) {
     if (option == SleepTimerOption.off) {
       _sleepTimer.cancel();
@@ -2462,7 +2462,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _showPlayerSnackBar(sleepTimerFeedback(option));
   }
 
-  /// 播放页的短提示：底部悬浮条，会盖住底部控制行几秒（与页面内其它提示一致）。
+  /// Petunjuk pendek di halaman pemutaran: bilah melayang di bagian bawah, akan menutupi bar kontrol bawah selama beberapa detik (konsisten dengan petunjuk lain di halaman).
   void _showPlayerSnackBar(String message) {
     if (!mounted) {
       return;
@@ -2478,50 +2478,50 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       );
   }
 
-  /// 定时关闭到点：停播并退出播放页。
+  /// Penutupan otomatis saat waktu habis: hentikan pemutaran dan keluar dari halaman pemutaran.
   ///
-  /// 必须显式停掉播放器再退页：应用退到后台 / 息屏时 Flutter 不调度帧，
-  /// 路由退场动画不会推进，[dispose] 要等下次回到前台才执行——只 pop 的话
-  /// 声音会一直放到用户点亮屏幕。
+  /// Harus berhentikan pemutar secara eksplisit sebelum kembali dari halaman: saat aplikasi di background / layar mati, Flutter tidak men-schedule frame,
+  /// Animasi keluar rute tidak akan maju, [dispose] harus menunggu kembali ke depan untuk dieksekusi—hanya pop
+  /// Suara akan terus diputar hingga pengguna menyalakan layar.
   void _closeForSleepTimer() {
     if (_sleepTimerClosing || !mounted) {
       return;
     }
     _sleepTimerClosing = true;
     debugPrint('[player] timer mati otomatis: hentikan pemutaran dan keluar');
-    // 先解除定时：到点后不再处于任何模式，入口随之恢复成未开启的样子。
+    // Hapus timer terlebih dahulu: setelah waktunya habis, tidak lagi dalam mode apa pun, dan pintu masuk akan kembali ke keadaan tidak aktif.
     _sleepTimer.cancel();
-    // 作废还在路上的启动（例如刚触发的自动连播）：退场的 180ms 里本页仍
-    // mounted，不作废的话它会把下一集开流。
+    // Batalkan startup yang masih dalam perjalanan (misal auto-playback baru diaktifkan): selama 180ms penarikan, halaman ini masih
+    // mounted, jika tidak dibatalkan akan memulai stream episode berikutnya. 
     _bootToken++;
     _cancelNextHead();
     _persistProgress(force: true);
     unawaited(_stopPlayback());
-    // 用户刚好自己按了返回（路由已在退场）时不再提示，也不再多 pop 一次。
+    // Saat pengguna sendiri menekan tombol kembali (route sedang keluar), tidak perlu menampilkan notifikasi atau pop lagi.
     if (_popPlayerRoute()) {
       _showPlayerSnackBar('Timer mati otomatis, pemutaran dihentikan');
     }
   }
 
-  /// 停播并吞掉异常：[Player.stop] 是异步的，退页过程中播放器可能正被切档
-  /// 重建销毁；失败也不阻塞退页，dispose 还会再停一次。
+  /// Hentikan pemutaran dan abaikan pengecualian: [Player.stop] bersifat asinkron, saat keluar dari halaman pemutar mungkin sedang diubah
+  /// Rebuild dan destroy; kegagalan tidak menghambat keluar dari halaman, dispose akan berhenti lagi.
   Future<void> _stopPlayback() async {
     try {
       await _player?.stop();
     } catch (_) {}
   }
 
-  /// 退出播放页，返回退页是否由本次调用发起。
+  /// Keluar dari halaman pemutaran, kembalikan apakah navigasi keluar diinisiasi oleh panggilan ini.
   ///
-  /// 上面还盖着弹层（选集 / 定时面板 / 弹幕设置）时一并关掉——否则 pop 只会
-  /// 关掉最上层的弹层，播放器继续播。以 `true` 作为路由结果，让 [openPlayer]
-  /// 的调用方知道这次退出来自定时关闭。
+  /// Saat masih ada lapisan di atas (pilihan episode / panel timer / pengaturan danmaku) tutup semuanya — jika tidak, pop hanya akan
+  /// Tutup overlay paling atas, pemutar tetap memutar. `true` dijadikan hasil routing agar [openPlayer]
+  /// pemanggil tahu bahwa keluaran ini berasal dari penutupan otomatis.
   bool _popPlayerRoute() {
     final ModalRoute<Object?>? route = _route;
     final NavigatorState? navigator = route?.navigator;
-    // 路由已在退场（用户刚按了返回，180ms 动画里本页仍 mounted）或已被移除时
-    // isActive 为 false，它也就不是「当前路由」：再往下走 popUntil 的谓词永远
-    // 不成立，会一路 pop 到根路由，把整个导航栈清空。
+    // Saat rute sedang keluar (baru saja tombol kembali ditekan, halaman masih mounted dalam animasi 180ms) atau sudah dihapus
+    // jika isActive adalah false, itu juga bukan 'route saat ini': predikat popUntil berikutnya akan selalu
+    // Tidak valid, akan pop hingga ke root route, mengosongkan seluruh tumpukan navigasi.
     if (route == null ||
         !route.isActive ||
         navigator == null ||
@@ -2538,9 +2538,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     return true;
   }
 
-  /// Android 自然播完时直接开下一集，iOS 竖屏保留上滑过渡。
+  /// Android selesai secara otomatis langsung episode berikutnya, iOS potret pertahankan transisi geser atas.
   ///
-  /// 返回是否真的启动了切集；没启动时调用方要把连播过渡收掉。
+  /// Mengembalikan apakah pergantian episode benar-benar dimulai; jika tidak, pemanggil harus menghentikan transisi pemutaran berikutnya.
   bool _onEpisodeCompleted() {
     if (_autoAdvancing) {
       return false;
@@ -2570,8 +2570,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     return true;
   }
 
-  /// 投屏期间本地播放器只是被暂停着：这些入口必须转给投屏会话，否则会出现
-  /// 本地与电视同时出声，或下一集的预加载快路径（不经过 `_boot`）绕过停投屏。
+  /// Selama screen casting, pemutar lokal hanya dijeda: semua masukan harus diteruskan ke sesi screen casting, jika tidak akan muncul
+  /// Suara lokal dan TV bersamaan, atau preloading episode berikutnya (melewati `_boot`) untuk menghindari screen casting.
   void _playNext({bool androidAutoAdvance = false}) {
     final CastController? cast = _cast;
     if (cast != null) {
@@ -2585,21 +2585,21 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     if (_episodeCount > 0 && next > _episodeCount) {
       return;
     }
-    // 下一集已经预加载好：直接换纹理，零黑帧。
+    // Episode berikutnya sudah di-praload: langsung ganti tekstur, tanpa frame hitam.
     if (_preloadReady) {
       _promotePreload();
       return;
     }
     _disposePreload();
-    // 切集前把当前集的最终进度落盘（播完时 progress==duration，
-    // 该集会自然移出「继续观看」但保留在历史里）。
+    // Sebelum mengubah episode, simpan progress akhir episode saat ini (saat selesai, progress==duration,
+    // Episode ini akan otomatis pindah dari "lanjut tonton" tapi tetap di riwayat).
     _persistProgress(force: true);
     setState(() {
       _switchKeepsControlsHidden = !_controlsVisible;
       _episode = next;
     });
-    // 手动切下一集时片头已暖好就同样走快路径：复用已出画的 Surface、
-    // 开流直接读回环缓存，不再白等 350ms 后冷开流（issue #149）。
+    // Saat manual beralih ke episode berikutnya, pembukaan sudah siap: gunakan kembali Surface yang sudah muncul,
+    // Buka stream langsung dari cache loop, tidak menunggu 350ms untuk cold stream baru (issue #149).
     final bool warmedHeadReady =
         defaultTargetPlatform == TargetPlatform.android &&
         _nextHead?.playableUri != null;
@@ -2628,51 +2628,51 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _boot();
   }
 
-  /// 是否走 Windows 窗口全屏形态：用 defaultTargetPlatform 而非
-  /// Platform.isWindows，widget 测试才能以 debugDefaultTargetPlatformOverride
-  /// 模拟 Windows；真实 Windows 桌面上二者一致。
+  /// Apakah menggunakan mode fullscreen Windows: gunakan defaultTargetPlatform bukan
+  /// Platform.isWindows, widget test hanya bisa menggunakan debugDefaultTargetPlatformOverride
+  /// Simulasi Windows; pada desktop Windows nyata keduanya konsisten.
   bool get _isWindowsPlatform => defaultTargetPlatform == TargetPlatform.windows;
 
   Future<void> _configureWindowsAudio(Player player) async {
     final PlatformPlayer? platform = player.platform;
     if (_isWindowsPlatform && platform is NativePlayer) {
-      // Windows 的 libmpv 默认在高倍速下静音，放宽变速滤镜的上限。
+      // Windows libmpv mutes at high playback speeds by default, increase max limit for variable speed filter.
       await platform.setProperty('af', 'scaletempo2:max-speed=8');
     }
   }
 
-  /// 是否走窗口全屏（无标题栏）而不是「强制横屏 + 沉浸式系统栏」。
+  /// Apakah menggunakan fullscreen jendela (tanpa bilah judul) bukan 'mode lanspak paksa + bilah sistem imersif'.
   ///
-  /// Windows、macOS 和 Linux 通过 window_manager 控制窗口。
-  /// 小窗（[_toggleMiniPlayer]）在 Windows 与 macOS 都有原生实现，见
-  /// `apexduanju/mini_player` 通道。
+  /// Windows, macOS, dan Linux mengontrol jendela melalui window_manager.
+  /// Toggle pemutar mini ([_toggleMiniPlayer]) memiliki implementasi asli di Windows dan macOS, lihat
+  /// `apexduanju/mini_player` channel.
   bool get _isWindowFullscreenPlatform =>
       _isWindowsPlatform ||
       defaultTargetPlatform == TargetPlatform.macOS ||
       defaultTargetPlatform == TargetPlatform.linux;
 
-  /// 是否需要退页时复位窗口置顶（macOS 的原生标题栏图钉）。
-  /// Windows 的置顶是原生图钉（caption_pin.cpp，由系统标题栏管理），原生端
-  /// 自己负责，这里不掺和。用 defaultTargetPlatform 以便测试覆盖。
+  /// Apakah perlu mengatur ulang jendela ke atas saat kembali dari halaman (pin bilah judul asli macOS).
+  /// Pemintalan asli di Windows (caption_pin.cpp, dikelola oleh bilah judul sistem), di sisi asli
+  /// Bertanggung jawab sendiri, tidak ikut campur di sini. Gunakan defaultTargetPlatform untuk cakupan tes.
   bool get _isMacOSPlatform => defaultTargetPlatform == TargetPlatform.macOS;
 
-  /// 小窗有原生实现的平台：Windows 的二级 Win32 窗口、macOS 的 NSWindow
-  /// 搬移（macos/Runner/MiniPlayerWindow.swift）。通道未注册的平台上
-  /// invoke 会 MissingPluginException，入口必须先按平台收住。
+  /// Platform dengan implementasi asli jendela kecil: jendela Win32 tingkat dua di Windows, NSWindow di macOS
+  /// Pindahkan (macos/Runner/MiniPlayerWindow.swift). Di platform yang tidak terdaftar saluran
+  /// invoke akan menyebabkan MissingPluginException, masukan harus ditangkap berdasarkan platform terlebih dahulu.
   bool get _miniPlayerSupported => _isWindowsPlatform || _isMacOSPlatform;
 
-  /// 「旋转画面」放出的平台：Windows 与 macOS。同一套纯 Dart 实现理论
-  /// 上 Linux 也走得通，但全屏/窗口链路未在那边验收过，先不放出入口。
+  /// platform yang mendukung "Rotasi layar": Windows dan macOS. Implementasi Dart murni yang sama secara teori
+  /// Juga berjalan di Linux, tetapi jalur layar penuh/jendela belum diuji di sana, jadi tidak dikeluarkan dulu.
   bool get _screenRotationSupported => _isWindowsPlatform || _isMacOSPlatform;
 
-  /// 老板键只在桌面窗口体系成立（issue #159）：移动端没有窗口可藏，
-  /// 系统 Home 键本身就是「隐藏」，再叠一层只会多一次无意义暂停。
+  /// Tombol boss key hanya berfungsi pada sistem desktop window (issue #159): pada perangkat mobile tidak ada window yang disembunyikan,
+  /// Tombol Home sistem itu sendiri adalah 'sembunyikan', menambahkan satu lapisan lagi hanya akan menambah jeda yang tidak perlu.
   bool get _bossKeySupported => _isDesktopPlatform;
 
-  /// 进入播放页时挂全局热键回调并向原生注册 Ctrl+Alt+B。
+  /// Saat masuk ke halaman pemutaran, pas callback tombol panjang global dan daftarkan Ctrl+Alt+B ke native.
   ///
-  /// 仅 Windows / macOS 有原生实现；注册失败（组合键被别的应用占用、
-  /// 通道未注册）只落日志，应用内快捷键仍可用（Linux 即走这条）。
+  /// Hanya Windows / macOS yang memiliki implementasi asli; pendaftaran gagal (kombinasi tombol digunakan aplikasi lain,
+  /// (Jika saluran tidak terdaftar) hanya catatan log, shortcut di aplikasi masih bisa digunakan (Linux menggunakan jalur ini).
   void _initBossKey() {
     if (!_bossKeySupported || !bossKeyEnabledNotifier.value) return;
     _bossKeyChannel.setMethodCallHandler((MethodCall call) async {
@@ -2692,8 +2692,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           ) ??
           false;
       if (!_bossNative && (_isWindowsPlatform || _isMacOSPlatform)) {
-        // 注册没成（组合被占用/原生解析失败）：回退路径用最小化而非隐藏，
-        // 任务栏始终留图标，压下去也能点回来，不会藏死。
+        // Registrasi gagal (combo terpakai/parsing native gagal): gunakan minimized bukan hidden di path fallback,
+        // ikon di taskbar selalu ada, bisa diklik kembali meski di minimize, tidak disembunyikan.
         debugPrint('boss key global hotkey unavailable, fallback minimize');
       }
     } catch (error) {
@@ -2702,8 +2702,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  /// 退页时注销热键；若正处于老板隐藏态必须先把窗口放回来，
-  /// 否则窗口从任务栏/程序坞消失且没人能再按出它（原生热键已注销）。
+  /// Saat keluar halaman, daftarkan ulang hotkey; jika dalam mode tersembunyi, harus memindahkan jendela kembali dulu,
+  /// Jika tidak, jendela akan menghilang dari taskbar/dock dan tidak bisa dipanggil lagi (hotkey asli sudah dicabut).
   void _releaseBossKey() {
     if (!_bossKeySupported) return;
     _bossKeyChannel.setMethodCallHandler(null);
@@ -2718,9 +2718,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     );
   }
 
-  /// 老板键开关（issue #159）：未隐藏 → 按「隐藏时自动暂停」偏好停播 →
-  /// 藏窗口；已隐藏 → 放回窗口 → 只续播被自己暂停的那次。
-  /// 小窗模式下原生藏的是小窗本身，恢复后仍是小窗，如此循环。
+  /// Saklar tombol boss key (issue #159): tidak tersembunyi → tekan preferensi 'jeda otomatis saat disembunyikan' untuk menghentikan pemutaran →
+  /// Sembunyikan jendela; sudah disembunyikan → kembalikan ke jendela → lanjutkan pemutaran hanya dari jeda yang diakibatkan oleh dirinya sendiri.
+  /// Mode jendela kecil: asli menyembunyikan jendela kecil itu sendiri, saat dipulihkan tetap jendela kecil, terus berulang.
   Future<void> _toggleBossKey() async {
     if (_bossBusy || !mounted) return;
     _bossBusy = true;
@@ -2766,9 +2766,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  /// 隐藏/恢复当前可见窗口：原生热键注册成功时走原生通道（它知道小窗
-  /// 在哪，主窗口通道藏不住小窗）；否则回退 window_manager（主窗口，
-  /// 无小窗的平台够用）。失败只落日志，不阻断暂停/续播。
+  /// Sembunyikan/pulihkan jendela yang terlihat saat ini: saat pendaftaran hotkey asli berhasil, gunakan asli (ia mengetahui jendela kecil
+  /// Di mana, saluran jendela utama tidak bisa menyembunyikan jendela kecil); jika tidak, fallback ke window_manager (jendela utama,
+  /// Cukup untuk platform tanpa jendela kecil). Gagal hanya dicatat di log, tidak menghentikan pause/lanjut putar.
   Future<void> _setBossWindowVisible(bool visible) async {
     try {
       if (_bossNative) {
@@ -2782,8 +2782,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         await windowManager.show();
         await windowManager.focus();
       } else {
-        // 回退路径没有全局热键，隐藏后无人能再按回来：用最小化代替，
-        // 任务栏留图标随时点回（Linux 始终走这条）。
+        // Tidak ada hotkey global untuk fallback mode, setelah disembunyikan tidak ada yang bisa menekannya kembali: gunakan minimize sebagai ganti,
+        // ikon di taskbar selalu ada untuk diklik kembali (Linux selalu menggunakan path ini).
         await windowManager.minimize();
       }
     } catch (error) {
@@ -2791,9 +2791,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  /// 退页兜底：让原生把 macOS 标题栏图钉复位，避免退出播放页后窗口永久悬浮。
-  /// dispose 里 fire-and-forget，吞异常只打日志；非 macOS 平台没有该通道实现，
-  /// 调用会被 MissingPluginException 接住，直接不发。
+  /// Fallback saat keluar halaman: biarkan native mengatur ulang pin judul macOS untuk menghindari jendela tetap melayang setelah keluar dari halaman pemutaran.
+  /// di dispose adalah fire-and-forget, abaikan pengecualian hanya log; platform non-macOS tidak memiliki implementasi channel ini,
+  /// Pemanggilan akan ditangkap oleh MissingPluginException dan tidak langsung dikirim.
   void _resetWindowPin() {
     if (!_isMacOSPlatform) return;
     unawaited(
@@ -2803,8 +2803,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     );
   }
 
-  /// 把视频宽高比同步给桌面小窗，让原生按画面比例钳制窗口、消除黑边。
-  /// Windows 与 macOS 原生均实现了 `setAspectRatio`。
+  /// Sinkronkan rasio aspek video ke jendel desktop kecil, agar native dapat membatasi ukuran jendela sesuai rasio gambar dan menghilangkan border hitam.
+  /// Windows dan macOS secara asli mengimplementasikan `setAspectRatio`.
   Future<void> _syncMiniPlayerAspectRatio(double aspect) async {
     if (!_miniPlayerSupported || !(aspect > 0) || !aspect.isFinite) return;
     try {
@@ -2819,22 +2819,22 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _windowBusy = true;
     final bool entering = !_miniPlayer;
     try {
-      // 小窗只展示当前一路视频，预加载的下一集先释放。
+      // Jendela kecil hanya menampilkan satu video saat ini, episode berikutnya yang di-pramu dilepaskan.
       if (entering) {
         _disposePreload();
-        // 旋转生效时先进小窗，主窗口视图会被搬走，方向先还原。
+        // Saat rotasi aktif, masuk dulu ke jendela kecil; tampilan jendela utama akan dipindah, orientasi diatur normal dulu.
         _resetScreenRotationIfAny();
-        // 先同步视频比例，让 enter 建窗时即按画面比例定位，避免瞬时黑边。
+        // sinkronkan rasio video dulu, agar enter saat membuat window langsung posisi sesuai rasio, hindari hitam instan.
         if (_videoWidth > 0 && _videoHeight > 0) {
           await _syncMiniPlayerAspectRatio(_videoWidth / _videoHeight);
         }
       }
-      // macOS 从全屏进小窗：原生 enter 里先退全屏、等过渡结束再搬视图，
-      // 这里先记住来源态，退小窗后补回全屏（见 [_miniWasFullscreen]）。
+      // macOS dari fullscreen ke window: native enter pertama keluar fullscreen, tunggu transisi selesai pindah view, 
+      // Di sini pertama-tama ingat status sumber, setelah keluar dari window kecil kembalikan ke layar penuh (lihat [_miniWasFullscreen]).
       if (entering && _isMacOSPlatform) {
         _miniWasFullscreen = _isFullscreen;
       }
-      // 先收起完整控制栏，避免缩窗时短暂溢出；恢复时等窗口放大再显示。
+      // Sembunyikan bilah kontrol terlebih dahulu untuk menghindari overflow saat jendela dikecilkan; Tampilkan kembali saat jendela diperbesar.
       if (entering) setState(() => _miniPlayer = true);
       await _miniPlayerChannel.invokeMethod<void>(
         entering ? 'enter' : 'exit',
@@ -2845,10 +2845,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           _miniPlayer = false;
           _miniSeekPreview = null;
         });
-        // 补回全屏：Windows 的主窗口全程保持全屏无需此步；macOS 的原生
-        // 全屏在进小窗时退掉了，这里走与 F 键进全屏完全相同的链路。失败
-        // 只落回窗口态（[_applyWindowsFullscreen] 内部会把标题栏恢复好），
-        // [_isFullscreen] 跟着归位，不显示假全屏态。
+        // Tambahan untuk layar penuh: jendela utama Windows tetap penuh tanpa langkah ini; macOS native
+        // fullscreen sudah keluar saat masuk small window, gunakan path yang sama persis dengan tombol F fullscreen. Gagal
+        // Hanya kembali ke mode window ([_applyWindowsFullscreen] akan memulihkan bilah judul di dalamnya),
+        // [_isFullscreen] ikut kembali ke posisi semula, tidak menampilkan status layar penuh palsu.
         if (_miniWasFullscreen && _isMacOSPlatform) {
           _miniWasFullscreen = false;
           try {
@@ -2868,8 +2868,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  /// Windows 全屏形态切换：先藏系统标题栏再进窗口全屏；退出时先出全屏
-  /// 再恢复标题栏（finally 保证必恢复，避免残留在无标题栏的中间态）。
+  /// Beralih mode layar penuh di Windows: sembunyikan bilah judul sistem terlebih dahulu, lalu masuk ke layar penuh jendela; saat keluar, keluar dari layar penuh terlebih dahulu
+  /// Pulihkan bilah judul lagi (finally memastikan pasti dipulihkan, hindari sementara tanpa bilah judul).
   Future<void> _applyWindowsFullscreen(bool fullscreen) async {
     if (fullscreen) {
       await windowManager.setTitleBarStyle(
@@ -2879,7 +2879,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       try {
         await windowManager.setFullScreen(true);
       } catch (_) {
-        // 进全屏失败必须把标题栏放回来，否则窗口无标题栏又不是全屏。
+        // Gagal masuk layar penuh harus kembalikan bilah judul, kalau tidak jendela tidak ada bilah judul juga bukan layar penuh.
         await windowManager.setTitleBarStyle(TitleBarStyle.normal);
         rethrow;
       }
@@ -2889,18 +2889,18 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       await windowManager.setFullScreen(false);
     } finally {
       await windowManager.setTitleBarStyle(TitleBarStyle.normal);
-      // 兜底：全屏链路里 window_manager 会把窗口标成不可 resize，
-      // 某些失败路径会残留，表现为标题栏拖不动、边框拉不动。
+      // Fallback: Dalam mode layar penuh, window_manager akan menandai jendela sebagai tidak dapat di-resize,
+      // Beberapa jalur gagal bisa tertinggal, gejalanya bilah judul tidak bisa digeser dan bingkai tidak bisa ditarik.
       await windowManager.setResizable(true);
-      // macOS 的置顶由原生 WindowPinManager 管理，退出全屏后由它自己监听
-      // didExitFullScreenNotification 补回 floating level，Dart 不掺和。
+      // macOS pin oleh native WindowPinManager kelola, setelah keluar fullscreen dia sendiri mendengar
+      // didExitFullScreenNotification restores floating level, Dart doesn't interfere.
     }
   }
 
-  /// 把主窗口恢复到「可拖动 / 可缩放 / 系统标题栏」状态。
+  /// Kembalikan jendela utama ke keadaan 'dapat digeser / dapat diubah ukurannya / bilah judul sistem'.
   ///
-  /// 只在 Windows 播放页使用；全屏失败、dispose 中途等路径都可能留下
-  /// 无标题栏或不可 resize 的中间态。
+  /// Hanya digunakan di halaman pemutaran Windows; jalur seperti gagal fullscreen atau dispose yang terputus dapat meninggalkan sisa.
+  /// Tanpa bilah judul atau status antara yang tidak dapat di-resize.
   Future<void> _ensureWindowInteractive() async {
     if (!_isWindowFullscreenPlatform) {
       return;
@@ -2913,7 +2913,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  /// dispose 路径的恢复：吞异常只打日志，不阻塞销毁。
+  /// pemulihan path saat dispose: abaikan pengecualian, hanya log, tidak memblok penghancuran.
   Future<void> _restoreWindowsWindow() async {
     try {
       await _applyWindowsFullscreen(false);
@@ -2923,8 +2923,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     await _ensureWindowInteractive();
   }
 
-  /// 全屏切换：桌面（Windows）用无标题栏的窗口全屏（不转方向、
-  /// 不动系统栏）；移动端维持原「强制横屏 + 沉浸式系统栏」。
+  /// Peralihan layar penuh: desktop (Windows) menggunakan jendela tanpa judul untuk layar penuh (tidak mengubah orientasi,
+  /// Jangan gerakkan bilah sistem); ponsel mempertahankan "mode lanskap paksa + bilah sistem imersif" asli.
   Future<void> _toggleFullscreen() async {
     if (_miniPlayer || _windowBusy) return;
     final bool fullscreen = !_isFullscreen;
@@ -2935,7 +2935,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         await _applyWindowsFullscreen(fullscreen);
       } catch (error) {
         debugPrint('windowManager fullscreen error: $error');
-        // 切换失败把 UI 状态回滚，不显示假全屏态。
+        // gagal switch, rollback UI state, jangan tampilkan state fullscreen palsu.
         if (mounted && _isFullscreen == fullscreen) {
           setState(() => _isFullscreen = !fullscreen);
         }
@@ -2944,20 +2944,20 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         _windowBusy = false;
       }
       if (!mounted) return;
-      // 桌面进入/退出全屏都重新展示控制栏并重置计时：播放中按空闲超时
-      // 隐藏，暂停时常显。
+      // Masuk/keluar mode layar penuh di desktop akan menampilkan ulang bilah kontrol dan mereset timer: saat diputar, tekan idle timeout
+      // Sembunyikan, tampilkan saat jeda.
       _showControls();
       return;
     }
     if (fullscreen) {
       if (_useRotatedFullscreen) {
-        // 伪横屏：只锁竖屏方向防物理旋转触发窗口 resize，画面靠
-        // 整树旋转转正（ScreenRotationScope）；沉浸栏照常收起。
-        // 例外：用户已把手机物理转到横屏时窗口本就是横屏，这时
-        // 只认领全屏态（布局已是宽屏），既不下发竖屏锁（那会触发
-        // 窗口转回竖屏的 resize，把要绕开的冻帧重新引回来），
-        // 也不设整树旋转（Scope 的横屏守卫会跳过它）；再点一次
-        // 走退出分支恢复竖屏，与原物理横屏退出行为一致。
+        // pseudo landscape: hanya lock orientation portrait untuk mencegah rotasi fisik memicu resize window, gambar
+        // Memutar layar ke orientasi normal (ScreenRotationScope); bar imersi tetap terlipat.
+        // exception: sudah dalam landscape saat window dibuka karena user memutar fisik,
+        // Hanya kenali mode layar penuh (layout sudah landscape), tidak mengunci portrait (itu akan memicu
+        // Resize untuk kembali ke mode potret, memindahkan frame beku yang harus dihindari kembali),
+        // juga tidak ada rotasi seluruh pohon (Scope landscape guard akan melewatkinya); klik sekali lagi
+        // Keluar cabang untuk kembali ke mode potret, konsisten dengan periluan keluar fisik lanskap.
         final bool physicallyLandscape =
             screenRotationTurns.value % 4 == 0 &&
             MediaQuery.orientationOf(context) == Orientation.landscape;
@@ -2974,21 +2974,21 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         ]);
       }
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-      // 进入全屏即开始计时，播放中 2 秒后收起控制层。
+      // Saat masuk layar penuh langsung mulai hitung waktu, setelah 2 detik pemutaran sembunyikan kontrol.
       _scheduleControlsHide();
     } else {
-      // 退出全屏回到竖屏：取消计时并保证控制层可见。
+      // Keluar layar penuh kembali ke mode potret: batalkan timer dan pastikan kontrol terlihat.
       _showControls(autoHide: false);
-      // 伪横屏退出即复位整树旋转（窗口本就没转过，不再等系统回正）。
-      // 无条件复位：伪全屏中展开折叠屏时 _useRotatedFullscreen 会翻为
-      // false（shortestSide 跨过 600），带条件会漏掉复位让整 app 卡旋转；
-      // 本分支只在非窗口平台走，桌面旋转态不会到这里。
+      // Keluar dari mode pseudo-lanskap reset seluruh rotasi (window tidak perlu diputar, tidak perlu menunggu sistem kembali normal).
+      // Reset tanpa syarat: saat membentangkan layar lipat dalam mode layar penuh palsu, _useRotatedFullscreen akan
+      // false (shortestSide crosses 600), conditional logic misses reset causing whole app to rotate hang;
+      // Cabang ini hanya berjalan di non-platform desktop, rotasi desktop tidak akan mencapai sini.
       _resetScreenRotationIfAny();
       SystemChrome.setPreferredOrientations(<DeviceOrientation>[
         DeviceOrientation.portraitUp,
       ]);
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-      // 等方向恢复后再预取，避免仍处于横屏时被 gate 掉。
+      // Tunggu arah dipulihkan baru prefetch, hindari masih dalam mode lanskap saat diblokir.
       Future<void>.delayed(const Duration(milliseconds: 400), () {
         if (mounted) {
           unawaited(_prefetchNext());
@@ -2997,12 +2997,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  /// 桌面「旋转画面」状态机：0 → 顺时针 90° → 逆时针 90° → 还原，循环。
+  /// Mesin status desktop"putar ulang layar": 0 → searah jarum jam 90° → berlawanan jarum jam 90° → kembali ke semula, loop.
   ///
-  /// 首次旋转先自动进全屏（旋转的意义就是铺满物理竖放的那块屏幕）；
-  /// 窗口全屏链路失败（如测试环境没有 window_manager 通道）只落日志，
-  /// [_toggleFullscreen] 内部会回滚 UI 态，不阻断旋转本身。还原不强制
-  /// 退全屏，全屏交给独立的开关管。
+  /// Saat diputar pertama kali, masuk ke layar penuh secara otomatis (putaran berarti mengisi layar fisik yang diletakkan vertikal);
+  /// Jika gagal link window full-screen (mis. lingkungan uji tidak ada window_manager channel), hanya log saja,
+  /// [_toggleFullscreen] secara internal akan mengembalikan status UI, tidak menghentikan rotasi itu sendiri. Pemulihan tidak dipaksakan
+  /// Keluar dari layar penuh, pengaturan layar penuhan diurus oleh saklar terpisah.
   Future<void> _cycleScreenRotation() async {
     if (_miniPlayer || _windowBusy) return;
     if (screenRotationTurns.value % 4 == 0 && !_isFullscreen) {
@@ -3013,8 +3013,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     screenRotationTurns.value = cycle[(cycle.indexOf(current) + 1) % 3];
   }
 
-  /// 旋转生效时进小窗前先还原方向：小窗把主窗口视图搬进独立悬浮窗，
-  /// 旋转着进去窗口形态不可预期。
+  /// Saat rotasi aktif, arah dipulihkan dulu sebelum masuk ke jendela kecil: jendela kecil memindahkan tampilan jendela utama ke jendela terapung terpisah,
+  /// Bentuk jendela saat rotasi tidak dapat diprediksi.
   void _resetScreenRotationIfAny() {
     if (screenRotationTurns.value % 4 != 0) {
       screenRotationTurns.value = 0;
@@ -3034,11 +3034,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _player?.setVolume(_volume * 100);
   }
 
-  /// 播放页底部弹层统一容器（选集 / 清晰度 / 倍速共用同款样式）。
+  /// Container lapisan bawah halaman pemutaran yang seragam (pemilihan episode / resolusi / kecepatan putar berbagi gaya yang sama).
   Future<T?> _showPlayerSheet<T>({required WidgetBuilder builder}) {
-    // 手机横屏时屏幕又宽又矮，弹层限宽居中，选项才不会被拉成大方块。
-    // 判据与 [_isMobilePlatform] 一致用 shortestSide：主流手机横屏宽度
-    // 普遍超过 720（844/851/932），按宽度判会把它们全漏掉。
+    // Saat mode lanskap di ponsel, layar menjadi lebar dan pendek, popup dibatasi lebarnya dan di-center agar opsi tidak menjadi kotak besar.
+    // Kriteria konsisten dengan [_isMobilePlatform] pakai shortestSide: lebar layar utama ponsel dalam mode lanskap
+    // Umumnya lebih dari 720 (844/851/932), kalau pakai lebar bakal semua terlewat.
     final Size size = MediaQuery.sizeOf(context);
     final bool phoneLandscape =
         size.width > size.height && size.shortestSide < 600;
@@ -3056,10 +3056,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     );
   }
 
-  /// 手机横屏时底部弹层的最大宽度。
+  /// Lebar maksimum lapisan bawah saat mode lanskap di ponsel.
   static const double _phoneSheetMaxWidth = 460;
 
-  /// 移动端播放设置：右栏「设置」和长按中间共用同一入口。
+  /// Pengaturan putar pada perangkat seluler: sisi kanan 'Pengaturan' dan tekan lama di tengah berbagi akses yang sama.
   void _showPlayerActions() {
     final (String label, bool done) = _downloadStateOf(_currentEpisodeId);
     showPlayerActionsSheet(
@@ -3086,7 +3086,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       dramaTitle: _activeDrama.title,
       episodeNumber: _episode,
       episodeTitle: _copyEpisodeTitle(),
-      // 「竖屏控制栏」只在手机竖屏生效（issue #161），横屏打开弹层不展示。
+      // 'Kontrol layar potret' hanya berfungsi di ponsen mode potret (issue #161), tidak ditampilkan saat mode lanskap membuka popup.
       showPortraitControls: _isMobilePlatform && !_isWideLayout,
     );
   }
@@ -3102,18 +3102,18 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     return '$base - $title';
   }
 
-  /// 当前集的 episodeId（boot 时由服务端回填；本地兜底时是本地集 id）。
+  /// episodeId dari episode saat ini (diisi ulang oleh server saat boot; saat fallback lokal, ini adalah id lokal episode).
   String get _currentEpisodeId => _resolvedEpisodeId;
 
-  /// 桌面顶栏下载按钮的状态（每次 build 读一次，避免重复扫描）。
+  /// Status tombol unduhan di toolbar desktop (dibaca sekali per build untuk menghindari pemindaian berulang).
   bool get _downloadDoneNow => _downloadStateOf(_currentEpisodeId).$2;
   String get _downloadLabelNow => _downloadStateOf(_currentEpisodeId).$1;
 
-  /// 当前集的下载状态文案；已下载或已在队列中返回 (label, true)。
+  /// Teks status unduhan episode saat ini; jika sudah diunduh atau dalam antrian, kembalikan (label, true).
   (String, bool) _downloadStateOf(String episodeId) {
     if (episodeId.isEmpty) {
-      // 本集还没解析出来（切集瞬间）：按可下载展示，点击会被
-      // _downloadCurrentEpisode 拦下；不能标成「已下载」误导用户。
+      // Episode ini belum terparse (saat pergantian episode): ditampilkan sebagai dapat diunduh, klik akan
+      // _downloadCurrentEpisode blocks; can't mark as 'downloaded' to mislead user.
       return ('', false);
     }
     final DownloadSnapshot? snapshot =
@@ -3131,7 +3131,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     return ('', false);
   }
 
-  /// 下载当前集（播放设置弹层 / 桌面顶栏入口）。
+  /// Unduh episode saat ini (entri dari popup pengaturan pemutaran / bilah desktop).
   void _downloadCurrentEpisode() {
     final String episodeId = _currentEpisodeId;
     if (episodeId.isEmpty) {
@@ -3160,14 +3160,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   }
 
   Future<void> _showEpisodes() async {
-    // 幂等：面板已在「准备中 / 打开中」就直接忽略，避免连点叠出多层弹窗。
+    // Idempoten: jika panel sudah dalam status 'Mempersiapkan / Membuka', langsung diabaikan untuk menghindari multiple popup karena klik berulang.
     if (_episodesSheetOpen) {
       return;
     }
     _episodesSheetOpen = true;
     try {
-      // 季列表可能还没缓存（刚从首页进播放页）：只把 future 交给面板，
-      // 面板先开出来、季行等结果到了再补，不让点击表现为「没反应」。
+      // Daftar musim mungkin belum di-cache (baru masuk halaman pemutaran dari beranda): hanya future yang diberikan ke panel,
+      // Panel dibuka dulu, data musim diisi nanti, agar tidak terasa kliknya.
       final Future<List<SeasonInfo>> seasonsFuture = _loadSeasons();
       final _EpisodePick? picked = await _showPlayerSheet<_EpisodePick>(
         builder: (BuildContext context) => _EpisodeSheet(
@@ -3176,7 +3176,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           seasonsFuture: seasonsFuture,
           currentSeriesId: _seriesId,
           dramaTitle: _activeDrama.title,
-          // 点其他季时按需拉该季分集，面板内先切列表、等用户选集。
+          // Saat musim lain diklik, daftar episode musim tersebut diambil sesuai permintaan; di dalam panel, daftar diubah terlebih dahulu, lalu menunggu pengguna memilih episode.
           loadEpisodes: (String seriesId) =>
               ref.read(playbackRepositoryProvider).episodes(seriesId),
         ),
@@ -3185,8 +3185,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         return;
       }
       if (picked.seriesId != _seriesId) {
-        // 换季 + 换集一起生效：找到对应季信息后整条重开。
-        // 面板能点到其他季，说明季列表早就回来了，这里不会真的等。
+        // Ganti musim + ganti episode efektif bersamaan: setelah menemukan info musim yang sesuai, buka ulang seluruhnya.
+        // Jika panel bisa diklik ke musim lain, berarti daftar musim sudah lama ada, di sini tidak benar-benar menunggu.
         final List<SeasonInfo> seasons = await seasonsFuture;
         if (!mounted) {
           return;
@@ -3213,7 +3213,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  /// 取多季列表；播放页可能是从追剧/历史直接进来的，缓存未命中时补拉一次。
+  /// Ambil daftar multi-musim; halaman pemutaran mungkin masuk dari Ikuti Drama/Riwayat, fetch sekali lagi jika cache miss.
   Future<List<SeasonInfo>> _loadSeasons() async {
     final SeriesDetailData? cached =
         ref.read(seriesDetailProvider(widget.drama.id)).value;
@@ -3229,7 +3229,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  /// 拉取这一集的弹幕；失败或切集后返回的旧结果直接丢弃。
+  /// Mengambil danmaku untuk episode ini; jika gagal atau saat berpindah episode, hasil lama langsung dibuang.
   ///
   /// Teks asli tampil dulu agar tidak menunda; terjemahan Bahasa Indonesia
   /// berjalan di belakang dan mengganti seluruh baris begitu siap (per teks
@@ -3392,14 +3392,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  /// 弹幕开关：全局记忆，与倍速一样跨剧、跨会话保持。
+  /// Saklar danmaku: diingat secara global, dipertahankan lintas drama dan sesi seperti kecepatan putar.
   void _toggleDanmaku() {
     setState(() => _danmakuOn = !_danmakuOn);
     unawaited(saveDanmakuEnabled(_danmakuOn));
   }
 
-  /// 切季：进度按季独立记账，所以先落盘当前季，再整体替换为新季并开播
-  /// [episode]（选集面板里选的那一集，默认第 1 集）。
+  /// Pergantian musim: Kemajuan dicatat per musim, jadi simpan musim saat ini terlebih dahulu, lalu ganti secara keseluruhan dengan musim baru dan mulai memutar.
+  /// [episode] (episode yang dipilih di panel episode, default episode 1).
   void _switchSeason(SeasonInfo season, {int episode = 1}) {
     if (season.seriesId == _seriesId || _switchingQuality) {
       return;
@@ -3413,7 +3413,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       return;
     }
     _persistProgress(force: true);
-    // 预取 / 预加载的是上一季的地址，不清掉会播错集。
+    // Prefetch / Preload berisi alamat musim sebelumnya, jika tidak dibersihkan akan memutar episode yang salah.
     _clearPrefetch();
     _disposePreload();
     setState(() {
@@ -3439,7 +3439,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     if (picked == null || !mounted) {
       return;
     }
-    // 同档不切换。
+    // Tidak beralih untuk episode yang sama.
     if (picked.definition == _currentStream?.definition) {
       return;
     }
@@ -3456,15 +3456,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _applyRate(picked);
   }
 
-  /// 倍速即时生效并记住：状态记在 [_rate]，切集 / 切清晰度后由 _boot 保持，
-  /// 同时写入本地偏好，下次进任何一部剧都沿用这个值。
+  /// Perubahan kecepatan putar langsung berlaku dan diingat: status disimpan di [_rate], pergantian episode/kualitas dipertahankan oleh _boot.
+  /// Simultaneously menulis ke preferensi lokal, nilai ini digunakan kembali saat membuka drama apa pun berikutnya.
   void _applyRate(double rate) {
     setState(() => _rate = rate);
     _player?.setRate(rate);
     unawaited(rememberPlaybackRate(rate));
   }
 
-  /// 倍速在右侧按钮上的短标签：1.0 显示「倍速」，其余显示如「1.5x」。
+  /// Label singkat kecepatan putar di tombol kanan: 1.0 menampilkan 'kecepatan putar', yang lain menampilkan seperti '1.5x'.
   String get _speedLabel => _rate == 1.0 ? 'Kecepatan' : '${_compactRate(_rate)}x';
 
   static String _compactRate(double rate) {
@@ -3475,7 +3475,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   }
 
   void _togglePlay() {
-    // 投屏中点画面 / 按空格：唤出投屏面板，而不是让本地播放器恢复出声。
+    // Saat casting, klik gambar / spasi: tampilkan panel casting, bukan memulai pemutaran lokal kembali.
     if (_cast != null) {
       unawaited(_openCast());
       return;
@@ -3483,15 +3483,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _player?.playOrPause();
   }
 
-  /// 桌面键盘快捷键表（↔ 移动端手势的键鼠映射，见类文档）。
+  /// Tabel shortcut keyboard desktop (↔ pemetaan kunci/mouse untuk gerakan mobile, lihat dokumentasi kelas).
   ///
-  /// 空格不在表内：由 HardwareKeyboard 处理器兜底（控件点击夺走焦点
-  /// 后 CallbackShortcuts 会失效，见 [_handleKeyEvent]）。
+  /// Spasi tidak ada di tabel: ditangani oleh HardwareKeyboard handler sebagai fallback (klik kontrol mengambil fokus
+  /// Nanti CallbackShortcuts akan tidak berfungsi, lihat [_handleKeyEvent]).
   ///
-  /// 复用现有手势/按钮的同一批 handler；[Focus] 的 autofocus 只是普通
-  /// 焦点节点（非文本输入），不弹软键盘也不抢别处输入框焦点——本页
-  /// 范围内没有文本输入，弹层（选集/清晰度/倍速）是独立路由，打开时
-  /// 焦点随之切走、快捷键自然暂停生效，关闭后回到本页继续。
+  /// Gunakan handler yang sama batch untuk gesture/tombol yang ada; autofocus [Focus] hanyalah biasa
+  /// Node fokus (bukan input teks), tidak membuka keyboard virtual juga tidak merebut fokus input dari tempat lain——halaman ini
+  /// Jika tidak ada input teks dalam rentang ini, popup (pilih episode/kejernihan/kecepatan) adalah rute terpisah, saat dibuka
+  /// Fokus berpindah, shortcut berhenti berfungsi secara otomatis, setelah ditutup kembali ke halaman ini dilanjutkan.
   Map<ShortcutActivator, VoidCallback> get _shortcutBindings {
     final Map<ShortcutActivator, VoidCallback> bindings =
         <ShortcutActivator, VoidCallback>{
@@ -3505,17 +3505,17 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         }
       },
     };
-    // 老板键（issue #159）：应用获得焦点时的应用内路径。Windows/macOS
-    // 已注册全局热键时操作系统先消费该组合键，不会与这里双触发；
-    // Linux 只有这一条路径。恢复同理：窗口隐藏后应用内路径收不到键，
-    // 靠全局热键（或任务栏点回图标后按一次直接续播——隐藏态被外部恢复
-    // 时 _bossHidden 仍为真，下一次按键先「恢复」并续播，状态自洽）。
+    // boss key (issue #159): In-app path when app gains focus. Windows/macOS
+    // Ketika hotkey global sudah terdaftar, sistem operasi akan mengonsumsi kombinasi tombol tersebut terlebih dahulu, sehingga tidak akan ada double trigger di sini;
+    // Hanya ada satu path ini di Linux. Pemulihan serupa: setelah jendela disembunyikan, path dalam aplikasi tidak menerima key,
+    // Bergantung pada hotkey global (atau setelah klik ikon di taskbar dan sekali langsung lanjutkan pemutaran—mode tersembunyi dipulihkan dari luar
+    // Saat _bossHidden masih true, tombol berikutnya 'kembalikan' lanjut putar, state konsisten).
     if (_bossKeySupported && bossKeyEnabledNotifier.value) {
       bindings[bossKeyComboNotifier.value.activator] = () =>
           unawaited(_toggleBossKey());
     }
-    // 控制栏可见时方向键归焦点系统（在控制栏内部走位），不再抢来切集/快进。
-    // 桌面键盘保留 master 的快捷键：鼠标用户不靠方向键走焦点。
+    // Saat kontrol terlihat, tombol arah dikembalikan ke sistem fokus (berpindah di dalam kontrol), tidak lagi mengambil alih untuk pergantian episode/cepat maju.
+    // Desktop keyboard tetap mempertahankan shortcut master: pengguna mouse tidak bergantung pada tombol arah untuk fokus.
     if (!_controlsVisible || _isDesktopPlatform) {
       bindings[const SingleActivator(LogicalKeyboardKey.arrowUp)] =
           _playPrevious;
@@ -3524,8 +3524,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       bindings[const SingleActivator(LogicalKeyboardKey.pageDown)] = _playNext;
       bindings[const SingleActivator(LogicalKeyboardKey.arrowLeft)] =
           () => _seekBy(-_keyboardSeekStep);
-      // 桌面 → 由 [_handleArrowRight] 独占（点按快进 / 长按临时倍速）；
-      // 手机 / 电视没有那套桌面硬件处理，快进仍走这里。
+      // Desktop → Dikelola secara eksklusif oleh [_handleArrowRight] (tekan untuk maju cepat / tekan lama untuk kecepatan putar sementara);
+      // Ponsel / TV tidak punya perangkat keras desktop itu, fast-forward tetap lewat sini.
       if (!_isDesktopPlatform) {
         bindings[const SingleActivator(LogicalKeyboardKey.arrowRight)] =
             () => _seekBy(_keyboardSeekStep);
@@ -3534,19 +3534,19 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     return bindings;
   }
 
-  /// 控制栏显隐时同步焦点：出现就把焦点放到「播放/暂停」，消失就交还页面。
+  /// Sinkronisasi fokus saat bilah kontrol muncul/hilang: saat muncul, fokus ditempatkan pada tombol 'Putar/Jeda'; saat hilang, kembalikan ke halaman.
   ///
-  /// 遥控器上这是唯一能解释"Tekan OK sekarang memengaruhi apa"的线索，配合全局焦点描边
-  /// 用户才看得见自己站在哪个按钮上。
-  // 初始为 false：首帧控制栏就是可见的，用 true 会判定"Tidak berubah"从而
-  // 一次都不请求焦点，遥控器进来时焦点就停在整页的 Focus 上。
+  /// Di remote ini satu-satunya penjelasan untuk "Tekan OK sekarang memengaruhi apa", dikombinasikan dengan outline fokus global
+  /// Pengguna baru bisa melihat tombol mana yang sedang disentuhnya.
+  // Awalnya false: kontrol bar frame pertama selalu terlihat. Jika true, akan dianggap "Tidak berubah" dan
+  // tidak request focus sama sekali, saat remote masuk focus tetap di Focus page.
   bool _syncedControlsVisible = false;
 
-  /// 页面级焦点节点（挂在 [CallbackShortcuts] 的 [Focus] 上）。
+  /// Node fokus tingkat halaman (terpasang pada [Focus] dari [CallbackShortcuts]).
   ///
-  /// 控制层收起后必须把焦点交回它：`_playButtonFocus.unfocus()` 默认用
-  /// [UnfocusDisposition.scope]，会连整个 FocusScope 一起弹掉，
-  /// CallbackShortcuts 所在的子树随之失焦，方向键 / F / M / Esc 全部失效。
+  /// Setelah lapisan kontrol disusun, fokus harus dikembalikan ke sana: `_playButtonFocus.unfocus()` secara default menggunakan
+  /// [UnfocusDisposition.scope], akan menghapus seluruh FocusScope bersama-sama,
+  /// Subtree CallbackShortcuts kehilangan fokus, arahkan tombol / F / M / Esc semua tidak berfungsi.
   final FocusNode _pageFocus = FocusNode(debugLabel: 'player.page');
 
   void _syncControlsFocus() {
@@ -3566,20 +3566,20 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     });
   }
 
-  /// 控制层收起 / 锁定时把焦点交还页面。
+  /// Saat lapisan kontrol disusun/dikunci, fokus dikembalikan ke halaman.
   ///
-  /// 显式落到 [_pageFocus]，控制层里其余子节点（静音 / 选集…）也就一并
-  /// 交出来了，不会再留着一个看不见的焦点位置。
+  /// Secara eksplisit jatuh ke [_pageFocus], node anak lain di lapisan kontrol (senyap / pilih episode...) ikut terpengaruh.
+  /// Dikeluarkan, tidak akan dibiarkan ada posisi fokus yang tidak terlihat.
   void _releaseControlsFocus() {
     _cancelFocusRetry();
-    // 弹层 / 别的路由盖在上面时焦点归它，不去抢。
+    // Saat popup/rute lain menutupi, fokus tetap pada mereka, tidak diambil-alih.
     if (_route?.isCurrent != true) {
       return;
     }
     _pageFocus.requestFocus();
   }
 
-  /// 补请求焦点还剩几帧（见 [_scheduleFocusRetry]）。
+  /// Sisa frame untuk mencoba minta fokus lagi (lihat [_scheduleFocusRetry]).
   int _focusRetryFrames = 0;
   bool _focusRetryScheduled = false;
 
@@ -3587,17 +3587,17 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _focusRetryFrames = 0;
   }
 
-  /// 请求播放键焦点，并在没拿到时用帧回调补两次。
+  /// Permintaan fokus tombol putar, dan jika tidak didapat, diganti dengan frame callback dua kali.
   ///
-  /// 控件可能在焦点层完成布局前还没挂到树上（控制栏有淡入/条件构建），
-  /// 一次 requestFocus 落空就再也不会有第二次机会。
+  /// Kontrol mungkin belum terpasang ke pohon sebelum penataan lapisan fokus selesai (bilah kontrol memiliki fade-in/kondisional build),
+  /// requestFocus gagal satu kali, tidak akan ada kesempatan kedua.
   ///
-  /// 不用 `Future.delayed`：页面销毁 / 控制层收起 / 用户已把焦点移到别处
-  /// 时，延时任务既拦不住也清不掉，会变成页面关掉之后仍在跑的 pending
-  /// timer，还会把用户自己的选择（或弹层的焦点）抢回来。
+  /// Jangan gunakan `Future.delayed`: halaman dihancurkan / lapisan kontrol ditutup / pengguna sudah memindahkan fokus ke tempat lain
+  /// pada saat itu, tugas tertunda tidak dapat dicegah atau dibersihkan, dan akan menjadi pending yang masih berjalan setelah halaman ditutup.
+  /// timer, juga akan merebut pilihan pengguna sendiri (atau fokus popup).
   void _requestPlayFocus(String why) {
     if (_route?.isCurrent != true) {
-      return; // 弹层 / 别的路由在上面：焦点归它。
+      return; // Popup / rute lain di atas: fokus kembali ke situ.
     }
     _playButtonFocus.requestFocus();
     debugPrint(
@@ -3619,7 +3619,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       if (!mounted || _focusRetryFrames <= 0) {
         return;
       }
-      // 收起 / 锁定 / 弹层：都不再补焦点。
+      // Menyembunyikan / Mengunci / Popup: tidak lagi memfokuskan.
       if (!_controlsVisible || _controlsLocked || _route?.isCurrent != true) {
         _focusRetryFrames = 0;
         return;
@@ -3631,7 +3631,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           identical(primary, _pageFocus) ||
           identical(primary, _playButtonFocus);
       if (!pageLevel) {
-        // 用户已经自己选了别的控件：不抢。
+        // User sudah memilih kontrol lain: jangan rebut.
         _focusRetryFrames = 0;
         return;
       }
@@ -3664,8 +3664,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     player.seek(total * fraction.clamp(0.0, 1.0));
   }
 
-  /// 长按开始：临时切到 [_activeHoldRate] 倍速，松手恢复用户原倍速。
-  /// 左右两侧行为一致（快进/快退交给左右滑动）。
+  /// Tekan lama dimulai: sementara kecepatan berubah ke [_activeHoldRate], lepas kembali ke kecepatan asli.
+  /// Perilaku sisi kiri dan kanan konsisten (fast-forward/rewind diberikan ke geser kiri/kanan) .
   void _startHoldSpeed() {
     final Player? player = _player;
     if (player == null || _holdSpeedActive) {
@@ -3707,8 +3707,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       CurvedAnimation(parent: _swipeController, curve: Curves.easeOutCubic),
     );
     _swipeController.duration = duration;
-    // stop() 会取消 ticker；用 whenCompleteOrCancel 保证 Future 一定落地，
-    // 否则快速二次滑动会让上一次 _commitSwipe 永久挂起。
+    // stop() akan membatalkan ticker; gunakan whenCompleteOrCancel untuk memastikan Future terealisasi,
+    // Kalau tidak, geser cepat kedua akan membuat _commitSwipe sebelumnya terhenti selamanya.
     final TickerFuture ticker = _swipeController.forward(from: 0);
     ticker.whenCompleteOrCancel(() {
       _swipeAnimation = null;
@@ -3723,7 +3723,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     if (!_isMobilePlatform) {
       return;
     }
-    // 作废上一次未完成的提交/回弹，避免旧动画在松手后继续改集号。
+    // Batalkan pengajuan/lenturan sebelumnya yang belum selesai, hindari animasi lama masih mengubah nomor episode setelah lepas tangan.
     _swipeToken++;
     _swipeController.stop();
   }
@@ -3802,10 +3802,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     return null;
   }
 
-  /// 当前集画面 + 弹幕。
+  /// Layar episode saat ini + danmaku.
   ///
-  /// 独立成方法：静止时不要包 Transform——Android mediacodec_embed 的
-  /// Video 是原生 PlatformView，放进 Transform 层会导致整块黑屏。
+  /// Pisah menjadi metode sendiri: saat diam jangan bungkus Transform——Android mediacodec_embed
+  /// Video adalah PlatformView asli, meletakkannya di lapisan Transform akan menyebabkan layar hitam total.
   Widget _buildCurrentVideoLayer(Drama drama) {
     return Stack(
       fit: StackFit.expand,
@@ -3823,8 +3823,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               ),
             ),
           ),
-        // 弹幕层压在画面上、控制层之下；关掉时不构建。
-        // 只画在视频画面内：手机竖屏上下黑边、状态栏都不放弹幕。
+        // Layer danmaku di atas gambar, di bawah layer kontrol; tidak dibuat saat dimatikan.
+        // Hanya gambar di dalam area video: area hitam di atas/bawah layar potret dan bilah status tidak menampilkan danmaku.
         if (_danmakuOn && _danmakuCues.isNotEmpty)
           Positioned.fromRect(
             rect: danmakuVideoRect(
@@ -3847,7 +3847,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                       travel: settings.travel,
                       fontSize: settings.fontSize,
                       area: settings.area,
-                      // 长按临时倍速同样需要让弹幕跟上进度。
+                      // Tekan lama untuk kecepatan putar sementara juga perlu membuat danmaku mengikuti progres.
                       rate: _holdSpeedActive ? _activeHoldRate : _rate,
                     );
                   },
@@ -4024,14 +4024,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     );
   }
 
-  /// 预解析相邻一集：只缓存解析结果，不创建第二个播放器。
+  /// Praraih episode berikutnya: hanya menyimpan hasil parsing, tidak membuat pemutar kedua.
   ///
-  /// Android 真机上第二路 `mediacodec_embed` 会抢占视频输出（有声无画），
-  /// 而真正稀缺的是解析额度——缓存 bundle 已足够让切集免二次解析。
+  /// Kedua `mediacodec_embed` di Android asli akan merebut output video (ada suara tapi gambar) , 
+  /// Namun yang benar-benar langka adalah kuota parsing - cache bundle sudah cukup untuk mencegah parsing kedua saat beralih episode.
   ///
-  /// 所有平台都预取：这里既不建播放器也不碰视频输出，不存在双播放器的
-  /// Surface 冲突；Windows 之前被 `_isMobilePlatform` 挡掉，导致每次自动
-  /// 连播都要现场取址（一次网络往返 + 可能的 1s/3s/6s 重试），换集明显卡顿。
+  /// Pre-fetch untuk semua platform: Di sini tidak membuat pemutar tidak menyentuh output video, tidak ada pemutar ganda.
+  /// Konflik Surface; Windows sebelumnya diblokir oleh `_isMobilePlatform`, menyebabkan setiap kali otomatis
+  /// Maraton tetap harus ambil alamat saat itu juga (satu round-trip jaringan + kemungkinan retry 1s/3s/6s), ganti episode terasa jelas tersendat.
   Future<void> _prefetchNext() async {
     if (!_prefetchEnabled) {
       return;
@@ -4045,12 +4045,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       return;
     }
     if (_prefetching) {
-      // 切集很快时把请求排队，等当前预取结束后按新集重跑。
+      // Saat pergantian episode cepat, antrikan permintaan, setelah pramuat selesai jalankan ulang dengan episode baru.
       _prefetchQueued = true;
       return;
     }
     _prefetching = true;
-    // 预取期间可能切季：旧季在途的结果不能留给新季（集号相同但不是同一集）。
+    // Saat prefetch mungkin ada pergantian musim: hasil yang dalam perjalanan dari musim lama tidak boleh dibiarkan untuk musim baru (nomor episode sama tapi bukan episode yang sama).
     final String seriesId = _seriesId;
     try {
       final EpisodeInfo? info = _episodeByNumber(next);
@@ -4069,7 +4069,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _prefetchedBundle = bundle;
       _prefetchedEpisode = next;
     } catch (error) {
-      // 预解析失败不打扰正片：切集时 _boot 会重新解析。
+      // Gagal parse tidak mengganggu main content: _boot akan parse ulang saat ganti episode.
       debugPrint('[player] praresolusi gagal episode $next: $error');
     } finally {
       _prefetching = false;
@@ -4113,8 +4113,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     )) {
       return;
     }
-    // 第二路预加载已在备首帧就不再重复暖片头下载同一份字节；它若失败
-    // 会记 failed 集号，之后的位置回调仍可在这里补暖作回退（issue #149）。
+    // Preloading jalur kedua tidak mengunduh ulang byte yang sama untuk warm-up header jika sudah memiliki frame pertama; jika gagal
+    // Akan mencatat nomor episode yang gagal, nanti posisi callback masih bisa diisi kembali di sini sebagai fallback (issue #149).
     if (_preloadPlayer != null || _preloading) return;
     final bundle = _prefetchedBundle;
     if (bundle == null) return;
@@ -4128,7 +4128,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       return;
     }
     _headPrefetchAttempted = true;
-    // canWarmEpisodeHead 已保证 uri 非空，这里用 ! 收口类型。
+    //canWarmEpisodeHead sudah memastikan uri tidak kosong, di sini gunakan ! untuk menutup tipe.
     final head = EpisodeHeadCache(uri!);
     _nextHead = head;
     _probe?.note('player_head_start', <String, Object>{
@@ -4147,20 +4147,20 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     );
   }
 
-  /// 临近片尾时预加载下一集：只建第二路播放器、静音暂停在首帧。
+  /// Mendekati akhir episode: pramuat episode berikutnya: buat pemutar kedua saja, diam-diam dijeda di bingkai pertama.
   void _maybePreloadNext(Duration position) {
     if (!_seamlessPreloadEnabled) {
       return;
     }
-    // macOS 窗口不在前台时无 VSync 帧回调，media_kit_video 的 VideoController
-    // 构造会死等 addPostFrameCallback；而 media_kit 的 NativePlayer.lock 是
-    // 全局静态锁，后台新建预加载播放器会占死全局锁并拖垮主播放器自动连播。
+    // Saat jendela macOS tidak di foreground, tidak ada callback frame VSync, VideoController dari media_kit_video
+    // Konstruksi ini akan menunggu addPostFrameCallback; sedangkan NativePlayer.lock dari media_kit
+    // Kunci statis global, pembuat pemutar preload di latar belakang akan mengunci kunci global dan merusak otomatis pemutar utama.
     if (defaultTargetPlatform == TargetPlatform.macOS &&
         WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
       return;
     }
-    // 安卓同理：退后台时新建第二路 VideoController 会等帧回调卡住全局锁，
-    // 先只在前台备下一集，回前台后位置回调自然补上（issue #149）。
+    // Hal yang sama di Android: saat ke background, membuat VideoController kedua akan menunggu callback frame dan terjebak lock global,
+    // Siapkan dulu episode berikutnya di latar depan; saat kembali ke latar depan, callback posisi akan otomatis terisi (issue #149).
     if (defaultTargetPlatform == TargetPlatform.android &&
         WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
       return;
@@ -4174,8 +4174,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       return;
     }
     final Duration remaining = total - position;
-    // 已经有预加载：只在用户明显往回拖（离开片尾窗口）时释放，
-    // 片尾那一刻 remaining 归零不能误释放。
+    // Sudah ada preloading: hanya dilepas saat pengguna secara jelas menarik ke belakang (keluar dari window akhir episode),
+    // Pada akhir video saat remaining menjadi 0, jangan salah lepaskan.
     if (_preloadPlayer != null) {
       if (remaining > _preloadLead + const Duration(seconds: 2)) {
         _disposePreload();
@@ -4207,7 +4207,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
     final EpisodeInfo? info = _episodeByNumber(next);
     if (info == null) {
-      // 没有分集信息时也记录失败，避免每次进度更新都重试。
+      // Jika tidak ada info episode, tetap catat kegagalan, hindari retry di setiap update progress.
       _preloadFailedEpisode = next;
       return;
     }
@@ -4278,8 +4278,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       if (_isWindowsPlatform) {
         await _configureWindowsAudio(player);
         await player.open(Media(chosen.url), play: false);
-        // Windows 初始化时也会分配 1×1 纹理。等真实尺寸和片头数据，
-        // 避免把尚在等 CDN 的播放器当成缓存命中。
+        // Saat inisialisasi, Windows juga akan mengalokasikan tekstur 1×1. Tunggu ukuran asli dan data awal video,
+        // Hindari menganggap pemutar yang masih menunggu CDN sebagai cache hit.
         final deadline = Stopwatch()..start();
         while (!_windowsPreloadReady(controller.rect.value, player.state)) {
           if (superseded()) return;
@@ -4292,9 +4292,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           await Future<void>.delayed(const Duration(milliseconds: 100));
         }
       } else if (defaultTargetPlatform == TargetPlatform.android) {
-        // 安卓：先暂停开流（play:false），等解出首帧尺寸与时长才算备好。
-        // 等不到就抛超时走 catch 记失败集号，回退暖片头/冷开流的原链路，
-        // 不把一帧未出的播放器提升上来假装无缝（issue #149）。
+        // Android: hentikan streaming dulu (play:false), tunggu sampai ukuran dan durasi frame pertama ditemukan baru dianggap siap.
+        // Jika timeout, lempar exception dan catat nomer episode gagal, fallback ke jalur asli dengan warm intro/cold stream.
+        // jangan naikkan player yang belum menampilkan frame pertama untuk menyiasati tanpa jeda (issue #149).
         await player.open(Media(chosen.url), play: false);
         final deadline = Stopwatch()..start();
         const readyTimeout = Duration(seconds: 5);
@@ -4328,7 +4328,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _preloadStream = chosen;
       _preloadProbe = probe;
       probe = null;
-      player = null; // 所有权交给预加载字段
+      player = null; // Serahkan kepemilikan ke field pra-muat
       _preloadProbe?.note('player_preload_ready', <String, Object>{
         'episode': next,
       });
@@ -4336,7 +4336,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         setState(() {});
       }
     } catch (error) {
-      // 预加载失败不打扰正片：片尾仍走原来的重新 open 路径。
+      // Gagal preload tidak mengganggu main content: akhir video tetap jalur open ulang.
       if (!superseded()) _preloadFailedEpisode = next;
       probe?.note('player_preload_fail', <String, Object>{
         'failure': PlayerOpenFailure.exception,
@@ -4377,7 +4377,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  /// 先 await stop 再 dispose：两个命令都异步，直接连发会竞争。
+  /// Lakukan await stop sebelum dispose: kedua perintah bersifat asinkron, pengiriman berurutan langsung akan menyebabkan kompetisi sumber daya.
   Future<void> _stopAndDisposePreload(Player player) async {
     try {
       await player.stop();
@@ -4387,7 +4387,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     } catch (_) {}
   }
 
-  /// 把预加载播放器提升为当前集：纹理已经在画首帧，因此没有黑帧。
+  /// Promosi pre-loader pemutaran menjadi episode saat ini: tekstur sudah di-frame pertama, jadi tidak ada frame hitam.
   void _promotePreload() {
     final Player? nextPlayer = _preloadPlayer;
     final VideoController? nextController = _preloadController;
@@ -4411,9 +4411,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _preloadEpisode = null;
     _preloadBundle = null;
     _preloadStream = null;
-    // 已提升的这一集不再走暖片头开流，挂着的回环服务随提升关掉（issue #149）。
+    // Episode yang sudah di-promosi tidak lagi menggunakan buffering awal untuk memulai stream, layanan loop yang tertunda dimatikan saat di-promosi (issue #149).
     _cancelNextHead();
-    // 旧主播放器的探针随它一起结束，这一路从现在起是新的主播放器。
+    // Probe pemutar utama lama ikut berakhir, jalur ini dari sekarang pemutar utama baru.
     _releaseProbe();
     _probe = promoted;
     promoted?.setRole(PlayerRole.main);
@@ -4446,25 +4446,25 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _listenPlayerLog(nextPlayer);
     nextPlayer.setVolume(_muted ? 0 : _volume * 100);
     nextPlayer.setRate(_rate);
-    // Windows 在第零帧暂停开流，交接时 seek 会打断已经准备好的解码管线。
+    // Windows menghentikan streaming pada frame pertama, saat transfer seek akan memutus pipeline decoding yang sudah siap.
     if (!_isWindowsPlatform) unawaited(nextPlayer.seek(Duration.zero));
     nextPlayer.play();
-    // 安卓兜底：提升后截一帧验真出帧，全黑就回退 embed 重开（#149）。
-    // 真机验证为零黑帧时这条只多截一次图；纹理路在某些机型/驱动上出不来
-    // 画面时靠它收场，而不是让用户整集看黑屏。
+    // Fallback Android: setelah peningkatan, ambil satu frame untuk verifikasi, jika semua hitam kembalikan embed dan mulai ulang (#149).
+    // Saat validasi di perangkat nyata tanpa frame hitam, ini hanya akan memotong screenshot satu kali lagi; texture path tidak bisa di beberapa perangkat/driver
+    // Layar berakhir dengan ini, bukan membiarkan pengguna menonton episode layar hitam.
     if (defaultTargetPlatform == TargetPlatform.android) {
       unawaited(_checkPromotedFrame(nextPlayer, nextEpisode, _bootToken));
     }
     if (info != null) {
       unawaited(_loadDanmaku(info.id));
     }
-    // 本集经暖片头进场时挂在 _activeHead 上的回环服务随上一集播放器一并关掉；
-    // 先捕获局部再置空字段，避免延迟回调关掉新集的头缓存。
+    // Saat pembukaan (warm-up) untuk episode ini, layanan loop yang terpasang di _activeHead dimatikan bersama pemutar episode sebelumnya;
+    // Tangkap lokal dulu lalu kosongkan field, hindari callback delay mematikan cache awal episode baru.
     final EpisodeHeadCache? staleHead = _activeHead;
     _activeHead = null;
-    // 与 _boot 对齐：提升进入新集后，片尾暖存回退要能重新启动（#149）。
+    // Sejalan dengan _boot: setelah memasuki episode baru, fallback cache akhir episode harus dapat dimulai ulang (#149).
     _headPrefetchAttempted = false;
-    // 旧播放器已经停在片尾；稍等一帧再释放，避免切纹理时抢音频设备。
+    // Pemutar lama sudah berhenti di akhir episode; tunggu 1 frame lagi sebelum lepas, hindari persaingan perangkat audio saat ganti tekstur.
     if (oldPlayer != null) {
       Future<void>.delayed(const Duration(milliseconds: 300), () async {
         try {
@@ -4481,13 +4481,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     unawaited(_prefetchNext());
   }
 
-  /// 提升后黑帧兜底（issue #149）：第二路纹理播放器在模拟器与个别驱动上
-  /// 会「进度正常推进、画面全黑」。判定必须同时满足：正在播放、没在缓冲、
-  /// 进度已过 1 秒（真黑帧的特征），且间隔 700ms 两次采样都黑——单次采样
-  /// 会把片头淡入/夜戏暗场误判成黑帧，还会误关整场无缝切集。截图本身
-  /// 失败时放弃判定，绝不凭一次失败误杀正常画面。守卫带上启动令牌与
-  /// 加载/投屏状态：prev→next 往返后同一播放器会被 _boot 重新开流，
-  /// 只查实例与集号会把旧判定套到新流上。
+  /// Tingkatkan fallback bingkai hitam (issue #149): pemutar tekstur kedua di simulator dan beberapa driver tertentu
+  /// Bisa terjadi "progres berjalan normal tapi gambar hitam total". Penentuan harus memenuhi semuanya: sedang memutar, tidak buffering,
+  /// Progres telah melewati 1 detik (ciri khas frame hitam murni), dan dalam interval 700ms dua sampling menunjukkan hitam—sampling tunggal
+  /// akan menganggap animasi fade-in pembuka/pencairan malam sebagai frame hitam, dan secara tidak sengaja menutup transisi episode tanpa jeda. Tangkapan layar itu sendiri
+  /// Saat gagal, hentikan penilaian, jangan sekali-kali salah menganggap gambar normal bermasalah karena satu kali gagal. Pengaman membawa token startup dan
+  /// Status muatan/casting: setelah perjalanan prev→next, pemain yang sama akan dibuka ulang aliran oleh _boot,
+  /// Hanya memeriksa instance dan nomor episode akan menerapkan penilaian lama ke stream baru.
   Future<void> _checkPromotedFrame(Player player, int episode, int token) async {
     bool stillCurrent() =>
         mounted &&
@@ -4505,7 +4505,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       try {
         return await _frameLooksBlack(player);
       } catch (_) {
-        return false; // 截图/解码失败不判定，避免误回退。
+        return false; // Gagal screenshot/dekode tidak dianggap, hindari fallback salah.
       }
     }
 
@@ -4524,7 +4524,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     unawaited(_rebuildEmbedAfterTextureBlack(player));
   }
 
-  /// 截一帧并判它是否近乎全黑；拿不到帧返回 false（不判定）。
+  /// Ambil satu frame dan periksa apakah hampir seluruhnya hitam; jika tidak dapat mengambil frame, kembalikan false (tidak dianggap).
   Future<bool> _frameLooksBlack(Player player) async {
     final Uint8List? bytes = await player.screenshot(format: 'image/jpeg');
     if (bytes == null || bytes.isEmpty) return false;
@@ -4550,8 +4550,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  /// 纹理路已被判黑：销毁它、换回 embed 主播放器，从当前进度重开本集。
-  /// 与「硬解失败退软解」的重建路径互为镜像，区别是终点模式。
+  /// Jalur tekstur dianggap bermasalah: hancurkan, kembali ke pemutar embed utama, mulai ulang episode dari posisi saat ini.
+  /// Jalan rekonstruksi yang saling cermin dengan "fallback ke soft decode jika hard decode gagal", perbedaannya adalah mode akhir.
   Future<void> _rebuildEmbedAfterTextureBlack(Player blackPlayer) async {
     if (_textureBlackRebuilding) return;
     final StreamInfo? stream = _currentStream;
@@ -4566,9 +4566,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       try {
         await blackPlayer.dispose();
       } catch (_) {
-        // 旧播放器销毁失败不阻塞重建（与 [_rebuildWithSoftwareDecode] 一致）。
+        // Gagal menghancurkan pemutar lama tidak menghambat pembangunan ulang (sesuai dengan [_rebuildWithSoftwareDecode]).
       }
-      // 等待期间若已被其他路径换掉播放器，不再覆盖现场。
+      // Selama menunggu jika sudah diganti pemutar oleh path lain, jangan tumpangi lagi.
       if (!mounted || !identical(_player, blackPlayer)) return;
       _player = null;
       _controller = null;
@@ -4579,7 +4579,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _buildPlayer();
       await _boot(stream: stream, resumeFrom: resume, playWhenReady: wasPlaying);
     } catch (_) {
-      // 与软件重建相同的错误态兜底：重建失败时明确报错，不留无提示黑屏。
+      // Sama dengan fallback state error saat rebuild software: saat rebuild gagal laporkan error jelas, tidak biarkan layar hitam tanpa notifikasi.
       final PlayerProbe? probe = _probe;
       if (probe != null) {
         probe.note('player_open_failure', <String, Object>{
@@ -4603,9 +4603,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  /// 单步 seek（桌面 ←/→ 快捷键用）：在当前位置上叠加
-  /// [delta]（正 = 快进、负 = 快退），钳制在 [0, duration]；
-  /// 时长未知时忽略。
+  /// Seek langkah demi langkah (gunakan shortcut desktop ←/→): tambahkan di posisi saat ini
+  /// [delta] (positif = maju cepat, negatif = mundur cepat), dibatasi dalam [0, duration];
+  /// diabaikan jika durasi tidak diketahui.
   void _seekBy(Duration delta) {
     if (_cast != null) {
       return;
@@ -4627,11 +4627,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
     player.seek(target);
     if (mounted) {
-      setState(() {}); // 刷新中央指示器的时间。
+      setState(() {}); // Segarkan waktu indikator tengah.
     }
   }
 
-  /// 左右滑调进度：整屏宽的位移 = 整集时长的比例换算，松手提交。
+  /// Geser kiri-kanan atur progress: pergeseran lebar layar penuh = proporsi durasi episode penuh, lepas untuk submit.
   void _startScrub() {
     final Player? player = _player;
     if (player == null || player.state.duration == Duration.zero) {
@@ -4673,7 +4673,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       player.seek(_scrubTarget);
       _persistProgress(force: true);
     }
-    // 拖动结束后重新计时，让控制层回到自动隐藏节奏。
+    // Setelah drag selesai, hitung ulang waktu, agar kontrol kembali ke ritme auto-hide.
     _scheduleControlsHide();
     setState(() {});
   }
@@ -4821,15 +4821,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     );
   }
 
-  /// 收藏 / 分享操作栏（竖屏与横屏全屏共用一份）。
-  /// 收藏与详情页 / 追剧页共用同一 store，状态天然联动。
-  /// 手机端将高频的倍速 / 选集移到右侧，并隐藏分享；
-  /// 移动端右栏收成毛玻璃胶囊工具条（自动隐藏后随控制层一起淡出）。
+  /// Bilah aksi koleksi / berbagi (digunakan bersama untuk mode potret dan layar penuh lanskap).
+  /// Koleksi dan halaman detail / halaman ikuti berbagi store yang sama, statusnya terhubung secara alami.
+  /// Di ponsel, pindahkan kecepatan putar / pemilihan episode ke sisi kanan dan sembunyikan berbagi;
+  /// Di mobile, kolom kanan disempurnakan menjadi capsule toolbar efek buram (setelah disembunyikan otomatis, akan fade out bersama kontrol layer).
   Widget _buildActionRail({required bool compact}) {
     final Widget rail = _ActionRail(
       onFavorite: _toggleFavorite,
       onShare: () {
-        // 分享面板关闭后重新计时，保证控制层不会被面板挡着时超时隐藏。
+        // setelah panel share ditutup, mulai ulang timer, pastikan control layer tidak disembunyikan saat timeout oleh panel.
         DramaShare.share(context, _activeDrama.title).then((_) {
           if (mounted) {
             _scheduleControlsHide();
@@ -4838,7 +4838,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       },
       favorited: ref.watch(isFavoriteProvider(_seriesId)),
       compact: compact,
-      // 常显时栏体长期在屏，图标略缩小减少遮挡（issue #161 后续）。
+      // Saat terus tampil, bilah lama di layar, ikon sedikit dikecilkan untuk mengurangi penutupan (masalah #161 selanjutnya).
       iconSize: _portraitAlwaysVisible ? 23 : 27,
       speedLabel: _speedLabel,
       onSpeed: _showSpeedSheet,
@@ -4847,8 +4847,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       onDanmakuSettings: () => showDanmakuSettings(context),
       onMore: _showPlayerActions,
     );
-    // 竖屏胶囊容器：半透明深底 + 细描边，让按钮组在画面上是一个
-    // 悬浮工具条而不是散落的大字按钮；横屏（compact=false）保持原样。
+    // Kontainer mode potret: latar belakang semi-transparan + tepi tipis, membuat grup tombol tampak sebagai satu
+    // Toolbar melayang bukan tombol teks besar yang tersebar; landscape (compact=false) tetap seperti aslinya.
     if (!compact) {
       return rail;
     }
@@ -4865,7 +4865,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     );
   }
 
-  /// 收藏切换：带上当前集与播放进度，收藏列表可显示「看到第 N 集」。
+  /// Toggle koleksi: sertakan episode saat ini dan kemajuan pemutaran, daftar koleksi dapat menampilkan 'sampai episode N'.
   Future<void> _toggleFavorite() async {
     final Player? player = _player;
     await ref
@@ -4881,7 +4881,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         );
   }
 
-  /// 中央指示器的文案与图标：左右滑动 = 松手跳转，长按 = 临时 2x。
+  /// Teks dan ikon indikator tengah: geser kiri-kanan = lepas untuk lompat, tekan lama = sementara 2x.
   ({IconData icon, String label, String time}) _seekIndicatorData() {
     final Duration total = _player?.state.duration ?? Duration.zero;
     final Duration shown = _scrubbing
@@ -4904,7 +4904,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     );
   }
 
-  /// 取某一集的标题：优先真实分集数据，回退到剧集内置的占位标题。
+  /// Ambil judul untuk satu episode: utamakan data episode asli, fallback ke placeholder judul yang ada di dalam drama.
   String _titleForEpisode(int number) {
     for (final EpisodeInfo item in _episodes) {
       if (item.number == number) {
@@ -4921,19 +4921,19 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     final int nextEpisode = _episodeCount > 0 && _episode >= _episodeCount
         ? 1
         : _episode + 1;
-    // 横屏布局跟随实际屏幕方向：全屏按钮（SystemChrome 请求）与物理旋转
-    // （系统自动旋转）任一生效即采用横屏布局，避免部分设备方向请求被
-    // 系统忽略时竖屏锚点把操作栏顶到画面上半部。
+    // Layout lanskap mengikuti orientasi layar sebenarnya: tombol layar penuh (permintaan SystemChrome) dan rotasi fisik
+    // (Otomatis rotasi sistem) Jika salah satunya berlaku, gunakan tata letak lanskap, untuk menghindari beberapa permintaan arah perangkat yang
+    // Ketika sistem mengabaikan, tanda potret memindahkan bilah operasi ke bagian atas layar.
     final bool isWide =
         _isFullscreen ||
         MediaQuery.orientationOf(context) == Orientation.landscape;
-    // 移动端竖屏：底部只留进度 + 全屏，传输按钮交给点按/滑动。
+    // Mode potret mobile: bagian bawah hanya menyisakan progress + layar penuh, tombol transfer diberikan pada ketukan/geser.
     final bool compactControls = !isWide && _isMobilePlatform;
     final double screenHeight = MediaQuery.sizeOf(context).height;
-    // 锁定态：除锁角标外全部手势禁用（识别器直接不注册，最干净）。
+    // Kunci mode: semua gesture dinonaktifkan kecuali sudut kunci (pengenali tidak terdaftar, paling bersih).
     final bool locked = _controlsLocked;
     final bool windowsLocked = _isWindowsPlatform && locked;
-    // 移动端（竖屏 / 横屏）上下滑跟手切集；锁定态与小窗不注册。
+    // Perangkat seluler (mode potret / lanskap) geser vertikal untuk beralih episode; status terkunci dan jendela mini tidak didaftarkan.
     final bool swipeToSwitch = _isMobilePlatform && !locked && !_miniPlayer;
     final bool canEnterMiniPlayer =
         _miniPlayerSupported &&
@@ -4948,7 +4948,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             onPressed: _toggleMiniPlayer,
           )
         : null;
-    // 老板键入口（issue #159）：桌面控制栏一枚，与全局热键同一开关。
+    // Masukan boss key (issue #159): satu di bilah kontrol desktop, dengan switch yang sama untuk shortcut global.
     final Widget? bossKeyButton =
         _bossKeySupported && bossKeyEnabledNotifier.value && !_miniPlayer
         ? _GlassSquareButton(
@@ -4957,8 +4957,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             onPressed: () => unawaited(_toggleBossKey()),
           )
         : null;
-    // 桌面「旋转画面」：状态本身在全局 notifier（旋转包在 App 根部），
-    // 这里只做入口，包 ValueListenableBuilder 让提示文案跟着状态变。
+    // Desktop "rotasi layar": statusnya sendiri ada di global notifier (rotasi dibungkus di root App),
+    // Hanya sebagai titik masuk di sini, letakkan ValueListenableBuilder agar teks petunjuk mengikuti perubahan status.
     final Widget? rotateButton = _screenRotationSupported && !_miniPlayer
         ? ValueListenableBuilder<int>(
             valueListenable: screenRotationTurns,
@@ -4969,9 +4969,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             ),
           )
         : null;
-    // 横屏片源 + 竖屏播放：画面下方会留出黑边，在黑边右侧放一个「全屏」
-    // 快捷入口（抖音式）。只对真横屏片源生效；画面本来就竖着铺满时没有
-    // 黑边可放，也就没有这个入口。黑边太浅（<40）时不放，避免压到进度条。
+    // Sumber lanskap + pemutaran potret: bagian bawah gambar akan memiliki hitam, tempatkan tombol 'layar penuh' di sebelah kanan hitam
+    // Shortcut (TikTok-style). Hanya berlaku untuk sumber landscape horizontal; tidak ada jika gambar sudah memenuhi layar secara vertikal
+    // Hitam boleh ditampilkan, jadi tidak ada masukannya. Hitam terlalu terang (<40) tidak ditampilkan, untuk menghindari menekan bilah kemajuan.
     final Rect fullscreenHintVideoRect = danmakuVideoRect(
       area: MediaQuery.sizeOf(context),
       videoWidth: _videoWidth,
@@ -4985,9 +4985,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         _videoWidth > _videoHeight &&
         screenHeight - fullscreenHintVideoRect.bottom >= 40;
     final Widget? miniPlayerControls = _miniPlayer ? _buildMiniPlayerControls() : null;
-    // 连播过渡期间控制层必须完全收起（含小窗的加载/错误兜底）。
-    // 竖屏常显档：即使 [_controlsVisible] 被切集等路径收起也保持显示，
-    // 但锁定时仍收起（唯一可点目标只留解锁角标）。
+    // Saat transisi pemutaran beruntun, kontrol harus disembunyikan sepenuhnya (termasuk fallback muatan/error jendela kecil).
+    // Mode potret: selalu tampilkan, meskipun [_controlsVisible] di lipat oleh path seperti pergantian episode,
+    // Tapi saat terkunci masih disusupkan (hanya target klik yang tersisa adalah ikon buka kunci).
     final bool showControls =
         !windowsLocked &&
         !_autoAdvanceTransition &&
@@ -5003,23 +5003,23 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         !(windowsLocked && _unlockVisible);
 
     return PopScope(
-      // 锁定时拦截返回（防误触滑退），竖屏放开锁屏后靠左上解锁角标退出锁定。
+      // Saat terkunci, intercept tombol kembali (mencegah geser keluar secara tidak sengaja), setelah membuka kunci layar potrait, keluar dari mode kunci dengan menekar sudut kiri atas.
       canPop: !_backNeedsPortraitExit && !_controlsLocked,
       onPopInvokedWithResult: (bool didPop, Object? result) async {
         if (didPop) {
-          // canPop = true 时 pop 先发生再回调：旋转复位必须在 pop 已
-          // 发生的分支做，让下面的页面从退场动画第一帧起就是正的。
+          // Saat canPop = true, pop terjadi dulu baru callback: rotasi harus diatur ulang setelah pop sudah
+          // Lakukan pada cabang yang terjadi, agar halaman di bawah mulai dari frame pertama animasi keluar dengan benar.
           _resetScreenRotationIfAny();
           return;
         }
         if (_controlsLocked) {
-          // 触发返回只提示已锁定，不退出播放页；锁定态点画面可唤出解锁角标。
+          // Klik kembali hanya menunjukkan sudah terkunci, tidak keluar dari halaman pemutaran; klik area terkunci untuk menampilkan ikon buka kunci.
           return;
         }
-        // 移动端全屏态：先转回竖屏再退出，详情页不再经历横屏帧。
+        // Mode layar penuh di mobile: kembali ke mode potret dulu baru keluar, halaman detail tidak melewati frame lanskap.
         await _restorePortraitBeforePop();
-        // 桌面旋转态：退页前先还原方向（canPop = false 的拦截路径，
-        // 复位后手动 pop）。
+        // Mode rotasi desktop: arah direstorasi sebelum keluar dari halaman (jalur intersepsi dengan canPop = false,
+        // Setelah reset, pop secara manual).
         _resetScreenRotationIfAny();
         if (context.mounted) {
           Navigator.of(context).pop();
@@ -5041,17 +5041,17 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           ),
           child: Scaffold(
             backgroundColor: AppTokens.playerBackground,
-            // 手势方案：
-            // - 点击按 PointerEvent 来源分流（[_handleScreenTapUp]）：
-            //   鼠标维持桌面语义，单击立即切播放；触摸/触控笔复用移动横屏
-            //   语义，单击显隐控制栏、双击切播放（桌面触屏同样生效）；
-            //   移动端竖屏触摸保留一次点击切播放/暂停；
-            //   触摸与合成鼠标按位置和时间窗去重，优先真实触摸。
-            // - 锁定后仅通过角标解锁，桌面/移动端点击画面可唤出角标。
-            // - 上下滑切集用底层 Listener 直接比对指针位移，绕开手势竞技场，
-            //   避免被子级滚动/滑块等识别器抢走；
-            // - 长按左/右半屏持续快退/快进，左右滑拖动进度（竞技场里按住不动
-            //   → 长press 胜出，先滑动 → drag 胜出，与上/下滑切集天然互斥）。
+            // Solusi gestur:
+            // - Klik terbagi berdasarkan sumber PointerEvent ([_handleScreenTapUp]):
+            //   Mouse tetap makna desktop: satu kali klik langsung ganti putar; sentuh/stylus pakai ulang perilaku mobile layar miring
+            //   Makna: satu kali klik tampilkan/sembunyikan bilah kontrol, dua kali klik ganti putar (efektif juga di desktop layar sentuh);
+            //   Sentuh layar potret di ponsat tetap satu kali klik untuk putar/jeda;
+            //   Sentuh dan mouse sintetis dide duplikasi berdasarkan posisi & waktu, prioritas sentuh asli.
+            // - Setelah terkunci hanya bisa dibuka kunci melalui ikon pojok, klik gambar di desktop/mobile bisa panggil ikon.
+            // - Geser atas/bawah ganti episode pakai Listener bawah bandingkan pergeseran pointer, lewati arena gesture,
+            //   Hindari direbut oleh recognizer anak (scroll/slider);
+            // - Tekan lama bagian kiri/kanan layar untuk cepat mundur/maju, geser kiri/kanan untuk geser progress (di arena tekan diam
+            //   → Tekan lama menang, geser dulu → drag menang, saling eksklusif dengan geser atas/bawah untuk ganti episode).
             body: MouseRegion(
               onHover: _onMouseHover,
               cursor: hideCursor
@@ -5061,17 +5061,17 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                   : MouseCursor.defer,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                // 点击统一走自建单击/双击序列（[_handleScreenTapUp]）：
-                // 不注册 onTap/onDoubleTap，避免 Flutter 默认 300ms 双击
-                // 窗口把手速稍慢的双击退化成两次单击。控制层按钮的点击
-                // 会被手势竞技场吃掉，不会误触发画面点击。
+                // Klik menggunakan satu handler klik tunggal/ganda ([_handleScreenTapUp]):
+                // Tidak mendaftar onTap/onDoubleTap, hindari 300ms double click Flutter default
+                // Jeda ganda pada window handle dengan kecepatan klik sedikit lambat akan berubah menjadi dua klik tunggal. Klik tombol kontrol lapisan
+                // yang akan dimakan oleh arena gestur, tidak akan salah memicu klik gambar.
                 onTapUp: locked
                     ? (_) => _showUnlockBadge()
                     : _handleScreenTapUp,
-                // 长按画面：仅移动端临时 2x，松手恢复原倍速。
-                // 桌面端不挂长按，保持原有鼠标/空格交互不变。
-                // 移动端竖屏：长按中间 1/3 弹播放设置，左右两侧仍是临时 2x。
-                // 全屏保持原行为（任意位置长按 2x）；桌面不挂长按。
+                // Tekan lama pada layar: Sementara 2x hanya di perangkat seluler, kembalikan ke kecepatan asli saat dilepaskan.
+                // Desktop tidak memiliki tekan lama, pertahankan interaksi mouse/spasi asli.
+                // Mobile mode potret: tekan lama 1/3 bagian tengah popup pengaturan pemutaran, sisi kiri/kanan tetap kecepatan 2x sementara.
+                // Mode penuh mempertahankan perilaku asli (tekan lama di mana saja 2x); desktop tidak memiliki tekan lama.
                 onLongPressStart: _isMobilePlatform && !locked
                     ? (LongPressStartDetails details) {
                         final double width =
@@ -5108,8 +5108,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                 onHorizontalDragCancel: locked || _miniPlayer
                     ? null
                     : _endScrub,
-                // 移动端竖屏 / 横屏：上下滑跟手切集（同一阈值与松手判定）。
-    // 桌面不注册竖向识别器，仍走下方 Listener 的位移比对，也避免抢走长按。
+                // Mobile mode potret / lanskap: geser atas/bahan untuk beralih episode (sama dengan threshold dan penentuan lepas tangan).
+    // Desktop tidak mendaftar pengenali vertikal, tetap menggunakan perbandingan pergerakan Listener di bawah, dan hindari merebut tekan lama.
     onVerticalDragStart: swipeToSwitch ? _onVerticalDragStart : null,
     onVerticalDragUpdate: swipeToSwitch ? _onVerticalDragUpdate : null,
     onVerticalDragEnd: swipeToSwitch ? _onVerticalDragEnd : null,
@@ -5121,7 +5121,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                       },
                 child: Listener(
                   behavior: HitTestBehavior.translucent,
-                  // 桌面滚轮上下切集（与触摸上/下滑同语义：下滚 = 下一集）。
+                  // Roda desktop geser ke atas/bawah untuk pergantian episode (sama dengan geser sentuh atas/bawah: scroll ke bawah = episode berikutnya).
                   onPointerSignal: _handleWheelSignal,
                   onPointerDown: (PointerDownEvent event) {
                     _pointerStart = event.position;
@@ -5129,8 +5129,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                     if (_isDirectPointerKind(event.kind)) {
                       _recordDirectInput(event.position);
                     }
-                    // 按住任意控件（含控制栏按钮）期间先停表，
-                    // 松手后再恢复自动隐藏计时；锁定态则唤出解锁角标。
+                    // Saat menahan kontrol apa pun (termasuk tombol bilah kontrol), hentikan timer terlebih dahulu,
+                    // Lepas jari untuk mengembalikan timer sembunyi otomatis; state terkunci akan memunculkan ikon buka kunci.
                     if (_controlsLocked) {
                       _showUnlockBadge();
                     } else {
@@ -5147,16 +5147,16 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                     final Offset? start = _pointerStart;
                     _pointerStart = null;
                     if (_controlsLocked) {
-                      return; // 锁定态禁用滑动切集。
+                      return; // State terkunci menonaktifkan geser untuk pergantian episode.
                     }
                     if (_miniPlayer || _isMobilePlatform) {
-                      return; // 移动端竖向切集交给跟手动画
+                      return; // Perangkat seluler pergantian episode vertikal diberikan ke animasi tangan
                     }
                     if (start == null) {
                       return;
                     }
                     final Offset delta = event.position - start;
-                    // 垂直滑动：上滑 = 下一集，下滑 = 上一集（与主流短剧一致）。
+                    // Geser vertikal: geser ke atas = episode berikutnya, geser ke bawah = episode sebelumnya (sesuai dengan drama pendek umum).
                     if (delta.dy.abs() >= 90 &&
                         delta.dy.abs() > delta.dx.abs() * 1.5) {
                       if (delta.dy < 0) {
@@ -5178,25 +5178,25 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                   child: Stack(
                     fit: StackFit.expand,
                     children: <Widget>[
-                      // 当前集画面 + 弹幕：整体跟手上移/下移。
-                      // 注意：vo=mediacodec_embed 下 Video 是原生 PlatformView，
-                      // 会吞掉其覆盖范围内的全部触摸（导致点按切换控制层、上滑/下滑、
-                      // 选集面板点击全部失效），因此必须包一层 IgnorePointer，
-                      // 把所有手势交还给上层的 Flutter 手势层。
-                      // 只要已经开过流就保留视频层：否则一次失败的启动会把
-                      // 正在播放的画面换成封面，表现为"Ada suara tapi tanpa gambar dan terus error"。
-                      // 静止态完全保持改动前的树：Video/弹幕直接作为 Stack
-                      // 子节点。Android mediacodec_embed 的 Video 是原生
-                      // PlatformView，放进 Positioned/Transform/嵌套 Stack
-                      // 都会导致整块黑屏。只有拖动位移非 0 时才切到嵌套层。
-                      // 移动端横屏只让过渡封面滑动、当前画面不动：横屏画面
-                      // 占满全屏，整体平移时 mediacodec_embed 的黑块会先于
-                      // 封面露出来，表现成「一碰就黑」。
+                      // Layar episode saat ini + danmaku: seluruhnya ikut geser ke atas/bawah bersama jari.
+                      // Catatan: di bawah vo=mediacodec_embed, Video adalah PlatformView native,
+                      // Akan menelan semua sentuhan di area tertutupnya (menyebabkan klik untuk beralih layer control, geser atas/bawah,
+                      // Klik panel episode mengakibatkan semua tidak berfungsi), jadi harus dibungkus dengan IgnorePointer,
+                      // Serahkan semua gesture ke lapisan gesture Flutter di atas.
+                      // Tetap pertahankan lapisan video jika streaming sudah pernah dibuka: jika tidak, satu startup yang gagal akan
+                      // Ganti layar yang sedang diputar dengan sampul, muncul sebagai "Ada suara tapi tanpa gambar dan terus error".
+                      // State diam sepenuhnya mempertahankan pohon sebelum perubahan: Video/danmaku langsung sebagai Stack
+                      // Node anak. Video dari mediacodec_embed Android adalah native
+                      // PlatformView, ditempatkan di dalam Positioned/Transform/nested Stack
+                      // Keduanya akan menyebabkan layar hitam. Hanya saat pergeseran tidak 0 yang baru ke lapisan nested.
+                      // Di mode lanskap mobile, hanya sampul transisi yang bisa dislide, layar saat ini diam: layar lanskap
+                      // Memenuhi layar penuh, saat pergeseran keseluruhan, blok hitam mediacodec_embed akan muncul sebelum
+                      // Sampul akan muncul, terlihat seperti "menjadi hitam saat disentuh".
                       if (_swipeDy == 0 || _isMobilePlatform) ...<Widget>[
-                        // 下一集预加载画面：先藏在当前画面后面，纹理持续
-                        // 出帧；切集时把它提升为主画面，直接换 key 显示。
-                        // 安卓手机同样挂载预加载纹理：不挂载时第二路帧可能
-                        // 不渲染，挂上后下方的黑底隔断把它盖住，不改变观感。
+                        // Halaman pramuat episode berikutnya: disembunyikan di belakang halaman saat ini,
+                        // Keluar frame; saat ganti episode, naikkan ke utama dan langsung tukar key.
+                        // Ponsel Android juga mount texture pramuat: tidak mount saat frame kedua mungkin
+                        // tidak dirender, texture dipasang kemudian latar hitam di bawah menutupinya, tidak mengubah tampilan.
                         if (_preloadController != null)
                           IgnorePointer(
                             child: Center(
@@ -5210,10 +5210,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                               ),
                             ),
                           ),
-                        // 黑底隔断：两集画幅不同时，当前集的上下黑边不会
-                        // 露出下一集的首帧。
-                        // 安卓手机同样挂载预加载纹理：不挂载时第二路帧可能
-                        // 不渲染，挂上后下方的黑底隔断把它盖住，不改变观感。
+                        // Latar hitam pembatas: ketika aspek rasio episode berbeda, batas hitam atas/bawah episode saat tidak
+                        // Tampilkan frame pertama episode berikutnya.
+                        // Ponsel Android juga mount texture pramuat: tidak mount saat frame kedua mungkin
+                        // tidak dirender, texture dipasang kemudian latar hitam di bawah menutupinya, tidak mengubah tampilan.
                         if (_preloadController != null)
                           const Positioned.fill(
                             child: ColoredBox(
@@ -5260,7 +5260,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                       travel: settings.travel,
                                       fontSize: settings.fontSize,
                                       area: settings.area,
-                                      // 长按临时倍速同样需要让弹幕跟上进度。
+                                      // Tekan lama untuk kecepatan putar sementara juga harus membuat danmaku mengikuti progres.
                                       rate: _holdSpeedActive
                                           ? _activeHoldRate
                                           : _rate,
@@ -5279,9 +5279,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                             child: _buildCurrentVideoLayer(drama),
                           ),
                         ),
-                      // 上滑（下一集）不再挂第二路 Video：Android 的
-                      // mediacodec_embed 抢占视频输出会导致有声无画。
-                      // 过渡期间用封面，松手后由 _boot 走缓存重开。
+                      // Geser atas (episode berikutnya) tidak pakai Video kedua lagi: Android
+                      // mediacodec_embed merebut output video menyebabkan suara tanpa gambar.
+                      // Gunakan sampul selama transisi, setelah lepas, _boot akan membuka ulang dari cache.
                       if (_swipeDirection > 0 && !_miniPlayer)
                         Positioned.fill(
                           child: Transform.translate(
@@ -5292,7 +5292,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                             ),
                           ),
                         ),
-                      // 下滑（上一集）同样用封面从顶部进入。
+                      // Geser bawah (episode sebelumnya) juga pakai cover masuk dari atas.
                       if (_swipeDirection < 0 && !_miniPlayer)
                         Positioned.fill(
                           child: Transform.translate(
@@ -5310,8 +5310,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                             onPanStart: (_) => _miniPlayerChannel.invokeMethod<void>('drag'),
                           ),
                         ),
-                      // 桌面自动连播：重新 open 期间先盖住最后一帧，避免黑屏。
-                      // 手机竖屏的连播走整页上滑动画，不叠这层。
+                      // Autoplay desktop: saat open ulang, tampilkan frame terakhir dulu agar tidak ada layar hitam.
+                      // Untuk autoplay di mode potret ponsel, gunakan animasi geser halaman penuh, tidak bertumpukan di lapisan ini.
                       if (_freezeFrame != null && !_isMobilePlatform)
                         Positioned.fill(
                           child: ColoredBox(
@@ -5322,8 +5322,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                             ),
                           ),
                         ),
-                      // 连播过渡期间不显示加载圈：片尾到下一集起播之间只该
-                      // 保留画面，不该出现"Memuat satu episode"的观感。
+                      // Tampilkan tidak ada loading circle selama transisi autoplay: dari akhir episode sampai awal episode berikutnya hanya boleh
+                      // Pertahankan gambar, seharusnya tidak ada tampilan "Memuat satu episode".
                       if (_loading && !_autoAdvanceTransition)
                         const _CenteredStatus(loading: true),
                       if (_error != null)
@@ -5331,15 +5331,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                       AnimatedOpacity(
                         key: const Key('player-controls'),
                         opacity: showControls ? 1 : 0,
-                        // 过渡期不走淡出：旧标题/进度条一帧都不该露出来。
+                        // Transisi tidak pakai fade out: judul/progress bar lama tidak boleh muncul sama sekali.
                         duration: _autoAdvanceTransition || windowsLocked
                             ? Duration.zero
                             : const Duration(milliseconds: 160),
                         child: IgnorePointer(
                           ignoring: !showControls,
                           child: miniPlayerControls ?? DecoratedBox(
-                            // 遮罩只压顶栏/底栏两段，中间画面不压暗
-                            // （issue #139；常量见 docs/prototypes/player-scrim-compare.html）。
+                            // scrim hanya menutupi header/bottom bar, area tengah tidak gelap
+                            // (issue #139; lihat konstan di docs/prototypes/player-scrim-compare.html).
                             decoration: const BoxDecoration(
                               gradient: LinearGradient(
                                 begin: Alignment.topCenter,
@@ -5353,8 +5353,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                 stops: <double>[0, 0.16, 0.84, 1],
                               ),
                             ),
-                            // 用 top/bottom 对齐而不是 Column+Spacer：
-                            // Spacer 会铺满中间区域并吞掉点击，导致下层手势层收不到事件。
+                            // Gunakan top/bottom alignment bukan Column+Spacer:
+                            // Spacer akan memenuhi area tengah dan menelan klik, menyebabkan layer gesture di bawah tidak menerima event.
                             child: SafeArea(
                               child: Stack(
                                 children: <Widget>[
@@ -5376,7 +5376,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                           ? _openCast
                                           : null,
                                       casting: _cast?.isCasting ?? false,
-                                      // 移动端顶栏不放下载（收进播放设置弹层）。
+                                      // Di layar utama aplikasi mobile, tombol unduh dipindah ke dalam popup pengaturan pemutaran.
                                       onDownload:
                                           (compactControls ||
                                               _currentEpisodeId.isEmpty)
@@ -5388,7 +5388,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                           : _downloadLabelNow,
                                     ),
                                   ),
-                                  // 播放锁与 Windows 缓存开关放在顶栏下方。
+                                  // Kunci pemutaran dan sakelar cache Windows ditempatkan di bawah layar utama.
                                   if (_lockAvailable)
                                     Align(
                                       alignment: Alignment.topLeft,
@@ -5434,7 +5434,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                               2,
                                             ),
                                             child: _PlaybackProgress(
-                                              // 预加载期间总时长可能已经发出，切集时重读新播放器状态。
+                                              // Selama pra-muat, durasi total mungkin sudah tersedia, saat ganti episode baca ulang status player baru.
                                               key: ObjectKey(_player),
                                               player: _player!,
                                               onTogglePlay: _togglePlay,
@@ -5451,9 +5451,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                                 }
                                                 _setVolume(value);
                                               },
-                                              // 桌面音量条聚焦时 → 仍归长按
-                                              // 判定管（issue #88）；电视保留
-                                              // Slider 内建调值。
+                                              // Saat fokus pada volume desktop → masih tetap tekan lama
+                                              // Tentukan pipa (issue #88); TV tetap
+                                              // Slider memiliki kontrol nilai bawaan.
                                               onArrowRightHold: _isDesktopPlatform
                                                   ? _handleArrowRight
                                                   : null,
@@ -5468,10 +5468,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                                   _fullscreenIndicator,
                                               onToggleFullscreen:
                                                   _toggleFullscreen,
-                                              // 手机端才收进右侧操作栏；
-                                              // Windows 始终保持原桌面布局。
+                                              // Hanya di perangkat seluler yang dipindahkan ke bilah operasi kanan;
+                                              // Desktop selalu mempertahankan layout desktop asli.
                                               compact: compactControls,
-                                              // 竖屏选集条用的集号与总集数。
+                                              // Nomor episode dan total episode untuk pemilihan episode di mode potret.
                                               episodeNumber: _episode,
                                               episodeTotal: _episodeCount > 0
                                                   ? _episodeCount
@@ -5479,9 +5479,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                             ),
                                           )
                                         else
-                                          // Player 未就绪（纯 UI 环境）：右侧
-                                          // 按钮组不依赖播放器实例，照常可用；
-                                          // 只隐藏播放/切集/音量这些需要实例的。
+                                          // Player tidak siap (lingkuan UI murni): sisi
+                                          // Tombol grup tidak bergantung pada instance player, tetap dapat digunakan;
+                                          // Hanya sembunyikan tombol putar/ganti episode/volume yang memerlukan instance.
                                           Padding(
                                             padding: const EdgeInsets.fromLTRB(
                                               12,
@@ -5512,8 +5512,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                                     onPressed: _showEpisodes,
                                                   ),
                                                 ],
-                                                // 移动端竖屏：全屏与倍速在顶栏，
-                                                // Player 未就绪时底部不再兜底。
+                                                // Mode potret di perangkat seluler: fullscreen dan kecepatan putar di bilah atas,
+                                                // Player tidak siap: tidak ada fallback lagi di bagian bawah.
                                                 if (!compactControls)
                                                   _GlassSquareButton(
                                                     icon: _fullscreenIndicator
@@ -5531,8 +5531,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                                               ],
                                             ),
                                           ),
-                                        // 桌面端保留原「下一集」面板；移动端
-                                        // 竖屏已改成上下滑切集，不再展示。
+                                        // Desktop tetap mempertahankan panel 'Episode berikutnya'; perangkat seluler
+                                        // Mode potret sudah diubah menjadi geser atas/bawah untuk beralih episode, tidak ditampilkan lagi.
                                         if (!isWide && !_isMobilePlatform) ...<
                                           Widget
                                         >[
@@ -5561,9 +5561,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                           ),
                         ),
                       ),
-                      // 竖屏播放横屏片源：黑边里的「全屏」快捷入口，水平居中。
-                      // 刻意放在控制层外面——它不随控制层自动隐藏，
-                      // 否则画面一暗用户就没机会发现这个入口。
+                      // Mainkan sumber lanskap di mode potret: pintasan "layar penuh" di dalam hitam, secara horizontal di tengah.
+                      // Ditempatkan sengaja di lapisan kontrol—tidak disembunyikan secara otomatis bersama lapisan kontrol,
+                      // Kalau tidak, saat layar gelap pengguna tidak akan punya kesempatan menemukan masukannya.
                       if (showFullscreenHint)
                         Positioned(
                           top: fullscreenHintVideoRect.bottom + 4,
@@ -5576,14 +5576,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                             ),
                           ),
                         ),
-                      // 移动端暂停反馈：中心半透明灰白播放图标（抖音式）。
+                      // Umpan balik pause di mobile: ikon putar abu-abu putih setengah transparan di tengah (seperti TikTok).
                       IgnorePointer(
                         child: AnimatedOpacity(
                           opacity: shouldShowPausedIndicator(
                                 mobile: _isMobilePlatform,
                                 hasPlayer: _player != null,
                                 playing: _playing,
-                                // 连播过渡不算暂停，别闪一下中央播放图标。
+                                // Transisi pemutaran berurutan tidak dianggap jeda, jangan tampilkan ikon putar di tengah sebentar.
                                 loading: _loading || _autoAdvanceTransition,
                                 hasError: _error != null,
                               )
@@ -5605,10 +5605,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                           ),
                         ),
                       ),
-                      // 长按 2x 提示贴顶部居中（不挡画面）；
-                      // 左右滑调进度仍用中央指示器。
-                      // 时间接位置流实时刷新：桌面长按动辄几十秒，
-                      // 用 build 时的快照会一直停在长按起点（issue #88）。
+                      // Tekan lama 2x menampilkan pesan di tengah atas (tidak menutupi layar);
+                      // Geser kiri-kanan untuk mengatur progress masih menggunakan indikator tengah.
+                      // Posisi waktu di-refresh real-time: saat ditekan lama di desktop bisa puluhan detik,
+                      // Menggunakan snapshot saat build akan tetap di titik awal tekan lama (issue #88).
                       if (_holdSpeedActive)
                         Align(
                           alignment: Alignment.topCenter,
@@ -5622,9 +5622,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                             ),
                           ),
                         ),
-                      // 锁定角标独立于遮罩，桌面端与移动端统一随用户活动显示，
-                      // 按 5 秒超时自动隐藏；与控制层无关地放在最上层，保证
-                      // 锁定态唯一可点目标。
+                      // Tanda kunci independen dari masker, di desktop dan mobile secara konsisten muncul berdasarkan aktivitas pengguna,
+                      // Sembunyikan otomatis setelah 5 detik timeout; ditempatkan di lapisan paling atas terlepas dari lapisan kontrol, untuk memastikan
+                      // Satu-satunya target yang bisa diklik dalam keadaan terkunci.
                       if (locked && _unlockVisible)
                         Align(
                           alignment: Alignment.topLeft,
@@ -5643,12 +5643,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                         Center(
                           child: _SeekIndicator(data: _seekIndicatorData()),
                         ),
-                      // 操作栏：竖屏右侧垂直居中（手机端只放弹幕 / 设置 /
-                      // 收藏，不再贴着进度条，避免下方控制行拥挤）；
-                      // 横屏（全屏 / 物理旋转）同样右侧垂直居中。
-                      // 例外：竖屏常显档（issue #161 后续）——控制层不消失，
-                      // 居中会长期挡画面中心，改锚到右下角贴底对齐（抖音式），
-                      // 并缩小图标；其余档位保持居中。
+                      // Bilah operasi: di mode potret, vertikal tengah di sisi kanan (ponsel hanya menampilkan danmaku / setelan /
+                      // Koleksi, tidak lagi menempel di progress bar, agar bar kontrol bawah tidak sesak);
+                      // Mode lanskap (layar penuh / rotasi fisik) juga vertikal tengah di sisi kanan.
+                      // Pengecualian: mode potret selalu tampil (setelah issue #161) — layer control tidak hilang,
+                      // Pusat akan menutupi pusat layar untuk lama, jadi diubah ke pojok kanan bawah (seperti TikTok),
+                      // Dan ikon diperkecil; posisi lain tetap di tengah.
                       if (showControls && !_miniPlayer && !windowsLocked) ...<
                         Widget
                       >[
@@ -5664,7 +5664,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                         else if (_portraitAlwaysVisible)
                           Positioned(
                             right: 12,
-                            // 避开底部进度行与选集条（安全区内约 100~110 高）。
+                            // Hindari bar progress bawah dan pemilihan episode (safe zone ~100-110 tinggi).
                             bottom: 120,
                             child: _buildActionRail(compact: compactControls),
                           )
@@ -5674,8 +5674,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                             top: 0,
                             bottom: 0,
                             child: Center(
-                              // 桌面端即使窗口偏窄也保持原操作栏
-                              // （收藏 / 分享），不换成手机版布局。
+                              // Desktop: Tetap pertahankan toolbar asli bahkan jika jendela sempit
+                              // (Koleksi / Bagikan), jangan beralih ke layout versi mobile.
                               child: _buildActionRail(
                                 compact: compactControls,
                               ),
@@ -5695,7 +5695,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   }
 }
 
-/// 长按快进/快退、左右滑调进度时的中央指示胶囊。
+/// Kapsul indikator di tengah saat tekan lama maju/mundur cepat dan geser kiri-kanan mengatur progres.
 class _SeekIndicator extends StatelessWidget {
   const _SeekIndicator({required this.data});
 
@@ -5817,25 +5817,25 @@ class _PlayerTopBar extends StatelessWidget {
   final Drama drama;
   final int episodeNumber;
 
-  /// 当前流清晰度（如 1080P）；空串表示未就绪，副标题只显示集数。
+  /// Kualitas streaming saat ini (misal 1080P); string kosong berarti belum siap, subtitle hanya menampilkan nomor episode.
   final String qualityLabel;
 
-  /// 定时关闭的状态与入口：各布局都放在顶栏右侧，随状态切换倒计时。
+  /// Status dan akses untuk penutupan otomatis: setiap layout menempatkannya di sisi kanan bilah atas, dengan countdown yang berubah sesuai status.
   final ValueListenable<SleepTimerState?> sleepTimer;
   final VoidCallback onSleepTimer;
 
-  /// 移动端竖屏：标题右侧放倍速 pill 与全屏按钮（全屏从底部控制行上移）。
+  /// Mode potret pada perangkat seluler: di sebelah kanan judul tempatkan tombol kecepatan putar dan layar penuh (layar penuh dipindahkan dari bar kontrol bawah).
   final bool showMobileActions;
   final String speedLabel;
   final VoidCallback? onSpeed;
   final bool isFullscreen;
   final VoidCallback? onToggleFullscreen;
 
-  /// 投屏入口；null 表示当前平台不展示（例如 iOS 未开启实验性开关）。
+  /// Masuk screen casting; null berarti platform saat ini tidak menampilkannya (misalnya iOS belum mengaktifkan eksperimental flag).
   final VoidCallback? onCast;
   final bool casting;
 
-  /// 下载入口：null 不展示（移动端收进播放设置弹层）；[downloadDone] 置灰。
+  /// Masukan unduhan: null tidak ditampilkan (di ponsel masuk ke lapisan pengaturan pemutaran); [downloadDone] di-gray-kan.
   final VoidCallback? onDownload;
   final bool downloadDone;
   final String downloadTooltip;
@@ -5898,7 +5898,7 @@ class _PlayerTopBar extends StatelessWidget {
               tooltip: casting ? 'Sedang cast' : 'Cast',
               onPressed: onCast!,
             ),
-          // 桌面端顶栏放下载按钮（移动端顶栏挤，下载收进播放设置弹层）。
+          // Di desktop, tombol unduh ditempatkan di bilah atas (di mobile, ruang di bilah atas terlalu sempit, jadi unduh dimasukkan ke popup pengaturan pemutaran).
           if (onDownload != null)
             _GlassSquareButton(
               icon: downloadDone
@@ -5907,10 +5907,10 @@ class _PlayerTopBar extends StatelessWidget {
               tooltip: downloadTooltip,
               onPressed: downloadDone ? null : onDownload,
             ),
-          // macOS 窗口置顶在原生标题栏图钉（WindowPinManager），顶栏不放入口。
-          // 定时关闭：竖屏与宽屏布局都放在顶栏右侧，标题是 Expanded 不会挤溢出。
-          // 集群放在 Expanded 里右对齐：窄屏时胶囊与倍速入口可弹性收缩
-          // （文字省略号），任何宽度与语言下顶栏都不会 overflow。
+          // Window pinning di macOS di native title bar (WindowPinManager), top bar tidak memasukkan pintu masuk.
+          // Timer close: layout portrait dan landscape ditempatkan di kanan top bar, judul adalah Expanded tidak akan tumpah.
+          // Letakkan klaster di Expanded dengan rata kanan: di layar sempit, kapsul dan akses kecepatan putar dapat menyusut secara fleksibel
+          // (elipsis teks), bar bawah tidak akan overflow di lebar dan bahasa apa pun.
           Expanded(
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
@@ -5947,7 +5947,7 @@ class _GlassSquareButton extends StatelessWidget {
   final IconData icon;
   final String tooltip;
 
-  /// 为 null 时按钮置灰不可点（如「已下载」状态下的下载按钮）。
+  /// Saat null, tombol di-disable dan tidak bisa diklik (misal tombol unduh saat status 'telah diunduh').
   final VoidCallback? onPressed;
 
   @override
@@ -5962,7 +5962,7 @@ class _GlassSquareButton extends StatelessWidget {
   }
 }
 
-/// 移动端暂停反馈：有播放器、未播放、未加载、无错误时显示中心播放图标。
+/// Umpan balik pause mobile: ada pemutar, tidak sedang memutar, belum dimuat, tanpa error menampilkan ikon putar di tengah.
 @visibleForTesting
 bool shouldShowPausedIndicator({
   required bool mobile,
@@ -5974,7 +5974,7 @@ bool shouldShowPausedIndicator({
   return mobile && hasPlayer && !playing && !loading && !hasError;
 }
 
-/// 长按中间 1/3 打开播放设置；两侧仍走临时 2x。
+/// Tekan lama sepertiga tengah membuka setelan pemutar; kedua sisi tetap 2x sementara.
 @visibleForTesting
 bool isPlayerSheetZone(double x, double width) {
   if (width <= 0) {
@@ -5986,7 +5986,7 @@ bool isPlayerSheetZone(double x, double width) {
 const double _swipeCommitFraction = 0.28;
 const double _swipeCommitVelocity = 800;
 
-/// 相邻集预解析开关（只缓存解析结果，不建第二个播放器）。
+/// Toggle pre-resolve episode tetangga (hanya cache hasil resolve, tidak membangun pemutar kedua).
 const bool _kEnablePrefetch = true;
 
 const Duration _nextEpisodeLead = Duration(seconds: 30);
@@ -6000,9 +6000,9 @@ bool shouldPrefetchAndroidHead({
     remaining >= const Duration(seconds: 2) &&
     bufferedAhead >= const Duration(seconds: 2);
 
-/// 哪种流值得暖片头：渐进 MP4 的直链才行。加密（cenc）流同样可暖——
-/// 回环服务原样转发密文字节，mpv 在 open 前设的 decryption_key 照常解密
-/// （issue #149 安卓切集黑屏：此前带密钥整批被排除，只能冷开流）。
+/// Stream jenis apa yang layak menghangatkan intro: hanya tautan langsung MP4 progresif. Stream terenkripsi (cenc) juga bisa dihangatkan —
+/// Layanan loopback meneruskan byte terenkripsi apa adanya, decryption_key yang mpv set sebelum open mendekripsi seperti biasa
+/// (issue #149 layar hitam ganti episode Android: dulu seluruh batch yang membawa kunci dikecualikan, hanya bisa mulai stream dingin).
 @visibleForTesting
 bool canWarmEpisodeHead({required StreamInfo stream, required Uri? uri}) =>
     !stream.undecodable &&
@@ -6012,22 +6012,22 @@ bool canWarmEpisodeHead({required StreamInfo stream, required Uri? uri}) =>
     uri.hasAuthority &&
     (uri.scheme == 'https' || uri.scheme == 'http');
 
-/// 允许第二路预加载做无缝切集的平台。仅桌面：纹理就是其主播放路径，
-/// 提升前后解码方式一致。Android 与 iOS 都沿用单播放器开流。
+/// Platform yang mengizinkan jalur pra-muat kedua untuk ganti episode mulus. Hanya desktop: tekstur adalah jalur pemutar utamanya,
+/// Cara dekode sebelum dan sesudah promosi konsisten. Android dan iOS sama-sama memakai satu pemutar untuk mulai stream.
 ///
-/// Android 曾开纹理路预加载做真机验证（issue #149），二轮复测否决
-/// （issue #150）：第二路按 texture 模式建（vo=gpu + hwdec=no，全软解），
-/// 提升后整集都停在软解——2026-12-23 Mi Box S 一代实测自动连播第 3 集
-/// CPU ~92% 且无硬解资源，直开 embed 硬解仅 ~35%。Android 关门禁后
-/// 连播走 _boot 的 embed 开流，仍吃片头暖存（_nextHead）加速。
+/// Android pernah membuka jalur tekstur pra-muat untuk verifikasi perangkat nyata (issue #149), pengujian ulang menolak
+/// (issue #150): jalur kedua dibangun mode texture (vo=gpu + hwdec=no, soft-decode penuh),
+/// Setelah promosi satu episode penuh terjebak soft-decode — teruji Mi Box S generasi 1 tanggal 2026-12-23 episode ke-3 auto-maraton
+/// CPU ~92% tanpa resource hard-decode, langsung embed hard-decode hanya ~35%. Setelah gerbang Android ditutup
+/// Maraton memakai mulai stream embed milik _boot, tetap memakan simpanan intro hangat (_nextHead) untuk mempercepat.
 @visibleForTesting
 bool seamlessPreloadEnabledForPlatform(TargetPlatform platform) =>
     platform == TargetPlatform.windows ||
     platform == TargetPlatform.macOS ||
     platform == TargetPlatform.linux;
 
-/// 安卓预加载的就绪判据：第二路必须已经解出首帧尺寸与时长才算备好，
-/// 只 open 成功不算，宁可判超时走回原开流链路也不提升一帧未出的播放器。
+/// Kriteria siapnya pra-muat Android: jalur kedua harus sudah mengeluarkan ukuran frame pertama dan durasi baru dianggap siap,
+/// Sukses open saja tidak cukup, lebih baik dinilai timeout dan kembali ke rantai stream asli daripada menaikkan pemutar yang belum keluar satu frame pun.
 @visibleForTesting
 bool preloadFirstFrameReady({
   required int width,
@@ -6036,8 +6036,8 @@ bool preloadFirstFrameReady({
 }) =>
     width > 0 && height > 0 && duration > Duration.zero;
 
-/// 一帧是否近乎全黑：采样约 1024 个像素，任一通道最大值达到 8 即判非黑。
-/// 无有效像素数据时不判定（返回 false），避免误回退正常画面。
+/// Apakah satu frame nyaris hitam total: sampling sekitar 1024 piksel, nilai maksimum saluran mana pun mencapai 8 dinilai tidak hitam.
+/// Tanpa data piksel valid tidak dinilai (kembalikan false), menghindari fallback keliru ke gambar normal.
 @visibleForTesting
 bool frameMostlyBlack({
   required Uint8List rgba,
@@ -6059,7 +6059,7 @@ bool frameMostlyBlack({
   return true;
 }
 
-/// 下一集预解析目标；最后一集或不合法输入返回 0。
+/// Target pre-resolve episode berikutnya; mengembalikan 0 untuk episode terakhir atau input tidak valid.
 @visibleForTesting
 int nextPreloadEpisode(int current, int count) {
   if (count <= 0 || current < 1 || current >= count) {
@@ -6068,10 +6068,10 @@ int nextPreloadEpisode(int current, int count) {
   return current + 1;
 }
 
-/// 片尾暂停是否要压住控制层（不弹标题与进度条）。
+/// Apakah pause di akhir video perlu menekan control layer (tidak memunculkan judul dan progress bar).
 ///
-/// 只有「确实会连播」且「暂停来自片尾」时才压；最后一集、关自动播放、
-/// 定时「播完本集」都要正常唤出控制层。
+/// Hanya bila "benar-benar akan maraton" dan "pause berasal dari akhir video" baru ditekan; episode terakhir, autoplay mati,
+/// Timer "putar sampai episode ini habis" juga harus memunculkan control layer dengan normal.
 @visibleForTesting
 bool shouldSuppressPauseControls({
   required bool autoPlay,
@@ -6085,7 +6085,7 @@ bool shouldSuppressPauseControls({
       !lastEpisode;
 }
 
-/// 是否应该开始预加载下一集。
+/// Apakah harus mulai pra-muat episode berikutnya.
 @visibleForTesting
 bool shouldStartPreload({
   required bool enabled,
@@ -6113,7 +6113,7 @@ bool shouldStartPreload({
   return remaining <= lead && remaining >= minimum;
 }
 
-/// 预加载播放器是否可以提升为当前集。
+/// Apakah pemutar pra-muat boleh dinaikkan menjadi episode saat ini.
 @visibleForTesting
 bool shouldPromotePreload({
   required bool hasPreload,
@@ -6123,7 +6123,7 @@ bool shouldPromotePreload({
   return hasPreload && preloadEpisode == currentEpisode + 1;
 }
 
-/// Windows 的备用播放器停在开头，至少缓存两秒（超短片缓存到片尾）。
+/// Pemutar cadangan Windows berhenti di awal, minimal buffer dua detik (video sangat pendek buffer sampai akhir).
 bool _windowsPreloadReady(Rect? texture, PlayerState state) {
   if (texture == null || texture.width <= 1 || texture.height <= 1 ||
       state.duration <= Duration.zero) {
@@ -6134,7 +6134,7 @@ bool _windowsPreloadReady(Rect? texture, PlayerState state) {
   return state.buffer >= target;
 }
 
-/// 上下滑松手方向：1 = 下一集，-1 = 上一集，0 = 回弹。
+/// Arah lepas geser atas-bawah: 1 = episode berikutnya, -1 = episode sebelumnya, 0 = memantul.
 @visibleForTesting
 int swipeCommitDirection({
   required double dy,
@@ -6164,10 +6164,10 @@ String _formatDuration(Duration value) {
   return hours > 0 ? '$hours:$mm:$ss' : '$mm:$ss';
 }
 
-/// 底部控制区（参考桌面播放器惯例）：
-/// 上行——当前时间、全宽细进度条、总时长两端对齐；
-/// 下行——上一集 / 播放暂停 / 下一集 / 静音 + 内联音量条靠左，
-/// 倍速 / 清晰度 / 选集 / 全屏靠右。
+/// Area kontrol bawah (mengikuti konvensi pemutar desktop):
+/// Baris atas — waktu saat ini, progress bar tipis selebar layar, total durasi rata kanan-kiri;
+/// Baris bawah — episode sebelumnya / putar-pause / episode berikutnya / mute + bar volume inline di kiri,
+/// Kecepatan / kualitas / pilih episode / layar penuh di kanan.
 class _PlaybackProgress extends StatelessWidget {
   const _PlaybackProgress({
     super.key,
@@ -6199,7 +6199,7 @@ class _PlaybackProgress extends StatelessWidget {
   final Player player;
   final VoidCallback onTogglePlay;
 
-  /// 宽屏/电视控制栏里那个播放键的焦点节点（遥控器进入时落在这里）。
+  /// Node fokus tombol putar di bilah kontrol lebar layar/TV (remote masuk ke sini).
   final FocusNode? playFocusNode;
   final ValueChanged<double> onSeek;
   final VoidCallback onPrevious;
@@ -6209,25 +6209,25 @@ class _PlaybackProgress extends StatelessWidget {
   final VoidCallback onToggleMute;
   final ValueChanged<double> onVolumeChanged;
 
-  /// 桌面：音量条聚焦时长按 → 的点按/长按判定（[_PlayerScreenState
-  /// ._handleArrowRight]）。传 null（电视端）保持 Slider 内建 ←/→ 调值。
+  /// Desktop: fokus durasi volume bar menentukan deteksi ketukan/tekan lama tombol → ([_PlayerScreenState
+  /// ._handleArrowRight]) . Kirim null (TV) untuk mempertahankan nilai bawaan Slider ←/→.
   final bool Function(KeyEvent event)? onArrowRightHold;
   final String speedLabel;
   final VoidCallback onSpeed;
   final VoidCallback onShowQuality;
   final VoidCallback onOpenEpisodes;
 
-  /// 桌面「旋转画面」入口；null 不展示（移动端 / 小窗）。
+  /// Entri desktop"putar ulang layar"; null tidak ditampilkan (mobile / jendela kecil).
   final Widget? rotateButton;
   final Widget? miniPlayerButton;
 
-  /// 桌面老板键入口（issue #159）；null 不展示（移动端 / 小窗 / 已在设置关闭）。
+  /// Entri tombol bos desktop (issue #159); null tidak ditampilkan (mobile / jendela kecil / sudah dimatikan di pengaturan).
   final Widget? bossKeyButton;
   final bool isFullscreen;
   final VoidCallback onToggleFullscreen;
   final bool compact;
 
-  /// 竖屏底部选集条要显示的当前集与总集数（0 = 未知）。
+  /// Jumlah episode saat ini dan total di bar pemilihan bagian bawah mode potret (0 = tidak diketahui).
   final int episodeNumber;
   final int episodeTotal;
   @override
@@ -6288,10 +6288,10 @@ class _PlaybackProgress extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 2),
-                    // 移动端竖屏：进度条下方一行选集入口，点开选集面板。
-                    // 侧栏的选集已移除，这里是竖屏唯一的选集入口，所以只有
-                    // 「确定只有一集」（电影 / 单集）才不展示；分集没拉到
-                    // （总数为 0）仍要留着，否则用户会没有入口。
+                    // Di perangkat seluler mode potret: baris di bawah bilah kemajuan adalah masukan pemilihan episode, buka panel episode saat diklik.
+                    // Pemilihan episode di sidebar telah dihapus, ini adalah satu-satunya masukan pemilihan episode di mode potret, jadi hanya
+                    // Hanya tidak ditampilkan jika 'hanya ada satu episode' (film / satu episode); episode tidak tersedia
+                    // (Jika total 0) masih perlu dipertahankan, jika tidak pengguna tidak akan ada masukannya.
                     if (compact && episodeTotal != 1)
                       Padding(
                         padding: const EdgeInsets.only(top: 4, bottom: 6),
@@ -6303,8 +6303,8 @@ class _PlaybackProgress extends StatelessWidget {
                       ),
                     Row(
                       children: <Widget>[
-                        // 移动端竖屏：点画面暂停、上下滑切集；全屏与倍速
-                        // 已上移到顶栏，底部只留时间与进度条。
+                        // Mobile mode potret: klik gambar untuk jeda, geser atas/bawah untuk ganti episode; layar penuh dan kecepatan putar
+                        // sudah pindah ke header, hanya waktu dan progress bar yang di bawah.
                         if (!compact) ...<Widget>[
                           _GlassSquareButton(
                             icon: Icons.skip_previous_rounded,
@@ -6361,9 +6361,9 @@ class _PlaybackProgress extends StatelessWidget {
                           Expanded(
                             child: Align(
                               alignment: Alignment.centerLeft,
-                              // 泡 90px 只是期望宽度：320px 竖屏下 Expanded
-                              // 分不到 90，用 ConstrainedBox 让滑条随可用
-                              // 空间收缩，避免底栏溢出。
+                              // Padding 90px hanya lebar diharapkan: 320px di mode potret dengan Expanded
+                              // Jika tidak dapat dibagi 90, gunakan ConstrainedBox agar slider mengikuti ruang yang tersedia
+                              // Ruang menciut untuk menghindari overflow pada bottom bar.
                               child: ConstrainedBox(
                                 constraints: const BoxConstraints(
                                   maxWidth: 90,
@@ -6382,8 +6382,8 @@ class _PlaybackProgress extends StatelessWidget {
                                     thumbColor: Colors.white,
                                   ),
                                   child: _EscapableSlider(
-                                    // 音量条聚焦时长按 → 也归临时倍速管，
-                                    // 不再被 Slider 抢成持续调高音量（issue #88）。
+                                    // Fokus pada slider volume dengan tekan lama → juga dikelola oleh kecepatan putar sementara,
+                                    // Tidak lagi diambil alih oleh Slider untuk menaikkan volume secara terus-menerus (issue #88).
                                     onArrowRight: onArrowRightHold,
                                     builder: (FocusNode node) => Slider(
                                       focusNode: node,
@@ -6436,8 +6436,8 @@ class _PlaybackProgress extends StatelessWidget {
   }
 }
 
-/// 竖屏播放横屏片源时，画面下方黑边右侧的「全屏」入口。
-/// 常驻显示（不进控制层），点一下进横屏全屏，和顶栏的全屏按钮同一个动作。
+/// Saat memutar sumber lanskap dalam potret, pintu masuk "Layar Penuh" di kanan letterbox bawah gambar.
+/// Tampil permanen (tidak masuk control layer), ketuk sekali masuk layar penuh lanskap, aksi sama dengan tombol layar penuh di bar atas.
 class _PortraitFullscreenHint extends StatelessWidget {
   const _PortraitFullscreenHint({super.key, required this.onPressed});
 
@@ -6488,9 +6488,9 @@ class _PortraitFullscreenHint extends StatelessWidget {
   }
 }
 
-/// 移动端竖屏、进度条下方的选集入口。
-/// 一行深色胶囊：列表图标 +「选集」+ 当前集 / 总集数 + 上箭头，
-/// 点开的是和右侧操作栏同一个选集面板。
+/// Pintu masuk pilih episode di bawah progress bar pada potret mobile.
+/// Satu baris kapsul gelap: ikon daftar + "Pilih Episode" + episode saat ini / total episode + panah atas,
+/// Yang terbuka adalah panel pilih episode yang sama dengan rail aksi di kanan.
 class _CompactEpisodeBar extends StatelessWidget {
   const _CompactEpisodeBar({
     required this.episodeNumber,
@@ -6568,7 +6568,7 @@ class _CompactEpisodeBar extends StatelessWidget {
   }
 }
 
-/// 底部控制行的文字按钮（倍速「1.5x」等）。
+/// Tombol teks pada baris kontrol bawah (kecepatan "1.5x" dll).
 class _RailTextAction extends StatelessWidget {
   const _RailTextAction({required this.label, required this.onTap});
 
@@ -6605,11 +6605,11 @@ class _RailTextAction extends StatelessWidget {
   }
 }
 
-/// 主播放进度条：拖动中只本地预览位置，松手才提交一次 seek。
+/// Progress bar pemutaran utama: saat digeser hanya preview posisi lokal, seek dikirim sekali saat lepas.
 ///
-/// issue #142：旧实现把每个拖动事件都变成一次 seek，快速拖动时
-/// 每秒几十上百个 seek 连发砸向播放器，画面卡顿甚至整进程崩溃。
-/// 与小窗进度条、全屏滑动调进度同一语义：预览只改显示，松手落点才 seek。
+/// issue #142: implementasi lama mengubah setiap event geser menjadi satu seek, saat digeser cepat
+/// Puluhan sampai ratusan seek per detik dilempar ke pemutar, gambar tersendat bahkan seluruh proses crash.
+/// Semantik sama dengan progress bar jendela kecil dan geser layar penuh: preview hanya mengubah tampilan, seek dilakukan saat lepas.
 class _ProgressBar extends StatefulWidget {
   const _ProgressBar({required this.value, required this.onSeek});
 
@@ -6621,7 +6621,7 @@ class _ProgressBar extends StatefulWidget {
 }
 
 class _ProgressBarState extends State<_ProgressBar> {
-  /// 拖动中的预览分数；非拖动时为 null，显示播放器真实位置。
+  /// Skor pratinjau saat sedang ditarik; saat tidak ditarik, null, menunjukkan posisi pemutar yang sebenarnya.
   double? _dragPreview;
 
   @override
@@ -6643,8 +6643,8 @@ class _ProgressBarState extends State<_ProgressBar> {
           return GestureDetector(
             key: const Key('player-progress-bar'),
             behavior: HitTestBehavior.opaque,
-            // 单击：抬起时 seek 一次；拖动获胜后 tap 不再触发，
-            // 故一次拖动全程只在松手时发一次 seek。
+            // Satu kali klik: saat diangkat lakukan seek sekali; setelah drag menang tap tidak lagi terpicu,
+            // Jadi satu kali drag hanya mengirim seek sekali saat dilepas.
             onTapUp: (TapUpDetails details) {
               final double? fraction = fractionAt(details.localPosition);
               if (fraction != null) {
@@ -6732,12 +6732,12 @@ class _ActionRail extends StatelessWidget {
   final VoidCallback onToggleDanmaku;
   final VoidCallback onDanmakuSettings;
 
-  /// 移动端右栏的「播放设置」入口：稳定打开清晰度/弹幕设置/自动播放/音量。
+  /// Di sisi kanan pada perangkat seluler, akses 'Pengaturan Putar': membuka pengaturan kejelasan/danmaku (komentar berjalan)/putar otomatis/volume.
   final VoidCallback onMore;
   final bool favorited;
   final bool compact;
 
-  /// 图标尺寸：竖屏常显档传 23，其余 27（见 [_PlayerScreenState._buildActionRail]）。
+  /// Ukuran ikon: mode potret yang selalu tampil mengirim 23, yang lain 27 (lihat [_PlayerScreenState._buildActionRail]).
   final double iconSize;
 
   @override
@@ -6746,8 +6746,8 @@ class _ActionRail extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         if (compact) ...<Widget>[
-          // 倍速已上移顶栏；选集改由底部选集条承担（带集数信息、更靠拇指），
-          // 胶囊只保留弹幕 / 设置 / 收藏。
+          // Kecepatan putar sudah dipindah ke top bar; pemilihan episode sekarang ditangani oleh bar episode di bagian bawah (dengan info nomor episode, lebih dekat ke ibu jari),
+          // Kapsul hanya menyimpan danmaku / pengaturan / koleksi.
           _RailAction(
             icon: danmakuOn
                 ? Icons.subtitles_rounded
@@ -6781,7 +6781,7 @@ class _ActionRail extends StatelessWidget {
             onTap: onToggleDanmaku,
           ),
           const SizedBox(height: 10),
-          // 开关旁边紧邻设置入口：桌面端开浮动面板。
+          // Di samping switch: pintu masuk pengaturan; desktop membuka panel floating.
           _RailAction(
             icon: Icons.tune_rounded,
             label: 'Setelan Danmaku',
@@ -6820,13 +6820,13 @@ class _RailAction extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
 
-  /// 图标尺寸（竖屏常显档缩小，见 [_ActionRail.iconSize]）。
+  /// Ukuran ikon (mode potret yang selalu tampil diperkecil, lihat [_ActionRail.iconSize]).
   final double iconSize;
 
-  /// 覆盖图标颜色（如收藏选中态的金色）；不传用默认白色。
+  /// Warna ikon yang ditimpa (misalnya emas untuk status terpilih); jika tidak diisi, akan menggunakan putih secara default.
   final Color? iconColor;
 
-  /// 可选 tooltip；右栏「播放设置」用它给测试和辅助功能一个稳定入口。
+  /// Tooltip opsional; bagian kanan 'Pengaturan Putar' menggunakannya untuk memberi akses stabil ke pengujian dan aksesibilitas.
   final String? tooltip;
 
   @override
@@ -6891,11 +6891,11 @@ class _NextEpisodePanel extends StatelessWidget {
   final Drama drama;
   final int nextEpisode;
 
-  /// 当前集标题；用于在「下一集」卡片里展示剧集名。
+  /// Judul episode saat ini; digunakan untuk menampilkan nama episode di kartu 'Episode Berikutnya'.
   final String episodeTitle;
   final bool autoPlay;
 
-  /// 已是最后一集时禁用跳转。
+  /// Dinonaktifkan saat sudah di episode terakhir.
   final bool enabled;
   final VoidCallback onToggleAutoPlay;
   final VoidCallback onOpenNext;
@@ -7054,10 +7054,10 @@ class _AutoPlaySwitch extends StatelessWidget {
   }
 }
 
-/// 选集面板：季 chips + 分集网格。
+/// Panel pilih episode: chip musim + grid pembagian episode.
 ///
-/// 点季只切换"Daftar episode musim mana yang sedang dipilih"，不立即换播放画面；
-/// 选中某一集后才把「季 + 集」一起交给播放页，避免误点季就跳走。
+/// Menekan musim hanya mengganti "daftar episode musim mana yang sedang dipilih", tidak langsung mengganti gambar pemutaran;
+/// Barulah setelah episode tertentu dipilih "musim + episode" diserahkan bersama ke halaman putar, menghindari salah ketik musim langsung lompat.
 class _EpisodeSheet extends StatefulWidget {
   const _EpisodeSheet({
     required this.episodes,
@@ -7068,18 +7068,18 @@ class _EpisodeSheet extends StatefulWidget {
     this.dramaTitle = '',
   });
 
-  /// 当前播放季的分集（首屏直接复用，不重复请求）；为空表示还没拉回来。
+  /// Daftar episode untuk musim yang sedang diputar (digunakan ulang di layar pertama tanpa permintaan ulang); kosong berarti belum diambil.
   final List<EpisodeInfo> episodes;
   final int current;
 
-  /// 多季剧的季列表（可能还在请求中）；不足两季时不显示季行。
+  /// Daftar musim drama multi-musim (masih mungkin dalam permintaan); tidak menampilkan bar musim jika kurang dari dua musim.
   final Future<List<SeasonInfo>> seasonsFuture;
   final String currentSeriesId;
 
   /// Judul drama untuk "salin judul" lewat tekan lama sel episode.
   final String dramaTitle;
 
-  /// 按季拉分集；点其他季时按需调用。
+  /// Ambil episode per musim; panggil sesuai permintaan saat musim lain dipilih.
   final Future<List<EpisodeInfo>> Function(String seriesId) loadEpisodes;
 
   @override
@@ -7093,23 +7093,23 @@ class _EpisodeSheetState extends State<_EpisodeSheet> {
   bool _loading = false;
   String? _error;
 
-  /// 季切换请求序号：连点多个季时只认最后一次的结果。
+  /// Nomor urutan permintaan pergantian musim: saat beberapa musim diklik berurutan, hanya hasil terakhir yang diakui.
   int _seasonToken = 0;
 
-  /// 分集网格滚动控制器：打开面板时定位到当前集所在行。
+  /// Pengontrol scroll untuk grid episode: saat panel dibuka, fokus ke baris di mana episode saat ini berada.
   final ScrollController _gridController = ScrollController();
 
-  /// 是否需要在下一次布局后把网格滚到当前集（首次打开 / 换季拉回数据）。
+  /// Apakah perlu menggulirkan grid ke episode saat ini setelah tata letak berikutnya (saat pertama dibuka / mengganti musim untuk mengambil data kembali).
   bool _scrollToCurrentPending = false;
 
   @override
   void initState() {
     super.initState();
-    // 面板先开、数据后补：季列表在请求中，或刚进播放页分集还没回来，
-    // 都先让面板立即可见，不让用户觉得点了没反应。
+    // Panel dibuka dulu, data diisi nanti: daftar musim masih dalam permintaan, atau baru masuk halaman pemutaran episode belum kembali,
+    // Biarkan panel terlihat segera, jangan user merasa klik tidak ada respons.
     unawaited(_loadSeasons());
     if (widget.episodes.isEmpty) {
-      _loading = true; // initState 里直接赋值即可，无需 setState
+      _loading = true; // Dalam initState, tetapkan nilai langsung tanpa perlu setState
       unawaited(_fetchEpisodes(_seriesId));
     }
     _scrollToCurrentPending = true;
@@ -7146,7 +7146,7 @@ class _EpisodeSheetState extends State<_EpisodeSheet> {
     await _fetchEpisodes(season.seriesId);
   }
 
-  /// 拉某一季的分集：点季切换与「面板先开后补首屏」共用，只认最后一次请求。
+  /// Mengambil episode untuk satu musim: digunakan bersama dengan 'panel dibuka dulu, isi layar pertama kemudian' untuk pergantian musim, hanya mengenali permintaan terakhir.
   Future<void> _fetchEpisodes(String seriesId) async {
     final int token = ++_seasonToken;
     try {
@@ -7158,7 +7158,7 @@ class _EpisodeSheetState extends State<_EpisodeSheet> {
         _episodes = list;
         _loading = false;
         _error = list.isEmpty ? 'Musim ini belum tayang, segera hadir' : null;
-        // 数据到位后布局会变，下一帧再定位当前集。
+        // Setiap data tiba layout akan berubah, posisi episode saatini dicari di frame berikutnya.
         _scrollToCurrentPending = true;
       });
     } on ApiException catch (error) {
@@ -7172,7 +7172,7 @@ class _EpisodeSheetState extends State<_EpisodeSheet> {
     }
   }
 
-  /// 当前集号在分集列表里的下标；找不到（未开播等）返回 0，回落到列表顶部。
+  /// Indeks episode saat ini dalam daftar episode; tidak ditemukan (belum tayang dll) kembali ke 0, jatuh ke bagian atas daftar.
   int _indexOfNumber(int number) {
     for (int i = 0; i < _episodes.length; i++) {
       if (_episodes[i].number == number) {
@@ -7182,7 +7182,7 @@ class _EpisodeSheetState extends State<_EpisodeSheet> {
     return 0;
   }
 
-  /// 把网格滚到当前集所在行并尽量居中；面板刚开时视口还没量好， clamp 兜底。
+  /// Gulir grid ke baris di mana episode saat ini berada dan coba ratakan di tengah; saat panel baru dibuka viewport belum diukur, gunakan clamp sebagai fallback.
   void _scrollToCurrent(BuildContext gridContext, int row) {
     if (!_gridController.hasClients || row < 0) {
       return;
@@ -7239,7 +7239,7 @@ class _EpisodeSheetState extends State<_EpisodeSheet> {
                       borderRadius: BorderRadius.circular(8),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
-                        // 只切换列表，不换播放画面；选集后再一起切。
+                        // Hanya tukar list, tidak tukar video pemutaran; tukar bersama setelah memilih episode.
                         onTap: () => _selectSeason(season),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -7285,11 +7285,11 @@ class _EpisodeSheetState extends State<_EpisodeSheet> {
     }
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints box) {
-        // 格子尺寸随弹层宽度收紧：桌面宽弹层 10 列、
-        // 中等 7 列、手机 5 列，避免百集面板被巨格撑爆。
+        // Ukuran grid menyesuaikan lebar popup: popup desktop 10 kolom,
+        // medium 7 kolom, mobile 5 kolom, hindari panel 100 episode terlalu besar.
         final double width = box.maxWidth;
         final int columns = width >= 560 ? 10 : (width >= 380 ? 7 : 5);
-        // 当前集所在行：打开面板时把网格滚过去，省得百集剧翻半天。
+        // Baris yang berisi episode saat ini: saat panel dibuka, gulir grid ke sana, menghemat waktu untuk drama dengan banyak episode.
         final int currentRow = sameSeason && widget.current > 0
             ? _indexOfNumber(widget.current) ~/ columns
             : -1;
@@ -7313,7 +7313,7 @@ class _EpisodeSheetState extends State<_EpisodeSheet> {
             final EpisodeInfo episode = _episodes[index];
             final bool selected =
                 sameSeason && episode.number == widget.current;
-            // 服务端禁止播放的分集不可选，避免点了才失败。
+            // Episode yang dilarang diputar oleh server tidak bisa dipilih, hindari kegagalan setelah diklik.
             final bool enabled = episode.playable;
             return Material(
               color: !enabled
@@ -7376,8 +7376,8 @@ class _EpisodeSheetState extends State<_EpisodeSheet> {
   }
 }
 
-/// 清晰度面板：列出当前分集的全部候选流，当前档高亮。
-/// 点选后 pop 回 [StreamInfo]，由播放页执行切档。
+/// Panel kualitas: memuat semua kandidat stream episode saat ini, tingkat saat ini di-highlight.
+/// Setelah memilih pop kembali membawa [StreamInfo], halaman putar mengeksekusi pergantian kualitas.
 class _QualitySheet extends StatelessWidget {
   const _QualitySheet({required this.streams, required this.currentDefinition});
 
@@ -7387,7 +7387,7 @@ class _QualitySheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final double maxHeight = MediaQuery.sizeOf(context).height * 0.62;
-    // 高分辨率在前，便于从高往低选。
+    // Resolusi tinggi di depan, untuk memudahkan pemilihan dari tinggi ke rendah.
     final List<StreamInfo> ordered = <StreamInfo>[...streams]
       ..sort((StreamInfo a, StreamInfo b) => b.height.compareTo(a.height));
     return SafeArea(
@@ -7479,7 +7479,7 @@ class _QualitySheet extends StatelessWidget {
   }
 }
 
-/// 倍速面板：点选后 pop 回速率值，播放页 setRate 即时生效。
+/// Panel kecepatan: setelah memilih pop kembali membawa nilai rate, halaman putar setRate langsung efektif.
 class _SpeedSheet extends StatelessWidget {
   const _SpeedSheet({required this.current});
 
@@ -7547,7 +7547,7 @@ class _SpeedSheet extends StatelessWidget {
   }
 }
 
-/// 选集弹层的返回值：seriesId 与集号。换季时 seriesId 变化、集号回到 1。
+/// Nilai balik overlay pilih episode: seriesId dan nomor episode. Ganti musim seriesId berubah, nomor episode kembali ke 1.
 class _EpisodePick {
   const _EpisodePick({required this.seriesId, required this.number});
 
@@ -7556,13 +7556,13 @@ class _EpisodePick {
 }
 
 
-/// 让横向 Slider 不再"Tertahan"遥控器焦点。
+/// membuat Slider horizontal tidak lagi "Tertahan" fokus remote.
 ///
-/// Slider 自己响应 ←/→ 调值是对的，但焦点落在它上面之后 ↑/↓ 也被吞掉，
-/// 遥控器就再也移不出去。这里给 Slider 挂一个自带 [FocusNode.onKeyEvent]
-/// 的节点：事件先到我们手里，把 ↑/↓ 翻译成方向焦点移动；桌面上的 →
-/// 可经 [onArrowRight] 转交页面做点按/长按判定，其余照旧交给 Slider
-/// （← 调值、OK 无操作）。
+/// Slider merespons ←/→ untuk mengubah nilai itu benar, tapi setelah fokus berada di atasnya ↑/↓ juga ditelan,
+/// remote tidak akan bisa keluar lagi. Di sini Slider diberi [FocusNode.onKeyEvent] sendiri
+/// node: event sampai ke tangan kita dulu, ↑/↓ diterjemahkan jadi pergerakan fokus arah; → di desktop
+/// Bisa diserahkan lewat [onArrowRight] ke halaman untuk penilaian klik/tekan lama, sisanya tetap diserahkan ke Slider
+/// (← mengubah nilai, OK tanpa aksi).
 class _EscapableSlider extends StatefulWidget {
   const _EscapableSlider({
     required this.builder,
@@ -7571,12 +7571,12 @@ class _EscapableSlider extends StatefulWidget {
 
   final Widget Function(FocusNode focusNode) builder;
 
-  /// 桌面：→ 键先于 Slider 内建行为处理（返回 true 表示已消费）。
+  /// Desktop: tombol → diproses sebelum perilaku bawaan Slider (return true berarti sudah dikonsumsi).
   ///
-  /// 焦点链先于页面级 HardwareKeyboard 处理器分发（FocusManager 在绑定
-  /// 初始化时就注册了全局处理器，注册顺序在前），Slider 内建方向键行为
-  /// 会把按住 → 抢成持续调值，页面处理器根本收不到，所以必须在焦点
-  /// 节点这一层拦下转交（issue #88）。
+  /// Rantai fokus didistribusikan sebelum pengendali HardwareKeyboard level halaman (FocusManager saat terikat
+  /// Handler global terdaftar saat inisialisasi (urutan pendaftaran di depan), Slider memiliki perilaku keyboard bawaan
+  /// akan membuat tekanan → menjadi nilai penyesuaian berkelanjutan, sehingga halaman tidak pernah menerima event, jadi harus
+  /// Tangkap di lapisan node ini dan serahkan (issue #88).
   final bool Function(KeyEvent event)? onArrowRight;
 
   @override
@@ -7590,8 +7590,8 @@ class _EscapableSliderState extends State<_EscapableSlider> {
   );
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    // → 在 KeyDown/KeyRepeat/KeyUp 三种事件上都要拦：交给页面的
-    // 点按/长按二义判定（[_PlayerScreenState._handleArrowRight]）。
+    // → harus dicegat di ketiga event KeyDown/KeyRepeat/KeyUp: serahkan ke halaman
+    // Tekan/tekan lama untuk penentuan ambigu ([_PlayerScreenState._handleArrowRight]).
     if (widget.onArrowRight != null &&
         event.logicalKey == LogicalKeyboardKey.arrowRight) {
       return widget.onArrowRight!(event)

@@ -6,7 +6,7 @@ void main() {
       'https://github.com/o/r/releases/download/v1.5.0/ApexDrama-v1.5.0-arm64-v8a.apk';
 
   group('UpdateMirrors.candidates', () {
-    test('默认顺序：gh-proxy → xget → ghfast → 官方直链', () {
+    test('Urutan default: gh-proxy → xget → ghfast → tautan langsung resmi', () {
       expect(UpdateMirrors.candidates(asset), <String>[
         'https://gh-proxy.com/$asset',
         'https://xget.xi-xu.me/gh/o/r/releases/download/v1.5.0/ApexDrama-v1.5.0-arm64-v8a.apk',
@@ -15,7 +15,7 @@ void main() {
       ]);
     });
 
-    test('测速顺序优先，未列出的镜像补在末尾', () {
+    test('Urutan speedtest diprioritaskan, mirror tak tercantum ditambahkan di ekor', () {
       expect(
         UpdateMirrors.candidates(asset, order: <String>['gh-proxy']),
         <String>[
@@ -27,7 +27,7 @@ void main() {
       );
     });
 
-    test('未知镜像 id 被忽略', () {
+    test('Mirror id tidak dikenal diabaikan', () {
       final List<String> urls = UpdateMirrors.candidates(
         asset,
         order: <String>['unknown'],
@@ -36,7 +36,7 @@ void main() {
       expect(urls.last, asset);
     });
 
-    test('非 GitHub 地址不生成 xget 候选', () {
+    test('Alamat non-GitHub tidak menghasilkan kandidat xget', () {
       const String direct = 'https://example.com/ApexDrama.apk';
       expect(UpdateMirrors.candidates(direct), <String>[
         'https://gh-proxy.com/$direct',
@@ -45,7 +45,7 @@ void main() {
       ]);
     });
 
-    test('镜像主机名反查镜像 id，未知主机返回 null', () {
+    test('Hostname mirror diterka balik jadi mirror id, host tak dikenal mengembalikan null', () {
       expect(UpdateMirrors.idForHost('gh-proxy.com'), 'gh-proxy');
       expect(UpdateMirrors.idForHost('ghfast.top'), 'ghfast');
       expect(UpdateMirrors.idForHost('xget.xi-xu.me'), 'xget');

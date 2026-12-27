@@ -21,7 +21,7 @@ void main() {
   );
 
   group('allowedDownloadUrl', () {
-    test('本仓库该版本的 Release 资产与发布页原样放行', () {
+    test('Aset Release versi tersebut di repo ini dan halaman rilis diloloskan apa adanya', () {
       expect(allow(asset), asset);
       expect(
         allow('https://github.com/Sxuan-Coder/open-apex-drama/releases/tag/v1.9.2'),
@@ -37,7 +37,7 @@ void main() {
       );
     });
 
-    test('非 https、非 GitHub 主机、带用户信息的一律拒绝', () {
+    test('Non-https, host non-GitHub, membawa info user semuanya ditolak', () {
       expect(allow('http://$owner.github.com/x.apk'), isNull);
       expect(allow('https://gh-proxy.com/$asset'), isNull);
       expect(allow('https://github.com.evil.example/$asset'), isNull);
@@ -48,7 +48,7 @@ void main() {
       expect(allow(''), isNull);
     });
 
-    test('别的仓库、别的版本、别的 Release 分支不放行', () {
+    test('Repo lain, versi lain, branch Release lain tidak diloloskan', () {
       expect(
         allow('https://github.com/attacker/evil/releases/download/v1.9.2/x.apk'),
         isNull,
@@ -67,7 +67,7 @@ void main() {
       );
     });
 
-    test('资产名带路径分隔符或 .. 不放行', () {
+    test('Nama aset dengan pemisah path atau .. tidak diloloskan', () {
       const String base =
           'https://github.com/Sxuan-Coder/open-apex-drama/releases/download/v1.9.2';
       expect(allow('$base/..%2F..%2Fx.apk'), isNull);
@@ -78,7 +78,7 @@ void main() {
   });
 
   group('isReleaseAsset', () {
-    test('只有 /releases/download/ 下的地址算安装包', () {
+    test('Hanya alamat di bawah /releases/download/ dihitung paket instalasi', () {
       expect(UpdateIntegrity.isReleaseAsset(asset), isTrue);
       expect(
         UpdateIntegrity.isReleaseAsset(
@@ -93,12 +93,12 @@ void main() {
     const String hex =
         '89af5211e781c5bd478f4d44bd809ba214b07ee89e69947bc8cde7ad1de297ce';
 
-    test('GitHub 的 sha256:<hex> 转成小写十六进制', () {
+    test('sha256:<hex> GitHub dikonversi ke heksadesimal huruf kecil', () {
       expect(UpdateIntegrity.parseDigest('sha256:$hex'), hex);
       expect(UpdateIntegrity.parseDigest('sha256:${hex.toUpperCase()}'), hex);
     });
 
-    test('缺失、算法不符、长度不符都当作没有摘要', () {
+    test('Hilang, algoritma tak cocok, panjang tak cocok semuanya dianggap tanpa digest', () {
       expect(UpdateIntegrity.parseDigest(null), isNull);
       expect(UpdateIntegrity.parseDigest(''), isNull);
       expect(UpdateIntegrity.parseDigest('sha512:$hex'), isNull);
@@ -112,7 +112,7 @@ void main() {
   });
 
   group('operatorOf', () {
-    test('官方直链与三家镜像各算一家，其余按主机名', () {
+    test('Tautan langsung resmi dan tiga mirror masing-masing dihitung satu penyedia, sisanya menurut hostname', () {
       expect(UpdateIntegrity.operatorOf(asset), 'official');
       expect(UpdateIntegrity.operatorOf('https://gh-proxy.com/$asset'), 'gh-proxy');
       expect(UpdateIntegrity.operatorOf('https://ghfast.top/$asset'), 'ghfast');
@@ -128,13 +128,13 @@ void main() {
   });
 
   group('isSafeFileName', () {
-    test('发布资产名与页面名段都合法', () {
+    test('Nama aset rilis dan segmen nama halaman keduanya legal', () {
       expect(UpdateIntegrity.isSafeFileName('ApexDrama-v1.9.2-arm64-v8a.apk'), isTrue);
       expect(UpdateIntegrity.isSafeFileName('ApexDrama-1.9.1_ios_unsigned.ipa'), isTrue);
       expect(UpdateIntegrity.isSafeFileName('latest'), isTrue);
     });
 
-    test('路径分隔符、..、隐藏文件、控制字符、超长都不合法', () {
+    test('Pemisah path, .., file tersembunyi, karakter kontrol, terlalu panjang semuanya tidak legal', () {
       expect(UpdateIntegrity.isSafeFileName(''), isFalse);
       expect(UpdateIntegrity.isSafeFileName('..'), isFalse);
       expect(UpdateIntegrity.isSafeFileName('../x.apk'), isFalse);
@@ -147,7 +147,7 @@ void main() {
   });
 
   group('isExpectedAssetName', () {
-    test('每个平台只认自己的约定命名', () {
+    test('Tiap platform hanya mengenali penamaan konvensinya sendiri', () {
       expect(
         UpdateIntegrity.isExpectedAssetName(
           'ApexDrama-v1.9.2-arm64-v8a.apk',
@@ -204,7 +204,7 @@ void main() {
         ),
         isTrue,
       );
-      // APK 不能冒充 iOS 包，反之亦然。
+      // APK tidak bisa menyamar sebagai paket iOS, dan sebaliknya.
       expect(
         UpdateIntegrity.isExpectedAssetName(
           'ApexDrama-v1.9.2-arm64-v8a.apk',
@@ -223,7 +223,7 @@ void main() {
       );
     });
 
-    test('平台不符、版本不符、可执行脚本、页面名都不认', () {
+    test('Platform tidak cocok, versi tidak cocok, script executable, nama halaman semuanya tidak dikenali', () {
       expect(
         UpdateIntegrity.isExpectedAssetName(
           'ApexDrama-v1.9.2-arm64-v8a.apk',
@@ -240,7 +240,7 @@ void main() {
         ),
         isFalse,
       );
-      // Windows 与 macOS 都用 .zip，不能只看扩展名互相放行。
+      // Windows and macOS both use .zip, can't rely on extension alone for mutual pass-through.
       expect(
         UpdateIntegrity.isExpectedAssetName(
           'ApexDrama-1.9.2-macos-universal.zip',
@@ -265,7 +265,7 @@ void main() {
         ),
         isFalse,
       );
-      // 1.9.2 只是 1.9.20 的前缀，不能蒙混过关。
+      // 1.9.2 hanyalah prefix dari 1.9.20, tidak bisa lolos dengan tipu daya.
       expect(
         UpdateIntegrity.isExpectedAssetName(
           'ApexDrama-v1.9.20-arm64-v8a.apk',
@@ -314,7 +314,7 @@ void main() {
       }
     });
 
-    test('与标准向量一致', () async {
+    test('Konsisten dengan vektor standar', () async {
       final File file = File('${tempDir.path}${Platform.pathSeparator}abc')
         ..writeAsStringSync('abc');
       expect(
@@ -323,7 +323,7 @@ void main() {
       );
     });
 
-    test('大文件分块计算结果与一次性计算一致', () async {
+    test('Hasil hitung tersegmentasi file besar konsisten dengan hitung sekali jalan', () async {
       final Uint8List bytes = Uint8List(3 * 1024 * 1024 + 17);
       for (int i = 0; i < bytes.length; i++) {
         bytes[i] = i & 0xFF;
@@ -341,7 +341,7 @@ void main() {
     const String expected =
         'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 
-    test('有可信摘要：对上就落盘，对不上直接作废', () {
+    test('Ada digest terpercaya: cocok tersimpan, tidak cocok langsung dibatalkan', () {
       final IntegrityGate gate = IntegrityGate(expected);
       final ({String? promote, bool keep}) ok = gate.offer(
         operator: 'gh-proxy',
@@ -363,7 +363,7 @@ void main() {
       expect(other.canStillSucceed(<String>[]), isFalse);
     });
 
-    test('没有可信摘要：先到的一份先扣住，同一家再来也不算数', () {
+    test('Tanpa digest terpercaya: yang datang dulu ditahan dulu, datang lagi dari penyedia sama tidak dihitung', () {
       final IntegrityGate gate = IntegrityGate(null);
       final ({String? promote, bool keep}) first = gate.offer(
         operator: 'gh-proxy',
@@ -381,11 +381,11 @@ void main() {
       );
       expect(again.promote, isNull);
       expect(again.keep, isFalse);
-      // 剩下的候选全是已报到过的那一家：凑不齐两家。
+      // Sisanya semua kandidat berasal dari satu sumber yang sama: tidak bisa mencapai dua sumber.
       expect(gate.canStillSucceed(<String>['gh-proxy']), isFalse);
     });
 
-    test('没有可信摘要：另一家字节一致才采纳先到的那份', () {
+    test('Tanpa digest terpercaya: baru mengadopsi yang datang dulu bila byte penyedia lain konsisten', () {
       final IntegrityGate gate = IntegrityGate(null);
       gate.offer(operator: 'xget', partPath: 'p0', sha256: 'aa');
       final ({String? promote, bool keep}) second = gate.offer(
@@ -395,7 +395,7 @@ void main() {
       );
       expect(second.promote, 'p0');
       expect(second.keep, isFalse);
-      // 裁决只出一次：之后再有候选报上来一律作废。
+      // Keputusan hanya dikeluarkan sekali: setelah itu, semua kandidat yang masuk akan dibatalkan.
       final ({String? promote, bool keep}) late = gate.offer(
         operator: 'official',
         partPath: 'p2',
@@ -405,7 +405,7 @@ void main() {
       expect(late.keep, isFalse);
     });
 
-    test('没有可信摘要：两家不一致时继续等第三家裁决', () {
+    test('Tanpa digest terpercaya: dua penyedia tidak cocok terus menunggu penyedia ketiga memutuskan', () {
       final IntegrityGate gate = IntegrityGate(null);
       gate.offer(operator: 'xget', partPath: 'p0', sha256: 'aa');
       final ({String? promote, bool keep}) odd = gate.offer(

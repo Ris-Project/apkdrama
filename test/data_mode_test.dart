@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('使用模拟数据的平台不能切换到不可用的 SDK', () {
+  test('Platform data simulasi tidak boleh beralih ke SDK yang tidak tersedia', () {
     final container = ProviderContainer.test(
       overrides: [
         dataModeProvider.overrideWith(
@@ -20,7 +20,7 @@ void main() {
     expect(container.read(dataModeProvider), DataMode.mock);
   });
 
-  test('SDK 可用时仍可从模拟数据切换回 SDK', () {
+  test('Saat SDK tersedia tetap bisa beralih balik dari data simulasi ke SDK', () {
     final container = ProviderContainer.test(
       overrides: [
         dataModeProvider.overrideWith(

@@ -21,10 +21,10 @@ import '../theme/app_colors.dart';
 import '../widgets/watch_feed_page.dart';
 import 'player_screen.dart';
 
-/// 「看剧」Tab：全屏竖向推荐流，当前剧自动播放，下一部提前预加载。
+/// Tab "Nonton Drama": feed vertikal layar penuh, drama saat ini autoplay, drama berikutnya pra-muat lebih awal.
 ///
-/// 封面只作为加载/解析失败时的兜底；正常情况直接播放第一集。
-/// 「看全集」直接进入播放页，不经过作品详情页。
+/// Sampul hanya sebagai fallback saat gagal muat/resolve; kondisi normal langsung memutar episode pertama.
+/// "Tonton semua" langsung masuk halaman putar, tanpa melewati halaman detail.
 class WatchFeedScreen extends ConsumerStatefulWidget {
   const WatchFeedScreen({
     super.key,
@@ -32,11 +32,11 @@ class WatchFeedScreen extends ConsumerStatefulWidget {
     this.environment = PlayerEnvironment.live,
   });
 
-  /// 当前 Tab 是否在前台。IndexedStack 会同时构建所有 Tab，
-  /// 只有 active 时才解析/播放，避免启动即消耗解析额度。
+  /// Apakah Tab saat ini di latar depan. IndexedStack membangun semua Tab secara bersamaan,
+  /// Hanya parse/mainkan saat aktif, hindari konsumsi kuota parse saat start.
   final bool active;
 
-  /// 播放器依赖：时钟与播放器工厂（与播放页共用），widget 测试注入假实现。
+  /// Ketergantungan pemutar: clock dan pemutar factory (dibagikan dengan halaman pemutaran), widget test disuntikkan implementasi palsu.
   final PlayerEnvironment environment;
 
   @override
@@ -57,28 +57,28 @@ class _FeedMedia {
   final String dramaId;
   final Player player;
 
-  /// 没有原生视频输出时为 null（见 [PlayerEnvironment.createPlayer]）。
+  /// Null ketika tidak ada output video native (lihat [PlayerEnvironment.createPlayer]).
   final VideoController? controller;
   final PlaybackBundle bundle;
   final StreamInfo stream;
   final int episodeCount;
 
-  /// 这一路播放器的诊断探针（未启用诊断时为 null），随播放器释放。
+  /// Probe diagnostik pemutar di jalur ini (null jika diagnostik tidak diaktifkan), dilepaskan bersama pemutar.
   final PlayerProbe? probe;
 
-  /// 首帧渲染完成前，页面继续盖封面，避免黑屏。
+  /// Sebelum frame pertama selesai dirender, halaman terus menutupi sampul, menghindari layar hitam.
   bool ready = false;
 
-  /// 是否已被切页作废。异步加载（取流 / open / 等首帧）每一步之后都要
-  /// 复查它：一旦为 true 就不能再 open、不能再起播，否则过期的那一路
-  /// 会在别的剧页面上自己出声。
+  /// apakah sudah dibatalkan karena halaman diubah. Setelah setiap langkah pemuatan asinkron (ambil stream / open / tunggu frame pertama) harus
+  /// Periksa kembali: begitu menjadi true tidak bisa lagi di open atau diputar, jika tidak, aliran yang kedaluwarsa
+  /// bisa bersuara sendiri di halaman drama lain.
   bool cancelled = false;
 
-  /// 只标记作废并掐声音，不负责 dispose。
+  /// Hanya menandai sebagai tidak valid dan memotong suara, tidak bertanggung jawab untuk dispose.
   ///
-  /// 释放必须由创建它的一方（[_ensureCurrent] / [_preloadNext]）在退出时做，
-  /// 否则同一路会被两处 dispose：open 还没结束时被释放，mpv 实例反而不回收，
-  /// 翻几集之后就会明显变卡。
+  /// Pembebasan harus dilakukan oleh pihak yang membuatnya ([_ensureCurrent] / [_preloadNext]) saat keluar,
+  /// Jika tidak, satu jalur akan di dispose di dua tempat: dilepas sebelum operasi open selesai, instance mpv tidak akan di-recycle,
+  /// Akan menjadi sangat lambat setelah menonton beberapa episode.
   void cancel() {
     cancelled = true;
     try {
@@ -126,29 +126,29 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
   int? _preloadingToken;
   Future<void> _audioCommands = Future<void>.value();
 
-  /// 全屏播放页压在本页之上。`active` 只反映底部 Tab：播放页是盖在同一个
-  /// Tab 上的路由，此时 `didUpdateWidget` 不会触发，信息流不会自己停。
+  /// Halaman pemutaran layar penuh ditekan di atas halaman ini. `active` hanya mencerminkan Tab bawah: halaman pemutaran ditumpuk di atas Tab yang sama
+  /// Rute pada Tab, saat ini `didUpdateWidget` tidak akan terpicu, dan alur informasi tidak akan berhenti sendiri.
   bool _playerOpen = false;
 
-  /// 每一页「看全集」按钮的焦点节点。翻页后把焦点落回当前这一页，
-  /// 遥控器的「确定」才会作用在正在播的这部剧上，而不是列表里第一部。
+  /// Node fokus untuk tombol 'Lihat Semua Episode' di setiap halaman. Setelah beralih halaman, fokus dikembalikan ke halaman ini,
+  /// Tombol 'OK' di remote akan bekerja pada drama yang sedang diputar, bukan drama pertama di daftar.
   final Map<int, FocusNode> _actionNodes = <int, FocusNode>{};
 
-  /// 正在异步打开（open + 等首帧）的那一路媒体。切页时立刻释放它：
-  /// 打开是异步的，不主动作废的话，等它回来时已经不在这一页了，
-  /// 却还会把声音放出来——这就是"Drama sebelumnya sudah pindah tapi masih bersuara"的根因。
+  /// Media yang sedang dibuka secara asinkron (open + tunggu frame pertama). Lepaskan segera saat beralih halaman:
+  /// Membuka bersifat asinkron, jika tidak dibatalkan secara aktif, saat kembali sudah tidak ada di halaman ini,
+  /// tapi suaranya masih keluar — inilah akar masalah 'Drama sebelumnya sudah pindah tapi masih bersuara'.
   _FeedMedia? _pending;
 
-  /// 应用是否在前台。退到后台后所有「起播」都要被挡掉：
-  /// [didChangeAppLifecycleState] 只能暂停当下那一路，开流是异步的——
-  /// 回包时再 `play()` 一样会在后台出声。
+  /// Apakah aplikasi di foreground. Setelah ke background semua 'mulai putar' dicegah:
+  /// [didChangeAppLifecycleState] hanya bisa menjeda yang sedang diputar, membuka stream bersifat async—
+  /// Memanggil `play()` saat kembali tetap akan menghasilkan suara di latar belakang.
   bool _appResumed = true;
 
-  /// 离开前台的那一刻，信息流是否「本意就在出声」。
+  /// Saat meninggalkan aplikasi, apakah feed ini 'sengaja diputar dengan suara'.
   ///
-  /// 只恢复被系统暂停的那一路：用户手动暂停、定时关闭、以及本来就没在播
-  /// 的状态，回前台时都不能自己响起来。开流在途（还没就绪）按「本意要播」
-  /// 算——它会在就绪后走 [_playCurrent] 的可见性复查。
+  /// Hanya pulihkan yang di-pause oleh sistem: jeda manual, penutupan timer, dan yang tidak sedang diputar.
+  /// dari status, saat kembali ke depan tidak bisa berbunak sendiri. Streaming dalam perjalanan (belum siap) dianggap 'seharusnya diputar'
+  /// Perhitungan -- itu akan melalui pemeriksaan visibilitas [_playCurrent] setelah siap.
   bool _resumeOnForeground = false;
 
   bool get _feedWantsAudio {
@@ -162,28 +162,28 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
     return !media.ready || media.player.state.playing;
   }
 
-  /// 定时关闭退出播放页后，信息流保持安静，直到用户明确要播放。
+  /// Setelah pemutaran ditutup otomatis, feed tetap diam hingga pengguna secara eksplisit memutar.
   ///
-  /// 退页当下 `_playerOpen` 还是 true，[didPopNext] 不会自己恢复；但播放页
-  /// 返回后 AppShell 只要重建（例如焦点输入模式切换），[build] 里的
-  /// [_scheduleEnsureCurrent] 就会看到 `_current == null` 而重新开流。
-  /// 用户点画面 / 翻页 / 换一批 / 重新进入本 Tab 时解除。
+  /// Saat keluar halaman, `_playerOpen` masih true, [didPopNext] tidak akan memulihkan sendiri; tetapi halaman pemutaran
+  /// Setelah kembali, AppShell hanya perlu dibangun ulang (misal: beralih mode fokus input), kode di dalam [build] harus
+  /// [_scheduleEnsureCurrent] akan melihat `_current == null` dan membuka ulang stream.
+  /// Dibatalkan saat pengguna menyentuh layar / mengganti halaman / ganti batch / masuk kembali ke Tab ini.
   bool _sleepTimerStopped = false;
 
-  /// 信息流此刻是否允许出声：Tab 在前台、应用在前台，且没有全屏播放页盖着。
+  /// Apakah informasi suara diizinkan ditampilkan saat ini: Tab ada di latar depan, aplikasi di latar depan, dan tidak ada halaman pemutaran layar penuh menutupinya.
   bool get _canPlay =>
       _appResumed && widget.active && !_playerOpen && !_covered;
 
-  /// 是否有别的路由（播放页/详情页…）盖在信息流上面。
+  /// apakah ada rute lain (halaman pemutaran / halaman detail...) yang menutupi aliran informasi di atasnya.
   ///
-  /// 必须记下来：只看 `widget.active`（底部 Tab 是否选中）是不够的——播放页
-  /// 是压在同一个 Tab 上的路由，`active` 仍为 true，于是 `_scheduleEnsureCurrent`
-  /// 会在我们释放播放器后立刻再建一路，结果是**两个 mpv 实例同时活着**：
-  /// 线程表里 mpv/worker、mpv/demux、av:hevc:df*、AudioTrack 全部成对出现，
-  /// CPU 直接翻倍。
+  /// Harus dicatat: hanya melihat `widget.active` (apakah Tab bawah dipilih) tidak cukup—halaman pemutaran
+  /// ini adalah rute yang ditumpuk di Tab yang sama, `active` masih true, sehingga `_scheduleEnsureCurrent`
+  /// akan langsung membuat jalur lagi setelah kita melepas pemutar, akibatnya **dua instance mpv hidup bersamaan**:
+  /// Di tabel thread, mpv/worker, mpv/demux, av:hevc:df*, dan AudioTrack muncul berpasangan,
+  /// CPU langsung digandakan.
   bool _covered = false;
 
-  // 切页时先收回旧播放器的声音，再让当前页出声。
+  // Saat berpindah halaman, hentukan suara pemutar lama dulu, baru aktifkan suara halaman saat ini.
   Future<void> _queueAudio(Future<void> Function() command) {
     return _audioCommands = _audioCommands.then((_) => command()).catchError(
       (Object error, StackTrace stack) {
@@ -219,18 +219,18 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
     });
   }
 
-  /// 首屏只有一页时静默补一页；置位后不再自动追加，交给滑到底触发。
+  /// Jika halaman pertama hanya satu halaman, tambahkan satu halaman diam-diam; setelah ditempatkan, tidak akan ditambahkan secara otomatis lagi, biarkan scroll ke bawah memicunya.
   bool _prefetchedExtraPage = false;
 
-  /// 解析失败的剧不再每帧重试，避免降级数据刷爆接口；用户点画面可手动重试。
+  /// Drama yang gagal diurai tidak akan diulang setiap frame untuk menghindari data downgrade membanjiri API; pengguna dapat mencoba ulang secara manual dengan mengetuk layar.
   final Set<String> _failed = <String>{};
 
-  /// 桌面端滚轮累计量与切页中标记：滚一格就整页切换，
-  /// 动画期间丢弃后续输入，避免一次滚轮连切好几部。
+  /// Jumlah akumulasi scroll wheel dan penanda halaman di desktop: satu scroll mengganti halaman penuh,
+  /// Selama animasi, abaikan input berikutnya untuk menghindari scroll cepat memotong beberapa drama sekaligus.
   double _wheelAccum = 0;
   bool _stepping = false;
 
-  /// 用 [defaultTargetPlatform] 而不是 [Platform.isWindows]：widget 测试里也能覆盖。
+  /// Gunakan [defaultTargetPlatform] bukan [Platform.isWindows]: juga dapat ditutupi dalam widget test.
   bool get _isDesktop =>
       defaultTargetPlatform == TargetPlatform.windows ||
       defaultTargetPlatform == TargetPlatform.macOS ||
@@ -240,8 +240,8 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // 桌面端方向键整页切换。HardwareKeyboard 处理器先于焦点链，
-    // PageView 自身不会再把 ↓ 当成一小段滚动。
+    // Desktop: tombol arah untuk beralih halaman penuh. HardwareKeyboard handler sebelum focus chain.
+    // PageView tidak akan lagi menganggap ↓ sebagai sepotong kecil scroll.
     HardwareKeyboard.instance.addHandler(_handleKeyEvent);
   }
 
@@ -265,7 +265,7 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
     super.dispose();
   }
 
-  /// 滚轮一格（约 100 像素）即切一部；触控板小增量会先累计再触发。
+  /// Satu putaran roda (sekitar 100 piksel) = satu item; inkremental kecil di touchpad akan terakumulasi baru diaktifkan.
   void _handlePointerSignal(PointerSignalEvent event) {
     if (!_isDesktop || event is! PointerScrollEvent) {
       return;
@@ -279,19 +279,19 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
     _stepPage(direction);
   }
 
-  /// 方向键整页切换。这里不按平台判断：有没有按键是**设备能力**问题——没有键盘、
-  /// 没有遥控器的设备根本不会产生 [KeyEvent]；反过来 Android TV 遥控器、外接键盘
-  /// 都是真实存在的输入源，用平台白名单去猜只会漏掉它们。
+  /// Tombol arah untuk pergantian halaman penuh. Di sini tidak dibedakan berdasarkan platform: adanya tombol adalah **kemampuan perangkat**—tanpa keyboard,
+  /// Perangkat tanpa remote tidak akan menghasilkan [KeyEvent] sebaliknya remote Android TV, keyboard eksternal
+  /// Semua sumber input yang ada, menggunakan whitelist platform hanya akan melewatkan mereka.
   bool _handleKeyEvent(KeyEvent event) {
     if (!widget.active || event is! KeyDownEvent) {
       return false;
     }
-    // 播放页、弹窗盖在上面时不抢按键。
+    // Saat halaman pemutar dan dialog terbuka, jangan rebut tombol.
     if (ModalRoute.of(context)?.isCurrent == false) {
       return false;
     }
-    // 输入框聚焦时方向键归还输入框：HardwareKeyboard 的处理器跑在焦点链之前，
-    // 不挡的话输入框里就没法左右移动光标。
+    // Saat kotak input fokus, tombol arah dikembalikan ke kotak input: processor HardwareKeyboard berjalan sebelum rantai fokus,
+    // Tanpa halangan, kursor tidak bisa digerakkan kiri-kanan di dalam kotak input.
     if (FocusManager.instance.primaryFocus?.context?.widget is EditableText) {
       return false;
     }
@@ -338,35 +338,35 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
     }
   }
 
-  /// 被别的页面（详情 / 搜索 / 设置…）盖住时停播：Flutter 不会因为路由被
-  /// 覆盖就停下来，不主动暂停的话声音和流量都会在后台继续跑。
-  /// 被别的页面（详情 / 搜索 / 设置…）盖住时停播并**释放**播放器。
+  /// Berhenti memutari saat ditutupi oleh halaman lain (detail / pencarian / pengaturan...): Flutter tidak akan berhenti hanya karena rute
+  /// Jika ditimpa, pemutaran berhenti; jika tidak dijeda secara aktif, suara dan data akan terus berjalan di latar belakang.
+  /// Berhenti memutari dan **lepaskan** pemutar saat ditutupi oleh halaman lain (detail / pencarian / pengaturan...).
   ///
-  /// 只 pause 不释放的话，信息流的这一路会一直占着一个 mpv 实例 + 视频
-  /// 纹理；再叠加播放页自己的主/预加载两路，就是三个 AudioTrack、三百兆
-  /// GL 内存，几集之后必卡。
+  /// Jika hanya di-pause tanpa dilepaskan, aliran ini akan terus menempati satu instance mpv + video.
+  /// Jalur tekstur; ditambahkan dengan dua jalur utama/pramuat dari halaman pemutaran, menjadi tiga AudioTrack, tiga ratus megabyte
+  /// GL memory, pasti lag setelah beberapa episode.
   @override
   void didPushNext() {
     _covered = true;
     _releaseFeedPlayers();
   }
 
-  /// 退到后台 / 回到桌面时立即停播。
+  /// Saat diminimalkan / kembali ke desktop, hentikan pemutaran segera.
   ///
-  /// 之前只处理了"Tertutup halaman lain"，用户按遥控器退回桌面时 App 只是进入
-  /// paused，播放器不受影响，声音会一直响到进程被杀。
+  /// Sebelumnya hanya menangani "Tertutup halaman lain", saat pengguna menekan remote untuk kembali ke desktop, App hanya masuk ke
+  /// paused, player is unaffected, sound will keep playing until process is killed.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // macOS 桌面允许切到后台或失去焦点后继续播放/听剧，不因窗口失焦或隐藏
-    // 主动暂停。
+    // Desktop macOS memungkinkan pemutaran/pendengaran drama berlanjut saat dipindahkan ke background atau kehilangan fokus, tidak karena kehilangan fokus atau penyembunyian jendela
+    // Pause secara aktif.
     if (defaultTargetPlatform == TargetPlatform.macOS) {
       return;
     }
-    // 只有真正回到前台才允许出声：inactive（来电 / 系统弹窗 / 通知栏）与
-    // paused / hidden 都算离开前台，开流回包时不能再自己 play。
+    // Hanya benar-benar kembali ke foreground baru diperbolehkan mengeluarkan suara: inactive (panggilan masuk / popup sistem / notifikasi) dan
+    // paused / hidden dianggap meninggalkan layar depan, saat stream kembali tidak boleh play sendiri. 
     if (state != AppLifecycleState.resumed) {
-      // inactive → paused 会连着来两次：只在第一次离开前台时记录本意，
-      // 第二次已经是暂停后的状态，再记就变成「用户本来就没在播」。
+      // inactive → paused terjadi berurutan: hanya catat saat pertama kali keluar dari foreground, 
+      // Kedua kalau sudah dalam keadaan dijeda, jika dicatat lagi akan menjadi 'pengguna sebenarnya tidak sedang memutar'.
       if (_appResumed) {
         _resumeOnForeground = _feedWantsAudio;
       }
@@ -383,13 +383,13 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
     }
   }
 
-  /// 回到前台后恢复预览（只在离开前本就在出声时调用）。
+  /// Pulihkan pratinjau saat kembali ke aplikasi (hanya dipanggil jika sedang berbunyi sebelum meninggalkan aplikasi).
   ///
-  /// 已就绪的那一路只是被暂停了（[didChangeAppLifecycleState] 不动 `_current`），
-  /// 但 [_scheduleEnsureCurrent] 看到「还是同一部」会直接返回，不会重新起播，
-  /// 于是画面停在暂停状态。解析 / 开流中的那一路则交给开流完成后的
-  /// [_playCurrent]（它用 [_ownsAudio] 复查可见性），这里只能走统一调度，
-  /// 直接调 [_ensureCurrent] 会绕过 `_loading` 判重、开出第二路。
+  /// Jalur yang sudah siap hanya dijeda ([didChangeAppLifecycleState] tidak mengubah `_current`) , 
+  /// tetapi [_scheduleEnsureCurrent] akan langsung kembali jika masih drama yang sama, tanpa memulai pemutaran ulang,
+  /// Jadi layar berhenti dalam keadaan jeda. Pemrosesan / streaming yang sedang berlangsung dibiarkan hingga streaming selesai.
+  /// [_playCurrent] (memeriksa visibilitas dengan [_ownsAudio]) , di sini hanya bisa mengikuti penjadwalan tunggal,
+  /// langsung memanggil [_ensureCurrent] akan melewati pemeriksaan `_loading` duplikat dan membuka jalur kedua.
   void _resumeAfterForeground() {
     if (!_canPlay || _sleepTimerStopped) {
       return;
@@ -414,9 +414,9 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
     }
   }
 
-  /// 释放信息流持有的全部播放器（当前 / 预加载 / 在途）。
+  /// Lepaskan semua pemutar yang dipegang oleh info stream (saat ini / pra-muat / dalam perjalanan).
   ///
-  /// 页面不可见时它们只是噪音：占着 mpv 实例和视频输出纹理，CPU 也降不下来。
+  /// Saat halaman tidak terlihat, mereka hanya berisik: mengambil instance mpv dan tekstur output video, CPU tidak bisa turun.
   void _releaseFeedPlayers() {
     final _FeedMedia? current = _current;
     final _FeedMedia? preload = _next;
@@ -425,8 +425,8 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
     _next = null;
     _pending = null;
     _loadToken++;
-    // 在途那一轮的 _ensureCurrent 会在 token 校验处直接 return，不会把
-    // _loading 复位；不复位的话返回本页后 _togglePlay 永远被它挡住。
+    // Putaran dalam transit dari _ensureCurrent akan langsung return di token validation, tidak akan
+    // _loading direset; jika tidak direset, setelah kembali ke halaman ini _togglePlay akan terus terblokir olehnya.
     _loading = false;
     pending?.cancel();
     unawaited(current?.dispose());
@@ -441,7 +441,7 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
   void didUpdateWidget(covariant WatchFeedScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.active && !oldWidget.active) {
-      // 重新进入本 Tab 是明确的用户意图，定时关闭留下的静默到此为止。
+      // Kembali ke Tab ini adalah niat yang jelas dari pengguna, penutupan otomatis yang tersisa berhenti diam-diam di sini.
       _sleepTimerStopped = false;
       final Drama? drama = _currentDrama();
       if (drama != null) {
@@ -449,8 +449,8 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
         unawaited(_ensureCurrent(drama));
       }
     } else if (!widget.active && oldWidget.active) {
-      // 切走标签页：已就绪的那一路只暂停（回来立刻续播），其余释放；
-      // 在途解析一并作废，免得它在后台起播。
+      // Saat pindah tab: Yang sudah siap hanya dijeda (saat kembali langsung lanjutkan pemutaran), yang lain dilepaskan;
+      // Parsing yang sedang berjuga dibatalkan agar tidak memulai pemutaran di background.
       _loadToken++;
       _loading = false;
       final _FeedMedia? pending = _pending;
@@ -477,9 +477,9 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
     return _feed[_index.clamp(0, _feed.length - 1)];
   }
 
-  /// 把上次看过的那部之后的剧排到最前，进来就是「接着往下刷」；
-  /// 记忆点不在本页（内容换过了）时按当天日期轮转，至少不会每次都从头开始。
-  /// 只改顺序不改内容，分页游标仍指向真正的下一页。
+  /// Urutkan drama yang ditonton sebelumnya ke paling depan, jadi masuk langsung ke 'lanjutkan menonton';
+  /// Jika titik ingatan tidak ada di halaman ini (konten sudah berubah), putar berdasarkan tanggal hari ini, setidaknya tidak akan dimulai dari awal setiap kali.
+  /// Hanya ubah urutan tanpa mengubah konten, kursor pagination masih menunjuk ke halaman berikutnya yang sebenarnya.
   List<Drama> _rotateFeed(List<Drama> items) {
     final int at = items.indexWhere((Drama d) => d.id == feedLastSeriesId);
     final DateTime now = DateTime.now();
@@ -561,22 +561,22 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
       }
       return;
     }
-    // 先把 controller 挂到页面，让 Video 进树并建立 Surface；
-    // 首帧完成前页面仍盖着封面。
+    // Pasang controller ke halaman terlebih dahulu, biar Video masuk ke tree dan buat Surface;
+    // Sebelum frame pertama selesai, halaman masih ditutupi oleh sampul.
     _current = media;
     _failed.remove(drama.id);
     if (mounted) {
       setState(() {});
     }
-    // 在途解析登记到 _pending：_openMedia 内部要等一帧 + 250ms，这期间
-    // 用户完全可能已经切到别的剧 / 切走 Tab，作废与释放由这里统一负责。
+    // Pendaftaran parsing dalam transit ke _pending: _openMedia harus menunggu satu frame + 250ms, selama ini
+    // Pengguna mungkin sudah beralih ke drama lain / tab, pembatalan dan pelepasan ditangani secara terintegrasi di sini.
     _pending = media;
     final bool ok = await _openMedia(media);
     _pending = null;
     if (!mounted || token != _loadToken || !widget.active) {
-      // 只清理**自己这一轮**：新一轮可能已经把 _current 换成它自己的 media，
-      // 无脑置空会把那次播放的 controller 摘掉，界面上就会重新触发加载，
-      // 于是同一部剧被打开两路播放器、声音叠在一起。
+      // Hanya bersihkan **putaran ini**: putaran baru mungkin sudah mengganti _current dengan medianya sendiri,
+      // Mengosongkan tanpa pikiran akan melepas controller dari putaran tersebut, memicu ulang loading di antarmuka.
+      // Akibatnya satu drama dibuka dua pemutar, suaranya tumpang tindih.
       if (identical(_current, media)) {
         _current = null;
       }
@@ -585,7 +585,7 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
     }
     _loading = false;
     if (!ok) {
-      // 同上：被取消的一轮不要动新一轮的状态。
+      // Seperti di atas: Jangan ubah status putaran baru jika putaran sebelumnya dibatalkan.
       if (identical(_current, media)) {
         _current = null;
         _failed.add(drama.id);
@@ -597,15 +597,15 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
       return;
     }
     media.ready = true;
-    // 起播交给 _playCurrent：内部用 _ownsAudio 复查「还是这一页、还能出声」，
-    // 过期的那一轮不会自己响起来。
+    // Pemutaran dimulai ke _playCurrent: internalnya menggunakan _ownsAudio untuk memeriksa 'masih di halaman ini, masih bisa berbunyi',
+    // Putaran yang kedaluwarsa tidak akan memicu sendiri.
     unawaited(_playCurrent(media));
     if (mounted) {
       setState(() {});
     }
     unawaited(_preloadNext());
-    // 首屏往往只有一页（推荐频道第一页约八部），滑两下就到底会被当成没内容，
-    // 这里在首条就绪后静默补一页；只补一次，之后交给滑到底触发。
+    // Layar pertama biasanya hanya satu halaman (sekitar delapan drama di halaman pertama saluran rekomendasi), geser dua kali ke bawah akan dianggap tidak ada konten,
+    // Di sini diam-diam tambahkan satu halaman setelah yang pertama siap; hanya sekali, setelahnya biarkan di-trigger oleh scroll ke bawah.
     if (!_prefetchedExtraPage && _hasMore) {
       _prefetchedExtraPage = true;
       unawaited(_loadMore());
@@ -679,7 +679,7 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
     }
   }
 
-  /// 自动翻页：游标来自上一页，追加去重后的新推荐。
+  /// Halaman otomatis: kursor berasal dari halaman sebelumnya, tambahkan rekomendasi baru yang telah dideduplikasi.
   Future<void> _loadMore() async {
     if (_loadingMore || !_hasMore || _cursor.isEmpty) {
       return;
@@ -706,7 +706,7 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
         _hasMore = next.hasMore;
       });
     } catch (_) {
-      // 下一页失败不影响已加载内容，继续滑动可再次触发。
+      // Gagal halaman berikutnya tidak mempengaruhi konten yang sudah dimuat, geser lagi untuk memicu kembali.
     } finally {
       _loadingMore = false;
     }
@@ -722,8 +722,8 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
     try {
       final repo = ref.read(playbackRepositoryProvider);
       final List<EpisodeInfo> episodes = await repo.episodes(drama.id);
-      // 取流是网络请求，几秒钟很常见；回来时用户可能早就切到别的剧了。
-      // 不在这里中止的话，后面还会建播放器、开流、起播，声音就串了。
+      // Mengambil aliran adalah permintaan jaringan, beberapa detik adalah hal biasa; saat kembali, pengguna mungkin sudah beralih ke drama lain.
+      // Jika tidak dihentikan di sini, nanti masih akan membuat pemutar, buka stream, mulai putar, suaranya akan tumpang tindih.
       if (token != null && token != _loadToken) {
         return null;
       }
@@ -735,7 +735,7 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
         (EpisodeInfo item) => item.playable,
         orElse: () => episodes.first,
       );
-      // 随心看是前台播放：走带恢复的解析，坏流还有机会换到可解码的编码。
+      // Tonton santai berjalan di latar depan: pemulihan playback tetap berjalan, stream buruk masih punya kesempatan pindah ke codec yang bisa didekode.
       final PlaybackBundle bundle = await repo.resolveForPlayback(first.id);
       if (token != null && token != _loadToken) {
         return null;
@@ -773,7 +773,7 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
     }
   }
 
-  /// 看剧流开流失败的固定类别；原始错误文本不进入日志。
+  /// kategori tetap untuk kegagalan pembukaan stream nonton drama; teks error asli tidak masuk ke log.
   void _logFeedFailure(PlayerOpenFailure failure) {
     widget.environment.diagnosticSink?.record(
       'feed_open_failure',
@@ -786,7 +786,7 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
 
   Future<bool> _openMedia(_FeedMedia media) async {
     try {
-      // 页面已先挂上 Video/Surface，再 open；macOS 窗口在后台无 VSync 时不死等。
+      // Halaman sudah ada Video/Surface sebelum open; macOS tidak menunggu di background tanpa VSync.
       if (defaultTargetPlatform == TargetPlatform.macOS) {
         await WidgetsBinding.instance.endOfFrame.timeout(
           const Duration(milliseconds: 100),
@@ -796,7 +796,7 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
         await WidgetsBinding.instance.endOfFrame;
       }
       await Future<void>.delayed(const Duration(milliseconds: 250));
-      // 这 250ms 里用户很可能已经翻页了，作废就别再开流。
+      // Dalam 250ms ini, pengguna mungkin sudah beralih halaman, jadi jika sudah tidak berlaku jangan buka stream lagi.
       if (media.cancelled || !_isAttached(media)) return false;
       if (media.bundle.hasKey) {
         await (media.player.platform as dynamic).setProperty(
@@ -811,7 +811,7 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
       await media.player.setVolume(0);
       if (!_isAttached(media)) return false;
       await media.player.open(Media(media.stream.url), play: false);
-      // open 期间被切走：立刻停掉，别让它在后台继续拉流。
+      // saat dibuka lalu diganti: hentikan sekarang, jangan biarkan terus streaming di background.
       if (media.cancelled) {
         try {
           await media.player.stop();
@@ -831,7 +831,7 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
         });
         return false;
       }
-      // 等首帧最多 6 秒，这期间被切走同样不能起播。
+      // Tunggu frame pertama maks 6 detik, saat dipindahkan juga tidak bisa mulai putar.
       if (media.cancelled) {
         return false;
       }
@@ -849,16 +849,16 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
   }
 
   void _onPageChanged(int index) {
-    // 用户翻到下一部：定时关闭留下的静默到此为止。
+    // Pengguna beralih ke drama berikutnya: timer tutup yang tersisa dihentikan di sini.
     _sleepTimerStopped = false;
     setState(() => _index = index);
-    // 先作废正在异步打开的那一路：它回来时已经不属于当前页了。
-    // 只标记 + 掐声音，释放交给它自己的 owner，避免重复 dispose。
+    // Batalkan dulu yang sedang dibuka secara async: saat kembali, sudah tidak lagi di halaman saat ini.
+    // Hanya tandai + matikan suara, pelepasan diberikan kepada owner-nya sendiri, hindari dispose berulang.
     final _FeedMedia? pending = _pending;
     _pending = null;
     pending?.cancel();
-    // 再同步停掉上一部：只靠后面的 dispose 有时来不及，声音会拖到下一部
-    // 起来之后还在响（第一部尤其明显）。
+    // Sinkronkan hentikan sebelumnya: hanya mengandalkan dispose terkadang terlambat, suara akan tersambung ke berikutnya
+    // Setelah dimulainya masih terdengar (terutama di bagian pertama).
     final _FeedMedia? outgoing = _current;
     if (outgoing != null &&
         index >= 0 &&
@@ -866,17 +866,17 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
         outgoing.dramaId != _feed[index].id) {
       unawaited(outgoing.player.pause());
     }
-    // 翻页后把焦点交给当前这一页的「看全集」，遥控器的「确定」才会落在
-    // 正在播的这部剧上（否则一直指向最初的页面）。
+    // Setelah beralih halaman, fokus diberikan ke 'tonton semua' di halaman ini, tombol 'OK' remote TV akan jatuh ke
+    // pada drama yang sedang diputar (jika tidak, akan selalu menunjuk ke halaman awal).
     _actionNodes[index]?.requestFocus();
     if (index >= 0 && index < _feed.length) {
-      // 记住停在哪一部，下次进这条流从它的下一部接着往下刷。
+      // Ingat di mana berhenti di drama tertentu, saat masuk ke stream ini lanjutkan dari drama berikutnya.
       unawaited(saveFeedLastSeriesId(_feed[index].id));
     }
     if (!widget.active) {
       return;
     }
-    // 接近列表尾部时自动取下一页推荐，形成无限刷。
+    // Mendekati akhir daftar, ambil halaman rekomendasi berikutnya secara otomatis untuk membuat infinite scroll.
     if (index >= _feed.length - 2) {
       unawaited(_loadMore());
     }
@@ -886,12 +886,12 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
         promoted.dramaId == drama.id &&
         promoted.ready) {
       final _FeedMedia? old = _current;
-      // 同一路已经在播就别再起一次，否则两路声音叠在一起。
+      // Jika video yang sama sudah diputar, jangan mulai ulang agar tidak ada suara ganda.
       if (identical(old, promoted)) {
         return;
       }
-      // 旧的一路先掐声音，再异步回收；不先 pause 的话 dispose 还没跑完，
-      // 新的已经开播了，两秒内就是双声道叠加。
+      // Jalur lama matikan suara dulu, lalu daur ulang secara asinkron; jika tidak di-pause dulu, dispose belum selesai,
+      // Drama baru telah tayang, dalam dua detik menjadi stereo overlay.
       if (old != null) {
         unawaited(old.player.pause());
       }
@@ -908,19 +908,19 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
       unawaited(_preloadNext());
       return;
     }
-    // 预加载失败过的剧，用户切到这一页时再试一次。
+    // Muat ulang drama yang sebelumnya gagal dimuat, coba lagi saat pengguna membuka halaman ini.
     _failed.remove(drama.id);
     unawaited(_ensureCurrent(drama));
   }
 
   void _togglePlay(Drama drama) {
     if (!_canPlay || _currentDrama()?.id != drama.id) return;
-    // 用户主动点画面：定时关闭留下的静默到此为止。
+    // Pengguna mengetuk layar: timer tutup yang tersisa dihentikan di sini.
     _sleepTimerStopped = false;
     final _FeedMedia? media = _current;
     if (media?.ready != true) {
       if (!_loading && _autoplayAllowed) {
-        // 手动点画面时允许对失败的剧再试一次。
+        // Izinkan mencoba lagi drama yang gagal saat diklik manual.
         _failed.remove(drama.id);
         unawaited(_ensureCurrent(drama));
       }
@@ -942,16 +942,16 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
     if (!_canPlay || _currentDrama()?.id != drama.id) {
       return;
     }
-    // 真实 feed 的 Drama.episodes 常为 0；用已解析到的分集数补齐，
-    // 否则 openPlayer 会把它当成未开播直接拦截。
+    // Drama.episodes dari feed asli sering 0; gunakan jumlah episode yang sudah di-parse untuk melengkapi,
+    // Kalau tidak, openPlayer akan memblokirnya secara langsung karena belum dimulai.
     final int count = _current?.episodeCount ?? drama.episodes;
     final Drama target = count > 0 && count != drama.episodes
         ? _withEpisodeCount(drama, count)
         : drama;
-    // 播放页盖住本页期间信息流一律不出声：预览可能还在解析 / 开流，
-    // 只在点按当下 pause 一次挡不住随后完成的自动播放。
+    // Saat halaman pemutar menutupi halaman ini, alur informasi tidak mengeluarkan suara: pratinjau mungkin masih mem-parsing / membuka stream,
+    // Hanya saat di pause pada saat klik tidak dapat mencegah pemutaran otomatis yang segera terjadi.
     _playerOpen = true;
-    // 用户主动进播放页：定时关闭留下的静默到此为止。
+    // Pengguna masuk ke halaman pemutaran: timer tutup yang tersisa dihentikan di sini.
     _sleepTimerStopped = false;
     await _pause(_current);
     if (!mounted || !widget.active) {
@@ -966,17 +966,17 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
     );
     _playerOpen = false;
     if (closedBySleepTimer) {
-      // 定时关闭退出的不恢复信息流：否则「已停止播放」的提示下面还在出声。
-      // 返回后 AppShell 的任何重建（焦点模式切换等）也不能把它重新拉起来，
-      // 直到用户主动播放。
+      // Keluar secara terjadwal dengan informasi tidak dipulihkan: jika tidak, pesan 'Pemutaran dihentikan' masih terdengar.
+      // Setelah kembali, pembangunan ulang AppShell apa pun (seperti pergantian mode fokus) tidak bisa mengangkatnya kembali,
+      // Sampai pengguna memutar secara aktif.
       _sleepTimerStopped = true;
       return;
     }
     if (!mounted || !widget.active) {
       return;
     }
-    // 复用正常的恢复路径：已就绪就直接出声并补预加载；预览是在播放页
-    // 打开期间才开完流的（或被回收了），也由它重新拉起。
+    // Gunakan path pemulihan normal: jika sudah siap langsung mainkan dan tambahkan preload; preview di halaman pemutaran
+    // Jika dibuka dalam proses (atau di-recycle), akan diambil kembali oleh ini.
     final Drama? current = _currentDrama();
     if (current == null) {
       return;
@@ -1013,7 +1013,7 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
   }
 
   void _shuffle() {
-    // 用户主动换一批：定时关闭留下的静默到此为止。
+    // Pengguna secara aktif mengganti batch: timer tutup yang tersisa dihentikan di sini.
     _sleepTimerStopped = false;
     _loadToken++;
     _loading = false;
@@ -1077,7 +1077,7 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
       _cursor = first.items.isEmpty ? '' : first.cursor;
       _hasMore = first.items.isEmpty ? false : first.hasMore;
     }
-    // 降级 mock 数据的 id 对真实 SDK 无效，只展示封面，不自动解析。
+    // ID data mock downgrade tidak valid untuk SDK asli, hanya menampilkan cover, tidak di-parse otomatis.
     _autoplayAllowed = first != null && !first.isFallback;
     final int total = _feed.length;
     if (total == 0) {
@@ -1103,8 +1103,8 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
         child: Stack(
           fit: StackFit.expand,
           children: <Widget>[
-            // 桌面端由 [_handlePointerSignal] 接管滚轮：整页切换，
-            // 所以这里关掉连续滚动，避免滚轮既滚一段又切一页。
+            // Di desktop, [_handlePointerSignal] mengambil alih roda mouse: beralih halaman penuh,
+            // Jadi nonaktifkan gulir kontinu untuk menghindari scroll roda menggulir sekaligus mengganti halaman.
             Listener(
               onPointerSignal: _handlePointerSignal,
               child: PageView.builder(
@@ -1116,8 +1116,8 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen>
                 onPageChanged: _onPageChanged,
                 itemBuilder: (BuildContext context, int page) {
                   final Drama drama = _feed[page];
-                  // 只有当前剧在这一页挂 Video；下一部在屏幕外预热，
-                  // 避免 PageView 未构建相邻页时首帧等待超时。
+                  // Hanya drama saat ini yang memiliki Video di halaman ini; drama berikutnya dipanaskan di luar layar,
+                  // Hindari waktu tunggu frame pertama saat PageView belum membangun halaman tetangga.
                   final _FeedMedia? media = _current?.dramaId == drama.id
                       ? _current
                       : (_next?.dramaId == drama.id ? _next : null);

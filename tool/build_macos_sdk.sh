@@ -1,25 +1,25 @@
 #!/usr/bin/env bash
 #
-# 把 openhongguo Go SDK 编成 macOS 的 universal 静态库
-# macos/Frameworks/libopenhongguo.a，供 Runner 直接链接。
+# Kompilasi openhongguo Go SDK menjadi library statis universal untuk macOS
+# macos/Frameworks/libopenhongguo.a, untuk di-link langsung oleh Runner.
 #
-# 为什么要静态库而不是 dylib：
-#   - 静态库链进 Runner 可执行文件，签名只需覆盖 .app 本身。dylib 是独立
-#     二进制，未签名分发时还要处理 embed 路径与 hardened runtime，最容易
-#     在「拿不到开发者证书、只能让用户清隔离标记」的分发方式下出问题。
-#   - SDK 的 iOS 端本来就是 gomobile 出的静态 framework
-#     （openhongguo.podspec 的 s.static_framework = true），darwin 上
-#     c-archive 的路径是经过验证的。
+# Mengapa menggunakan library statis daripada dylib:
+#   - Static library ditautkan ke executable Runner, penandatanganan hanya perlu menutup .app itu sendiri. dylib terpisah
+#     biner, dan distribusi tanpa tanda tangan juga harus mengurus path embed dan hardened runtime, paling rawan
+#     bermasalah dalam skema distribusi "tidak punya sertifikat developer, hanya bisa minta user hapus penanda karantina".
+#   - Sisi iOS SDK memang sudah berupa static framework buatan gomobile
+#     (s.static_framework = true pada openhongguo.podspec), di darwin
+#     jalur c-archive sudah diverifikasi.
 #
-# 导出的是 bindings/windowspoc/main.go 里那 5 个 OHG* 符号——纯 Go +
-# 标准库 cgo，与平台无关，darwin 直接复用，不改 SDK 源码。
+# Diekspor adalah 5 simbol OHG* di bindings/windowspoc/main.go—murni Go +
+# Library standar cgo, tidak bergantung pada platform, darwin langsung digunakan ulang, tidak mengubah kode sumber SDK.
 #
-# 用法：
-#   tool/build_macos_sdk.sh              # 用 SDK 仓库的当前检出
+# Penggunaan:
+#   tool/build_macos_sdk.sh              # memakai checkout terkini dari repo SDK
 #   OHG_SDK_DIR=/path/to/sdk tool/build_macos_sdk.sh
-#   OHG_REF=9572638 tool/build_macos_sdk.sh   # 检出指定 commit（CI 用）
+#   OHG_REF=9572638 tool/build_macos_sdk.sh   # checkout commit tertentu (untuk CI)
 #
-# 需要：Go 1.22+、Xcode 命令行工具（clang、lipo）。
+# Dibutuhkan: Go 1.22+, Xcode command line tools (clang, lipo).
 
 set -euo pipefail
 
@@ -27,28 +27,28 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT_DIR="$REPO_ROOT/macos/Frameworks"
 OUT_LIB="$OUT_DIR/libopenhongguo.a"
 
-# 与 pubspec.yaml 里 openhongguo 的 git 依赖 ref 保持一致。
-# 默认值不再写死：从 pubspec.yaml 自动读取 openhongguo 的 ref——写死的
-# 默认值会随 pubspec 升级而漂移（v1.9.x 时代默认值落后过 6 个提交，
-# 本地与 CI 的 macOS 包都曾静默用上旧核心）。环境变量仍可覆盖（CI /
-# 检出指定 commit 时用）。
+# Tetap konsisten dengan ref dari git dependency openhongguo di pubspec.yaml.
+# Default value nggak hardcode lagi: Baca ref openhongguo dari pubspec.yaml otomatis — hardcode
+# Default value bisa berubah ikut upgrade pubspec (di era v1.9.x default value ketinggalan 6 commit,
+# Baik paket lokal maupun CI di macOS pernah secara diam-diam menggunakan inti lama). Variabel lingkungan masih dapat menimpanya (CI /
+# Digunakan saat checkout commit tertentu).
 if [ -z "${OHG_REF:-}" ]; then
   OHG_REF="$(sed -n '/^  openhongguo:/,/^[^ ]/p' "$REPO_ROOT/pubspec.yaml" \
     | sed -n 's/^.*ref: *"\([^"]*\)".*$/\1/p' | head -n 1)"
 fi
 if [ -z "${OHG_REF:-}" ]; then
-  echo "错误：无法从 pubspec.yaml 读取 openhongguo 的 ref，请显式传 OHG_REF=<commit>" >&2
+  echo "Kesalahan: Tidak dapat membaca ref openhongguo dari pubspec.yaml, silakan berikan OHG_REF=<commit> secara eksplisit" >&2
   exit 1
 fi
 OHG_SDK_DIR="${OHG_SDK_DIR:-}"
 
 GO="${GO:-go}"
 if ! command -v "$GO" >/dev/null 2>&1; then
-  echo "错误：找不到 go。请安装 Go 1.22+ 或设置 GO 环境变量指向可执行文件。" >&2
+  echo "Kesalahan: Tidak dapat menemukan go. Silakan instal Go 1.22+ atau atur variabel lingkungan GO ke file eksekutif." >&2
   exit 1
 fi
 
-# 交叉编译/多架构必须开 cgo（c-archive 依赖外部链接器）。
+# Kompilasi silang/multi-arsitektur harus mengaktifkan cgo (c-archive bergantung pada linker eksternal).
 export CGO_ENABLED=1
 
 WORK="$(mktemp -d)"
@@ -56,19 +56,19 @@ trap 'rm -rf "$WORK"' EXIT
 
 if [ -z "$OHG_SDK_DIR" ]; then
   OHG_SDK_DIR="$WORK/openhongguo"
-  echo "==> 克隆 SDK（ref=${OHG_REF}）"
-  # 不带 --filter 的浅克隆拿不到指定 commit 的历史，这里用完整 clone 后检出，
-  # 仓库不大（不含预编译原生库时约 20MB）。
+  echo "==> Meng-kloning SDK (ref=${OHG_REF})"
+  # Tanpa --filter, clone dangkal tidak dapat mendapatkan riwayat commit tertentu, di sini digunakan clone penuh kemudian checkout.
+  # Repository tidak besar (sekitar 20MB tanpa precompiled native library).
   git clone --quiet https://github.com/Sxuan-Coder/openhongguo.git "$OHG_SDK_DIR"
   git -C "$OHG_SDK_DIR" checkout --quiet "$OHG_REF"
 fi
 
 if [ ! -f "$OHG_SDK_DIR/bindings/windowspoc/main.go" ]; then
-  echo "错误：$OHG_SDK_DIR 不是预期的 openhongguo 检出（缺 bindings/windowspoc/main.go）" >&2
+  echo "Kesalahan: $OHG_SDK_DIR bukan checkout openhongguo yang diharapkan (kurang bindings/windowspoc/main.go)" >&2
   exit 1
 fi
 
-echo "==> SDK 版本：$(git -C "$OHG_SDK_DIR" rev-parse --short HEAD 2>/dev/null || echo '未知')"
+echo "==> Versi SDK: $(git -C "$OHG_SDK_DIR" rev-parse --short HEAD 2>/dev/null || echo 'tidak diketahui')"
 echo "==> Go：$($GO version)"
 
 mkdir -p "$OUT_DIR"
@@ -76,7 +76,7 @@ BUILD="$WORK/build"
 mkdir -p "$BUILD"
 
 for arch in amd64 arm64; do
-  echo "==> 编译 darwin/$arch (c-archive)"
+  echo "==> Mengompilasi darwin/$arch (c-archive)"
   (
     cd "$OHG_SDK_DIR/bindings/windowspoc"
     CGO_ENABLED=1 GOOS=darwin GOARCH="$arch" \
@@ -88,30 +88,30 @@ for arch in amd64 arm64; do
   )
 done
 
-echo "==> lipo 合并为 universal"
+echo "==> lipo digabung menjadi universal"
 lipo -create \
   "$BUILD/libopenhongguo-amd64.a" \
   "$BUILD/libopenhongguo-arm64.a" \
   -output "$OUT_LIB"
 
-# 头文件只用于参考（Swift 侧走隐式声明，不需要 import）。两个架构的
-# 导出表一致，留 amd64 那份即可。
+# File header hanya untuk referensi (sisi Swift menggunakan deklarasi implisit, tidak perlu import). Dua arsitektur
+# Tabel ekspor konsisten, cukup simpan versi amd64.
 cp "$BUILD/libopenhongguo-amd64.h" "$OUT_DIR/libopenhongguo.h"
 
-echo "==> 校验导出符号"
+echo "==> Verifikasi simbol ekspor"
 missing=0
 for sym in _OHGVersion _OHGCreateClient _OHGCall _OHGReleaseClient _OHGFreeString; do
   if ! nm -gU "$OUT_LIB" 2>/dev/null | grep -q " T $sym\$"; then
-    echo "  缺少符号：$sym" >&2
+    echo "  Hilang simbol: $sym" >&2
     missing=1
   fi
 done
 if [ "$missing" -ne 0 ]; then
-  echo "错误：静态库导出不全" >&2
+  echo "Kesalahan: Ekspor pustaka statis tidak lengkap" >&2
   exit 1
 fi
 
 echo
-echo "完成：$OUT_LIB"
+echo "Selesai: $OUT_LIB"
 lipo -info "$OUT_LIB"
 ls -lh "$OUT_LIB"

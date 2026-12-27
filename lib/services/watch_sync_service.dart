@@ -6,7 +6,7 @@ import 'watch_sync_document.dart';
 import 'webdav_client.dart';
 import 'webdav_sync_settings.dart';
 
-/// 一次双向同步的结果（用于 UI 文案）。
+/// Hasil satu sinkronisasi dua arah (untuk teks UI).
 class WatchSyncResult {
   const WatchSyncResult({
     required this.historyCount,
@@ -18,15 +18,15 @@ class WatchSyncResult {
   final int historyCount;
   final int favoriteCount;
 
-  /// 云端文件是否被本次同步重写。
+  /// Apakah file cloud ditimpa oleh sinkronisasi ini.
   final bool uploaded;
 
-  /// 本次从云端合并进本机的条目数（含历史 + 收藏）。
+  /// Jumlah item yang digabung dari cloud ke mesin ini (termasuk history + koleksi).
   final int pulledRecords;
 }
 
-/// 同步时发现云端文件无法解析：中止而不是覆盖，避免把用户的云端数据
-/// 用空文档冲掉。
+/// Saat sinkron menemukan file cloud tidak bisa di-parse: hentikan, bukan timpa, menghindari data cloud pengguna
+/// Dihapus dengan dokumen kosong.
 class WatchSyncFormatException implements Exception {
   const WatchSyncFormatException(this.message);
 
@@ -36,13 +36,13 @@ class WatchSyncFormatException implements Exception {
   String toString() => 'WatchSyncFormatException: $message';
 }
 
-/// 观看数据同步编排：
-/// 1. GET 云端 JSON（不存在视为空文档）；
-/// 2. 与本地文档按记录时间戳合并（删除用墓碑传播）；
-/// 3. 云端内容与合并结果不同才 PUT（省流量、省请求次数）；
-/// 4. 把合并结果写回本地存储。
+/// Orkestrasi sinkronisasi data tontonan:
+/// 1. GET JSON cloud (tidak ada dianggap dokumen kosong);
+/// 2. Digabung dengan dokumen lokal menurut timestamp catatan (penghapusan dipropagasi lewat tombstone);
+/// 3. PUT hanya bila isi cloud berbeda dari hasil gabungan (hemat kuota, hemat jumlah permintaan);
+/// 4. Tulis hasil gabungan kembali ke penyimpanan lokal.
 ///
-/// [SyncStrategy.localOverwrite] 时跳过第 2、4 步：本机数据直接覆盖云端。
+/// Pada [SyncStrategy.localOverwrite] langkah 2 dan 4 dilewati: data lokal langsung menimpa cloud.
 class WatchSyncService {
   WatchSyncService({
     required this.config,
@@ -54,8 +54,8 @@ class WatchSyncService {
   final SyncStrategy strategy;
   final WebDavClient _client;
 
-  /// 另一台设备抢先写入时的重试上限：重新 GET 后再合并一次。
-  /// 两台以上设备连续抢写的概率极低，超过就直接把错误交给上层。
+  /// Batas percobaan ulang saat perangkat lain menulis lebih dulu: lakukan GET lagi lalu gabungkan sekali.
+  /// Probabilitas dua atau lebih perangkat menulis secara bersamaan sangat rendah, jika terjadi langsung serahkan kesalahan ke lapisan atas.
   static const int _maxConflictRetries = 2;
 
   Future<WatchSyncResult> sync(WatchStore store) async {
@@ -74,13 +74,13 @@ class WatchSyncService {
             attempt >= _maxConflictRetries) {
           rethrow;
         }
-        // 412：本次上传依据的云端版本已被别的设备改掉。丢掉这次结果，
-        // 重新 GET 后按最新云端内容再合并，避免覆盖那台设备的记录。
+        // 412: Versi cloud yang digunakan untuk unggahan ini telah diubah oleh perangkat lain. Buang hasil ini,
+        // Setelah GET ulang, gabungkan dengan konten cloud terbaru, hindari menimpa catatan di perangkat tersebut.
       }
     }
   }
 
-  /// GET 云端同步文件；解析失败时中止而不是覆盖。
+  /// GET file sinkronasi cloud; gagal parsing berhenti instead of overwrite.
   Future<WebDavFile> _downloadFile() async {
     try {
       return await _client.downloadFile();
@@ -109,8 +109,8 @@ class WatchSyncService {
     }
 
     final SyncDocument merged = mergeSyncDocuments(local, remote);
-    // 设置（倍速/昵称）整块新者胜：合并结果与本地不同才落盘，
-    // 避免每次同步都重写一份时间戳。
+    // Pengaturan (kecepatan putar/nama) baru menang: hasil merge berbeda dengan lokal baru disimpan,
+    // Hindari menulis ulang timestamp setiap kali disinkronkan.
     final SyncableSettings? mergedSettings = merged.settings;
     if (mergedSettings != null &&
         mergedSettings.updatedAt != local.settings?.updatedAt) {
@@ -124,14 +124,14 @@ class WatchSyncService {
       await _client.upload(merged.toJsonString(), basedOn: remoteFile);
     }
 
-    // 上传要等网络：这期间播放进度、收藏和墓碑都可能又写入本机。
-    // 以此刻的本地状态与同一份云端内容重新合并后再落盘，不把新写入覆盖回旧值。
+    // Upload harus menunggu jaringan: selama itu, progress pemutaran, koleksi, dan tumpahan mungkin ditulis lagi ke mesin ini.
+    // Gabungkan status lokal saat ini dengan konten cloud yang sama, lalu simpan ke disk, tanpa menimpa nilai lama dengan tulisan baru.
     final SyncDocument latest = SyncDocument.fromStore(
       store,
       settings: await readSyncableSettings(),
     );
     final SyncDocument applied = mergeSyncDocuments(latest, remote);
-    // 合并结果与本地一致时跳过写盘，避免无意义的变更通知。
+    // Lewati penulisan disk jika hasil merge konsisten dengan lokal, hindari notifikasi perubahan yang tidak perlu.
     if (applied.contentSignature() != latest.contentSignature()) {
       await store.applySyncedData(
         history: applied.history,
@@ -149,8 +149,8 @@ class WatchSyncService {
     );
   }
 
-  /// 「以本地为准」：不读云端内容做合并，直接把本机数据写成新的云端文件。
-  /// 损坏的云端文件也直接替换（用户已在界面上确认过覆盖）。
+  /// "Local-first": tidak membaca konten cloud untuk penggabungan, langsung menulis data mesin ke file cloud baru.
+  /// File cloud yang rusak juga langsung ditimpa (pengguna sudah konfirmasi timpa di UI).
   Future<WatchSyncResult> _overwriteRemote(
     SyncDocument local,
     WebDavFile remoteFile,
@@ -185,10 +185,10 @@ class WatchSyncService {
     );
   }
 
-  /// 测试连接（不读写同步文件）。
+  /// Uji koneksi (tidak membaca/tulis file sinkron).
   Future<void> testConnection() => _client.testConnection();
 
-  /// 合并后比本地多出来的条目数（仅用于提示「拉取了 N 条」）。
+  /// Jumlah item yang lebih banyak di server setelah penggabungan (hanya untuk menampilkan 'diambil N item').
   static int _countNew(SyncDocument local, SyncDocument merged) {
     final Set<String> localIds = <String>{
       for (final WatchSnapshot entry in local.history) 'h:${entry.seriesId}',

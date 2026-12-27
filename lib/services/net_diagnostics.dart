@@ -8,50 +8,50 @@ import 'webdav_client.dart';
 
 import '../data/remote/openhongguo_service.dart';
 
-/// 网络请求的操作类别：进诊断日志时只能用枚举（不能存原始字符串），
-/// 这里给出排查时需要区分的最小集合。
+/// Kategori operasi permintaan jaringan: saat masuk log diagnostik hanya boleh enum (tidak bisa menyimpan string asli),
+/// Di sini diberikan set minimal yang perlu dibedakan saat troubleshooting.
 enum NetOp {
-  /// 首页频道流。
+  /// Aliran channel beranda.
   discover,
 
-  /// 搜索结果页。
+  /// Halaman hasil pencarian.
   search,
 
-  /// 搜索联想词。
+  /// Kata saran pencarian.
   suggest,
 
-  /// 搜索页热词与猜你想搜。
+  /// Kata kunci populer dan "rekomendasi pencarian" di halaman pencarian.
   searchHome,
 
-  /// 频道落地页（分类精选）。
+  /// Halaman landing channel (pilihan kategori).
   category,
 
-  /// 筛选结果。
+  /// Hasil filter.
   filter,
 
-  /// 筛选面板。
+  /// Panel filter.
   filterPanel,
 
-  /// 剧集详情。
+  /// Detail episode.
   detail,
 
-  /// 上新日历。
+  /// Kalender baru.
   newReleases,
 
-  /// 分集列表。
+  /// Daftar episode.
   episodes,
 
-  /// 播放取址。
+  /// Mendapatkan alamat pemutaran.
   resolve,
 
-  /// 弹幕。
+  /// danmaku (komentar berjalan).
   danmaku,
 
-  /// WebDAV 同步。
+  /// Sinkronisasi WebDAV.
   sync,
 }
 
-/// 网络错误的语义类别：值即落盘的枚举名，改名会改变历史日志的读法。
+/// Kategori semantik error jaringan: nilainya adalah nama enum yang tersimpan ke disk, mengubah nama mengubah cara membaca log historis.
 enum NetErrorKind {
   transport,
   anonymousLimited,
@@ -62,18 +62,18 @@ enum NetErrorKind {
   signerUnavailable,
   contentUnavailable,
 
-  /// 服务端应答正常但列表为空（可能与门禁 / 地区策略有关）。
+  /// Server merespon normal tapi list kosong (mungkin terkait kebijakan akses / wilayah).
   empty,
 
-  /// WebDAV 请求失败。
+  /// Gagal meminta WebDAV.
   webdav,
 
-  /// 云端同步文档格式无法解析。
+  /// Format dokumen sinkronisasi cloud tidak dapat diparse.
   format,
   unknown,
 }
 
-/// 把 `ApiException.code`（SDK 的 wire 码）映射成日志枚举。
+/// Memetakan `ApiException.code` (wire code SDK) menjadi enum log.
 NetErrorKind netErrorKindFromApiCode(String code) {
   switch (code) {
     case 'TRANSPORT':
@@ -97,8 +97,8 @@ NetErrorKind netErrorKindFromApiCode(String code) {
   }
 }
 
-/// 记一条网络层失败。字段刻意全部是枚举 / 布尔 / 数字：
-/// 诊断日志不收原始错误文本，避免把链接或账号信息带进导出报告。
+/// Mencatat satu kegagalan layer jaringan. Field sengaja seluruhnya enum / boolean / angka:
+/// Log diagnostik tidak menerima teks error mentah, menghindari tautan atau info akun ikut ke laporan ekspor.
 void recordNetError({required NetOp op, required Object error}) {
   final NetErrorKind kind;
   final bool retryable;
@@ -126,26 +126,26 @@ void recordNetError({required NetOp op, required Object error}) {
   });
 }
 
-/// 首页 feed 退回演示数据时记一条，kind 说明退回原因的类别。
+/// Saat feed beranda fallback data demo dicatat satu entri, kind menjelaskan kategori sebab fallback.
 void recordFeedFallback({required NetErrorKind kind}) {
   DiagnosticLog.instance.record('feed_fallback', {'kind': kind});
 }
 
-/// 列表首屏返回 0 条：服务端只是没有命中内容，不是网络故障。
-/// 单独记一条，便于把「筛选无结果」和「筛选请求失败」分开统计。
+/// First screen daftar mengembalikan 0 entri: server hanya tidak menemukan konten, bukan gangguan jaringan.
+/// Dicatat satu entri terpisah, memudahkan statistik "filter tanpa hasil" dan "permintaan filter gagal" terpisah.
 void recordEmptyPage(NetOp op) {
   DiagnosticLog.instance.record('empty_page', {'op': op});
 }
 
-/// SDK 内容主机（与 openhongguo fork 的 protocol.Host 一致）：反馈探针
-/// 的目标。fork 内部变更主机时需同步改这里，否则探针测错对象。
+/// Host konten SDK (konsisten dengan protocol.Host pada fork openhongguo): probe masukan
+/// tujuan. Saat mengubah host di dalam fork perlu mengubah sini bersamaan, kalau tidak probe salah mengukur objek.
 const String sdkApiHost = 'api5-normal-sinfonlinea.fqnovel.com';
 
-/// 对单个主机做 DNS + HTTPS 根路径探活，返回一行结论。
+/// Probe DNS + path root HTTPS untuk satu host, mengembalikan satu baris kesimpulan.
 ///
-/// 只回结论与异常类型名，不回地址细节或响应体：反馈文本可直接贴到
-/// 公开 Issue。根路径大概率 404——能拿到任何 HTTP 状态码即证明
-/// 传输层通，探针关心的是「连得上」而非业务结果。
+/// Hanya mengembalikan kesimpulan dan nama tipe pengecualian, tidak mengembalikan detail alamat atau body respons: teks masukan bisa langsung ditempel ke
+/// Issue publik. Root path kemungkinan besar 404 — mendapat status kode HTTP apa pun sudah membuktikan
+/// Lapisan transport tersambung, yang diperhatikan probe adalah "bisa tersambung" bukan hasil bisnis.
 Future<String> _defaultNetProbe(String host) async {
   final StringBuffer out = StringBuffer();
   try {
@@ -175,10 +175,10 @@ Future<String> _defaultNetProbe(String host) async {
   return '$host ${out.toString()}';
 }
 
-/// 汇总反馈用网络情况：代理环境变量是否存在（只报在不在，不报值）+
-/// SDK 主机与签名服务主机的探活结论。
+/// Merangkum kondisi jaringan untuk masukan: apakah variabel lingkungan proxy ada (hanya lapor ada/tidak, tidak melaporkan nilainya) +
+/// Kesimpulan probing host SDK dan host layanan tanda tangan.
 ///
-/// [prober] 可注入假探针供测试；生产走 [_defaultNetProbe]。
+/// [prober] bisa di-inject probe palsu untuk test; produksi memakai [_defaultNetProbe].
 Future<String> summarizeNetwork({
   Future<String> Function(String host)? prober,
 }) async {

@@ -14,10 +14,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_clock.dart';
 
-/// 播放页的定时关闭：顶栏入口、选择面板、到点退出，以及 `openPlayer` 的返回值。
+/// Timer halaman putar: pintu masuk bar atas, panel pilihan, keluar saat waktunya, dan nilai balik `openPlayer`.
 ///
-/// 这里不注入播放器（media_kit 的原生库在测试里不可用，播放页降级为纯 UI），
-/// 只验证入口、面板与「到点 pop 掉播放页」；真实停播链路见
+/// Di sini tidak inject pemutar (native library media_kit tidak tersedia dalam test, halaman putar degradasi jadi UI murni),
+/// Hanya memverifikasi pintu masuk, panel dan "pop halaman putar saat waktunya habis"; rantai penghentian nyata lihat
 /// `player_sleep_timer_playback_test.dart`。
 void main() {
   late FakeClock clock;
@@ -27,8 +27,8 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
 
-  /// 经真实入口把播放页压在宿主页之上，返回 `openPlayer` 的结果：
-  /// 定时关闭退出为 true，手动返回为 false。
+  /// Letakkan halaman pemutaran di atas halaman host melalui entri asli, kembalikan hasil dari `openPlayer`:
+  /// Penutupan otomatis mengembalikan nilai true, sedangkan kembali manual mengembalikan false.
   Future<Future<bool>> pumpPlayer(
     WidgetTester tester, {
     required Size size,
@@ -73,8 +73,8 @@ void main() {
     return closedBySleepTimer;
   }
 
-  /// 打开面板选一项。只推进 600ms：面板退场、提示进场，且不足一个 tick，
-  /// 入口上仍是整分钟。
+  /// Pilih satu saat membuka panel. Hanya maju 600ms: keluar panel, masuk notifikasi, dan kurang dari satu tick,
+  /// Masih masuk menit penuh pada titik masuk.
   Future<void> pick(WidgetTester tester, String option) async {
     await tester.tap(find.byTooltip('Timer Mati Otomatis'));
     await tester.pumpAndSettle();
@@ -84,7 +84,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
   }
 
-  /// 墙钟走到到点之后，并触发一次 tick。
+  /// Setelah jam dinding mencapai waktu tujuan, dan memicu tick sekali.
   Future<void> reachDeadline(WidgetTester tester, Duration remaining) async {
     clock.advance(remaining);
     await tester.pump(SleepTimer.tickInterval);
@@ -105,7 +105,7 @@ void main() {
   ) async {
     await pumpPlayer(tester, size: const Size(390, 844));
     expect(find.byTooltip('Timer Mati Otomatis'), findsOneWidget);
-    // 读屏软件需要入口有名字：未开启时它只是一个图标。
+    // Perangkat baca layar membutuhkan nama di akses: saat nonaktif, ini hanyalah sebuah ikon.
     final SemanticsHandle semantics = tester.ensureSemantics();
     expect(find.bySemanticsLabel('Timer Mati Otomatis'), findsOneWidget);
     semantics.dispose();
@@ -121,7 +121,7 @@ void main() {
       '90 mnt',
       'Setelah Episode Ini',
     ]) {
-      expect(find.text(label), findsOneWidget, reason: '面板应列出「$label」');
+      expect(find.text(label), findsOneWidget, reason: 'Panel seharusnya memuat "$label"');
     }
     expect(cellColor(tester, 'Mati'), AppTokens.immersiveAccent);
     expect(cellColor(tester, '30 mnt'), isNot(AppTokens.immersiveAccent));
@@ -134,7 +134,7 @@ void main() {
     await pumpPlayer(tester, size: const Size(390, 844));
     await pick(tester, '30 mnt');
 
-    expect(find.text('30 mnt'), findsNothing, reason: '面板应已关闭');
+    expect(find.text('30 mnt'), findsNothing, reason: 'Panel seharusnya sudah tertutup');
     expect(find.text('30:00'), findsOneWidget);
 
     await reachDeadline(tester, const Duration(seconds: 90));
@@ -157,9 +157,9 @@ void main() {
 
     expect(find.byType(PlayerScreen), findsNothing);
     expect(find.text(_HostPage.label), findsOneWidget);
-    // 调用方（如「看剧」信息流）据此知道是定时关闭，而不是用户自己返回。
+    // Pemanggil (misalnya, feed informasi 'nonton drama') mengetahui ini penutupan otomatis, bukan pengguna yang kembali sendiri.
     expect(await closedBySleepTimer, isTrue);
-    // 选完先有一条确认提示；退回宿主页后换成了另一条。
+    // Setelah pilih ada konfirmasi pertama; setelah kembali ke halaman utama diganti yang lain.
     expect(confirmation, isNotNull);
     expect(snackBarText(tester), isNotNull);
     expect(snackBarText(tester), isNot(confirmation));
@@ -178,7 +178,7 @@ void main() {
       await reachDeadline(tester, const Duration(minutes: 15));
       await tester.pumpAndSettle();
 
-      // 只 pop 一次的话关掉的是面板，播放器会接着播一整晚。
+      // Jika hanya pop sekali, panel akan ditutup, pemutar akan terus memutar sepanjang malam.
       expect(find.text('90 mnt'), findsNothing);
       expect(find.byType(PlayerScreen), findsNothing);
       expect(find.text(_HostPage.label), findsOneWidget);
@@ -195,21 +195,21 @@ void main() {
       );
       await pick(tester, '15 mnt');
 
-      // 到点前 10 秒用户按了返回：路由进入退场动画，播放页此时仍然 mounted。
+      // 10 detik selesai, tekan tombol kembali: Rute mulai animasi keluar, halaman pemutaran masih mounted.
       clock.advance(const Duration(minutes: 14, seconds: 50));
       await tester.tap(find.byTooltip('Kembali'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
-      expect(find.byType(PlayerScreen), findsOneWidget, reason: '播放页还在退场动画里');
+      expect(find.byType(PlayerScreen), findsOneWidget, reason: 'Halaman putar masih dalam animasi keluar');
 
-      // 退场动画没走完就到点了：路由已在退场，不能再 pop。
+      // Animasi keluar belum selesai saat waktunya: rute sudah dalam proses keluar, tidak bisa pop lagi.
       await reachDeadline(tester, const Duration(seconds: 10));
       await tester.pumpAndSettle();
 
-      // 多 pop 一次会把播放页下面的页面一起弹掉，应用停在空白页。
+      // Pop sekali lagi akan menghapus halaman di bawah halaman pemutaran, aplikasi berhenti di halaman kosong.
       expect(find.text(_HostPage.label), findsOneWidget);
       expect(find.byType(PlayerScreen), findsNothing);
-      expect(await closedBySleepTimer, isFalse, reason: '用户是自己按返回离开的');
+      expect(await closedBySleepTimer, isFalse, reason: 'Pengguna sendiri yang keluar lewat tombol kembali');
       expect(tester.takeException(), isNull);
     },
   );
@@ -238,7 +238,7 @@ void main() {
     await pick(tester, 'Setelah Episode Ini');
 
     expect(find.text('Setelah Episode Ini'), findsOneWidget);
-    expect(tester.takeException(), isNull, reason: '最窄竖屏下不应溢出');
+    expect(tester.takeException(), isNull, reason: 'Potret tersempit tidak boleh overflow');
 
     await reachDeadline(tester, const Duration(hours: 2));
     await tester.pumpAndSettle();
@@ -291,12 +291,12 @@ void main() {
       await pumpPlayer(tester, size: const Size(320, 640), textScale: 2);
       await pick(tester, 'Setelah Episode Ini');
       expect(find.text('Setelah Episode Ini'), findsOneWidget);
-      expect(tester.takeException(), isNull, reason: '入口胶囊不应把顶栏挤溢出');
+      expect(tester.takeException(), isNull, reason: 'Kapsul pintu masuk tidak boleh membuat bar atas overflow');
 
       await tester.tap(find.byTooltip('Timer Mati Otomatis'));
       await tester.pumpAndSettle();
       expect(find.text('90 mnt'), findsOneWidget);
-      expect(tester.takeException(), isNull, reason: '面板的标题行与选项格不应溢出');
+      expect(tester.takeException(), isNull, reason: 'Baris judul dan kotak opsi panel tidak boleh overflow');
     },
   );
 }

@@ -37,7 +37,7 @@ import 'package:apexduanju/widgets/soft_chip.dart';
 
 void main() {
   setUp(() {
-    // 搜索历史是全局通知器，用例间残留会让搜索页多出一段布局。
+    // Riwayat pencarian adalah notifikasi global, sisa antar kasus akan membuat halaman pencarian memiliki tata letak ekstra.
     searchHistory.value = const <String>[];
   });
 
@@ -61,7 +61,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        // 布局测试固定走 mock 数据源，避免测试环境触碰网络与原生 SDK。
+        // Tes layout selalu pakai sumber data mock, hindari tes lingkungan menyentuh jaringan dan SDK native.
         overrides: [
           catalogRepositoryProvider.overrideWithValue(
             catalogRepository ?? MockCatalogRepository(),
@@ -90,8 +90,8 @@ void main() {
         ),
       ),
     );
-    // mock 仓库带 350ms 人为延迟；pumpAndSettle 不会推进无帧调度的假时钟，
-    // 需显式推进时间让异步数据落地。
+    //mock repo memiliki penundaan buatan 350ms; pumpAndSettle tidak akan memajukan jam palsu tanpa penjadwalan frame,
+    // Perlu secara eksplisit memajukan waktu agar data asinkron tersimpan.
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -174,8 +174,8 @@ void main() {
       find.byType(CustomScrollView),
       const Offset(0, -220),
     );
-    // 轮播在桌面版隐藏后首屏更短，目标可能贴着视口底边，
-    // 先确保完全可见再点，否则命中会被遮挡。
+    // Carousel disembunyikan di desktop versi, layar pertama lebih pendek, target mungkin menempel di dasar viewport,
+    // Pastikan sudah terlihat sempurna sebelum diklik, kalau tidak, tekanannya akan tertutup.
     await tester.ensureVisible(more);
     await tester.pumpAndSettle();
     await tester.tap(more);
@@ -310,7 +310,7 @@ void main() {
           ),
         ),
       );
-      // 推进假时钟让 mock 仓库的延迟数据落地。
+      // Majukan jam palsu agar data tertunda dari repositori mock dapat disimpan.
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
     }
@@ -437,11 +437,11 @@ void main() {
         size: const Size(390, 844),
       );
 
-      // mock 环境聚合数据不带多季信息：季行不显示，页面主体照常渲染。
+      // data agregat di lingkungan mock tidak memiliki informasi musim: baris musim tidak ditampilkan, halaman utama dirender normal.
       expect(find.byKey(const Key('detail-season-row')), findsNothing);
       expect(find.text('Pilih Episode'), findsOneWidget);
       expect(find.text('Putar Sekarang'), findsOneWidget);
-      // 聚合数据就绪后，相关推荐区渲染 seriesDetail 返回的列表。
+      // Setelah data agregasi siap, area rekomendasi terkait merender daftar yang dikembalikan oleh seriesDetail.
       expect(find.text('Rekomendasi Terkait'), findsOneWidget);
       expect(find.text(mockDramas[1].title), findsOneWidget);
       expect(find.text(mockDramas[2].title), findsOneWidget);
@@ -539,14 +539,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
 
-    // 多季聚合数据就绪后出现季行，默认选中第 1 季（3 集）。
+    // Setelah data multi-musim siap, bar musim muncul, pilih musim 1 secara default (3 episode).
     expect(find.byKey(const Key('detail-season-row')), findsOneWidget);
     expect(find.text('第一季'), findsOneWidget);
     expect(find.text('第二季'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
     expect(find.text('4'), findsNothing);
 
-    // 切到第 2 季：分集按新 seriesId 重新拉取（6 集）。
+    // Ubah ke musim 2: episode diambil ulang dengan seriesId baru (6 episode).
     await tester.tap(find.text('第二季'));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
@@ -562,8 +562,8 @@ void main() {
       await pumpScreen(tester, const SearchScreen(), size: size);
       expect(find.text('Tebakan pencarianmu'), findsOneWidget);
       expect(find.text('Trending'), findsOneWidget);
-      // mock 热搜榜来自 mockFeatured：前三名标题必须渲染出来
-      // （同时出现在猜你想搜 chip 里，因此是 findsWidgets）。
+      // mock papan peringkat populer dari mockFeatured: tiga judul teratas harus dirender
+      // (Muncul di chip rekomendasi pencarian, jadi adalah findsWidgets).
       expect(find.text('Suami Kilat Pewaris Konglomerat'), findsWidgets);
       expect(find.text('Lahir Kembali: Comeback dari Nol'), findsWidgets);
       expect(find.text('Terlempar ke Kerajaan: Selir yang Berani'), findsWidgets);
@@ -602,7 +602,7 @@ void main() {
   ) async {
     await pumpScreen(tester, const SearchScreen(), size: const Size(390, 844));
     await tester.enterText(find.byType(TextField), 'Suami');
-    // debounce 未到不请求联想词。
+    //debounce belum mencapai batas, tidak meminta kata saran.
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Suami Drama'), findsNothing);
     await tester.pump(const Duration(milliseconds: 300));
@@ -620,7 +620,7 @@ void main() {
     await tester.tap(find.text('Cari'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
-    // mock 搜索按标题包含匹配：只有「闪婚老公是财阀」命中。
+    // Pencarian mock mencocokkan bagian judul: hanya "Menikah Kilat dengan Suami Konglomerat" yang kena.
     expect(find.byType(DramaCard), findsOneWidget);
     expect(find.text('Suami Kilat Pewaris Konglomerat'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -635,13 +635,13 @@ void main() {
         const Scaffold(body: CategoryScreen()),
         size: size,
       );
-      // 筛选面板来自 filterPanelProvider：mock 返回「题材」一组 12 个选项。
+      // Panel filter dari filterPanelProvider: mock kembalikan 'genre' 12 opsi.
       expect(find.text('Genre'), findsOneWidget);
       expect(
         find.descendant(of: find.byType(SoftChip), matching: find.text('Urban')),
         findsOneWidget,
       );
-      // 「全部」态：全量真实短剧网格（空 selections = 不筛选）。
+      // Status 'Semua': tampilan grid drama pendek penuh (kosongkan selections = tidak ada filter).
       expect(find.byType(DramaCard), findsWidgets);
       expect(tester.takeException(), isNull);
     });
@@ -656,7 +656,7 @@ void main() {
       size: const Size(390, 844),
     );
 
-    // mock 12 部按 6 条/页分页：首页应有「加载更多」与「已显示 6 部」。
+    // mock 12 judul dibagi 6/halaman: halaman pertama harus ada"muat lebih banyak"dan"6 judul ditampilkan".
     expect(find.text('Menampilkan 6 judul'), findsOneWidget);
     final Finder loadMore = find.text('Muat lagi');
     expect(loadMore, findsOneWidget);
@@ -665,8 +665,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
-    // 第二页追加后拿全 12 部，「加载更多」消失、计数复位为「共 N 部」。
-    // SliverGrid 懒加载只构建可见卡片，这里以计数与按钮消失为准。
+    // Setelah halaman kedua ditambahkan, total 12 drama tercapai, 'Muat lebih' menghilang, penghitung direset ke 'Total N drama'.
+    // SliverGrid lazy loading hanya membangun kartu yang terlihat, di sini dihitung dengan menghilangnya tombol.
     expect(loadMore, findsNothing);
     expect(find.text('Total 12 judul'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -681,13 +681,13 @@ void main() {
       size: const Size(390, 844),
     );
 
-    // 「全部」先加载第二页（共 12 部）。
+    // "Semua" memuat halaman kedua terlebih dahulu (total 12 drama). 
     await tester.tap(find.text('Muat lagi'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     expect(find.text('Total 12 judul'), findsOneWidget);
 
-    // 切到「古装」筛选：追加页作废，只展示该题材首页（3 部）。
+    // Ganti filter "period kuno": halaman tambahan dibuang, hanya tampil beranda genre tersebut (3 judul).
     await tester.tap(
       find.descendant(of: find.byType(SoftChip), matching: find.text('Kostum')),
     );
@@ -718,19 +718,19 @@ void main() {
       await pumpScreen(
         tester,
         PlayerScreen(drama: mockHero),
-        // 用真实桌面的横屏窗口：竖屏尺寸下「宽屏布局」与「全屏态」恰好同时
-        // 翻转，图标错用布局标志的 bug 测不出来（Windows 窗口永远是横的）。
+        // Gunakan jendela desktop landscape di ukuran portrait: 'layout lebar' dan 'mode fullscreen' secara
+        // Terbalik, bug ikon salah menggunakan flag layout tidak terdeteksi (jendela Windows selalu lanskap).
         size: const Size(1280, 720),
       );
 
-      // 未进全屏时按钮必须是「全屏」：图标要跟窗口全屏标志走，
-      // 不能跟横屏布局走。
+      // Saat tidak dalam mode layar penuh, tombol harus berupa 'Layar Penuh': ikon harus mengikuti status layar penuh jendela,
+      // Tidak bisa mengikuti layout lanskap.
       expect(find.byTooltip('Layar Penuh'), findsWidgets);
       expect(find.byTooltip('Keluar Layar Penuh'), findsNothing);
 
       await tester.tap(find.byTooltip('Layar Penuh').first);
       await tester.pump();
-      // 进全屏：先藏标题栏再设全屏。
+      // Masuk layar penuh: sembunyikan bilah judul dulu baru set layar penuh.
       expect(
         calls.map((MethodCall call) => call.method),
         containsAllInOrder(<String>['setTitleBarStyle', 'setFullScreen']),
@@ -748,7 +748,7 @@ void main() {
       calls.clear();
       await tester.tap(find.byTooltip('Keluar Layar Penuh').first);
       await tester.pump();
-      // 退全屏：先出全屏再恢复标题栏。
+      // Keluar layar penuh: keluar dari layar penuh dulu baru pulihkan bilah judul.
       expect(
         calls.map((MethodCall call) => call.method),
         containsAllInOrder(<String>['setFullScreen', 'setTitleBarStyle']),
@@ -770,8 +770,8 @@ void main() {
   testWidgets('macOS player page unpins via native channel on disposal', (
     WidgetTester tester,
   ) async {
-    // macOS 的置顶入口是原生标题栏图钉（apexduanju/window_pin，见
-    // macos/Runner/MainFlutterWindow.swift），Dart 只在退页时发 unpin 复位。
+    // Titik masuk pin di macOS adalah pin bilah judul asli (apexduanju/window_pin, lihat
+    //macos/Runner/MainFlutterWindow.swift) , Dart hanya mengirim unpin reset saat keluar dari halaman.
     const MethodChannel channel = MethodChannel('apexduanju/window_pin');
     final List<MethodCall> calls = <MethodCall>[];
     final TestDefaultBinaryMessenger messenger =
@@ -789,12 +789,12 @@ void main() {
         PlayerScreen(drama: mockHero),
         size: const Size(1280, 720),
       );
-      // 顶栏不再有 Dart 侧图钉入口，置顶按钮只在原生标题栏上。
+      // Top bar tidak lagi memiliki Dart pin, tombol pin hanya di native title bar.
       expect(find.byTooltip('窗口置顶'), findsNothing);
       expect(find.byTooltip('取消置顶'), findsNothing);
       expect(calls, isEmpty);
 
-      // 退页：dispose 必须发 unpin 复位，避免窗口永久悬浮。
+      // Keluar dari halaman: dispose harus mengirimkan unpin untuk reset, hindari jendela melayang permanen.
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
       expect(
@@ -896,8 +896,8 @@ void main() {
     backend.failOpen = false;
     await tester.tap(find.text('Coba Lagi'));
     await tester.pumpAndSettle();
-    // 切集复用了相邻集预解析结果：开流失败会丢弃缓存自动重试一次，再失败
-    // 才落到错误态，所以比不带预取时多一次 open。
+    // Mengubah episode menggunakan hasil pra-parsis episode berdekatan: kegagalan membuka stream akan membuang cache dan mencoba ulang otomatis sekali, jika gagal lagi
+    // Baru sampai ke status error, jadi satu kali open lebih banyak dibandingkan tanpa pre-fetch.
     expect(backend.opens, 4);
     expect(find.byTooltip('Mundur 10 detik'), findsOneWidget);
     expect(calls.where((call) => call.method == 'setOrientation'), isEmpty);
@@ -944,8 +944,8 @@ void main() {
       'setAspectRatio', 'enter', 'exit',
       'setAspectRatio', 'enter', 'exit',
     ]);
-    // 开播后会在后台预解析下一集（mock 有 400ms 延迟），把计时器走完，
-    // 否则页面销毁后测试会报「A Timer is still pending」。
+    // Setelah episode dimulai, parsing untuk episode berikutnya dilakukan di background (mock delay 400ms), tunggu timer selesai,
+    // Kalau tidak, setelah halaman dihancurkan, pengujian akan muncul 'A Timer is still pending'.
     await tester.pump(const Duration(milliseconds: 500));
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
@@ -961,10 +961,10 @@ void main() {
       ),
       size: const Size(390, 844),
     );
-    // 尺寸已知也不该出现入口：小窗通道只在桌面（Windows / macOS）注册。
+    // Jika ukurannya sudah diketahui, seharusnya tidak ada entri: kanal jendela kecil hanya terdaftar di desktop (Windows / macOS).
     backend.setVideoSize(1280, 720);
     await tester.pumpAndSettle();
-    // 等下一集预解析的延时任务落地，否则测试结束时会报 pending timer。
+    // Tugas tunda untuk parsing episode berikutnya harus selesai dulu, jika tidak akan ada pending timer saat tes berakhir.
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Buka jendela kecil'), findsNothing);
@@ -994,7 +994,7 @@ void main() {
     );
     backend.setVideoSize(1280, 720);
     await tester.pumpAndSettle();
-    // macOS 与 Windows 共用同一套入口判据与小窗布局，只是原生实现不同。
+    // macOS dan Windows menggunakan kriteria masuk dan tata letak jendela kecil yang sama, hanya implementasi aslinya yang berbeda.
     expect(find.byTooltip('Buka jendela kecil'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Buka jendela kecil'));
@@ -1013,7 +1013,7 @@ void main() {
     await tester.pump();
     expect(calls.last.method, 'drag');
 
-    // 竖屏片源：比例与换向请求原生效到同一通道。
+    // Sumber drama mode potret: rasio dan permintaan orientasi dikirim ke channel yang sama.
     backend.setVideoSize(720, 1280);
     await tester.pump();
     expect(
@@ -1026,15 +1026,15 @@ void main() {
     );
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    // 先把视图恢复到正常尺寸再 pump：exit 的 setState 会以主窗口布局渲染
-    // 一帧，右侧操作栏在 216 高的小窗尺寸里会溢出（Windows 用例靠先等
-    // 控制层自动隐藏避开了这一点）。
+    // Kembalikan tampilan ke ukuran normal sebelum pump: setState saat exit akan merender dengan layout jendela utama
+    // Satu frame, bilah operasi kanan akan meluap di ukuran jendela kecil 216 tinggi (pada Windows kasusnya menunggu dulu
+    // Penyembunyian otomatis kontrol menghindari titik ini).
     tester.view.physicalSize = const Size(800, 600);
     await tester.pump();
     expect(find.byTooltip('Buka jendela kecil'), findsOneWidget);
     expect(calls.last.method, 'exit');
-    // 开播后会在后台预解析下一集（mock 有 400ms 延迟），收尾把计时器走完，
-    // 否则测试结束时会报「A Timer is still pending」。
+    // Setelah episode dimulai, parsing untuk episode berikutnya dilakukan di background (mock delay 400ms), saat selesai timer berakhir,
+    // Kalau tidak, saat pengujian berakhir akan muncul 'A Timer is still pending'.
     await tester.pump(const Duration(milliseconds: 500));
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
@@ -1068,7 +1068,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Buka jendela kecil'));
     await tester.pumpAndSettle();
-    // 原生拒绝后回滚：仍是主窗口形态，入口还能再点一次。
+    // Setelah ditolak native: kembali ke bentuk window utama, masukan masih bisa diklik lagi.
     expect(find.byTooltip('Buka jendela kecil'), findsOneWidget);
     expect(find.byTooltip('Kembali ke jendela pemutar'), findsNothing);
 
@@ -1109,8 +1109,8 @@ void main() {
     expect(backend.lastSeek, isNotNull);
     expect(backend.lastSeek!.inSeconds, greaterThan(30));
     expect(backend.lastSeek!.inSeconds, lessThanOrEqualTo(100));
-    // 开播后会在后台预解析下一集（mock 有 400ms 延迟），收尾把计时器走完，
-    // 否则测试结束时会报「A Timer is still pending」。
+    // Setelah episode dimulai, parsing untuk episode berikutnya dilakukan di background (mock delay 400ms), saat selesai timer berakhir,
+    // Kalau tidak, saat pengujian berakhir akan muncul 'A Timer is still pending'.
     await tester.pump(const Duration(milliseconds: 500));
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
@@ -1123,11 +1123,11 @@ void main() {
       size: const Size(390, 844),
     );
 
-    // 「全部」态：全量剧集网格（mock filter 无筛选返回 12 部）。
+    // "Semua": Grid drama lengkap (filter mock mengembalikan 12 drama).
     expect(find.byType(DramaCard), findsWidgets);
     expect(find.text('Semua Drama'), findsOneWidget);
 
-    // 点「古装」chip → watch filterResultProvider('genre=古装')。
+    // Tekan chip 'Klasik' → watch filterResultProvider('genre=Klasik').
     await tester.tap(
       find.descendant(of: find.byType(SoftChip), matching: find.text('Kostum')),
     );
@@ -1139,7 +1139,7 @@ void main() {
     expect(find.byType(DramaCard), findsNWidgets(3));
     expect(find.text('Terlempar ke Kerajaan: Selir yang Berani'), findsOneWidget);
 
-    // 点回每组第一项「全部」（value=''）→ 回全量列表，标题复位。
+    // Tekan kembali ke item pertama setiap grup 'Semua' (value='') → kembali ke daftar lengkap, judul direset.
     await tester.tap(
       find.descendant(of: find.byType(SoftChip), matching: find.text('Semua')),
     );
@@ -1162,7 +1162,7 @@ void main() {
       find.descendant(of: find.byType(SoftChip), matching: find.text('Kostum')),
     );
     await tester.pump(const Duration(milliseconds: 120));
-    // 「年代」在横滑列表靠后，先滚动到可见再点选。
+    // "Tahunan" di bagian akhir daftar geser horizontal, scroll dulu ke yang terlihat baru dipilih.
     await tester.scrollUntilVisible(
       find.descendant(of: find.byType(SoftChip), matching: find.text('Era')),
       60,
@@ -1180,7 +1180,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
-    // 组内单选：后选的「年代」替换「古装」，不做并集（mock 里年代仅 1 部）。
+    // Pilihan dalam grup: 'era' yang dipilih nanti menggantikan 'perioda kuno', tidak melakukan union (di mock hanya ada 1 era).
     expect(find.text('Era · Drama Pilihan'), findsOneWidget);
     expect(find.text('Total 1 judul'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -1195,7 +1195,7 @@ void main() {
       size: const Size(390, 844),
     );
 
-    // mock 数据里没有 category=现言 的剧：结果为空 → EmptyState。
+    // Data mock tidak punya drama dengan category=romansa modern: hasilnya kosong → EmptyState.
     final Finder romanChip = find.descendant(
       of: find.byType(SoftChip),
       matching: find.text('Roman Modern'),
@@ -1208,7 +1208,7 @@ void main() {
 
     expect(find.text('Genre ini sedang disiapkan'), findsOneWidget);
     expect(find.byType(DramaCard), findsNothing);
-    // 「看全部」清空筛选回全量列表。
+    // "Lihat Semua" mengosongkan filter dan kembali ke daftar lengkap.
     await tester.tap(find.text('Lihat Semua'));
     await tester.pumpAndSettle();
     expect(find.text('Semua Drama'), findsOneWidget);
@@ -1220,7 +1220,7 @@ void main() {
   ) async {
     for (final Size size in sizes) {
       await pumpScreen(tester, const Scaffold(body: RankScreen()), size: size);
-      // Tab 与条目均来自 rankPageProvider（MockRankRepository）。
+      // Tab dan entry berasal dari rankPageProvider (MockRankRepository).
       expect(find.text('Peringkat Terpopuler'), findsOneWidget);
       expect(find.text('Peringkat Drama Baru'), findsOneWidget);
       expect(find.text('Peringkat Tamat'), findsOneWidget);
@@ -1268,7 +1268,7 @@ void main() {
     expect(find.text('Peringkat Drama Baru'), findsOneWidget);
     expect(find.text('Peringkat Tamat'), findsOneWidget);
 
-    // 点 Tab 换 rankPageProvider([contentId, boardId]) 的数据源。
+    // Tekan Tab untuk mengganti sumber data rankPageProvider([contentId, boardId]).
     await tester.tap(find.text('Peringkat Drama Baru'));
     await tester.pumpAndSettle();
     expect(find.text('Peringkat Terpopuler'), findsOneWidget);
@@ -1284,7 +1284,7 @@ void main() {
   testWidgets('player quality sheet opens from the playback settings sheet', (
     WidgetTester tester,
   ) async {
-    // 移动端竖屏把清晰度收进「播放设置」；这里验证右栏入口能打开清晰度面板。
+    // Di mode potret mobile, kualitas dipindahkan ke 'Pengaturan pemutaran'; di sini verifikasi bahwa pintu kanan dapat membuka panel kualitas.
     await pumpScreen(
       tester,
       PlayerScreen(drama: mockHero),
@@ -1295,7 +1295,7 @@ void main() {
     await tester.tap(find.text('Kualitas'));
     await tester.pumpAndSettle();
     expect(find.text('Kualitas'), findsOneWidget);
-    // 纯 UI 环境下 bundle 未解析，面板呈现解析中空态而不是崩溃。
+    // Dalam lingkungan murni UI, bundle belum diurai, panel menampilkan status kosan 'sedang mengurai' bukannya crash.
     expect(find.text('Alamat pemutar masih diresolusi, tunggu sebentar…'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
@@ -1313,8 +1313,8 @@ void main() {
       PlayerScreen(drama: mockHero),
       size: const Size(320, 640),
     );
-    // 纯 UI 环境下 Player 未就绪，右侧操作栏与底部兜底控制行会同时渲染
-    // 倍速入口（Windows 因走桌面布局只渲染一处）。两者打开同一面板，取第一个。
+    // Dalam lingkungan murni UI, Player belum siap, bilah operasi kanan dan baris kontrol fallback di bagian bawah akan dirender bersamaan
+    // Masuk kecepatan putar (Windows karena menggunakan layout desktop hanya merender satu tempat). Keduanya membuka panel yang sama, ambil yang pertama.
     await tester.tap(find.text('Kecepatan').first);
     await tester.pumpAndSettle();
     expect(find.text('Putar dengan kecepatan'), findsOneWidget);
@@ -1323,7 +1323,7 @@ void main() {
     expect(find.text('4.0x'), findsOneWidget);
     expect(find.text('5.0x'), findsOneWidget);
 
-    // 选中 5x 后关闭面板，并同步两处倍速按钮的文案。
+    // Tutup panel setelah dipilih 5x, sinkronkan teks tombol kecepatan di dua tempat.
     await tester.tap(find.text('5.0x'));
     await tester.pumpAndSettle();
     expect(find.text('5x'), findsWidgets);
@@ -1524,15 +1524,15 @@ void main() {
   testWidgets('following tabs render data from the persisted watch store', (
     WidgetTester tester,
   ) async {
-    // 追加的 override：watch providers 走真实 WatchStore，
-    // 数据来自 SharedPreferences mock 初始值（不触碰插件）。
+    // Override tambahan: watch providers pakai WatchStore asli,
+    // Data berasal dari SharedPreferences nilai awal mock (tidak menyentuh plugin).
     await seedWatchStore(
       history: _storeDramaA,
       historyOlder: _storeDramaB,
       favorite: _storeFavorite,
     );
 
-    // 继续观看：最新的甲在上，进度条按 progress/duration 渲染。
+    // Lanjut menonton: yang terbaru di atas, bilah kemajuan dirender berdasarkan progress/duration.
     await pumpScreen(
       tester,
       following(FollowingTab.continueWatching),
@@ -1546,11 +1546,11 @@ void main() {
     final double topA = tester.getTopLeft(find.text('Drama Tersimpan A')).dy;
     final double topB = tester.getTopLeft(find.text('Drama Tersimpan B')).dy;
     expect(topA, lessThan(topB), reason: 'continue list is time-desc');
-    // 收藏横滑 rail 来自同一 store 的收藏列表。
+    // Rail geser horizontal koleksi berasal dari daftar koleksi di store yang sama.
     expect(find.text('Favorit Saya'), findsOneWidget);
     expect(find.text('Drama Favorit C'), findsOneWidget);
 
-    // 历史：计数 + 时间倒序。
+    // Riwayat: diurut menurut hitungan + waktu (terbaru dulu).
     await pumpScreen(
       tester,
       following(FollowingTab.history),
@@ -1564,7 +1564,7 @@ void main() {
     final double historyTopB = tester.getTopLeft(find.text('Drama Tersimpan B')).dy;
     expect(historyTopA, lessThan(historyTopB), reason: 'history is time-desc');
 
-    // 收藏网格：快照重建的 DramaCard（rating 0 时 meta 只显示分类）。
+    // Koleksi grid: DramaCard yang dibangun ulang dari snapshot (saat rating 0, meta hanya menampilkan kategori).
     await pumpScreen(
       tester,
       following(FollowingTab.favorites),
@@ -1587,14 +1587,14 @@ void main() {
     );
     expect(find.text('Total 2 riwayat tontonan'), findsOneWidget);
 
-    // 单条删除：删掉最新的甲，乙仍在。
+    // delete satu item: hapus yang terbaru, yang lama masih ada.
     await tester.tap(find.byTooltip('Hapus Catatan').first);
     await tester.pumpAndSettle();
     expect(find.text('Total 1 riwayat tontonan'), findsOneWidget);
     expect(find.text('Drama Tersimpan A'), findsNothing);
     expect(find.text('Drama Tersimpan B'), findsOneWidget);
 
-    // 清空：现有按钮接线 clearHistory，列表被空态替换。
+    // Kosongkan: tombol yang ada terhubung ke clearHistory, daftar diganti dengan state kosong.
     await tester.ensureVisible(find.text('Kosongkan'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kosongkan'));
@@ -1616,12 +1616,12 @@ void main() {
     expect(find.byTooltip('Favorit'), findsOneWidget);
     expect(find.byTooltip('Hapus Favorit'), findsNothing);
 
-    // toggle 写入 store 并落盘（mock prefs），图标随状态切换。
+    // toggle menulis ke store dan disimpan (mock prefs), ikon berubah sesuai status. 
     await tester.tap(find.byTooltip('Favorit'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Hapus Favorit'), findsOneWidget);
 
-    // 新的 ProviderScope 重新读 store：追剧收藏页出现该剧。
+    // ProviderScope baru membaca ulang store: halaman koleksi drama ikutan muncul.
     await pumpScreen(
       tester,
       following(FollowingTab.favorites),
@@ -1630,7 +1630,7 @@ void main() {
     expect(find.byType(DramaCard), findsOneWidget);
     expect(find.text(mockHero.title), findsOneWidget);
 
-    // 再次进详情页：收藏态已持久化，取消收藏后追剧页回到空态。
+    // Masuk ke halaman detail lagi: status koleksi sudah tersimpan, setelah menghapus koleksi, halaman ikuti drama kembali ke keadaan kosong.
     await pumpScreen(
       tester,
       DramaDetailScreen(drama: mockHero),
@@ -1652,7 +1652,7 @@ void main() {
   });
 }
 
-/// 详情页折叠测试用：固定返回 30 集，避免 mock 数据只有 3 集。
+/// Untuk test lipatan halaman detail: selalu mengembalikan 30 episode, menghindari data mock hanya 3 episode.
 class _ThirtyEpisodePlaybackRepository implements PlaybackRepository {
   @override
   Future<List<EpisodeInfo>> episodes(String seriesId) async {
@@ -1686,8 +1686,8 @@ class _ThirtyEpisodePlaybackRepository implements PlaybackRepository {
   }
 }
 
-/// 追加用例的 store 播种：按 WatchStore 的真实 JSON schema 写入
-/// SharedPreferences mock 初始值，让 providers 直接读真实数据流。
+/// Penanaman store untuk test case tambahan: ditulis menurut schema JSON asli WatchStore
+/// Nilai awal mock SharedPreferences, agar providers langsung membaca aliran data nyata.
 Future<void> seedWatchStore({
   WatchSnapshot? history,
   WatchSnapshot? historyOlder,
@@ -1706,7 +1706,7 @@ Future<void> seedWatchStore({
   });
 }
 
-/// 追加用例的固定快照：甲最新（at 2000）、乙更早（at 1000）、丙是收藏。
+/// Snapshot tetap untuk test case tambahan: A terbaru (at 2000), B lebih awal (at 1000), C koleksi.
 const WatchSnapshot _storeDramaA = WatchSnapshot(
   seriesId: 'store-drama-a',
   title: 'Drama Tersimpan A',
@@ -1787,8 +1787,8 @@ class _MiniPlayerBackend extends media.PlatformPlayer {
 
   Future<void> setProperty(String key, String value) async {}
 
-  // 播放页改成「先 play:false 开流、seek 到位再起播」后，起播会显式调
-  // play/pause；假播放器不实现会抛 UnimplementedError，页面直接落错误态。
+  // Setelah halaman pemutaran diubah menjadi 'play:false dulu lalu seek ke posisi baru', pemutaran akan secara eksplisit memanggil
+  // play/pause; pemutar palsu yang tidak mengimplementasikan akan melempar UnimplementedError, halaman langsung ke status error.
   @override
   Future<void> play() async {}
 
@@ -1807,7 +1807,7 @@ class _MiniPlayerBackend extends media.PlatformPlayer {
 
 void _absorbTab(FollowingTab _) {}
 
-/// 固定返回多季聚合数据，验证详情页季 Tab 的交互数据流。
+/// Selalu mengembalikan data agregat multi-musim, memverifikasi aliran data interaksi Tab musim di halaman detail.
 class _RecommendCatalog extends MockCatalogRepository {
   _RecommendCatalog(this.detail);
 
@@ -1832,7 +1832,7 @@ class _MultiSeasonCatalog extends MockCatalogRepository {
   }
 }
 
-/// 「season-two」返回 6 集，其余 seriesId 走 mock 实现，便于断言切季后重拉。
+/// "season-two" mengembalikan 6 episode, seriesId lain memakai implementasi mock, memudahkan asersi re-fetch setelah ganti musim.
 class _SeasonPlaybackRepository extends MockPlaybackRepository {
   @override
   Future<List<EpisodeInfo>> episodes(String seriesId) async {

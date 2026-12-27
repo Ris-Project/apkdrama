@@ -1,9 +1,9 @@
 import 'package:flutter/widgets.dart';
 
-/// 全局路由观察者。
+/// Pengamat route global.
 ///
-/// Flutter 不会因为当前页面被别的路由盖住就停下来——正在播放的视频会继续
-/// 出声、继续跑流量。需要「被盖住时暂停、回到前台再继续」的页面实现
-/// [RouteAware]，并订阅这个实例。
+/// Flutter tidak berhenti hanya karena halaman saat ini tertutup route lain — video yang sedang diputar terus
+/// bersuara, terus menguras kuota. Halaman yang butuh "pause saat tertutup, lanjut saat kembali ke foreground" mengimplementasikan
+/// [RouteAware], dan berlangganan instance ini.
 final RouteObserver<ModalRoute<void>> routeObserver =
     RouteObserver<ModalRoute<void>>();

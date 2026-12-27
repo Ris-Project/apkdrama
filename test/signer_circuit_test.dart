@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:apexduanju/data/remote/signer_circuit.dart';
 
-/// 签名服务的熔断：失败后退回内置签名一段时间，期满放行一次探测。
+/// Circuit breaker layanan tanda tangan: setelah gagal kembali ke tanda tangan bawaan sejenak, saat habis melepas satu probe.
 void main() {
   late DateTime now;
   late SignerCircuit circuit;
@@ -12,7 +12,7 @@ void main() {
     circuit = SignerCircuit(now: () => now);
   });
 
-  test('失败后进入冷却，冷却期满自动放行', () {
+  test('Setelah gagal masuk cooldown, saat habis otomatis diloloskan', () {
     expect(circuit.onBuiltin, isFalse);
 
     final Duration cooldown = circuit.trip();
@@ -25,7 +25,7 @@ void main() {
     expect(circuit.onBuiltin, isFalse);
   });
 
-  test('连续失败冷却时间翻倍，封顶 5 分钟', () {
+  test('Gagal beruntun cooldown digandakan, maksimum 5 menit', () {
     expect(const Duration(seconds: 30), circuit.trip());
     now = now.add(const Duration(seconds: 31));
     expect(const Duration(seconds: 60), circuit.trip());
@@ -40,7 +40,7 @@ void main() {
     expect(6, circuit.failures);
   });
 
-  test('冷却期内的重复失败不重复计数，也不顺延冷却', () {
+  test('Kegagalan berulang dalam cooldown tidak dihitung dua kali, juga tidak memajukan cooldown', () {
     circuit.trip();
     now = now.add(const Duration(seconds: 5));
 
@@ -48,12 +48,12 @@ void main() {
 
     expect(1, circuit.failures);
     expect(const Duration(seconds: 30), cooldown);
-    // 距第一次失败 31 秒：没有被第二次失败拖到 35 秒。
+    // 31 detik setelah kegagalan pertama: tidak ditunda ke detik ke-35 karena kegagalan kedua.
     now = now.add(const Duration(seconds: 26));
     expect(circuit.onBuiltin, isFalse);
   });
 
-  test('冷却期内内置签名被拒会缩短冷却', () {
+  test('Selama cooldown tanda tangan bawaan ditolak mempersingkat cooldown', () {
     circuit.trip();
     now = now.add(const Duration(seconds: 3));
 
@@ -65,7 +65,7 @@ void main() {
     expect(1, circuit.failures);
   });
 
-  test('内置签名被拒只会缩短冷却，不会延长', () {
+  test('Tanda tangan bawaan ditolak hanya mempersingkat cooldown, tidak memperpanjang', () {
     circuit.builtinRejected();
     expect(circuit.onBuiltin, isFalse);
 
@@ -74,12 +74,12 @@ void main() {
 
     circuit.builtinRejected();
 
-    // 越过原本的 30 秒：没有因为这次拒绝被延到第 38 秒。
+    // Melewati 30 detik asli: tidak ditunda ke detik ke-38 karena penolakan ini.
     now = now.add(const Duration(seconds: 3));
     expect(circuit.onBuiltin, isFalse);
   });
 
-  test('探测成功后清零', () {
+  test('Setelah probe sukses di-reset', () {
     circuit.trip();
     now = now.add(const Duration(seconds: 31));
     circuit.trip();
@@ -92,7 +92,7 @@ void main() {
     expect(circuit.sinceFailure, isNull);
   });
 
-  test('按 SDK 报错文本分辨签名服务失败的环节', () {
+  test('Menentukan tahap kegagalan layanan tanda tangan dari teks error SDK', () {
     expect(
       SignerFailurePhase.connect,
       signerFailurePhase(

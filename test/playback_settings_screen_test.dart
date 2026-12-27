@@ -24,7 +24,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('默认倍速点选后写入全局偏好并落盘', (WidgetTester tester) async {
+  testWidgets('Kecepatan default setelah dipilih ditulis ke preferensi global dan tersimpan', (WidgetTester tester) async {
     await pumpScreen(tester);
 
     expect(find.text('Kecepatan bawaan'), findsOneWidget);
@@ -40,7 +40,7 @@ void main() {
     expect(prefs.getDouble('playback.rate.v1'), 1.5);
   });
 
-  testWidgets('4x、5x、6x 均可在短窗口中选中并落盘', (WidgetTester tester) async {
+  testWidgets('4x, 5x, 6x semuanya bisa dipilih dalam jendela pendek dan tersimpan', (WidgetTester tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(800, 400);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -64,7 +64,7 @@ void main() {
     }
   });
 
-  testWidgets('默认清晰度可改为指定档位并记住', (WidgetTester tester) async {
+  testWidgets('Kualitas default bisa diubah ke tingkat tertentu dan diingat', (WidgetTester tester) async {
     await pumpScreen(tester);
 
     expect(find.text('Otomatis'), findsOneWidget);
@@ -78,7 +78,7 @@ void main() {
     expect(prefs.getString('playback.definition.v1'), '1080p');
   });
 
-  testWidgets('自动连播开关写入全局偏好', (WidgetTester tester) async {
+  testWidgets('Toggle auto maraton ditulis ke preferensi global', (WidgetTester tester) async {
     await pumpScreen(tester);
 
     await tester.tap(find.byType(Switch).first);
@@ -89,7 +89,7 @@ void main() {
     expect(prefs.getBool('playback.autoPlay.v1'), isFalse);
   });
 
-  testWidgets('弹幕字号档位与播放页面板共用同一份设置', (WidgetTester tester) async {
+  testWidgets('Tingkat ukuran font danmaku memakai satu file setelan dengan panel halaman putar', (WidgetTester tester) async {
     await pumpScreen(tester);
 
     await tester.ensureVisible(find.text('Besar'));
@@ -100,7 +100,7 @@ void main() {
     expect(danmakuSettingsNotifier.value.fontSize, 19);
   });
 
-  test('新偏好启动加载时恢复，脏值回落默认', () async {
+  test('Preferensi baru dipulihkan saat start, nilai kotor fallback ke default', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{
       'playback.autoPlay.v1': false,
       'playback.definition.v1': '720p',
@@ -130,7 +130,7 @@ void main() {
     expect(playbackRateNotifier.value, kDefaultPlaybackRate);
   });
 
-  test('竖屏控制栏档位可写入全局偏好并落盘', () async {
+  test('Tingkat control bar potret bisa ditulis ke preferensi global dan tersimpan', () async {
     await savePortraitControlsMode(PortraitControlsMode.pauseWithControls);
 
     expect(

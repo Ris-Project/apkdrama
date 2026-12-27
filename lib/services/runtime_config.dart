@@ -8,31 +8,31 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../app_state/project_info.dart';
 import 'diagnostic_log.dart';
 
-/// 播放取址通道。
+/// Kanal resolve pemutaran.
 ///
-/// 服务端对播放取址的放行会随时段在通道之间切换，某条能用、另一条全空的情况
-/// 反复出现过。所以通道不写死在代码里，而是由仓库里的 `runtime.json` 远程指定，
-/// 切通道不用重新发版。
+/// Izin resolve pemutaran server beralih antar kanal menurut jam, keadaan satu kanal bisa dipakai kanal lain kosong total
+/// Sudah berulang kali muncul. Karena itu kanal tidak di-hardcode di kode, melainkan ditentukan remote oleh `runtime.json` di repo,
+/// Ganti kanal tidak perlu rilis ulang.
 enum PlaybackChannel {
-  /// 回退链：V5 → video_tab → 旧播放接口。
+  /// Rantai fallback: V5 → video_tab → antarmuka pemutaran lama.
   auto(''),
 
-  /// 只用 V5 手机端接口。
+  /// Hanya menggunakan API klien V5.
   v5('v5'),
 
-  /// 只用 video_tab 通道。
+  /// Hanya menggunakan channel video_tab.
   videoTab('video_tab'),
 
-  /// 只用旧播放接口。
+  /// Hanya menggunakan API pemutaran lama.
   legacy('legacy');
 
   const PlaybackChannel(this.wire);
 
-  /// 传给 SDK `resolvePlayback(channel:)` 的取值。
+  /// nilai yang dikirimkan ke SDK `resolvePlayback(channel:)`.
   final String wire;
 
-  /// 把配置里的字符串解析成通道；不认识的取值按 [auto] 处理，
-  /// 配置写错时宁可回退，也不要一集都播不了。
+  /// Parsing string dari konfigurasi menjadi channel; nilai yang tidak dikenali akan dianggap sebagai [auto],
+  /// Saat konfigurasi salah, lebih baik fallback daripada tidak bisa memutar episode pun.
   static PlaybackChannel parse(Object? raw) {
     if (raw is! String) {
       return PlaybackChannel.auto;
@@ -53,11 +53,11 @@ enum PlaybackChannel {
   }
 }
 
-/// 远程运行时配置（`runtime.json`）。
+/// Konfigurasi runtime remote (`runtime.json`).
 ///
-/// 只放"Mengubah satu baris bisa mengubah perilaku online"的开关，目前只有播放取址通道。
-/// 取配置失败或过期时沿用上一次缓存，没有缓存就是默认回退链——任何情况下
-/// 都不能因为配置拿不到而影响启动。
+/// Hanya menampung toggle yang "mengubah satu baris bisa mengubah perilaku online", saat ini hanya kanal resolve pemutaran.
+/// Saat mengambil konfigurasi gagal atau kedaluwarsa memakai cache terakhir; tanpa cache berarti rantai fallback default — dalam kondisi apa pun
+/// tidak boleh ada yang mengganggu startup karena konfigurasi tidak bisa didapat.
 ///
 /// ```json
 /// {"playback": {"channel": "video_tab"}}
@@ -65,8 +65,8 @@ enum PlaybackChannel {
 class RuntimeConfig {
   const RuntimeConfig._();
 
-  /// 配置候选地址，与 `updates.json` 同一套镜像链：xget 直连最快，
-  /// jsDelivr 双节点兜底，最后才是 GitHub raw 官方地址。
+  /// Konfigurasi alamat kandidat, dengan rantai mirror yang sama seperti `updates.json`: xget langsung paling cepat,
+  /// jsDelivr double node fallback, baru kemudian ke GitHub raw official address.
   static List<String> urls({required String owner, required String repo}) {
     return <String>[
       'https://xget.xi-xu.me/gh/$owner/$repo/raw/master/runtime.json',
@@ -76,29 +76,29 @@ class RuntimeConfig {
     ];
   }
 
-  /// 当前生效的取址通道。UI 与仓库层直接读这个 notifier。
+  /// Saluran akses yang aktif saat ini. UI dan lapisan repositori membaca notifier ini secara langsung.
   static final ValueNotifier<PlaybackChannel> playbackChannel =
       ValueNotifier<PlaybackChannel>(PlaybackChannel.auto);
 
-  /// 内置的默认签名服务：网络配置一次都没拉到（新装 + 镜像不可达）时也能用。
-  /// 它和 runtime.json 里的值一样是公开信息，内置只为兜底，不增加暴露面。
+  /// Layanan tanda tangan bawaan default: bisa digunakan bahkan jika konfigurasi jaringan tidak pernah terunduh (instalasi baru + tidak terjangkau).
+  /// Nilainya sama seperti di runtime.json dan merupakan informasi publik; dibuat internal hanya sebagai fallback dan tidak menambah eksposur.
   static const String defaultSignerUrl = 'https://sign.sxuan.top';
   static const String defaultSignerToken = 'f7b63fb1844479983bb1c01c46919de2d11ddc9a979f0b4a720964fa05a048d3';
 
-  /// openhongguo-signer 签名服务的地址；为空时用 SDK 内置签名。
+  /// openhongguo-signer signature service address; when empty, use built-in SDK signature.
   ///
-  /// 2026-12-02 抓包验证：服务端只认签名服务（真 libmetasec）产出的 x-medusa，
-  /// 内置签名那档会被判空。跑一个签名服务、把地址填进 runtime.json 即可恢复。
+  /// 2026-12-02 verifikasi packet capture: server hanya mengenali x-medusa yang dihasilkan oleh layanan penandatanganan (nyata libmetasec),
+  /// Tanda tangan bawaan akan dianggap kosong. Jalankan layanan tanda tangan dan isi alamat di runtime.json untuk memulihkan.
   static final ValueNotifier<String> signerUrl =
       ValueNotifier<String>(defaultSignerUrl);
 
-  /// 签名服务的 token；服务端没开 SIGNER_TOKEN 时留空。
+  /// Token layanan penandatanganan; kosongkan jika SIGNER_TOKEN tidak diaktifkan di server.
   static final ValueNotifier<String> signerToken =
       ValueNotifier<String>(defaultSignerToken);
 
-  /// 哪些请求交给签名服务：`playback`（默认，只签播放取址）或 `all`。
-  /// 目录、详情、弹幕用内置签名就够，服务端只卡播放；只签播放能把签名
-  /// 请求量压到约三成。
+  /// Permintaan mana yang diserahkan ke layanan penandatanganan: `playback` (default, hanya tanda tangan URL pemutaran) atau `all`.
+  /// direktori, detail, dan danmaku cukup dengan signature bawaan; server hanya membatasi pemutaran; hanya menandai pemutaran dapat membuat signature
+  /// Volume permintaan dikurangi sekitar 30%.
   static final ValueNotifier<String> signerScope =
       ValueNotifier<String>(defaultSignerScope);
 
@@ -111,18 +111,18 @@ class RuntimeConfig {
   static const String _signerScopeKey = 'runtime.signerScope.v2';
   static const Duration _ttl = Duration(hours: 6);
 
-  /// 测试用：覆盖取配置的实现，避免单测触发真实网络。
+  /// Untuk pengujian: Timpa implementasi pengambilan konfigurasi untuk menghindari jaringan nyata di unit test.
   @visibleForTesting
   static Future<String?> Function(Uri uri)? fetchOverride;
   static const Duration _timeout = Duration(seconds: 8);
 
-  /// 拉一次配置并应用。
+  /// Ambil konfigurasi sekali dan terapkan.
   ///
-  /// 先应用缓存（离线也有值），缓存未过期且不是强制刷新就直接返回；
-  /// 否则按 [urls] 顺序尝试，第一个解析成功的地址生效。
-  /// [fetch] 与 [now] 只为测试注入。
-  /// 只把磁盘缓存里的配置应用上，不发任何请求。启动时在 runApp 之前等待它，
-  /// 保证 SDK 客户端创建时已经拿到签名服务地址（否则整个会话都走内置签名）。
+  /// Terapkan cache terlebih dahulu (juga ada nilai saat offline), jika cache belum kedaluwarsa dan bukan refresh paksa, kembalikan langsung;
+  /// Jika tidak, coba sesuai urutan [urls], alamat pertama yang berhasil di-parse akan digunakan.
+  /// [fetch] dan [now] hanya untuk injeksi pengujian.
+  /// Hanya terapkan konfigurasi dari cache disk, tidak kirim permintaan apa pun. Tunggu ini sebelum runApp saat start,
+  /// pastikan alamat layanan tanda tangan sudah didapat saat membuat SDK client (seluruh sesi akan menggunakan tanda tangan bawaan jika tidak).
   static Future<void> applyCached() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     final String? cached = prefs.getString(_channelKey);
@@ -146,8 +146,8 @@ class RuntimeConfig {
 
   static bool _cacheApplied = false;
 
-  /// SDK 客户端创建前等待配置就绪：已有缓存直接返回；没有缓存时最多等
-  /// [timeout] 去拉一次配置（新装用户的首次启动走这条，避免整场用内置签名）。
+  /// Tunggu konfigurasi siap sebelum membuat klien SDK: kembalikan langsung jika ada cache; tidak ada cache tunggu paling lama
+  /// [timeout] untuk mengambil konfigurasi (startup pertama pengguna baru mengikuti ini, untuk menghindari menggunakan tanda tangan bawaan seluruhnya).
   static Future<void> ready({
     Duration timeout = const Duration(seconds: 4),
     Future<String?> Function(Uri uri)? fetch,
@@ -161,11 +161,11 @@ class RuntimeConfig {
     try {
       await load(fetch: fetch).timeout(timeout);
     } catch (_) {
-      // 超时或失败都不阻塞启动：没有签名服务时按内置签名走。
+      // Timeout atau gagal tidak memblok startup: saat tidak ada layanan penandatanganan, gunakan penandatanganan bawaan.
     }
   }
 
-  /// 清掉缓存并立刻重新拉取；用于设置页的「刷新运行时配置」。
+  /// Hapus cache dan ambil ulang segera; digunakan untuk tombol 'Segarkan Konfigurasi Runtime' di halaman pengaturan.
   static Future<void> refreshNow({
     Future<String?> Function(Uri uri)? fetch,
     DateTime Function()? now,
@@ -230,7 +230,7 @@ class RuntimeConfig {
           await prefs.setString(_signerScopeKey, scopeValue);
         }
         await prefs.setInt(_fetchedAtKey, current.millisecondsSinceEpoch);
-        // 配置取到与否是排查远程开关是否生效的关键信号，进出诊断日志。
+        // Apakah konfigurasi terambil atau tidak adalah sinyal kunci untuk verifikasi remote switch aktif atau tidak, log untuk diagnostik.
         DiagnosticLog.instance.record('runtime_config', {'ok': true});
         return;
       } catch (error) {
@@ -240,7 +240,7 @@ class RuntimeConfig {
     DiagnosticLog.instance.record('runtime_config', {'ok': false});
   }
 
-  /// 从配置正文里取出 `signer.<field>`；结构不对返回 null。
+  /// Ambil `signer.<field>` dari isi konfigurasi; kembalikan null bila struktur tidak valid.
   static String? _signerField(String? body, String field) {
     if (body == null || body.trim().isEmpty) {
       return null;
@@ -261,7 +261,7 @@ class RuntimeConfig {
     }
   }
 
-  /// 从配置正文里取出 `playback.channel`；结构不对返回 null。
+  /// Ambil `playback.channel` dari isi konfigurasi; kembalikan null bila struktur tidak valid.
   static String? _channelValue(String? body) {
     if (body == null || body.trim().isEmpty) {
       return null;
@@ -304,7 +304,7 @@ class RuntimeConfig {
     }
   }
 
-  /// 测试用：把通道恢复成默认值并清掉内存状态。
+  /// Untuk pengujian: kembalikan channel ke nilai default dan bersihkan status memori.
   @visibleForTesting
   static void resetForTest() {
     playbackChannel.value = PlaybackChannel.auto;

@@ -8,7 +8,7 @@ import 'package:apexduanju/models/playback.dart';
 import 'package:apexduanju/services/diagnostic_log.dart';
 import 'package:apexduanju/services/runtime_config.dart';
 
-/// 只实现取址、分集与释放，其余接口一律视为未被调用。
+/// Hanya mengimplementasikan resolve alamat, pembagian episode dan pelepasan, API lain dianggap tidak pernah dipanggil.
 class _StubClient implements OpenhongguoClient {
   _StubClient(this.onResolve);
 
@@ -38,7 +38,7 @@ class _StubClient implements OpenhongguoClient {
       throw UnimplementedError('${invocation.memberName}');
 }
 
-/// 一档可解码的 720p 流。
+/// Satu stream 720p yang bisa didekode.
 Future<PlaybackResult> _playable() async => PlaybackResult(
   playback: Playback(
     episodeId: '',
@@ -52,14 +52,14 @@ Future<PlaybackResult> _playable() async => PlaybackResult(
   ),
 );
 
-/// 签名服务连不上（TCP 建连超时）。
+/// Layanan tanda tangan tidak bisa dijangkau (timeout koneksi TCP).
 Never _signerDown() => throw const OpenhongguoException(
   ErrorCode.signerUnavailable,
   'openhongguo-signer: Post "https://sign.example/feature-hash": dial tcp '
   '203.0.113.10:443: connectex: timed out',
 );
 
-/// 服务端给匿名设备返回空结果。
+/// Server mengembalikan hasil kosong ke perangkat anonim.
 Never _limited() =>
     throw const OpenhongguoException(
       ErrorCode.anonymousLimited,
@@ -74,7 +74,7 @@ Future<String> _report() => DiagnosticLog.instance.buildReport(
   osVersion: 'test',
 );
 
-/// 签名服务不可用时的熔断：暂时退回内置签名，冷却期满自动回头探测。
+/// Circuit breaker saat layanan tanda tangan tidak tersedia: sementara kembali ke tanda tangan bawaan, saat cooldown habis otomatis kembali probe.
 void main() {
   late DateTime now;
   late List<ClientOptions> created;
@@ -106,13 +106,13 @@ void main() {
     RuntimeConfig.resetForTest();
   });
 
-  /// 不带退避的真实仓库：每次取址只打一次。
+  /// Tanpa repositori fallback nyata: setiap pengambilan alamat hanya dilakukan sekali.
   SdkPlaybackRepository newRepo() => SdkPlaybackRepository(
     service: OpenhongguoService.instance,
     resolveBackoff: const <Duration>[],
   );
 
-  test('签名服务不可用会触发降级标记', () {
+  test('Layanan tanda tangan tidak tersedia memicu penanda degradasi', () {
     expect(OpenhongguoService.signerFallbackActive, isFalse);
 
     OpenhongguoService.translate(
@@ -122,7 +122,7 @@ void main() {
     expect(OpenhongguoService.signerFallbackActive, isTrue);
   });
 
-  test('其它错误不会触发降级', () {
+  test('Error lain tidak memicu degradasi', () {
     OpenhongguoService.translate(
       const OpenhongguoException(ErrorCode.transport, 'offline'),
     );
@@ -130,7 +130,7 @@ void main() {
     expect(OpenhongguoService.signerFallbackActive, isFalse);
   });
 
-  test('刷新配置后可以恢复签名服务', () {
+  test('Setelah segarkan konfigurasi layanan tanda tangan bisa pulih', () {
     OpenhongguoService.activateSignerFallback();
     expect(OpenhongguoService.signerFallbackActive, isTrue);
 
@@ -139,7 +139,7 @@ void main() {
     expect(OpenhongguoService.signerFallbackActive, isFalse);
   });
 
-  test('签名服务失败的事件带上失败环节、耗时与冷却时长', () async {
+  test('Event kegagalan layanan tanda tangan membawa tahap gagal, durasi dan lama cooldown', () async {
     OpenhongguoService.translate(
       const OpenhongguoException(
         ErrorCode.signerUnavailable,
@@ -160,7 +160,7 @@ void main() {
     );
   });
 
-  test('冷却期内的重复失败不升级冷却', () async {
+  test('Kegagalan berulang dalam cooldown tidak menaikkan cooldown', () async {
     const OpenhongguoException failure = OpenhongguoException(
       ErrorCode.signerUnavailable,
       'signer down',
@@ -175,7 +175,7 @@ void main() {
     expect(report, isNot(contains('attempt=2')));
   });
 
-  test('签名服务失败后新建的客户端走内置签名', () async {
+  test('Client baru setelah layanan tanda tangan gagal memakai tanda tangan bawaan', () async {
     plan.addAll(<Future<PlaybackResult> Function()>[_signerDown, _limited]);
     final SdkPlaybackRepository repo = newRepo();
 
@@ -187,7 +187,7 @@ void main() {
     expect(OpenhongguoService.signerFallbackActive, isTrue);
   });
 
-  test('冷却期满后下一次取址换回签名服务，成功即清零', () async {
+  test('Setelah cooldown habis, resolve berikutnya kembali ke layanan tanda tangan, sukses langsung di-reset', () async {
     plan.addAll(<Future<PlaybackResult> Function()>[
       _signerDown,
       _limited,
@@ -205,13 +205,13 @@ void main() {
     expect(_signerUrl, created[2].signerUrl);
     expect(OpenhongguoService.signerFallbackActive, isFalse);
     expect(await _report(), contains('signer_recovered'));
-    // 换下来的两份旧客户端都已释放。
+    // Dua klien lama yang diganti sudah dilepaskan.
     await Future<void>.delayed(Duration.zero);
     expect(true, clients[0].released);
     expect(true, clients[1].released);
   });
 
-  test('熔断期间取址被拒，下一次取址提前回头探测签名服务', () async {
+  test('Selama circuit breaker resolve ditolak, resolve berikutnya lebih awal kembali probe layanan tanda tangan', () async {
     plan.addAll(<Future<PlaybackResult> Function()>[
       _signerDown,
       _limited,
@@ -222,14 +222,14 @@ void main() {
     await expectLater(repo.resolve('ep2'), throwsA(isA<ApiException>()));
     expect(OpenhongguoService.signerFallbackActive, isTrue);
 
-    // 还没到 30 秒的冷却期，但内置签名这条路已经被拒。
+    // Masih belum mencapai periode pendinginan 30 detik, tetapi jalan tanda tangan bawaan sudah ditolak.
     now = now.add(const Duration(seconds: 11));
     await repo.resolve('ep3');
 
     expect(_signerUrl, created[2].signerUrl);
   });
 
-  test('目录类接口被拒不触发提前探测', () async {
+  test('API kategori ditolak tidak memicu probe lebih awal', () async {
     plan.addAll(<Future<PlaybackResult> Function()>[_signerDown]);
     final SdkPlaybackRepository repo = newRepo();
     await expectLater(repo.resolve('ep1'), throwsA(isA<ApiException>()));
@@ -242,7 +242,7 @@ void main() {
     expect(OpenhongguoService.signerFallbackActive, isTrue);
   });
 
-  test('换下来的旧客户端等在途请求跑完再释放', () async {
+  test('Client lama yang diganti menunggu permintaan berjalan selesai baru dilepas', () async {
     OpenhongguoService.retireDelay = const Duration(seconds: 60);
     plan.addAll(<Future<PlaybackResult> Function()>[_signerDown, _limited]);
     final SdkPlaybackRepository repo = newRepo();

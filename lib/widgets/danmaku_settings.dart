@@ -8,10 +8,10 @@ import '../theme/app_colors.dart';
 import 'danmaku_settings_common.dart';
 import 'danmaku_settings_panel.dart';
 
-/// 打开弹幕设置：桌面端浮动面板，移动端底部弹层。
+/// Membuka setelan danmaku: desktop panel mengambang, mobile overlay bawah.
 ///
-/// 两端共用同一份 [danmakuSettingsNotifier]，改动即时通知播放页重绘；
-/// 移动端只给少量预设档，桌面端给更细的档位与位置说明。
+/// Kedua sisi memakai [danmakuSettingsNotifier] yang sama, perubahan langsung memberi tahu halaman putar repaint;
+/// Mobile hanya memberi beberapa tingkat preset, desktop memberi tingkat lebih halus beserta penjelasan posisi.
 Future<void> showDanmakuSettings(BuildContext context) {
   if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
     return showDialog<void>(
@@ -31,7 +31,7 @@ Future<void> showDanmakuSettings(BuildContext context) {
   );
 }
 
-/// 移动端底部弹层：只保留预设档位，点选即生效。
+/// Overlay bawah mobile: hanya menyisakan tingkat preset, memilih langsung efektif.
 class DanmakuSettingsSheet extends StatelessWidget {
   const DanmakuSettingsSheet({super.key});
 
@@ -95,7 +95,7 @@ class DanmakuSettingsSheet extends StatelessWidget {
   }
 }
 
-/// 移动端分段选择：等宽按钮行。
+/// Pemilihan segmen mobile: baris tombol selebar sama.
 class _Segmented<T> extends StatelessWidget {
   const _Segmented({
     required this.choices,

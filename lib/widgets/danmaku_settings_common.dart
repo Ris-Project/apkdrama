@@ -6,11 +6,11 @@ import 'package:flutter/material.dart';
 import '../app_state/danmaku_prefs.dart';
 import '../theme/app_colors.dart';
 
-/// 弹幕设置的预设档位与两端共用的小组件。
+/// Tingkat preset setelan danmaku dan widget kecil yang dipakai kedua sisi.
 ///
-/// 移动端只取其中少量档位，桌面端使用更细的字号/速度列表。
+/// Mobile hanya mengambil sedikit tingkat dari itu, desktop memakai daftar ukuran font/kecepatan lebih halus.
 
-/// 移动端字号 / 速度 / 位置预设。
+/// Preset ukuran font / kecepatan / posisi mobile.
 const List<DanmakuChoice<double>> kMobileDanmakuSizes = <DanmakuChoice<double>>[
   DanmakuChoice<double>('Kecil', 13),
   DanmakuChoice<double>('Tengah', kDefaultDanmakuFontSize),
@@ -22,7 +22,7 @@ const List<DanmakuChoice<int>> kMobileDanmakuSpeeds = <DanmakuChoice<int>>[
   DanmakuChoice<int>('Cepat', 6000),
 ];
 
-/// 桌面端提供更细的字号与速度档。
+/// Desktop menyediakan tingkat ukuran font dan kecepatan lebih halus.
 const List<double> kDesktopDanmakuSizes = <double>[11, 13, 15, 17, 19, 21, 24];
 const List<DanmakuChoice<int>> kDesktopDanmakuSpeeds = <DanmakuChoice<int>>[
   DanmakuChoice<int>('Sangat Lambat', 12000),
@@ -39,12 +39,12 @@ const List<DanmakuChoice<DanmakuArea>> kDanmakuAreas =
       DanmakuChoice<DanmakuArea>('Bawah', DanmakuArea.bottom),
     ];
 
-/// 立即生效；落盘由 prefs 内部处理，失败不影响本次播放。
+/// Langsung efektif; penyimpanan ditangani internal prefs, gagal tidak memengaruhi pemutaran kali ini.
 void applyDanmakuSettings(DanmakuSettings settings) {
   unawaited(saveDanmakuSettings(settings));
 }
 
-/// 带显示文案的档位。
+/// Tingkat lengkap dengan teks tampilan.
 class DanmakuChoice<T> {
   const DanmakuChoice(this.label, this.value);
 
@@ -91,7 +91,7 @@ class DanmakuCloseButton extends StatelessWidget {
   }
 }
 
-/// 设置项按钮：选中高亮，未选中为半透明底。
+/// Tombol item setelan: terpilih di-highlight, belum terpilih dasar semi-transparan.
 class DanmakuOptionChip extends StatelessWidget {
   const DanmakuOptionChip({
     super.key,
@@ -105,7 +105,7 @@ class DanmakuOptionChip extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  /// 等宽铺满（移动端分段选择用），否则按内容宽度。
+  /// Mengisi lebar penuh (untuk pemilihan segmen di perangkat seluler), jika tidak, gunakan lebar konten.
   final bool expand;
 
   @override
@@ -121,8 +121,8 @@ class DanmakuOptionChip extends StatelessWidget {
         child: Container(
           height: 34,
           padding: EdgeInsets.symmetric(horizontal: expand ? 0 : 13),
-          // 不用 alignment：它会撑满 Wrap 给的整行宽，导致每个档位独占一行。
-          // widthFactor 让按钮按文字宽度收缩，桌面端才能横向网格排列。
+          // Tidak gunakan alignment: ia akan memenuhi seluruh lebar baris yang diberikan Wrap, menyebabkan setiap baris menempati satu baris sendiri.
+          // widthFactor membuat tombol menyusut sesuai lebar teks, hanya desktop yang bisa diatur dalam grid horizontal.
           child: Center(
             widthFactor: 1,
             child: Text(

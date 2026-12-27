@@ -1,19 +1,19 @@
 import 'package:media_kit/media_kit.dart';
 
-/// media_kit 原生播放器的假实现：让真实的播放页 / 信息流能在 widget 测试里
-/// 走完开流、停播、播完的链路（测试环境没有 media_kit 的原生库）。
+/// Implementasi palsu native player media_kit: agar halaman putar / feed nyata bisa dipakai di widget test
+/// menyelesaikan rantai mulai stream, hentikan, selesai (lingkungan test tidak punya native library media_kit).
 ///
-/// 事件顺序照 media_kit 1.2.6 的 NativePlayer：
-/// - [stop] 先把 state 归零，再依次发 playing(false)、completed(false)、
+/// Urutan event mengikuti NativePlayer media_kit 1.2.6:
+/// - [stop] meng-nol-kan state dulu, lalu berurutan mengirim playing(false), completed(false),
 ///   position(0)、duration(0)；
-/// - 一集播完是先 playing(false)，后 completed(true)。
+/// - Satu episode selesai: dulu playing(false), baru completed(true).
 class FakePlatformPlayer extends PlatformPlayer {
   FakePlatformPlayer() : super(configuration: const PlayerConfiguration());
 
-  /// 一集的时长：两分钟的短剧。
+  /// Durasi satu episode: drama pendek dua menit.
   static const Duration episodeDuration = Duration(minutes: 2);
 
-  /// 按发生顺序记录的调用与事件，如 `open:`、`stop`、`episodeEnd`、`dispose`。
+  /// Panggilan dan peristiwa yang dicatat berdasarkan urutan kejadian, seperti `open:`, `stop`, `episodeEnd`, `dispose`.
   final List<String> calls = <String>[];
   bool disposed = false;
 
@@ -23,7 +23,7 @@ class FakePlatformPlayer extends PlatformPlayer {
     videoParamsController.add(params);
   }
 
-  /// 推进播放位置（position 流）。
+  /// Maju posisi pemutaran (position stream).
   void tickPosition(Duration position) {
     state = state.copyWith(position: position);
     if (!positionController.isClosed) {
@@ -31,7 +31,7 @@ class FakePlatformPlayer extends PlatformPlayer {
     }
   }
 
-  /// 这一集播完。
+  /// Episode ini selesai diputar.
   void emitEpisodeEnd() {
     calls.add('episodeEnd');
     state = state.copyWith(playing: false, completed: true);
@@ -119,7 +119,7 @@ class FakePlatformPlayer extends PlatformPlayer {
     state = state.copyWith(rate: rate);
   }
 
-  /// 播放页通过 `(platform as dynamic).setProperty` 设置解密密钥与 UA。
+  /// Di halaman pemutaran, setel kunci dekripsi dan UA melalui `(platform as dynamic).setProperty`.
   Future<void> setProperty(String name, String value) async {
     calls.add('setProperty:$name');
   }

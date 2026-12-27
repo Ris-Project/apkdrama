@@ -8,9 +8,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 首页轮播在电视上不适配：桌面端早已因宽窗比例失衡隐藏（且无运营位
-/// 内容），但隐藏判断只认桌面平台，安卓电视漏了过去，横幅还占着大半屏
-/// 并与遥控左右键的焦点移动打架。电视遥控模式下应隐藏轮播。
+/// Carousel beranda tidak cocok di TV: desktop sudah lama disembunyikan karena rasio jendela lebar timpang (dan tak ada slot konten
+/// konten), tapi penilaian sembunyi hanya mengenali platform desktop, Android TV lolos, banner masih menguasai setengah layar
+/// dan bertabrakan dengan pergerakan fokus tombol kiri-kanan remote. Di mode remote TV carousel sebaiknya disembunyikan.
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
@@ -40,36 +40,36 @@ void main() {
         ),
       ),
     );
-    // mock 仓库的人为延迟需要显式推进假时钟让 feed 落地。
+    //penundaan buatan di mock repo perlu memajukan jam palsu secara eksplisit agar feed mendarat.
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
   }
 
-  testWidgets('电视遥控模式下首页隐藏轮播', (tester) async {
+  testWidgets('Mode remote TV menyembunyikan carousel beranda', (tester) async {
     tvControlModeNotifier.value = true;
     await pumpHome(tester);
 
     expect(find.byType(PageView), findsNothing);
   });
 
-  // widget 测试跑在桌面宿主上，Platform.isWindows 恒真、桌面分支本就隐藏
-  // 轮播，非遥控模式的保留路径只能靠纯函数覆盖四种组合。
+  // widget test berjalan di host desktop, Platform.isWindows selalu benar, cabang desktop sudah disembunyikan
+  // aktifkan carousal. Untuk mode non-remote, hanya bisa menutupi 4 kombinasi dengan fungsi murni.
   group('homeCarouselVisible', () {
-    test('移动端且非遥控模式保留', () {
+    test('Mobile dan non-mode-remote dipertahankan', () {
       expect(
         homeCarouselVisible(isDesktop: false, tvMode: false),
         isTrue,
       );
     });
 
-    test('移动端但遥控模式隐藏', () {
+    test('Mobile tapi mode remote disembunyikan', () {
       expect(
         homeCarouselVisible(isDesktop: false, tvMode: true),
         isFalse,
       );
     });
 
-    test('桌面端无论遥控与否都隐藏', () {
+    test('Desktop menyembunyikan apapun mode remote atau tidak', () {
       expect(
         homeCarouselVisible(isDesktop: true, tvMode: false),
         isFalse,

@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 服务器地址指向局域网之外却用明文 HTTP 时，输入框下方常驻风险提示。
+/// Saat alamat server menunjuk ke luar LAN namun memakai HTTP plaintext, peringatan risiko permanen di bawah input.
 void main() {
   Future<void> pumpScreen(WidgetTester tester, String serverUrl) async {
     SharedPreferences.setMockInitialValues(<String, Object>{
@@ -21,23 +21,23 @@ void main() {
 
   Finder hint() => find.text(plaintextHttpWarning('http://dav.example.com')!);
 
-  testWidgets('已保存的公网明文地址：进入页面就能看到提示', (WidgetTester tester) async {
+  testWidgets('Alamat plaintext publik yang tersimpan: masuk halaman langsung terlihat peringatannya', (WidgetTester tester) async {
     await pumpScreen(tester, 'http://dav.example.com/dav/');
     expect(hint(), findsOneWidget);
   });
 
-  testWidgets('局域网明文地址不提示', (WidgetTester tester) async {
+  testWidgets('Alamat plaintext LAN tidak memberi peringatan', (WidgetTester tester) async {
     await pumpScreen(tester, 'http://192.168.1.10:5005/dav');
     expect(hint(), findsNothing);
   });
 
-  testWidgets('把地址改成公网明文 HTTP 时提示即时出现，改回 https 后消失', (
+  testWidgets('Mengubah alamat menjadi HTTP plaintext publik, peringatan langsung muncul; kembali ke https hilang', (
     WidgetTester tester,
   ) async {
     await pumpScreen(tester, 'https://dav.jianguoyun.com/dav/');
     expect(hint(), findsNothing);
 
-    // 服务器地址是页面上的第一个输入框。
+    // Alamat server adalah input pertama di halaman.
     final Finder serverField = find.byType(TextField).first;
     await tester.enterText(serverField, 'http://nas.example.com/dav');
     await tester.pumpAndSettle();

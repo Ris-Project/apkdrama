@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('暂停时弹幕时钟停在当前播放位置，不随流逝时间推进', () {
+  test('Saat pause jam danmaku berhenti di posisi pemutaran saat ini, tidak maju mengikuti waktu berlalu', () {
     const Duration base = Duration(seconds: 5);
     const Duration baseAtTick = Duration(seconds: 1);
     const Duration tickNow = Duration(seconds: 3);
@@ -19,7 +19,7 @@ void main() {
       ),
       base,
     );
-    // 播放时按两次真实位置更新之间的流逝时间补间。
+    // Saat memutar, lakukan interpolasi berdasarkan waktu berlalu antara pembaruan posisi aktual.
     expect(
       danmakuClockAt(
         base: base,
@@ -29,7 +29,7 @@ void main() {
       ),
       const Duration(seconds: 7),
     );
-    // 倍速播放时补间同样按倍速推进，避免落后进度条。
+    // Saat memutar dengan kecepatan lebih, tween juga maju dengan kecepatan yang sama untuk menghindari ketinggalan progress bar.
     expect(
       danmakuClockAt(
         base: base,
@@ -42,7 +42,7 @@ void main() {
     );
   });
 
-  test('竖屏手机按视频比例居中，弹幕避开上下黑边', () {
+  test('Ponsel potret dipusatkan menurut rasio video, danmaku menghindari letterbox atas-bawah', () {
     final Rect rect = danmakuVideoRect(
       area: const Size(360, 800),
       videoWidth: 1920,
@@ -50,11 +50,11 @@ void main() {
     );
     expect(rect.width, 360);
     expect(rect.height, closeTo(202.5, 0.01));
-    // 垂直居中：上方留出状态栏与标题栏，下方留出控制栏。
+    // Posisi tengah vertikal: bagian atas dibiarkan untuk status bar dan title bar, bagian bawah untuk control bar.
     expect(rect.top, closeTo(298.75, 0.01));
   });
 
-  test('视频尺寸未知时弹幕使用整个可用区域', () {
+  test('Ukuran video tak diketahui danmaku memakai seluruh area tersedia', () {
     final Rect rect = danmakuVideoRect(
       area: const Size(360, 800),
       videoWidth: 0,
@@ -63,7 +63,7 @@ void main() {
     expect(rect, const Rect.fromLTWH(0, 0, 360, 800));
   });
 
-  testWidgets('弹幕层随播放位置推进且不抛异常', (WidgetTester tester) async {
+  testWidgets('Layer danmaku maju mengikuti posisi pemutaran tanpa melempar pengecualian', (WidgetTester tester) async {
     final ValueNotifier<Duration> position = ValueNotifier<Duration>(
       Duration.zero,
     );
@@ -91,7 +91,7 @@ void main() {
       ),
     );
 
-    // 依次推进位置：进入、中途、离开窗口，覆盖绘制分支。
+    // Lanjutkan posisi secara berurutan: masuk, tengah, meninggalkan jendela, menimpa cabang gambar.
     for (final int ms in <int>[0, 600, 1600, 4000, 12000]) {
       position.value = Duration(milliseconds: ms);
       await tester.pump(const Duration(milliseconds: 16));
@@ -101,7 +101,7 @@ void main() {
     expect(find.byType(DanmakuLayer), findsOneWidget);
   });
 
-  testWidgets('顶部与底部弹幕按新参数重排且不抛异常', (WidgetTester tester) async {
+  testWidgets('Danmaku atas-bawah disusun ulang menurut parameter baru tanpa melempar pengecualian', (WidgetTester tester) async {
     final ValueNotifier<Duration> position = ValueNotifier<Duration>(
       Duration.zero,
     );
@@ -141,7 +141,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  test('位置偏差在 300ms 内线性补齐', () {
+  test('Deviasi posisi dilengkapi linear dalam 300ms', () {
     expect(
       danmakuCorrectionProgress(
         startedAt: Duration.zero,
@@ -176,7 +176,7 @@ void main() {
     );
   });
 
-  testWidgets('位置小幅回跳不会瞬移，300ms 内平滑追平', (WidgetTester tester) async {
+  testWidgets('Lonjakan balik kecil posisi tidak teleport, menyusul mulus dalam 300ms', (WidgetTester tester) async {
     final ValueNotifier<Duration> position = ValueNotifier<Duration>(
       Duration.zero,
     );
@@ -203,19 +203,19 @@ void main() {
     final dynamic state = tester.state(find.byType(DanmakuLayer));
     final Duration before = state.clockForTest as Duration;
 
-    // 播放器位置比补间时钟落后 200ms：不能瞬移回去，只能小幅修正。
+    // Pemutar posisi tertinggal 200ms dari jam interpolasi: tidak bisa langsung kembali, hanya bisa dikoreksi sedikit.
     position.value = const Duration(milliseconds: 300);
     await tester.pump(const Duration(milliseconds: 16));
     final Duration after = state.clockForTest as Duration;
     expect((after - before).abs(), lessThan(const Duration(milliseconds: 50)));
 
-    // 300ms 内把误差追平。
+    // Menyusul selisih dalam 300ms.
     await tester.pump(const Duration(milliseconds: 300));
     final Duration caughtUp = state.clockForTest as Duration;
     expect(caughtUp, greaterThanOrEqualTo(const Duration(milliseconds: 580)));
   });
 
-  testWidgets('同一时刻的弹幕不会强行叠轨，超出轨道数直接丢弃', (WidgetTester tester) async {
+  testWidgets('Danmaku pada saat sama tidak dipaksa menumpuk jalur, melebihi jumlah jalur langsung dibuang', (WidgetTester tester) async {
     final ValueNotifier<Duration> position = ValueNotifier<Duration>(
       Duration.zero,
     );
@@ -251,7 +251,7 @@ void main() {
     expect(tops.toSet().length, tops.length);
   });
 
-  testWidgets('超长弹幕会按可用宽度截断', (WidgetTester tester) async {
+  testWidgets('Danmaku sangat panjang dipotong menurut lebar tersedia', (WidgetTester tester) async {
     final ValueNotifier<Duration> position = ValueNotifier<Duration>(
       Duration.zero,
     );
@@ -282,7 +282,7 @@ void main() {
     expect(widths.single, lessThanOrEqualTo(400 * 0.75 + 1));
   });
 
-  testWidgets('没有弹幕时不构建绘制层', (WidgetTester tester) async {
+  testWidgets('Tanpa danmaku tidak membangun layer gambar', (WidgetTester tester) async {
     final ValueNotifier<Duration> position = ValueNotifier<Duration>(
       Duration.zero,
     );
@@ -303,7 +303,7 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
-    // 只看弹幕层内部：Material/Scaffold 自己也有 CustomPaint。
+    // Hanya lihat di dalam layer danmaku: Material/Scaffold juga punya CustomPaint-nya sendiri.
     expect(
       find.descendant(
         of: find.byType(DanmakuLayer),

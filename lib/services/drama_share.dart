@@ -3,18 +3,18 @@ import 'package:share_plus/share_plus.dart';
 
 import '../app_state/project_info.dart';
 
-/// 调起系统分享面板分享剧集。
+/// Memanggil panel share sistem untuk membagikan drama.
 ///
-/// 无第三方平台 SDK，由系统分享面板分发到 QQ / 微信等已安装应用。
+/// Tanpa SDK platform pihak ketiga, didistribusikan ke aplikasi terinstal seperti QQ / WeChat lewat panel share sistem.
 class DramaShare {
   const DramaShare._();
 
-  /// 分享文案：剧名 + 仓库下载地址（固定指向 Releases 所在页）。
+  /// Teks berbagi: nama drama + alamat unduhan repositori (selalu menunjuk ke halaman tempat Releases berada).
   static String message(String title) =>
       'Aku nonton drama"$title" di ApexDrama, rekomendasi buatmu!\n'
       'Alamat unduhan: $projectRepoUrl';
 
-  /// 失败不抛给调用方，改为在 [context] 上提示，不打断播放。
+  /// Gagal tidak dilempar ke pemanggil, tetapi ditampilkan di [context], tidak mengganggu pemutaran.
   static Future<void> share(BuildContext context, String title) async {
     final bool ok = await _share(title);
     if (!ok && context.mounted) {

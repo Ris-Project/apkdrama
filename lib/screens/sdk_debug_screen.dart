@@ -15,8 +15,8 @@ import '../theme/app_colors.dart';
 import '../widgets/page_header.dart';
 import '../widgets/page_layout.dart';
 
-/// SDK 链路 POC 页：发现/搜索 → 分集 → 播放解析 → media_kit 试播。
-/// 面向开发调试，界面从简，日志驱动。
+/// Halaman POC rantai SDK: discovery/pencarian → episode → resolve pemutar → coba putar media_kit.
+/// Untuk debugging developer, UI sederhana, digerakkan log.
 class SdkDebugScreen extends ConsumerStatefulWidget {
   const SdkDebugScreen({super.key});
 
@@ -79,7 +79,7 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
     }
   }
 
-  // ---------- 数据动作（内部无互斥包装，供单步按钮与全链路复用） ----------
+  // ---------- Aksi data (Tidak ada pembungkus saling eksklusif internal, digunakan ulang oleh tombol langkah demi langkah dan seluruh rute) ----------
 
   Future<void> _doDiscover({String channel = 'Rekomendasi'}) async {
     final DramaPage page = await ref
@@ -145,7 +145,7 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
 
   Future<void> _resolve() => _run('resolvePlayback', _doResolve);
 
-  /// 一键跑通：发现 → 分集 → 播放解析。
+  /// Satu klik untuk menyelesaikan: Temukan → Episode → Parse pemutaran.
   Future<void> _runChain() => _run('Seluruh jalur', () async {
         await _doDiscover();
         await _doEpisodes();
@@ -156,7 +156,7 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
         await OpenhongguoService.instance.resetDevice();
       });
 
-  /// 音频诊断：读取 mpv 关键属性，定位「有画面没声音」。
+  /// Diagnostik audio: baca properti penting mpv, temukan 'ada gambar tapi tidak ada suara'.
   Future<void> _audioDiagnose() => _run('Diagnostik Audio', () async {
         final Player? player = _player;
         if (player == null) {
@@ -173,18 +173,18 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
         }
 
         for (final String prop in <String>[
-          'ao-current', // 当前音频输出后端；= null 即吞音根因
-          'aid', // 当前选中的音轨 id
+          'ao-current', // Backend output audio saat ini; = null adalah penyebab utama suara dibisukan
+          'aid', // ID trek audio yang dipilih saat ini
           'mute',
           'volume',
-          'audio-params', // 采样率/声道
-          'track-list', // 媒体轨道列表
+          'audio-params', // Sample rate/channel audio
+          'track-list', // Daftar trek media
         ]) {
           _log(await read(prop));
         }
       });
 
-  // ---------- 播放 ----------
+  // ---------- Pemutaran ----------
 
   void _unmountPlayer() {
     _player?.dispose();
@@ -192,10 +192,10 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
     _videoController = null;
   }
 
-  /// 渲染模式：模拟器上 mpv 的 vo=gpu 创建不了 GL 上下文，
-  /// 改用 mediacodec_embed 让 MediaCodec 直接向 Surface 输出。
-  /// 真机/失败时回落 vo=gpu；非 Android 平台（Windows 等）直接从
-  /// gpu 起步，不走 embed 尝试。
+  /// Mode render: di simulator, vo=gpu mpv tidak bisa membuat konteks GL,
+  /// Ganti ke mediacodec_embed agar MediaCodec dapat mengoutput langsung ke Surface.
+  /// Pada perangkat nyata / saat gagal, kembali ke vo=gpu; Platform non-Android (Windows dll) langsung dari
+  /// dimulai dari gpu, tidak mencoba embed.
   bool _useEmbedOutput = defaultVideoOutputMode() == VideoOutputMode.embed;
 
   String _lastVideoError = '-';
@@ -216,7 +216,7 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
     });
   }
 
-  /// 启动一次播放；返回是否真正出画面（解码推进 + 拿到视频尺寸）。
+  /// Memulai pemutaran sekali; kembalikan apakah benar-benar tampil (dekoder maju + dapatkan ukuran video).
   Future<bool> _startPlayback(StreamInfo stream, {required bool embed}) async {
     _unmountPlayer();
     final Player player = Player();
@@ -233,9 +233,9 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
       }
     });
 
-    // embed: MediaCodec 直出 Surface，绕开模拟器上失败的 vo=gpu(OpenGL)。
-    // 回落：Android 真机用 gpu；桌面用 texture（render API 纹理渲染，
-    // 桌面显式 vo=gpu 会让 mpv 弹独立原生窗口，W2 实测）。
+    // embed: MediaCodec langsung output ke Surface, menghindari kegagalan vo=gpu(OpenGL) di emulator.
+    // Fallback: Perangkat Android nyata menggunakan gpu; desktop menggunakan texture (render API dengan tekstur,
+    // Desktop secara eksplisit menggunakan vo=gpu akan membuat mpv membuka jendela native terpisah (diuji di W2).
     final VideoOutputMode mode = embed
         ? VideoOutputMode.embed
         : (defaultTargetPlatform == TargetPlatform.android
@@ -247,14 +247,14 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
     );
     _log('VideoController siap(vo=${mode.name})');
 
-    // 关键：先让 Video widget 挂载、Surface 就绪，再 open 媒体。
-    // 否则 mpv 在 surface 为 NULL 时初始化 mediacodec 会失败。
+    // Kunci: pastikan Video widget terpasang, Surface siap, baru buka media.
+    // Kalau tidak, inisialisasi mediacodec mpv akan gagal saat permukaannya NULL.
     setState(() {});
     await WidgetsBinding.instance.endOfFrame;
     await Future<void>.delayed(const Duration(milliseconds: 400));
 
-    // 加密流：内容密钥交给 ffmpeg 解复用层（与官方 CLI 同款属性）。
-    // 解密发生在 demux 阶段，编码器收到的是明文，因此对硬解同样有效。
+    // Stream terenkripsi: kunci konten diserahkan ke lapisan demuxer ffmpeg (sifatnya sama dengan CLI resmi).
+    // Dekripsi terjadi di tahap demux, encoder menerima plaintext, jadi efektif untuk hard decode juga.
     final PlaybackBundle? bundle = _bundle;
     if (bundle != null && bundle.hasKey && stream.protected) {
       try {
@@ -268,7 +268,7 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
       }
     }
 
-    // 官方 UA：mpv 默认 UA 拉视频 CDN 会被拒（W2 Windows 实测 + POC 结论）。
+    // UA resmi: UA default mpv untuk CDN video ditolak (W2 Windows diuji + POC conclusion).
     try {
       await (player.platform as dynamic)
           .setProperty('user-agent', kCdnUserAgent);

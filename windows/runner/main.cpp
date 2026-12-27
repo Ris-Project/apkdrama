@@ -21,14 +21,14 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   std::vector<std::string> command_line_arguments =
       GetCommandLineArguments();
-  // 决断实验开关：Impeller (OpenGLESSDF) vs Skia（构建后手动切换注释）。
+  // Percobaan: Impeller (OpenGLESSDF) vs Skia (ubah komentar secara manual setelah build).
   project.set_impeller_switch(flutter::ImpellerSwitch::Disabled);
 
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 
   FlutterWindow window(project);
-  // Desktop window: initial 1080x720 logical px（宽窗 + 左侧导航栏布局），
-  // minimum 400x600（窄到断点以下自动回退底部导航）。
+  // Jendela Desktop: 1080x720 px logis awal (tata letak jendela lebar + bilah navigasi kiri),
+  // minimum 400x600 (jika terlalu sempit di bawah breakpoint akan fallback ke navigasi bawah).
   window.SetMinimumSize(Win32Window::Size(400, 600));
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1080, 720);

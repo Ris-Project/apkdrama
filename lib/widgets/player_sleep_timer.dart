@@ -5,7 +5,7 @@ import '../player/sleep_timer.dart';
 import '../theme/app_colors.dart';
 import 'player_sheet_header.dart';
 
-/// 定时面板里的可选项。
+/// Opsi yang tersedia di panel timer.
 enum SleepTimerOption {
   off('Mati'),
   minutes15('15 mnt', Duration(minutes: 15)),
@@ -18,11 +18,11 @@ enum SleepTimerOption {
 
   final String label;
 
-  /// 倒计时选项的时长；[off] 与 [episodeEnd] 不倒计时，为零。
+  /// Durasi opsi countdown; [off] dan [episodeEnd] tidak menggunakan countdown, bernilai nol.
   final Duration duration;
 }
 
-/// 面板里应高亮的选项：未开启时高亮「不开启」。
+/// Opsi yang harus di-highlight di panel: saat mati highlight "Tidak diaktifkan".
 SleepTimerOption sleepTimerOptionFor(SleepTimerState? state) {
   if (state == null) {
     return SleepTimerOption.off;
@@ -38,7 +38,7 @@ SleepTimerOption sleepTimerOptionFor(SleepTimerState? state) {
   return SleepTimerOption.off;
 }
 
-/// 顶栏入口上的文字：未开启只有图标（null），其余显示倒计时或「播完本集」。
+/// Teks di pintu masuk bar atas: saat mati hanya ikon (null), sisanya menampilkan countdown atau "putar sampai episode ini habis".
 String? sleepTimerEntryLabel(SleepTimerState? state) {
   if (state == null) {
     return null;
@@ -49,7 +49,7 @@ String? sleepTimerEntryLabel(SleepTimerState? state) {
   return formatCountdown(state.remaining);
 }
 
-/// 倒计时文字 mm:ss（最长 90 分钟，不出小时位）。
+/// Teks countdown mm:ss (maksimal 90 menit, tanpa digit jam).
 String formatCountdown(Duration remaining) {
   final int seconds = remaining.inSeconds;
   final String minutes = (seconds ~/ 60).toString().padLeft(2, '0');
@@ -57,7 +57,7 @@ String formatCountdown(Duration remaining) {
   return '$minutes:$rest';
 }
 
-/// 选中后的确认提示。
+/// Petunjuk konfirmasi setelah terpilih.
 String sleepTimerFeedback(SleepTimerOption option) {
   if (option == SleepTimerOption.episodeEnd) {
     return 'Mati otomatis setelah episode ini selesai';
@@ -68,11 +68,11 @@ String sleepTimerFeedback(SleepTimerOption option) {
   return 'Akan mati otomatis dalam ${option.duration.inMinutes} menit';
 }
 
-/// 定时关闭面板：与倍速面板同款的三列选项网格，点选后 pop 回 [SleepTimerOption]。
+/// Panel timer: grid opsi tiga kolom serupa panel kecepatan, setelah memilih pop kembali membawa [SleepTimerOption].
 class SleepTimerSheet extends StatelessWidget {
   const SleepTimerSheet({super.key, required this.current});
 
-  /// 打开面板时的定时状态，用来高亮当前选项。
+  /// Status saat membuka panel, digunakan untuk menyoroti opsi saat ini.
   final SleepTimerState? current;
 
   @override
@@ -95,7 +95,7 @@ class SleepTimerSheet extends StatelessWidget {
                   crossAxisCount: 3,
                   mainAxisSpacing: 10,
                   crossAxisSpacing: 10,
-                  // 格子高度固定：横屏时面板虽宽，按钮不会跟着拉成大方块。
+                  // Tinggi grid tetap: di mode lanskap panelnya lebar, tombol tidak akan membesar kotak besar.
                   mainAxisExtent: _cellHeight,
                 ),
                 itemCount: SleepTimerOption.values.length,
@@ -163,10 +163,10 @@ class _SleepOptionCell extends StatelessWidget {
   }
 }
 
-/// 顶栏「定时关闭」入口。
+/// Pintu masuk "Timer" di bar atas.
 ///
-/// 未开启时是与相邻图标按钮同宽的图标；定时进行中变成强调色胶囊，显示
-/// 倒计时（mm:ss）或「播完本集」。只重建自身，不带动整个播放页。
+/// Saat mati berupa ikon selebar tombol ikon tetangga; saat timer berjalan menjadi kapsul warna aksen, menampilkan
+/// Countdown (mm:ss) atau "putar sampai episode ini habis". Hanya membangun ulang dirinya, tidak menyeret seluruh halaman putar.
 class SleepTimerEntry extends StatelessWidget {
   const SleepTimerEntry({super.key, required this.timer, required this.onTap});
 
@@ -184,7 +184,7 @@ class SleepTimerEntry extends StatelessWidget {
           message: 'Timer Mati Otomatis',
           child: Semantics(
             button: true,
-            // 未开启时入口只有一个图标，读屏软件靠这个名字认出它。
+            // Saat tidak aktif, hanya ada satu ikon, software screen reader mengenali dari nama ini.
             label: 'Timer Mati Otomatis',
             child: MediaQuery.withClampedTextScaling(
               maxScaleFactor: _maxTextScale,
@@ -200,8 +200,8 @@ class SleepTimerEntry extends StatelessWidget {
                       padding: EdgeInsets.symmetric(
                         horizontal: armed ? 10 : _idlePadding,
                       ),
-                      // FittedBox：顶栏空间不足（窄屏/大字号/其他语言）时
-                      // 整个胶囊内容按比例缩小，图标永远不会再溢出。
+                      // FittedBox: ruang header tidak cukup (layar sempit/ukuran font besar/bahasa lain) saat
+                      // Seluruh kontainer kapsul diperkecil secara proporsional, ikon tidak akan pernah tumpah lagi.
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Row(
@@ -240,13 +240,13 @@ class SleepTimerEntry extends StatelessWidget {
   }
 }
 
-/// 入口与面板里的文字最多放大到 1.3 倍：它们挤在顶栏和三列网格里，
-/// 系统最大字号（2 倍）下整行都会溢出。
+/// Teks di pintu masuk dan panel maksimal diperbesar 1.3 kali: mereka berdesakan di bar atas dan grid tiga kolom,
+/// Di ukuran font sistem maksimal (2x) satu baris penuh akan overflow.
 const double _maxTextScale = 1.3;
 
-/// 与播放页顶栏其它方形图标按钮同高，未开启时同宽（图标 20 + 两侧留白）。
+/// Tingginya sama dengan tombol ikon kotak lain di bar atas halaman putar, lebarnya sama saat tidak aktif (ikon 20 + margin kiri-kanan).
 const double _entryHeight = 36;
 
-/// 选项格子高度，与竖屏下原先 2.4 宽高比算出的高度一致。
+/// Tinggi kotak opsi, konsisten dengan tinggi hasil rasio 2.4 semula di potret.
 const double _cellHeight = 44;
 const double _idlePadding = 8;

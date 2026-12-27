@@ -18,7 +18,7 @@ import 'package:apexduanju/services/runtime_config.dart';
 import 'package:apexduanju/services/webdav_client.dart';
 import 'package:apexduanju/services/watch_sync_service.dart';
 
-/// 只实现仓库会调到的方法，其余经 noSuchMethod 兜底。
+/// Hanya mengimplementasikan metode yang akan dipanggil repository, sisanya di-fallback lewat noSuchMethod.
 class _FakeClient implements OpenhongguoClient {
   bool episodesFail = false;
   bool filterEmpty = false;
@@ -121,7 +121,7 @@ void main() {
   setUp(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     directory = await Directory.systemTemp.createTemp('net_diag_test');
-    // 单例的缓存目录指向临时目录，flush / 报告在测试里真实可跑。
+    // Cache direktori singleton menunjuk ke direktori temporary, flush/laporan bisa berjalan nyata di test.
     TestWidgetsFlutterBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_pathProviderChannel, (
       MethodCall call,
@@ -135,7 +135,7 @@ void main() {
     await directory.delete(recursive: true);
   });
 
-  test('ApiException 错误码映射为日志枚举', () {
+  test('Kode error ApiException dipetakan menjadi enum log', () {
     expect(netErrorKindFromApiCode('TRANSPORT'), NetErrorKind.transport);
     expect(
       netErrorKindFromApiCode('ANONYMOUS_LIMITED'),
@@ -146,7 +146,7 @@ void main() {
     expect(netErrorKindFromApiCode('SOMETHING_NEW'), NetErrorKind.unknown);
   });
 
-  test('不同异常类型映射为对应日志字段', () async {
+  test('Tipe pengecualian berbeda dipetakan ke field log yang sesuai', () async {
     recordNetError(
       op: NetOp.sync,
       error: const WebDavException('拒绝访问', statusCode: 401),
@@ -175,7 +175,7 @@ void main() {
     );
   });
 
-  test('SDK 仓库失败时记录操作与错误码', () async {
+  test('Kegagalan repo SDK mencatat operasi dan kode error', () async {
     final _FakeClient client = _FakeClient()..episodesFail = true;
     final SdkPlaybackRepository repo = SdkPlaybackRepository(
       service: _FakeService(client),
@@ -189,7 +189,7 @@ void main() {
     );
   });
 
-  test('筛选首屏为空落成空页并记 empty_page', () async {
+  test('First screen filter kosong menjadi halaman kosong dan tercatat empty_page', () async {
     final _FakeClient client = _FakeClient()..filterEmpty = true;
     final SdkCatalogRepository repo = SdkCatalogRepository(
       service: _FakeService(client),
@@ -201,7 +201,7 @@ void main() {
     expect(report, contains('empty_page op=filter'));
   });
 
-  test('Beranda feed 失败降级时记录 feed_fallback', () async {
+  test('Fallback gagal feed Beranda tercatat feed_fallback', () async {
     final ProviderContainer container = ProviderContainer(
       overrides: [catalogRepositoryProvider.overrideWithValue(_ThrowingRepo())],
     );
@@ -214,7 +214,7 @@ void main() {
     expect(report, contains('feed_fallback kind=transport'));
   });
 
-  test('Beranda feed 空列表降级记 kind=empty', () async {
+  test('Feed Beranda daftar kosong degradasi tercatat kind=empty', () async {
     final ProviderContainer container = ProviderContainer(
       overrides: [catalogRepositoryProvider.overrideWithValue(_EmptyRepo())],
     );
@@ -227,14 +227,14 @@ void main() {
     expect(report, contains('feed_fallback kind=empty'));
   });
 
-  test('runtime.json 拉取失败记 ok=false', () async {
+  test('Gagal menarik runtime.json tercatat ok=false', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await RuntimeConfig.refreshNow(fetch: (Uri uri) async => null);
     final String report = await _report();
     expect(report, contains('runtime_config ok=false'));
   });
 
-  test('runtime.json 拉取成功记 ok=true', () async {
+  test('Sukses menarik runtime.json tercatat ok=true', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await RuntimeConfig.refreshNow(
       fetch: (Uri uri) async => '{"signer":{"url":"https://sig.example"}}',

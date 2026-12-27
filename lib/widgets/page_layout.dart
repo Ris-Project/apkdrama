@@ -7,8 +7,8 @@ import '../theme/app_colors.dart';
 
 /// Horizontal page padding that keeps content centered and capped at 720dp on
 /// tablets while staying at 16dp on phones.
-/// 桌面（Windows / macOS / Linux）放宽到 1200dp：宽窗下内容铺满（对标桌面短剧
-/// 客户端），移动端（含平板）维持原 720dp 封顶不变。
+/// Desktop (Windows / macOS / Linux) dilonggarkan ke 1200dp: di jendela lebar konten memenuhi layar (mengacu aplikasi drama pendek desktop
+/// client), mobile (termasuk tablet) tetap mempertahankan batas atas 720dp seperti semula.
 double horizontalPagePadding(BuildContext context) {
   final double width = MediaQuery.sizeOf(context).width;
   final double maxContentWidth =
@@ -21,8 +21,8 @@ double horizontalPagePadding(BuildContext context) {
   return AppTokens.pagePadding;
 }
 
-/// 表单、设置列表等单列阅读页的水平边距：宽屏下限制最大内容宽度（默认 720dp）
-/// 并居中，避免左侧标题与右侧开关相距过远。
+/// Margin horizontal halaman baca satu kolom seperti form, daftar setelan: di layar lebar dibatasi lebar konten maksimum (default 720dp)
+/// dan di tengah, menghindari judul kiri dan toggle kanan terlalu berjauhan.
 double horizontalFormPadding(
   BuildContext context, {
   double maxWidth = AppTokens.maxContentWidth,
@@ -45,7 +45,7 @@ double pageContentWidth(BuildContext context) {
 }
 
 /// Responsive column count for the poster grid.
-/// 宽窗（桌面）阶梯放宽到 6 列，海报尺寸保持接近移动端的观感。
+/// Jendela lebar (desktop) dilonggarkan bertahap sampai 6 kolom, ukuran poster tetap mendekati kesan mobile.
 int dramaGridColumns(double contentWidth) {
   if (contentWidth < 300) {
     return 2;

@@ -1,8 +1,8 @@
 import 'dart:typed_data';
 
-/// MP4 盒子（box）：类型与在 [data] 中的字节区间。
+/// Box MP4 (box): tipe dan rentang byte di [data].
 ///
-/// [body] 是 8 字节头（或 16 字节 largesize 头）之后的位置。
+/// [body] adalah posisi setelah header 8 byte (atau header largesize 16 byte).
 class Mp4Box {
   const Mp4Box(this.type, this.start, this.body, this.end);
 
@@ -14,7 +14,7 @@ class Mp4Box {
   int get size => end - start;
 }
 
-/// 结构无法识别：文件不是预期的非分段 CENC MP4。
+/// Struktur tidak dikenali: file bukan MP4 CENC non-tersegmentasi yang diharapkan.
 class Mp4StructureError implements Exception {
   const Mp4StructureError([this.message = 'Struktur file video terenkripsi tidak dikenali']);
 
@@ -36,14 +36,14 @@ int u16(Uint8List data, int offset) => _view(data).getUint16(offset);
 String fourcc(Uint8List data, int offset) =>
     String.fromCharCodes(data, offset, offset + 4);
 
-/// 就地把盒子类型改成 `free`：长度不变，电视解析时直接跳过。
+/// Mengubah tipe box menjadi `free` di tempat: panjang tidak berubah, saat TV me-parse langsung dilewati.
 void blankType(Uint8List data, int offset) {
   data.setRange(offset, offset + 4, _free);
 }
 
 final Uint8List _free = Uint8List.fromList('free'.codeUnits);
 
-/// 解析 [start, end) 内的一串同级盒子。
+/// Mem-parse rangkaian box se-level dalam `[start, end)`.
 List<Mp4Box> mp4Boxes(Uint8List data, int start, int end) {
   final List<Mp4Box> boxes = <Mp4Box>[];
   while (start < end) {
@@ -79,7 +79,7 @@ Mp4Box? mp4Child(Uint8List data, Mp4Box parent, String type) {
   return null;
 }
 
-/// 表类盒子的行数据与条目数（版本 / 标志之后是条目数）。
+/// Data baris dan jumlah entri box tabel (setelah versi / flag adalah jumlah entri).
 ({Uint8List rows, int count}) mp4Table(Uint8List data, Mp4Box box, int skip, int width) {
   if (box.end - box.body < skip + 4) {
     throw const Mp4StructureError();
@@ -92,6 +92,6 @@ Mp4Box? mp4Child(Uint8List data, Mp4Box parent, String type) {
   return (rows: rows, count: count);
 }
 
-/// 取指定的子盒子；没有就是结构不认识（加密声明缺了谁都没法解）。
+/// Mengambil sub-box tertentu; tidak ada berarti struktur tidak dikenali (satu saja deklarasi enkripsi hilang tidak bisa didekode).
 Mp4Box mp4Require(Uint8List data, Mp4Box parent, String type) =>
     mp4Child(data, parent, type) ?? (throw const Mp4StructureError());

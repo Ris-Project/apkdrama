@@ -34,8 +34,8 @@ class AppPillButton extends StatelessWidget {
   final bool expand;
   final double? radius;
 
-  /// 允许外部指定焦点节点：看剧流里翻页后要把焦点移回当前这一页的按钮，
-  /// 让遥控器的「确定」始终作用在正在播的这部剧上。
+  /// Izinkan node fokus ditentukan secara eksternal: setelah halaman di-scroll dalam alur drama, fokus harus dipindahkan kembali ke tombol halaman ini,
+  /// Make remote's 'OK' always act on the currently playing drama.
   final FocusNode? focusNode;
 
   @override

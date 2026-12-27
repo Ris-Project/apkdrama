@@ -14,8 +14,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fake_clock.dart';
 import 'support/fake_platform_player.dart';
 
-/// 桌面端「看剧」流：滚一格滚轮、按一次方向键都应整页切下一部，
-/// 而不是先滚出一截、再由 PageScrollPhysics 吸附。
+/// Feed "Nonton Drama" desktop: satu geser roda mouse, satu tekan tombol arah semuanya harus mengganti satu halaman penuh ke drama berikutnya,
+/// bukan dulu menggulung sepotong lalu PageScrollPhysics menempelkannya.
 void main() {
   late FakeClock clock;
 
@@ -24,8 +24,8 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
 
-  /// 桌面平台覆盖要在用例体内收回：测试框架在用例结束时检查
-  /// foundation 的调试变量是否被改动，晚于 tearDown。
+  /// Penutup platform desktop harus dikembalikan di dalam badan kasus uji: kerangka kerja tes memeriksa saat kasus uji berakhir
+  /// apakah variabel debug foundation diubah, setelah tearDown.
   void desktopTest(
     String description,
     Future<void> Function(WidgetTester tester) body,
@@ -72,8 +72,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// 切页会触发下一部的解析（mock 仓库带 400ms 延迟），收尾前把定时器跑完，
-  /// 否则框架会报「用例结束时仍有待处理 timer」。
+  /// Pergantian halaman memicu parsing bagian berikutnya (repo mock dengan delay 400ms), jalankan timer hingga selesai.
+  /// Jika tidak, kerangka kerja akan melaporkan 'timer masih tertunda saat selesainya pengujian'.
   Future<void> drain(WidgetTester tester) async {
     for (int i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 200));
@@ -92,7 +92,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  desktopTest('滚一格滚轮整页切到下一部', (WidgetTester tester) async {
+  desktopTest('Satu geseran roda mouse mengganti satu halaman penuh ke drama berikutnya', (WidgetTester tester) async {
     await pumpFeed(tester);
     expect(controllerOf(tester).page, moreOrLessEquals(0));
 
@@ -103,7 +103,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  desktopTest('反向滚轮整页切回上一部', (WidgetTester tester) async {
+  desktopTest('Roda mouse berlawanan mengganti satu halaman penuh balik ke drama sebelumnya', (WidgetTester tester) async {
     await pumpFeed(tester);
     await scrollWheel(tester, 100);
     expect(controllerOf(tester).page, moreOrLessEquals(1));
@@ -115,7 +115,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  desktopTest('方向键 ↓ / ↑ 整页切换', (WidgetTester tester) async {
+  desktopTest('Tombol arah ↓ / ↑ mengganti satu halaman penuh', (WidgetTester tester) async {
     await pumpFeed(tester);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);

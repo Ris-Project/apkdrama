@@ -6,12 +6,12 @@ import 'package:flutter/services.dart';
 import '../app_state/tv_prefs.dart';
 import '../services/device_profile.dart';
 
-/// 电视遥控模式下可正常填写的文本框（issue #166 同根修复）。
+/// Text field yang bisa diisi normal di mode remote TV (perbaikan akar sama dengan issue #166).
 ///
-/// 电视上光聚焦不会弹系统键盘，Flutter 的隐式调起也经常被压住，
-/// 必须在焦点变化 / 点击 / 已聚焦按确定键时走原生 SHOW_FORCED
-/// （见 [showTvSystemKeyboard] 的说明）。非遥控模式下与普通
-/// [TextField] 完全一致。参数只透传本项目实际用到的子集。
+/// Di TV fokus saja tidak memunculkan keyboard sistem, pemanggilan implisit Flutter juga sering tertahan,
+/// Wajib memakai native SHOW_FORCED saat perubahan fokus / klik / sudah fokus lalu tekan tombol OK
+/// (lihat penjelasan [showTvSystemKeyboard]). Di mode non-remote sama dengan
+/// Persis seperti [TextField]. Parameter hanya meneruskan subset yang benar-benar dipakai proyek ini.
 class TvTextField extends StatefulWidget {
   const TvTextField({
     super.key,
@@ -50,7 +50,7 @@ class _TvTextFieldState extends State<TvTextField>
     with WidgetsBindingObserver {
   final FocusNode _focusNode = FocusNode(debugLabel: 'tvTextField');
 
-  /// 系统输入法当前是否弹着：弹着时确定键归输入法、焦点变化也不再重复调起。
+  /// Apakah sistem input saat ini terbuka: saat terbuka, tombol enter dikendalikan oleh input, perubahan fokus tidak memicu ulang.
   bool _imeVisible = false;
 
   @override
@@ -78,8 +78,8 @@ class _TvTextFieldState extends State<TvTextField>
     });
   }
 
-  /// 输入框已聚焦时按遥控器「确定」键再调起：此时焦点没变、Tap 不会
-  /// 重发，确定键事件冒泡到外层这里接住。输入法已弹着时放行。
+  /// Kotak input sudah fokus, tekan tombol 'OK' remote lagi: fokus tidak berubah, Tap tidak akan
+  /// Teruskan kunci event ke luar untuk ditangkap. Izinkan jika keyboard sudah terbuka.
   KeyEventResult _handleConfirmKey(FocusNode node, KeyEvent event) {
     if (!tvControlModeNotifier.value || _imeVisible) {
       return KeyEventResult.ignored;
@@ -118,7 +118,7 @@ class _TvTextFieldState extends State<TvTextField>
 
   @override
   Widget build(BuildContext context) {
-    // 外层 Focus 只接确定键冒泡（电视调起输入法），自己不请求焦点。
+    // Focus luar hanya meneruskan tombol OK (menampilkan keyboard di TV), tidak meminta fokus sendiri.
     return Focus(
       canRequestFocus: false,
       onKeyEvent: _handleConfirmKey,

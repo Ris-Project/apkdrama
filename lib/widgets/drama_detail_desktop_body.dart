@@ -11,10 +11,10 @@ import 'app_pill_button.dart';
 import 'auto_translate_text.dart';
 import 'poster_artwork.dart';
 
-/// 桌面端 / 宽屏详情页双栏主体（宽度 >= 840px 时启用）。
+/// Badan dua kolom desktop / halaman detail layar lebar (aktif saat lebar >= 840px).
 ///
-/// 统一服务 Windows / macOS / Linux 及平板横屏；所有数据与状态由
-/// `DramaDetailScreen` 持有，本组件只负责宽屏排版与分集区间切换。
+/// Melayani seragam Windows / macOS / Linux dan tablet lanskap; semua data dan status oleh
+/// Dimiliki `DramaDetailScreen`, komponen ini hanya bertanggung jawab atas layout layar lebar dan pergantian rentang episode.
 class DramaDetailDesktopBody extends StatefulWidget {
   const DramaDetailDesktopBody({
     super.key,
@@ -43,14 +43,14 @@ class DramaDetailDesktopBody extends StatefulWidget {
   final int selectedEpisode;
   final ValueChanged<int> onSelectEpisode;
 
-  /// 长按集号触发下载该集；为空时不响应长按。
+  /// Tekan lama nomor episode untuk mengunduh episode; tidak merespon jika kosong.
   final void Function(EpisodeInfo episode)? onDownloadEpisode;
   final List<SeasonInfo> seasons;
   final int selectedSeasonIndex;
   final ValueChanged<int> onSelectSeason;
   final VoidCallback onPlay;
 
-  /// 正在等分集加载：播放按钮禁用并改文案。
+  /// Sedang menunggu episode dimuat: tombol putar dinonaktifkan dan teks diubah.
   final bool isPreparingPlayback;
 
   @override
@@ -393,7 +393,7 @@ class _RightEpisodePanel extends StatefulWidget {
   final VoidCallback onLocateCurrent;
   final ValueChanged<int> onSelectEpisode;
 
-  /// 长按集号触发下载该集；为空时不响应长按。
+  /// Tekan lama nomor episode untuk mengunduh episode; tidak merespon jika kosong.
   final void Function(EpisodeInfo episode)? onDownloadEpisode;
   final List<EpisodeInfo>? episodes;
 
@@ -402,10 +402,10 @@ class _RightEpisodePanel extends StatefulWidget {
 }
 
 class _RightEpisodePanelState extends State<_RightEpisodePanel> {
-  /// 遥控器纵向动线：季 → 快捷区间（31-61 之类）→ 选集网格。
+  /// Alur vertikal remote: Musim → Rentang cepat (misalnya 31-61) → Grid episode.
   ///
-  /// 这三块在不同子树里，纯几何遍历经常跨不过去（尤其切季后新渲染的网格），
-  /// 所以显式交接焦点。
+  /// Ketiga blok ini berada di subtree yang berbeda, traversal murni seringkali tidak dapat menyeberanginya (terutama setelah pemotongan musim dan grid yang dirender baru),
+  /// Jadi, secara eksplisit serahkan fokus.
   final FocusNode _firstRangeFocus = FocusNode(debugLabel: 'range.first');
   final FocusNode _firstGridFocus = FocusNode(debugLabel: 'episode.first');
 
@@ -489,8 +489,8 @@ class _RightEpisodePanelState extends State<_RightEpisodePanel> {
               seasons: widget.seasons,
               selectedIndex: widget.selectedSeasonIndex,
               onSelect: widget.onSelectSeason,
-              // ↓ 的去处由季栏自己决定：折叠展开时先走进季卡片网格，
-              // 否则交给区间栏 / 选集网格。≤30 集没有区间栏 → 直接选集。
+              // ↓ Lokasi masuk ditentukan sendiri oleh musim: saat dilipat/diperluas, masuk terlebih dahulu ke grid kartu musim,
+              // Jika tidak, serahkan ke bilah rentang / grid pemilihan episode. ≤30 episode tidak ada bilah rentang → pilih episode langsung.
               downTarget:
                   rangeCount > 1 ? _firstRangeFocus : _firstGridFocus,
             ),
@@ -638,7 +638,7 @@ class _DesktopSeasonBar extends StatefulWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelect;
 
-  /// 折叠态按 ↓ 的接手方（区间栏 / 选集网格）。
+  /// Penerima untuk tombol ↓ di state terlipat (bar interval / grid pemilihan episode).
   final FocusNode downTarget;
 
   @override
@@ -648,7 +648,7 @@ class _DesktopSeasonBar extends StatefulWidget {
 class _DesktopSeasonBarState extends State<_DesktopSeasonBar> {
   bool _expanded = false;
 
-  /// 展开后季卡片网格的第一张卡：折叠标题上的 ↓ 先落到它。
+  /// Kartu pertama di grid kartu musim setelah dilipat: tanda ↓ di judul terlipat akan jatuh ke sini.
   final FocusNode _firstSeasonFocus = FocusNode(debugLabel: 'season.first');
 
   @override
@@ -668,7 +668,7 @@ class _DesktopSeasonBarState extends State<_DesktopSeasonBar> {
         maxLines: 1,
         textDirection: direction,
       )..layout();
-      total += tp.width + 28; // 左右各 14px 内边距
+      total += tp.width + 28; // Padding dalam 14px di kiri dan kanan
       if (i > 0) {
         total += 8;
       }
@@ -915,11 +915,11 @@ class _DesktopSeasonBarState extends State<_DesktopSeasonBar> {
   }
 }
 
-/// 把「按 ↓」显式转成"Fokus pindah ke node lain"。
+/// Mengubah "tekan ↓" secara eksplisit menjadi "Fokus pindah ke node lain".
 ///
-/// 遥控器在电视上要求按层级走：季 → 快捷区间 → 选集网格。这三块分别在不同
-/// 子树里，纯几何遍历经常跨不过去（切季后新渲染的网格尤其明显），所以这里
-/// 用 skipTraversal 的包裹层监听子节点的按键冒泡，命中 ↓ 就直接交接焦点。
+/// Remote di TV menuntut berjalan berjenjang: musim → rentang cepat → grid pilih episode. Ketiganya ada di widget
+/// di dalam subtree, traversal geometri murni sering tidak sanggup melewati (grid hasil render setelah ganti musim paling terlihat), karena itu di sini
+/// Memakai lapisan pembungkus skipTraversal mendengarkan bubble tombol node anak, kena ↓ langsung menyerahkan fokus.
 class _DownTo extends StatelessWidget {
   const _DownTo({required this.target, required this.child});
 
@@ -936,8 +936,8 @@ class _DownTo extends StatelessWidget {
             event.logicalKey != LogicalKeyboardKey.arrowDown) {
           return KeyEventResult.ignored;
         }
-        // 目标没挂到树上（该分区这一版没渲染，例如只有一页时没有区间栏）
-        // 时不能吞掉按键：交还给默认的几何遍历。
+        // Target tidak terattach ke tree (section versi ini tidak dirender, misal saat hanya satu halaman tidak ada bar interval)
+        // Tidak boleh menekan tombol: serahkan kembali untuk traversal geometri default.
         if (!target.canRequestFocus || target.context == null) {
           return KeyEventResult.ignored;
         }

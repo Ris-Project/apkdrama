@@ -1,6 +1,6 @@
 import '../models/catalog.dart';
 
-/// 一级内容分类：同一 contentId 下的二级榜单按服务端顺序排列。
+/// Kategori konten level satu: papan level dua di bawah contentId sama diurutkan menurut urutan server.
 class RankContentGroup {
   RankContentGroup({required this.contentId, required this.label});
 
@@ -8,16 +8,16 @@ class RankContentGroup {
   final String label;
   final List<RankTab> boards = <RankTab>[];
 
-  /// contentSelected 与 selected 都表示服务端实际选中的分类/榜单。
+  /// contentSelected dan selected keduanya menunjukkan kategori/peringkat yang sebenarnya dipilih server.
   bool get selected =>
       boards.any((RankTab b) => b.contentSelected || b.selected);
 }
 
-/// 服务端返回的 Tab 菜单：按 contentId 归并成一级分类，并解析当前高亮项。
+/// Menu Tab dari server: digabung menjadi kategori level satu menurut contentId, dan parse item highlight saat ini.
 ///
-/// 服务端一次返回整份菜单（所有分类的所有榜单），所以切分类重新加载时仍能用
-/// 上一份菜单撑住 Tab 条。高亮优先级依次为：服务端实际选中的 ID、本次请求的
-/// ID、该分类上次看过的榜单、服务端标记的选中项、第一项。
+/// Server mengembalikan seluruh menu sekali (semua papan dari semua kategori), jadi saat ganti kategori memuat ulang masih bisa memakai
+/// Menu sebelumnya menahan bar Tab. Prioritas highlight: ID yang benar-benar dipilih server, permintaan ini
+/// ID, papan peringkat terakhir yang dilihat pada kategori tersebut, item terpilih yang ditandai server, item pertama.
 class RankMenu {
   RankMenu._(this.groups);
 

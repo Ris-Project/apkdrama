@@ -3,15 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 顶部轮播的左右方向键：只有轮播自己持有焦点时才翻页。
+/// Tombol kiri-kanan carousel atas: hanya bila carousel memegang fokus sendiri baru mengganti halaman.
 ///
-/// 焦点在轮播里的卡片上时，按键会先冒泡到轮播的 Focus；不判断
-/// `hasPrimaryFocus` 就会把卡片上的左右键吞掉并翻页——用户表现为
+/// Saat fokus ada di kartu dalam carousel, tombol bubble dulu ke Focus milik carousel; tanpa menilai
+/// `hasPrimaryFocus` akan menelan tombol kiri/kanan pada kartu dan membalik halaman — bagi pengguna tampak
 /// "Tombol arah ditekan, halaman ikut bergeser"。
 ///
-/// 这里直接挂真实的 [CarouselKeyHandler]：首页轮播只在移动端渲染
-/// （`HomeScreen` 用 `dart:io` 的 Platform 判平台），桌面 / Linux CI 的
-/// 整页测试里根本没有 PageView，所以不能靠首页做这条回归。
+/// Di sini dipasang [CarouselKeyHandler] yang nyata: carousel beranda hanya dirender di mobile
+/// (`HomeScreen` menilai platform lewat Platform `dart:io`), milik desktop / CI Linux
+/// Di test halaman penuh sama sekali tidak ada PageView, jadi tidak bisa mengandalkan beranda untuk regresi ini.
 void main() {
   late PageController controller;
 
@@ -55,51 +55,51 @@ void main() {
 
   Finder card(int index) => find.text('卡片 $index');
 
-  /// 轮播外层 Focus 的节点（PageView 的最近 Focus 祖先）。
+  /// Node Focus luaran untuk carousel (leluhur Focus terdekat dari PageView).
   FocusNode handlerNode(WidgetTester tester) =>
       Focus.of(tester.element(find.byType(PageView)));
 
-  testWidgets('轮播自己持有焦点时，左右键翻页', (WidgetTester tester) async {
+  testWidgets('Carousel memegang fokus sendiri, tombol kiri-kanan mengganti halaman', (WidgetTester tester) async {
     await pumpCarousel(tester);
     final FocusNode node = handlerNode(tester);
     node.requestFocus();
     await tester.pump();
-    expect(node.hasPrimaryFocus, isTrue, reason: '焦点应停在轮播上');
+    expect(node.hasPrimaryFocus, isTrue, reason: 'Fokus seharusnya tetap di carousel');
     expect(controller.page, 0);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
-    expect(controller.page, 1, reason: '轮播持有焦点时 → 应翻到下一页');
+    expect(controller.page, 1, reason: 'Carousel memegang fokus: → harus mengganti ke halaman berikutnya');
 
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pumpAndSettle();
-    expect(controller.page, 0, reason: '← 应翻回上一页');
+    expect(controller.page, 0, reason: '← harus membalik ke halaman sebelumnya');
 
-    // 首页再按 ← 已是边界：不能越界，也不能抛异常。
+    // Di halaman utama, menekan ← sudah di batas: tidak boleh melebihi batas, dan juga tidak boleh melempar exception.
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pumpAndSettle();
-    expect(controller.page, 0, reason: '已在第一页时 ← 不越界');
+    expect(controller.page, 0, reason: 'Sudah di halaman pertama ← tidak melewati batas');
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('焦点在轮播卡片上时，左右键不会让轮播翻页', (
+  testWidgets('Fokus di kartu carousel: tombol kiri-kanan tidak membuat carousel ganti halaman', (
     WidgetTester tester,
   ) async {
     await pumpCarousel(tester);
     final FocusNode cardNode = Focus.of(tester.element(card(0)));
     cardNode.requestFocus();
     await tester.pump();
-    expect(cardNode.hasPrimaryFocus, isTrue, reason: '焦点应已在卡片上');
+    expect(cardNode.hasPrimaryFocus, isTrue, reason: 'Fokus seharusnya sudah di kartu');
     expect(handlerNode(tester).hasPrimaryFocus, isFalse);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
 
-    expect(controller.page, 0, reason: '焦点在子卡片上时轮播不能翻页');
+    expect(controller.page, 0, reason: 'Fokus di kartu anak: carousel tidak boleh mengganti halaman');
     expect(
       FocusManager.instance.primaryFocus,
       same(cardNode),
-      reason: '按键不能被轮播吞掉，焦点仍留在卡片上',
+      reason: 'Tombol tidak boleh ditelan carousel, fokus tetap di kartu',
     );
     expect(tester.takeException(), isNull);
   });

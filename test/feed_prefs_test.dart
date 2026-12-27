@@ -6,28 +6,28 @@ import 'package:apexduanju/app_state/feed_prefs.dart';
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
-    // 全局值在用例之间会残留，先清掉模拟一次冷启动。
+    // Nilai global tersisa antar kasus uji, hapus dulu untuk mensimulasikan cold start.
     feedLastSeriesId = '';
   });
 
-  test('没有记录时读回空串', () async {
+  test('Tanpa catatan membaca balik string kosong', () async {
     await loadFeedPrefs();
 
     expect(feedLastSeriesId, isEmpty);
   });
 
-  test('保存后重启能读回同一部剧', () async {
+  test('Setelah menyimpan dan restart bisa membaca balik drama yang sama', () async {
     await saveFeedLastSeriesId('s1');
     expect(feedLastSeriesId, 's1');
 
-    // 模拟冷启动：内存清零后重新加载。
+    // Simulasi cold start: setelah memori di-clear, muat ulang.
     feedLastSeriesId = '';
     await loadFeedPrefs();
 
     expect(feedLastSeriesId, 's1');
   });
 
-  test('空 id 不覆盖已有记录', () async {
+  test('id kosong tidak menimpa catatan yang sudah ada', () async {
     await saveFeedLastSeriesId('s1');
     await saveFeedLastSeriesId('');
 

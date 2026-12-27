@@ -46,7 +46,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('默认选中预发布，主按钮文案与确认结果正确', (tester) async {
+  testWidgets('Default memilih pra-rilis, teks tombol utama dan hasil konfirmasi benar', (tester) async {
     UpdateChannel? confirmed;
     var postponed = false;
     await pumpGuide(
@@ -61,7 +61,7 @@ void main() {
     expect(postponed, isFalse);
   });
 
-  testWidgets('点稳定卡后主按钮文案切换为改用稳定通道', (tester) async {
+  testWidgets('Setelah ketuk kartu stabil teks tombol utama berganti menjadi ganti ke kanal stabil', (tester) async {
     UpdateChannel? confirmed;
     await pumpGuide(
       tester,
@@ -78,7 +78,7 @@ void main() {
     expect(confirmed, UpdateChannel.stable);
   });
 
-  testWidgets('点稍后再说走推迟回调', (tester) async {
+  testWidgets('Ketuk "Nanti saja" menjalankan callback penundaan', (tester) async {
     var postponed = false;
     await pumpGuide(
       tester,
@@ -110,14 +110,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('壳层：从未选过通道且未推迟时首帧后弹引导', (tester) async {
+  testWidgets('Shell: belum pernah memilih kanal dan belum menunda, panduan muncul setelah frame pertama', (tester) async {
     await loadUpdateChannel();
     await pumpShell(tester);
     expect(find.textContaining('Selangkah lebih cepat'), findsOneWidget);
   });
 
-  /// 壳层启动的更新检查有退避重试定时器，测试末尾推进假时钟让其落地，
-  /// 避免「Timer is still pending」不变式失败。
+  /// Pemeriksaan pembaruan yang diinisiasi oleh shell memiliki timer backoff retry, di akhir tes majukan jam palsu agar berjalan,
+  /// Hindari kegagalan invarian 'Timer is still pending'.
   Future<void> flushTimers(WidgetTester tester) async {
     for (int i = 0; i < 3; i++) {
       await tester.pump(const Duration(seconds: 10));
@@ -125,7 +125,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('壳层：点稍后再说后同版本不再弹', (tester) async {
+  testWidgets('Shell: setelah "Nanti saja" versi sama tidak dimunculkan lagi', (tester) async {
     await loadUpdateChannel();
     await pumpShell(tester);
     expect(find.textContaining('Selangkah lebih cepat'), findsOneWidget);
@@ -134,7 +134,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(guidePostponedVersion, '1.10.0');
-    // 同一会话内重建壳层模拟重启：同版本不应再弹。
+    // Rebuild shell dalam sesi yang sama untuk mensimulasi restart: versi yang sama tidak boleh muncul lagi.
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
     await pumpShell(tester);
@@ -142,7 +142,7 @@ void main() {
     await flushTimers(tester);
   });
 
-  testWidgets('壳层：已选过通道时不弹引导', (tester) async {
+  testWidgets('Shell: sudah pernah memilih kanal, panduan tidak muncul', (tester) async {
     SharedPreferences.setMockInitialValues(<String, Object>{
       'update.channel.v1': 'stable',
     });

@@ -5,17 +5,17 @@ import 'package:flutter/foundation.dart';
 
 import 'download_ids.dart';
 
-/// 下载本地索引：扫描各已知根目录，读 `meta.json` + 枚举成品文件。
+/// Indeks lokal unduhan: pindai setiap root yang dikenal, baca `meta.json` + enumerasi file jadi.
 ///
-/// 目录约定见 `download/download_paths.dart`。`.part` 半成品不进索引；
-/// 超过 24 小时的半成品视为中断残留，扫描时清理。
+/// konvensi direktori lihat `download/download_paths.dart`. Setengah jadi `.part` tidak masuk indeks;
+/// Setengah jadi lebih dari 24 jam dianggap residu terputus, dibersihkan saat pemindaian.
 class DownloadStore {
   DownloadStore(this._roots);
 
   final List<String> _roots;
 
-  /// 扫描全部已知根目录，按 dramaId 汇总；同一 dramaId 出现在多个根目录时
-  /// 合并分集（自定义目录与默认目录切换前后各下载一部分的场景）。
+  /// Pindai semua direktori akar yang diketahui, ringkas berdasarkan dramaId; Ketika dramaId sama muncul di beberapa direktori akar
+  /// Menggabungkan episode terpisah (skenario di mana sebagian diunduh sebelum dan sesudah pergantian direktori kustom dan default).
   Future<DownloadSnapshot> scan() async {
     final Map<String, DownloadedDrama> dramas = <String, DownloadedDrama>{};
     for (final String root in _roots) {
@@ -49,8 +49,8 @@ class DownloadStore {
     final File metaFile = File(
       '$dirPath${Platform.pathSeparator}meta.json',
     );
-    // 只认我们自己写的剧目录（必须带 meta.json）：防止把用户目录里
-    // 恰好有 mp4 的无关文件夹当成剧集展示甚至删除。
+    // Hanya mengenali direktori drama yang kita tulis sendiri (harus ada meta.json): mencegah direktori pengguna yang
+    // Folder mp4 yang tidak terkait justru ditampilkan sebagai episode dan bisa dihapus.
     if (!await metaFile.exists()) {
       return null;
     }
@@ -76,7 +76,7 @@ class DownloadStore {
           };
         }
       } catch (_) {
-        // meta 损坏时按目录名展示，不影响已下载文件的可用性。
+        // meta rusak ditampilkan berdasarkan nama direktori, tidak mempengaruhi ketersediaan file yang sudah diunduh.
       }
     }
     final Map<String, DownloadedEpisode> episodes = <String, DownloadedEpisode>{};
@@ -122,7 +122,7 @@ class DownloadStore {
     );
   }
 
-  /// 残留半成品延迟清理：进行中的任务可能还握着句柄，删不掉就算了。
+  /// Pembersihan tertunda untuk setengah hasil: tugas yang sedang berlangsung mungkin masih memegang pegangan, jika tidak bisa dihapus biarkan saja.
   static void unawaitedCleanup(File part) {
     Future<void>(() async {
       try {
@@ -134,8 +134,8 @@ class DownloadStore {
     });
   }
 
-  /// 成品文件路径（固定 .mp4 扩展名）。路径段先过 [DownloadIds]，拼不出
-  /// 越界路径。
+  /// Path file hasil (ekstensi .mp4 tetap). Path segment pertama melalui [DownloadIds], jika tidak dapat dibentuk
+  /// Path yang melampaui batas.
   static String episodePath(String root, String dramaId, String episodeId) {
     DownloadIds.requireNoTraversal(dramaId);
     DownloadIds.requireNoTraversal(episodeId);
@@ -143,8 +143,8 @@ class DownloadStore {
         '${Platform.pathSeparator}$episodeId.mp4';
   }
 
-  /// 写 `meta.json`（剧名 + 封面色 seed + 分集号），下载新集时累积分集记录。
-  /// 同剧并发下载时经 [_metaLocks] 串行化读改写。
+  /// Tulis `meta.json` (judul drama + warna sampul seed + nomor episode), tambahkan catatan episode saat mengunduh episode baru.
+  /// Saat mengunduh episode dari drama yang sama secara bersamaan, operasi baca/tulis pada meta.json diserialkan melalui [_metaLocks].
   static Future<void> writeMeta(
     String root,
     String dramaId, {
@@ -153,7 +153,7 @@ class DownloadStore {
     required String episodeId,
     required int episodeNumber,
   }) async {
-    // 这里的 ID 来自远端接口，要求最严；不合规直接失败，不建任何目录。
+    // ID di sini berasal dari API remote, paling ketat; tidak sesuai langsung gagal, tidak buat direktori apa pun.
     DownloadIds.requireSafeId(dramaId);
     DownloadIds.requireSafeId(episodeId);
     final File meta = File(
@@ -166,7 +166,7 @@ class DownloadStore {
       (_) => _writeMetaLocked(meta, title, coverSeed, episodeId, episodeNumber),
     );
     _metaLocks[meta.path] = next.whenComplete(() {
-      // 任务链结束后清锁，避免长期驻留。
+      // Bersihkan kunci setelah chain tugas selesai, hindari bertahan lama.
       if (identical(_metaLocks[meta.path], next)) {
         _metaLocks.remove(meta.path);
       }
@@ -208,9 +208,9 @@ class DownloadStore {
     await meta.writeAsString(jsonEncode(data));
   }
 
-  /// 删除一集的成品文件；删除后剧目录没有其他集（含下载中的 `.part`）
-  /// 时连目录一起清掉。目录里还有 `.part` 说明同剧有集正在下载，保留目录
-  /// 避免打断进行中的写盘。
+  /// Hapus file hasil dari satu episode; setelah dihapus, direktori drama tidak memiliki episode lain (termasuk yang sedang diunduh `.part`)
+  /// bersihkan bersama dengan direktori. Jika direktori masih berisi `.part`, itu menunjukkan episode yang sedang diunduh untuk drama yang sama, jadi pertahankan direktorinya
+  /// Hindari mengganggu proses penulisan disk yang sedang berlangsung.
   static Future<void> deleteEpisode(
     String root,
     String dramaId,
@@ -238,8 +238,8 @@ class DownloadStore {
     }
   }
 
-  /// 同一剧目录的 meta.json 写锁：并发下载同剧多集时串行化读改写，
-  /// 避免后写覆盖前写丢分集记录。
+  /// Meta.json dari satu direktori drama ditulis dengan kunci: saat mengunduh beberapa episode dari drama yang sama secara bersamaan, operasi baca/tulis diserialkan untuk mencegah konflik.
+  /// Hindari tulisan menimpa tulisan sebelumnya yang menyebabkan hilangnya riwayat episode.
   static final Map<String, Future<void>> _metaLocks =
       <String, Future<void>>{};
 }
@@ -256,7 +256,7 @@ class DownloadedEpisode {
   final String episodeId;
   final int sizeBytes;
 
-  /// 集号（meta.json 记录）；0 表示旧数据没记，展示时退化为「未知集」。
+  /// Nomor episode (dicatat di meta.json); 0 berarti data lama tidak tercatat, saat ditampilkan menjadi 'episode tidak diketahui'.
   final int number;
 
   /// true bila file sudah diekspor ke galeri sistem (ada penanda .gallery).
@@ -275,14 +275,14 @@ class DownloadedDrama {
   final String id;
   final String title;
 
-  /// 封面三色渐变 seed（真实封面 URL 带签名会过期，与观看记录同一取舍）。
+  /// Seed gradien tiga warna untuk sampul (URL sampul nyata dengan tanda tangan akan kedaluwarsa, dipilih/dipilih ulang sama dengan riwayat menonton).
   final List<int> coverSeed;
   final Map<String, DownloadedEpisode> episodes;
 
   bool hasEpisode(String episodeId) => episodes.containsKey(episodeId);
 
-  /// 合并另一根目录扫到的同 id 剧：分集取并集（同 id 以先扫描到的为准），
-  /// 剧名 / 封面沿用现有值（同一部剧，两个根目录的 meta 内容一致）。
+  /// Menggabungkan drama dengan id yang sama dari direktori lain yang dipindai: episode diambil dari gabungan (id yang sama diambil dari yang dipindai pertama),
+  /// Judul / sampul menggunakan nilai yang ada (untuk drama yang sama, meta konten di dua direktori akar sama).
   DownloadedDrama mergeEpisodes(DownloadedDrama other) {
     final Map<String, DownloadedEpisode> merged =
         Map<String, DownloadedEpisode>.of(episodes);

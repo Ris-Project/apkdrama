@@ -47,25 +47,25 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 
-# 本地设计稿与测试截图（不入库）
+# Desain lokal dan screenshot test (tidak masuk repo)
 /design/
 
-# Windows 打包产物（不入库）
+# Artefak packaging Windows (tidak masuk repo)
 /dist/
 
-# Android 正式签名（keystore 存放在仓库外，key.properties 仅本地使用）
+# Tanda tangan resmi Android (keystore disimpan di luar repo, key.properties hanya lokal)
 /android/key.properties
 *.jks
 *.keystore
 
-# 本地产品原型（不随仓库分发）
+# Prototipe produk lokal (tidak didistribusikan bersama repo)
 /docs/prototypes/
 
-# 本地依赖覆盖（不入库）
+# Override dependensi lokal (tidak masuk repo)
 /pubspec_overrides.yaml
 
-# macOS：Go SDK 静态库由 tool/build_macos_sdk.sh 现编，不入库
+# macOS: static library Go SDK dikompilasi oleh tool/build_macos_sdk.sh, tidak masuk repo
 /macos/Frameworks/
 
-# macOS 打包产物
+# Artefak packaging macOS
 /macos/Flutter/ephemeral/

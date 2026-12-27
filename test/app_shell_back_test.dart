@@ -6,11 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 系统「返回」的两套语义：
+/// Dua set semantik tombol "kembali" sistem:
 ///
-/// - 遥控器 / 键鼠（traditional）：逐级收敛——内容区 → 导航 → 首页 → 退出；
-/// - 触屏手机：直接交给系统，不能把焦点搬到导航上。后者会把
-///   `WatchFeedScreen.active` 变成 false，看剧被无声暂停。
+/// - Remote / keyboard-mouse (traditional): konvergen bertahap — area konten → navigasi → beranda → keluar;
+/// - Ponsel layar sentuh: langsung diserahkan ke sistem, tidak boleh memindahkan fokus ke navigasi. Yang terakhir akan membuat
+///   `WatchFeedScreen.active` menjadi false, nonton drama di-pause tanpa suara.
 void main() {
   Future<void> pumpShell(WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -39,8 +39,8 @@ void main() {
   bool feedActive(WidgetTester tester) =>
       tester.widget<WatchFeedScreen>(find.byType(WatchFeedScreen)).active;
 
-  /// 看剧 active 后会去解析 mock 数据（带人为延迟）。收尾把这些计时器
-  /// 走完，否则测试结束时会报「A Timer is still pending」。
+  /// setelah nonton drama menjadi aktif, akan mem-parse data mock (dengan delay sengaja). Di akhir hapus semua timer
+  /// Jika sudah selesai, atau akan muncul 'A Timer is still pending' saat tes berakhir.
   Future<void> drainFeedTimers(WidgetTester tester) async {
     for (int i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 200));
@@ -48,7 +48,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('触屏手机按返回不会把焦点搬到导航、看剧不被打断', (
+  testWidgets('Ponsel sentuhan tekan kembali tidak memindahkan fokus ke navigasi, nonton drama tidak terputus', (
     WidgetTester tester,
   ) async {
     FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTouch;
@@ -64,14 +64,14 @@ void main() {
     expect(
       FocusManager.instance.primaryFocus?.debugLabel,
       isNot('nav2'),
-      reason: '触屏返回不该把焦点搬到导航',
+      reason: 'Sentuhan kembali tidak boleh memindahkan fokus ke navigasi',
     );
-    expect(feedActive(tester), isTrue, reason: '不能因为搬焦点把看剧暂停');
+    expect(feedActive(tester), isTrue, reason: 'Memindahkan fokus tidak boleh membuat nonton drama ter-pause');
     await drainFeedTimers(tester);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('遥控器按返回仍然逐级收敛到导航', (WidgetTester tester) async {
+  testWidgets('Remote tekan kembali tetap konvergen bertahap ke navigasi', (WidgetTester tester) async {
     FocusManager.instance.highlightStrategy =
         FocusHighlightStrategy.alwaysTraditional;
     addTearDown(() {
@@ -87,13 +87,13 @@ void main() {
     expect(
       feedActive(tester),
       isFalse,
-      reason: '遥控器返回把焦点收到导航，信息流随之停止',
+      reason: 'Remote kembali menarik fokus ke navigasi, feed ikut berhenti',
     );
     await drainFeedTimers(tester);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('遥控焦点停在导航时切回触屏，看剧不应继续被压着', (
+  testWidgets('Fokus remote berhenti di navigasi lalu beralih ke sentuhan, nonton drama tidak boleh terus tertekan', (
     WidgetTester tester,
   ) async {
     FocusManager.instance.highlightStrategy =
@@ -105,16 +105,16 @@ void main() {
     await pumpShell(tester);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(feedActive(tester), isFalse, reason: '遥控器下焦点已收到导航');
+    expect(feedActive(tester), isFalse, reason: 'Dengan remote, fokus sudah diterima navigasi');
 
-    // 用户改用触摸：旧的导航焦点还在，但它不该继续暂停看剧。
+    // Pengguna beralih ke sentuhan: fokus navigasi lama masih ada, tetapi seharusnya tidak terus berhenti untuk menonton drama.
     FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTouch;
     await tester.pumpAndSettle();
 
     expect(
       feedActive(tester),
       isTrue,
-      reason: '输入模式切换后必须重建，不能沿用上一模式的暂停状态',
+      reason: 'Setelah mode input berganti wajib rebuild, tidak boleh memakai status pause mode sebelumnya',
     );
     await drainFeedTimers(tester);
     expect(tester.takeException(), isNull);

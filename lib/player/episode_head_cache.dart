@@ -6,8 +6,8 @@ import 'dart:typed_data';
 import '../services/dlna/mp4_range.dart';
 import 'video_output.dart' show kCdnUserAgent;
 
-/// 在内存中缓存一个渐进式 MP4 的片头。播放器通过回环地址读取缓存，
-/// 超出缓存范围的字节由本地服务按需从源站获取。
+/// Di memori men-cache intro satu MP4 progresif. Pemutar membaca cache lewat alamat loopback,
+/// Byte di luar rentang cache diambil oleh layanan lokal dari sumber asal sesuai kebutuhan.
 class EpisodeHeadCache {
   EpisodeHeadCache(this.source);
 
@@ -16,8 +16,8 @@ class EpisodeHeadCache {
   static final RegExp _contentRange = RegExp(r'^bytes (\d+)-(\d+)/(\d+)$');
 
   final Uri source;
-  /// 回源请求同样要带官方 UA：CDN 只认这个值，Dart 默认 UA 会被拒，
-  /// 片头预取就会静默退化成「每次都走原链路」。
+  /// Permintaan pengambilan dari sumber asli juga harus menyertakan UA resmi: CDN hanya mengenali nilai ini, UA default Dart akan ditolak.
+  /// Pra-fetch awal film akan secara diam-diam degenerasi menjadi "selalu jalur asli".
   final HttpClient _client = HttpClient()
     ..connectionTimeout = _timeout
     ..autoUncompress = false
@@ -180,7 +180,7 @@ class EpisodeHeadCache {
       }
       await response.close();
     } catch (_) {
-      // 中断未完成的响应，让播放器能用原始地址重试。
+      // Hentikan respons yang belum selesai, biarkan pemutar mencoba ulang dengan alamat asli.
       response.deadline = Duration.zero;
     }
   }

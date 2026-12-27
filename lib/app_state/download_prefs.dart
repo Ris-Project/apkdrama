@@ -1,23 +1,23 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 下载偏好：自定义下载目录。
+/// Preferensi unduhan: direktori unduhan kustom.
 ///
-/// 空字符串表示用各平台的默认位置（见 `download/download_paths.dart`）。
-/// 切换目录不搬移旧内容：下载页会扫描「默认 + 自定义」两个已知根目录合并展示。
+/// String kosong berarti memakai posisi default tiap platform (lihat `download/download_paths.dart`).
+/// Ganti direktori tidak memindahkan konten lama: halaman unduhan memindai dua root yang dikenal "default + kustom" dan menggabungkannya.
 final ValueNotifier<String> customDownloadDirNotifier =
     ValueNotifier<String>('');
 
 const String _kCustomDirKey = 'download.customDir.v1';
 
-/// 启动时恢复下载偏好（在 runApp 前调用）。
+/// Saat start memulihkan preferensi unduhan (dipanggil sebelum runApp).
 Future<void> loadDownloadPrefs() async {
   try {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     customDownloadDirNotifier.value =
         prefs.getString(_kCustomDirKey) ?? '';
   } catch (_) {
-    // 偏好读不出来不影响使用：按默认值处理。
+    // Jika preferensi tidak dapat dibaca, tidak masalah: gunakan nilai default.
   }
 }
 
@@ -27,6 +27,6 @@ Future<void> saveCustomDownloadDir(String dir) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kCustomDirKey, dir);
   } catch (_) {
-    // 落盘失败不影响本次会话状态。
+    // Disk write failure doesn't affect current session state.
   }
 }

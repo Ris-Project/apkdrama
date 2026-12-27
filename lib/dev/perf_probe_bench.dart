@@ -14,7 +14,7 @@ import '../player/video_output.dart';
 import 'perf_probe.dart';
 import 'perf_probe_util.dart';
 
-/// 固定测量脚本。阶段之间串行，阶段内部尽量复现应用真实链路。
+/// Script pengukuran tetap. Antar tahap serial, di dalam tahap berusaha mereproduksi rantai nyata aplikasi.
 Future<void> runPerfBench(
   PerfLog out,
   void Function(VideoController?) mount,
@@ -22,7 +22,7 @@ Future<void> runPerfBench(
   final OpenhongguoService service = OpenhongguoService.instance;
   final SdkCatalogRepository catalog = SdkCatalogRepository();
 
-  // ---- P1 客户端创建 + 首个目录请求（含可能的一次匿名游客注册） ----
+  // ---- P1 Pembuatan klien + Permintaan direktori pertama (termasuk pendaftaran tamu anonim satu kali jika diperlukan) ----
   out.add('phase=p1_client');
   final OpenhongguoClient client = await timed(
     out,
@@ -49,7 +49,7 @@ Future<void> runPerfBench(
   }
   await timed(out, 'discover_warm_ms', () => catalog.discoverFeed('Rekomendasi'));
 
-  // ---- P2 并发双调用：后完成者的耗时暴露是否被串行化 ----
+  // ---- P2 Pemanggilan ganda bersamaan: Apakah waktu eksekusi yang terungkap dari pemanggil yang selesai belakangan di-serialisasi ----
   out.add('phase=p2_pair');
   final Stopwatch pairClock = Stopwatch()..start();
   int seasonsAt = -1;
@@ -71,10 +71,10 @@ Future<void> runPerfBench(
   out.add('pair_wall_ms=${pairClock.elapsedMilliseconds}');
   out.add('pair_seasons_done_ms=$seasonsAt');
   out.add('pair_recommend_done_ms=$recommendAt');
-  // 串行判据：后完成者 ≈ 两者之和；并发判据：后完成者 ≈ 较慢的那个。
+  // serial: yang selesai terakhir ≈ jumlah keduanya; concurrent: yang selesai terakhir ≈ yang lebih lambat.
   out.add('pair_serialized=${looksSerialized(seasonsAt, recommendAt)}');
 
-  // ---- P3 详情页聚合（应用真实链路：4 个请求） ----
+  // ---- P3 Agregasi halaman detail (Rute aplikasi nyata: 4 permintaan) ----
   out.add('phase=p3_detail');
   try {
     await timed(out, 'detail_aggregate_ms', () => catalog.seriesDetail(seriesId));
@@ -82,7 +82,7 @@ Future<void> runPerfBench(
     out.add('detail_error=${oneLine(error)}');
   }
 
-  // ---- P4 分集 + 取址（播放前的两段网络等待） ----
+  // ---- P4 Episode + Penentuan lokasi (Dua jaringan yang ditunggu sebelum pemutaran) ----
   out.add('phase=p4_resolve');
   final SdkPlaybackRepository playback = SdkPlaybackRepository();
   List<EpisodeInfo> episodes = const <EpisodeInfo>[];
@@ -106,7 +106,7 @@ Future<void> runPerfBench(
     return;
   }
 
-  // ---- P5 首帧：当前线上配置（软渲染） vs 默认配置（GPU） ----
+  // ---- P5 Buka kerangka pertama (Konfigurasi saat ini (render lunak) vs konfigurasi default (GPU)) ----
   out.add('phase=p5_first_frame');
   final Map<String, int> soft = await timed(
     out,
@@ -121,7 +121,7 @@ Future<void> runPerfBench(
   );
   recordFirstFrame(out, 'hw', gpu);
 
-  // ---- P6 封面并发下载（纯 dart:io，与 SDK 无关） ----
+  // ---- P6 Unduhan paralel sampul (Murni dart:io, tidak terkait SDK) ----
   out.add('phase=p6_covers');
   final List<String> covers = await coverUrls(client, catalog, seriesId);
   if (covers.isEmpty) {
@@ -150,8 +150,8 @@ Future<void> runPerfBench(
   out.add('covers_ok=$ok covers_failed=$failed');
 }
 
-/// 用同一路流开一次播放器，返回控制创建 / 挂载 / open / 首帧 / 播放期
-/// CPU 各阶段耗时。
+/// Memakai satu stream yang sama membuka pemutar sekali, mengembalikan kontrol pembuatan / pemasangan / open / frame pertama / masa pemutaran
+/// Waktu CPU per tahap.
 Future<Map<String, int>> measureFirstFrame(
   PlaybackBundle bundle,
   String url, {
@@ -172,7 +172,7 @@ Future<Map<String, int>> measureFirstFrame(
         );
   final int controllerMs = clock.elapsedMilliseconds;
   try {
-    // 挂上 Video 再开流：不挂纹理时 media_kit 等不到出画阶段。
+    // Tambahkan Video lalu buka stream: tanpa menambahkan tekstur, media_kit tidak akan menunggu tahap muncul.
     mount(controller);
     await WidgetsBinding.instance.endOfFrame;
     final int mountMs = clock.elapsedMilliseconds;
@@ -202,8 +202,8 @@ Future<Map<String, int>> measureFirstFrame(
         frameMs = -1;
       }
     }
-    // 出画后再播 6 秒，量平均 CPU 占用：软渲染与 GPU 渲染的差别主要在这里，
-    // 而不在首帧（首帧主要等取流/解码起播）。
+    // Setelah keluar dari layar, putar lagi selama 6 detik, rata-rata penggunaan CPU: perbedaan antara rendering lunak dan GPU rendering terutama di sini,
+    // Not on first frame (first frame mainly waits for stream retrieval/decoding to start playing).
     final int cpuBefore = await processCpuMs();
     final Duration posBefore = player.state.position;
     await Future<void>.delayed(const Duration(seconds: 6));
@@ -228,7 +228,7 @@ Future<Map<String, int>> measureFirstFrame(
     try {
       await player.dispose();
     } catch (_) {
-      // 释放失败不影响已记录的数据。
+      // Gagal melepaskan tidak memengaruhi data yang sudah tercatat.
     }
     if (errors.isNotEmpty) {
       debugPrint('[perf] mpv errors: ${errors.take(3).join(' / ')}');

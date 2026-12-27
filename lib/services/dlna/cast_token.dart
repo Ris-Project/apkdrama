@@ -1,6 +1,6 @@
 import 'dart:math';
 
-/// 生成转发地址里的随机 token：32 位十六进制，每次投屏换一个。
+/// Membuat token acak dalam alamat forward: 32 digit heksadesimal, tiap screen casting diganti.
 String castToken() {
   final Random random = Random.secure();
   final StringBuffer buffer = StringBuffer();
@@ -10,7 +10,7 @@ String castToken() {
   return buffer.toString();
 }
 
-/// 路径必须是 `/cast/<token>.<ext>`（token 之后允许带后缀）。
+/// Path wajib `/cast/<token>.<ext>` (setelah token boleh ada suffix).
 bool isCastPath(String path, String token) {
   if (!path.startsWith('/cast/')) {
     return false;

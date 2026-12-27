@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// 一条公开列出的分集（来自 listEpisodes）。
+/// Satu episode publik yang terdaftar (dari listEpisodes).
 @immutable
 class EpisodeInfo {
   const EpisodeInfo({
@@ -18,7 +18,7 @@ class EpisodeInfo {
   final bool playable;
 }
 
-/// 播放模型中的一个流表示形式。
+/// Salah satu representasi stream dalam model pemutaran.
 @immutable
 class StreamInfo {
   const StreamInfo({
@@ -34,24 +34,24 @@ class StreamInfo {
     this.encryption = '',
   });
 
-  /// 分辨率标签，如 "720p"。
+  /// Label resolusi, seperti "720p".
   final String definition;
   final String url;
   final String backupUrl;
   final String codec;
 
-  /// bytevc2 是字节自研编码，mpv/ffmpeg 没有解码器，开了必然黑屏
-  /// （音频/弹幕仍正常），见 issue #8。
+  /// bytevc2 adalah encoding buatan ByteDance, mpv/ffmpeg tidak memiliki decoder, pasti menghasilkan layar hitam jika diaktifkan
+  /// (Audio/danmaku normal), lihat issue #8.
   static bool isUndecodableCodec(String codec) => codec == 'bytevc2';
 
-  /// 流本身是否无法被播放器解码（当前只有 bytevc2）。
+  /// Apakah stream tidak dapat didekode oleh pemutar (saat ini hanya bytevc2).
   bool get undecodable => isUndecodableCodec(codec);
   final int width;
   final int height;
   final bool hls;
   final bool dash;
 
-  /// 加密流标记；加密方案见 [encryption]（如 "cenc-aes-ctr"）。
+  /// Tanda aliran terenkripsi; skema enkripsi lihat [encryption] (misal "cenc-aes-ctr").
   final bool protected;
   final String encryption;
 
@@ -69,7 +69,7 @@ class StreamInfo {
   }
 }
 
-/// 一次播放解析的结果：候选流 + 可用的内容密钥。
+/// Hasil satu resolve pemutaran: kandidat stream + kunci konten yang tersedia.
 @immutable
 class PlaybackBundle {
   const PlaybackBundle({
@@ -83,25 +83,25 @@ class PlaybackBundle {
   final String episodeId;
   final List<StreamInfo> streams;
 
-  /// 16 字节 AES 密钥的小写十六进制；未加密或解析失败时为空。
+  /// 16 byte kunci AES dalam heksadesimal kecil; kosong jika tidak terenkripsi atau gagal parsing.
   final String contentKeyHex;
 
-  /// 流 URL 失效时间（unix 秒）；0 表示未知。
+  /// Waktu kedaluwarsa URL stream (detik unix); 0 berarti tidak diketahui.
   final int expiresAt;
   final int durationSeconds;
 
   bool get hasKey => contentKeyHex.isNotEmpty;
 
-  /// 这条流此刻能否直接开：有地址、可解码，加密流还需要已拿到密钥。
+  /// Apakah stream ini bisa langsung dimulai: ada alamat, dapat didekode, stream yang dienkripsi juga membutuhkan kunci yang sudah didapatkan.
   bool canPlay(StreamInfo stream) =>
       stream.url.isNotEmpty &&
       !stream.undecodable &&
       (!stream.protected || hasKey);
 
-  /// 是否存在任何可播流；为 false 时调用方应明示原因而不是黑屏。
+  /// apakah ada aliran yang dapat diputar; jika false, pemanggil harus menyatakan alasannya secara eksplisit alih-alih menampilkan layar hitam.
   bool get hasPlayableStream => streams.any(canPlay);
 
-  /// 选流：优先未加密，再按分辨率取最高；给定 [definition] 时只在该档位里选。
+  /// Pemilihan stream: prioritas tidak dienkripsi, lalu pilih resolusi tertinggi; ketika [definition] diberikan, pilih hanya di tingkatan tersebut.
   StreamInfo? playableStream({String? definition}) {
     StreamInfo? best;
     for (final StreamInfo stream in streams) {
@@ -119,12 +119,12 @@ class PlaybackBundle {
     return best;
   }
 
-  /// 与 [preferred] 相同的选流规则，但排除无法解码的流；
-  /// 不存在可解码流时返回 null（调用方需给出明确报错而不是黑屏）。
+  /// Aturan pemilihan stream yang sama dengan [preferred], tapi mengecualikan stream yang tidak bisa didekode;
+  /// Kembalikan null jika tidak ada stream yang dapat didekode (pemanggil harus memberikan kesalahan yang jelas bukan layar hitam).
   StreamInfo? get decodablePreferred => playableStream();
 
-  /// 是否所有流都无法解码（此时应提示用户而不是静默黑屏）。
-  /// 没有地址的档位不算在内：它们本来就不是候选。
+  /// apakah semua stream tidak dapat didekode (pada kondisi ini harus memberi tahu pengguna alih-alih diam-diam menampilkan layar hitam).
+  /// Posisi tanpa alamat tidak dihitung: mereka bukan kandidat di tempat pertama.
   bool get allUndecodable {
     final Iterable<StreamInfo> available =
         streams.where((StreamInfo s) => s.url.isNotEmpty);
@@ -132,7 +132,7 @@ class PlaybackBundle {
         available.every((StreamInfo s) => s.undecodable);
   }
 
-  /// 默认选流：先未加密，再取分辨率最高。
+  /// Pemilihan stream default: pertama yang tidak dienkripsi, lalu yang memiliki resolusi tertinggi.
   StreamInfo? get preferred {
     if (streams.isEmpty) {
       return null;

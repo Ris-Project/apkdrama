@@ -24,10 +24,10 @@ class AmbientGlow extends StatelessWidget {
   }
 }
 
-/// 供宽窗外壳铺底：光晕铺满整个窗口（含玻璃侧边栏身后区域），
-/// 侧边栏在其上叠半透明渐变做出液态玻璃感。
-/// 内容页自身的 AmbientGlow 会再画一遍（其不透明 page 底色会盖住
-/// 内容区这层），所以内容区视觉不变。
+/// Untuk shell layar lebar sebagai dasar: glow memenuhi seluruh jendela (termasuk area di belakang sidebar kaca),
+/// Sidebar di atasnya ditumpuk gradasi semi-transparan menghasilkan rasa liquid glass.
+/// AmbientGlow milik halaman konten itu sendiri akan menggambar lagi (warna dasar page opaquenya menutupi
+/// layer area konten ini), jadi visual area konten tidak berubah.
 class AmbientGlowBackdrop extends StatelessWidget {
   const AmbientGlowBackdrop({super.key, this.bottomGlow = false});
 

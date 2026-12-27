@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import 'app_bottom_nav.dart';
 
-/// 桌面宽窗（≥720）左侧导航：液态玻璃面 + 胶囊选中态。
+/// Navigasi kiri jendela lebar desktop (≥720): permukaan liquid glass + keadaan terpilih kapsul.
 ///
-/// 条目比移动底部导航多「榜单 / 最近更新」两页；[AppNavEntry.tab]
-/// 映射到 AppShell 的 IndexedStack 页索引（0 首页 … 6 我的）。
-/// 颜色全部走 [AppColors] 令牌，明暗模式共用同一套取色逻辑：
-/// 选中文字用 accentText、选中图标用 brand，与旧侧边栏一致。
+/// Entri lebih banyak dari navigasi bawah mobile: "Papan Peringkat / Rilis Terbaru" dua halaman tambahan; [AppNavEntry.tab]
+/// Dipetakan ke indeks halaman IndexedStack AppShell (0 Beranda ... 6 Saya).
+/// Warna semuanya lewat token [AppColors], mode terang-gelap berbagi logika pengambilan warna yang sama:
+/// Teks terpilih memakai accentText, ikon terpilih memakai brand, konsisten dengan sidebar lama.
 class AppSideNav extends StatelessWidget {
   const AppSideNav({
     super.key,
@@ -25,7 +25,7 @@ class AppSideNav extends StatelessWidget {
   final List<FocusNode>? focusNodes;
   final ValueChanged<bool>? onNavFocusChange;
 
-  /// 收起态只显示图标（底部按钮切换，状态由 AppShell 持有）。
+  /// State yang diciutkan hanya menampilkan ikon (tombol bawah untuk beralih, status dipegang oleh AppShell).
   final bool collapsed;
   final VoidCallback? onToggleCollapse;
 
@@ -81,9 +81,9 @@ class AppSideNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppColors colors = context.colors;
     final bool isDark = context.isDark;
-    // 假玻璃：半透明暖色渐变盖在外壳的光晕上（AppShell 宽窗铺的
-    // AmbientGlowBackdrop）。不用 BackdropFilter 真模糊——身后只有
-    // 静态光晕，真模糊在收起动画与快速点选时要逐帧重算，会掉帧。
+    // Kaca palsu: Gradien warna hangat transparan setengah menutupi cahaya di casing (AppShell lebar jendela).
+    // AmbientGlowBackdrop). Jangan gunakan BackdropFilter blur sejati — di belakang hanya
+    // Efek cahaya statis, blur sebenarnya perlu dihitung ulang setiap frame untuk animasi penutupan dan pemilihan cepat, akan menyebabkan frame drop.
     return AnimatedContainer(
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOut,
@@ -206,7 +206,7 @@ class _SideNavItem extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  /// 收起态：只剩图标居中，标签移到 Tooltip 上。
+  /// Mode diciutkan: hanya ikon di tengah, label dipindah ke Tooltip.
   final bool collapsed;
   final FocusNode? focusNode;
   final ValueChanged<bool>? onFocusChange;
@@ -218,10 +218,10 @@ class _SideNavItem extends StatelessWidget {
     final Color iconColor = selected ? colors.brand : colors.textSecondary;
     final Color textColor = selected ? colors.accentText : colors.textSecondary;
 
-    // 胶囊用 DecoratedBox 画而不是 Ink：Ink 的 boxShadow 会被 Material
-    // 裁进条目矩形，阴影只出现在矩形卡片内、外面一圈断开。DecoratedBox
-    // 不裁剪，阴影才能沿胶囊圆角轮廓向外散开；点击与水波纹由上面叠的
-    // 透明 Material + InkWell 负责。
+    // Capsule drawn with DecoratedBox instead of Ink: Ink's boxShadow is overridden by Material
+    // Potong ke dalam kotak item, bayangan hanya muncul di dalam kartu kotak, putus di bagian luar. DecoratedBox
+    // Jangan crop, bayangan baru bisa menyebar di sepanjang kontur kapsul; klik dan ripple datang dari atas
+    // Material transparan + InkWell yang menangani.
     final Widget capsule = DecoratedBox(
       decoration: BoxDecoration(
         gradient: selected
@@ -249,7 +249,7 @@ class _SideNavItem extends StatelessWidget {
             : null,
         boxShadow: selected
             ? <BoxShadow>[
-                // 原型投影：0 10px 26px rgba(brandDeep, .16)
+                // Prototipe proyeksi: 0 10px 26px rgba(brandDeep, .16)
                 BoxShadow(
                   color: isDark
                       ? Colors.black.withValues(alpha: 0.45)
@@ -257,7 +257,7 @@ class _SideNavItem extends StatelessWidget {
                   blurRadius: 26,
                   offset: const Offset(0, 10),
                 ),
-                // 补一圈无偏移的柔光，让胶囊四周都有光晕而不是只看得到下沿。
+                // Tambahkan ring cahaya lembut tanpa pergeseran untuk membuat kapsel memiliki efek cahaya di semua sisi, bukan hanya di tepi bawah.
                 BoxShadow(
                   color: isDark
                       ? colors.brand.withValues(alpha: 0.10)

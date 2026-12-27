@@ -2,7 +2,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'webdav_client.dart';
 
-/// 同步触发方式。
+/// Cara pemicuan sinkronisasi.
 enum SyncMode {
   manual('Sinkron manual', 'Sinkron hanya saat kamu menekan ikon cloud atau"Sinkron Sekarang"'),
   daily('Sinkron otomatis harian', 'Dicek saat aplikasi dibuka, sinkron otomatis sekali jika sudah 24 jam sejak sinkron terakhir'),
@@ -24,7 +24,7 @@ enum SyncMode {
   String get storageValue => name;
 }
 
-/// 同步策略：决定本地与云端数据如何处理冲突。
+/// Strategi sinkronisasi: menentukan cara menangani konflik data lokal dan cloud.
 enum SyncStrategy {
   merge('Sinkron gabung', 'Bandingkan satu per satu, drama yang sama menyimpan catatan terbaru, tanda hapus diteruskan dua arah(disarankan)'),
   localOverwrite('Timpa cloud dengan data lokal', 'Ganti file cloud dengan favorit & riwayat tontonan lokal, catatan yang hanya ada di cloud akan hilang');
@@ -43,10 +43,10 @@ enum SyncStrategy {
   String get storageValue => name;
 }
 
-/// WebDAV 同步设置（本机持久化）。
+/// Setelan sinkronisasi WebDAV (dipersistensi di mesin ini).
 ///
-/// 账号密码只保存在本机 SharedPreferences，不上传到任何第三方；WebDAV
-/// 服务器只接收 `watch-sync.json` 这一个数据文件。
+/// Akun sandi hanya disimpan di SharedPreferences mesin ini, tidak diunggah ke pihak ketiga mana pun; WebDAV
+/// Server hanya menerima satu file data `watch-sync.json`.
 class WebDavSyncSettings {
   const WebDavSyncSettings({
     required this.config,
@@ -69,22 +69,22 @@ class WebDavSyncSettings {
   final SyncMode mode;
   final SyncStrategy strategy;
 
-  /// 最近一次成功同步时间；失败不算。
+  /// Waktu sinkronisasi berhasil terakhir; tidak dihitung jika gagal.
   final DateTime? lastSyncAt;
 
-  /// 最近一次同步是否成功（null = 还没同步过）。
+  /// Sinkronisasi terakhir berhasil (null = belum pernah disinkronkan).
   final bool? lastSyncOk;
 
   bool get isConfigured => config.isConfigured;
 
-  /// 每天自动同步的间隔。
+  /// Interval sinkronisasi otomatis setiap hari.
   static const Duration dailyInterval = Duration(hours: 24);
 
-  /// 改动即同步模式下两次自动同步的最小间隔，避免播放进度写入
-  /// （播放中每 5 秒一次）把 WebDAV 请求额度打满。
+  /// Interval minimum antara dua sinkronisasi otomatis dalam mode sinkronisasi instan, untuk menghindari penulisan progres pemutaran
+  /// (Setiap 5 detik saat pemutaran berlangsung) isi kuota permintaan WebDAV hingga penuh.
   static const Duration onChangeMinGap = Duration(minutes: 2);
 
-  /// 打开应用 / 回到前台时，改动模式下的补同步阈值。
+  /// Saat membuka aplikasi / kembali ke latar depan, ubah ambang sinkronisasi untuk mode modifikasi.
   static const Duration onChangeResumeGap = Duration(minutes: 10);
 
   bool get isDailyDue {
@@ -133,7 +133,7 @@ class WebDavSyncSettings {
           password: normalizeWebDavCredential(
             prefs.getString(passwordKey) ?? '',
           ),
-          // 旧版本默认目录自动迁移到新名字；用户自定义过的目录不动。
+          // Direktori default versi lama secara otomig dipindahkan ke nama baru; direktori yang telah disesuaikan oleh pengguna tidak diubah.
           remoteDir: storedDir == WebDavConfig.legacyDefaultRemoteDir
               ? WebDavConfig.defaultRemoteDir
               : storedDir,
@@ -146,7 +146,7 @@ class WebDavSyncSettings {
         lastSyncOk: prefs.getBool(lastSyncOkKey),
       );
     } catch (_) {
-      // 插件未注册（纯 Dart 测试）：返回内存默认值，接口行为一致。
+      // Plugin tidak terdaftar (tes Dart murni): kembalikan nilai default di memori, perilaku konsisten dengan antarmuka.
       return fallback;
     }
   }
@@ -173,7 +173,7 @@ class WebDavSyncSettings {
         await prefs.setBool(lastSyncOkKey, ok);
       }
     } catch (_) {
-      // 落盘失败不阻断本次使用（内存态已更新）。
+      // Gagal menyimpan ke disk tidak menghambat penggunaan saat ini (status memori sudah diperbarui).
     }
   }
 }

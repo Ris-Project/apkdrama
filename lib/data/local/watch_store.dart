@@ -7,11 +7,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/drama.dart';
 import '../mappers.dart';
 
-/// 观看数据快照：历史 / 收藏共用的持久化条目。
+/// Snapshot data tontonan: entri persistensi yang dipakai bersama riwayat / koleksi.
 ///
-/// 刻意不落盘完整 [Drama]：真实封面 URL 带签名会过期，因此只存
-/// [coverColorsSeed]（展示时用 `paletteFor` 重建三色渐变）；
-/// 评分 / 在追数等易变字段也不存（rating=0、viewers='' 时 UI 自动隐藏）。
+/// Sengaja tidak menyimpan [Drama] lengkap: URL sampul asli bersignature akan kedaluwarsa, jadi hanya menyimpan
+/// [coverColorsSeed] (saat tampil dibangun ulang gradasi tiga warna dengan `paletteFor`);
+/// Field mudah berubah seperti rating / jumlah pengikut juga tidak disimpan (UI otomatis sembunyi saat rating=0, viewers='').
 @immutable
 class WatchSnapshot {
   const WatchSnapshot({
@@ -32,29 +32,29 @@ class WatchSnapshot {
   final String seriesId;
   final String title;
 
-  /// 分类（如「都市」）与类型（短剧 / 电视剧 / 电影）。
+  /// Kategori (seperti 'Urban') dan tipe (drama pendek / serial TV / film).
   final String category;
   final String kind;
   final int episodes;
 
-  /// 真实封面 URL；带签名会过期，仅作展示加速，过期后回落渐变占位。
+  /// URL cover yang sebenarnya; dengan tanda tangan akan kedaluwarsa, hanya untuk percepatan tampilan, setelah kedaluwarsa akan kembali ke placeholder gradasi.
   final String coverUrl;
 
-  /// 渐变种子：paletteFor(coverColorsSeed) 重建封面三色。
+  /// Gradien seed: paletteFor(coverColorsSeed) bangun ulang tiga warna cover.
   final String coverColorsSeed;
 
-  /// 停在哪一集与该集标题。
+  /// Episode yang dihentikan dan judulnya.
   final int lastEpisodeNumber;
   final String lastEpisodeTitle;
 
-  /// 已播秒数与该集总秒数（未知为 0）。
+  /// Detik yang sudah diputar dan total detik episode (tidak diketahui = 0) .
   final int progressSeconds;
   final int durationSeconds;
 
-  /// 最近观看时间（unix 毫秒），历史 / 收藏按它倒序。
+  /// Waktu tonton terakhir (dalam milisecond Unix), riwayat / koleksi diurutkan menurun.
   final int lastWatchAt;
 
-  /// 进度条取值 0.0 - 1.0；总时长未知时给 0（无法换算比例）。
+  /// Nilai progress bar berkisar 0.0 - 1.0; ketika durasi total tidak diketahui, berikan 0 (tidak dapat dikonversi ke proporsi).
   double get progressFraction {
     if (durationSeconds <= 0) {
       return 0;
@@ -64,15 +64,15 @@ class WatchSnapshot {
 
   String get percentLabel => '${(progressFraction * 100).round()}%';
 
-  /// 本集已播完（真实播完的不再进「继续观看」）。
+  /// Episode ini selesai diputar (yang benar-benar selesai tidak akan muncul di 'Lanjutkan Tontonan').
   bool get isFinished => durationSeconds > 0 && progressSeconds >= durationSeconds;
 
-  /// 有进度且未播完 → 可出现在「继续观看」。
+  /// Ada progress dan belum selesai → dapat muncul di 'Lanjutkan Menonton'.
   bool get isInProgress => progressSeconds > 0 && !isFinished;
 
   String get episodeLabel => 'Sampai episode $lastEpisodeNumber dari $episodes episode';
 
-  /// 重建最小可用 Drama：评分 0 / 在追数空，对应 UI 自动隐藏这两处。
+  /// Rebuild Drama minimal yang dapat digunakan: rating 0 / tidak ada drama yang diikuti, UI secara otomatis menyembunyikan kedua bagian ini.
   Drama toDrama() {
     return Drama(
       id: seriesId,
@@ -130,8 +130,8 @@ class WatchSnapshot {
     };
   }
 
-  /// 字段级防御解析：坏数据（类型不符 / 缺字段）回落默认值，不让脏
-  /// JSON 打崩整个列表。
+  /// Parsing defensif tingkat field: data buruk (tidak cocok tipe / field hilang) kembali ke nilai default, tidak biarkan data kotor
+  /// JSON yang merusak seluruh daftar.
   factory WatchSnapshot.fromJson(Map<String, Object?> json) {
     return WatchSnapshot(
       seriesId: json['seriesId'] as String? ?? '',
@@ -150,8 +150,8 @@ class WatchSnapshot {
   }
 }
 
-/// 从剧信息生成快照。渐变种子与生产逻辑一致（`id + title` → paletteFor，
-/// 见 mappers.dart / sdk_repositories.dart），恢复后封面渐变与原来相同。
+/// Membuat snapshot dari info drama. Seed gradasi konsisten dengan logika produksi (`id + title` → paletteFor,
+/// lihat mappers.dart / sdk_repositories.dart), setelah pulih gradasi sampul sama dengan semula.
 WatchSnapshot snapshotFromDrama(
   Drama drama, {
   int episodeNumber = 1,
@@ -177,23 +177,23 @@ WatchSnapshot snapshotFromDrama(
   );
 }
 
-/// 合并两条同一 seriesId 的观看记录（[incoming] 与已有的 [existing]）。
+/// Menggabungkan dua catatan tontonan dengan seriesId sama ([incoming] dengan [existing] yang sudah ada).
 ///
-/// 基准是 `lastWatchAt` 较新的一条（决定集号、标题、封面与排序时间），
-/// 但**同一集内的已播秒数只增不减**。
+/// Acuannya entri dengan `lastWatchAt` lebih baru (menentukan nomor episode, judul, sampul dan waktu urutan),
+/// Tapi **detik yang sudah diputar dalam satu episode hanya bertambah tidak berkurang**.
 ///
-/// 为什么需要这条：播放页在起播瞬间会写一条 `progressSeconds = 0` 的占位
-/// 记录（为了立刻记住"Sampai episode berapa"）。如果整条覆盖，会把另一台设备上看到
-/// 一半的进度冲成 0——而 [WatchSnapshot.isInProgress] 要求 `progress > 0`，
-/// 那部剧会同时从两台设备的「继续观看」里消失。WebDAV 合并按 `lastWatchAt`
-/// 新者胜，同样会把 0 赢过来，所以本地写入与云端合并必须共用这一条规则。
+/// Kenapa butuh ini: halaman putar di saat mulai akan menulis satu placeholder `progressSeconds = 0`
+/// catatan (agar langsung mengingat "Sampai episode berapa"). Kalau seluruh entri ditimpa, yang ditonton di perangkat lain
+/// Setengah progres terjerabat ke 0 — sedangkan [WatchSnapshot.isInProgress] menuntut `progress > 0`,
+/// drama itu akan hilang bersamaan dari "Lanjut Menonton" dua perangkat. Merge WebDAV menurut `lastWatchAt`
+/// Yang baru menang, sama-sama akan memenangkan nilai 0, jadi penulisan lokal dan merge cloud wajib memakai aturan ini bersama.
 ///
-/// 集号不同时不合并进度：用户换了集，就是新的一集从零开始算，此时以较新
-/// 的记录为准（与同步的「新者胜」语义一致）。
+/// Nomor episode berbeda tidak menggabung progres: pengguna sudah ganti episode, berarti episode baru mulai dari nol, saat itu menurut yang lebih baru
+/// catatan itu yang berlaku (konsisten dengan semantik "yang baru menang" saat sinkronisasi).
 ///
-/// 代价：同一集从头重看时，进度条会停在旧的高点直到追平。这是有意的取舍——
-/// 丢进度（整部剧掉出「继续观看」）比进度不倒退严重得多，而且播放器目前
-/// 并不按历史进度回跳，只影响展示。
+/// Konsekuensinya: menonton ulang satu episode dari awal, progress bar akan berhenti di titik lama yang tinggi sampai kejar. Ini trade-off yang disengaja —
+/// Kehilangan progres (satu seri jatuh dari "Lanjut Menonton") jauh lebih serius daripada progres tidak mundur, dan pemutar saat ini
+/// Tidak melompat menurut progres riwayat, hanya memengaruhi tampilan.
 WatchSnapshot mergeWatchSnapshot(WatchSnapshot incoming, WatchSnapshot existing) {
   final bool incomingWins = incoming.lastWatchAt >= existing.lastWatchAt;
   final WatchSnapshot newer = incomingWins ? incoming : existing;
@@ -212,16 +212,16 @@ WatchSnapshot mergeWatchSnapshot(WatchSnapshot incoming, WatchSnapshot existing)
   );
 }
 
-/// 观看数据本地存储：历史 + 收藏，SharedPreferences JSON 持久化。
+/// Penyimpanan lokal data tontonan: riwayat + koleksi, persistensi JSON SharedPreferences.
 ///
-/// - 历史按 seriesId 去重（重复观看顶到最新）、[lastWatchAt] 倒序、
-///   上限 [historyLimit] 条；同一条重复写入按 [mergeWatchSnapshot] 合并；
-/// - 收藏为快照列表（同字段、无进度），toggleFavorite 已收藏则移除；
-/// - 「继续观看」= 历史里 progress>0 且未播完的条目（时间倒序）。
+/// - Riwayat di-dedup menurut seriesId (tontonan ulang naik ke terbaru), urut [lastWatchAt] menurun,
+///   maksimum istoryLimit] entri; penulisan duplikat entri yang sama digabung menurut ergeWatchSnapshot];
+/// - Koleksi berupa daftar snapshot (field sama, tanpa progres), toggleFavorite bila sudah dikoleksi dihapus;
+/// - "Lanjut menonton" = entri di riwayat dengan progress>0 dan belum selesai (urut waktu terbaru).
 ///
-/// 内存态为准、写盘异步跟随；SharedPreferences 不可用（纯 Dart
-/// widget 测试、插件未注册）时降级为纯内存实例，接口行为一致，
-/// 上层用 [isPersistent] 判断是否落盘。
+/// In-memory sebagai acuan, penulisan disk mengikuti asinkron; SharedPreferences tidak tersedia (Dart murni
+/// widget test, plugin belum terdaftar) degradasi ke instance murni in-memory, perilaku interface konsisten,
+/// Layer atas menilai disimpan ke disk atau tidak lewat [isPersistent].
 class WatchStore {
   WatchStore._(
     this._prefs,
@@ -234,24 +234,24 @@ class WatchStore {
        _deletedHistory = Map<String, int>.of(deletedHistory),
        _deletedFavorites = Map<String, int>.of(deletedFavorites);
 
-  /// 历史与收藏的存储 key（JSON 数组字符串）。
+  /// Kunci penyimpanan untuk Riwayat dan Koleksi (string array JSON).
   static const String historyKey = 'watch.history.v1';
   static const String favoritesKey = 'watch.favorites.v1';
 
-  /// 删除墓碑：seriesId → 删除时间（unix 毫秒）。WebDAV 同步靠它把
-  /// 「取消收藏 / 删除记录」传播到其他设备；本地不展示。
+  /// Hapus tanda: seriesId → waktu penghapusan (milisecond unix). WebDAV sinkronisasi bergantung padanya untuk
+  /// "Hapus dari koleksi / hapus riwayat" tersebar ke perangkat lain; tidak ditampilkan secara lokal.
   static const String deletedHistoryKey = 'watch.deleted.history.v1';
   static const String deletedFavoritesKey = 'watch.deleted.favorites.v1';
 
-  /// 墓碑保留时长：足够覆盖长期不联网的设备，之后自动清理。
+  /// Durasi retensi tanda kubur: cukup untuk menutupi perangkat yang tidak terhubung jaringan dalam jangka panjang, kemudian dibersihkan secara otomatis.
   static const Duration tombstoneRetention = Duration(days: 180);
 
-  /// 历史上限：超出时裁掉最旧的记录。
+  /// Batas riwayat: saat melebihi, hapus catatan terlama.
   static const int historyLimit = 100;
 
-  /// 初始化超时：SharedPreferences 插件未注册的环境（纯 Dart widget
-  /// 测试、部分桌面 shell）下 getInstance() 会永远挂起而不是报错，
-  /// 因此加超时兜底降级内存库。正常设备上远快于该值。
+  /// Inisialisasi timeout: lingkungan SharedPreferences plugin tidak terdaftar (widget Dart murni
+  /// Di pengujian dan beberapa shell desktop, getInstance() akan terhingga selamanya bukan error,
+  /// Oleh karena itu, tambahkan fallback penurunan tingkat ke cache memori dengan waktu tunggu. Pada perangkat normal, jauh lebih cepat dari nilai ini.
   static const Duration _loadTimeout = Duration(milliseconds: 300);
 
   final SharedPreferences? _prefs;
@@ -260,15 +260,15 @@ class WatchStore {
   final Map<String, int> _deletedHistory;
   final Map<String, int> _deletedFavorites;
 
-  /// 本地数据变更通知（每次成功写入后触发，WebDAV 自动同步监听）。
+  /// Notifikasi perubahan data lokal (dipicu setiap penulisan berhasil, WebDAV auto-sync mendengarkan).
   final StreamController<void> _changes = StreamController<void>.broadcast();
 
   Stream<void> get changes => _changes.stream;
 
-  /// SharedPreferences 可用且数据真实落盘。
+  /// SharedPreferences tersedia dan data benar-benar disimpan.
   bool get isPersistent => _prefs != null;
 
-  /// 读取磁盘（初始化一次）；插件不可用 / 挂起时降级为内存空库。
+  /// Membaca disk (sekali saat inisialisasi); jika plugin tidak tersedia / dijeda, downgrade ke library kosong di memori.
   static Future<WatchStore> load() async {
     try {
       final SharedPreferences prefs = await SharedPreferences.getInstance()
@@ -283,13 +283,13 @@ class WatchStore {
         ),
       );
     } catch (_) {
-      // MissingPluginException / TimeoutException：测试环境 / 插件未
-      // 注册，走内存降级（providers 侧会播种演示数据）。
+      // MissingPluginException / TimeoutException: testing environment / plugin tidak
+      // Register, gunakan fallback memory (providers side akan seed demo data).
       return WatchStore._(null, const <WatchSnapshot>[], const <WatchSnapshot>[]);
     }
   }
 
-  /// 纯内存实例（测试 / 降级播种用），可带初始数据。
+  /// Instance murni memori (untuk pengujian / penanaman penurunan kualitas), dapat dengan data awal.
   factory WatchStore.inMemory({
     List<WatchSnapshot> history = const <WatchSnapshot>[],
     List<WatchSnapshot> favorites = const <WatchSnapshot>[],
@@ -297,14 +297,14 @@ class WatchStore {
     return WatchStore._(null, history, favorites);
   }
 
-  /// 历史（时间倒序的只读副本）。
+  /// Riwayat (salam bacaan-terbalik yang bersifat read-only).
   List<WatchSnapshot> history() => List<WatchSnapshot>.unmodifiable(_history);
 
-  /// 收藏（时间倒序的只读副本）。
+  /// Koleksi (salan hanya-baca terbalik waktu).
   List<WatchSnapshot> favorites() =>
       List<WatchSnapshot>.unmodifiable(_favorites);
 
-  /// 删除墓碑只读视图（WebDAV 同步合并用）。
+  /// Hapus tampilan bacaan-only (untuk sinkronisasi WebDAV).
   Map<String, int> deletedHistory() =>
       Map<String, int>.unmodifiable(_deletedHistory);
 
@@ -314,7 +314,7 @@ class WatchStore {
   bool isFavorite(String seriesId) =>
       _favorites.any((WatchSnapshot e) => e.seriesId == seriesId);
 
-  /// 继续观看：历史里有进度且未播完的条目，保持时间倒序。
+  /// Lanjutkan menonton: item dengan riwayat dan belum selesai, diurutkan dari yang terbaru.
   List<WatchSnapshot> continueWatching() {
     return List<WatchSnapshot>.unmodifiable(
       <WatchSnapshot>[
@@ -324,10 +324,10 @@ class WatchStore {
     );
   }
 
-  /// 写入 / 更新播放进度：去重、时间倒序、裁剪到上限后落盘。
+  /// Tulis / perbarui kemajuan pemutaran: hapus duplikat, urutkan waktu menurun, potong ke batas lalu simpan.
   ///
-  /// 同一部剧已存在时按 [mergeWatchSnapshot] 合并而不是整条替换：起播瞬间
-  /// 写入的 `progress = 0` 占位记录不会冲掉同一集上已有的进度。
+  /// Jika drama yang sama sudah ada, gabungkan dengan [mergeWatchSnapshot] bukan mengganti seluruhnya: saat pemutaran pertama
+  /// Catatan placeholder `progress = 0` yang ditulis tidak akan menimpa kemajuan yang sudah ada di episode yang sama.
   Future<void> upsertHistory(WatchSnapshot entry) async {
     final int index = _history.indexWhere(
       (WatchSnapshot e) => e.seriesId == entry.seriesId,
@@ -341,7 +341,7 @@ class WatchStore {
     if (_history.length > historyLimit) {
       _history.removeRange(historyLimit, _history.length);
     }
-    // 重新观看 = 复活该条记录，旧墓碑作废。
+    // Menonton ulang = menghidupkan kembali catatan ini, tanda kematian lama menjadi tidak berlaku.
     final bool revived = _deletedHistory.remove(entry.seriesId) != null;
     await _saveHistory();
     if (revived) {
@@ -376,8 +376,8 @@ class WatchStore {
     _notify();
   }
 
-  /// 收藏切换：未收藏则加入（若历史里有同一部，继承其进度与时间，
-  /// 让收藏排序与「继续观看」上下文连贯），已收藏则移除。
+  /// Toggle koleksi: jika belum dikoleksi, tambahkan (jika ada di riwayat, warisi kemajuan dan waktunya),
+  /// Make collection order consistent with 'Continue Watching' context), remove if already collected.
   Future<void> toggleFavorite(WatchSnapshot entry) async {
     bool tombstoneChanged = false;
     if (isFavorite(entry.seriesId)) {
@@ -424,9 +424,9 @@ class WatchStore {
     _notify();
   }
 
-  /// 应用云端合并结果（WebDAV 同步）：整个列表以合并后的文档为准，
-  /// 一次落盘。刻意不触发 [changes]：数据刚由同步写入，不应再唤起一轮
-  /// 自动同步；界面刷新由同步控制器 invalidate provider 完成。
+  /// Terapkan hasil penggabungan cloud (WebDAV sync): seluruh list mengikuti dokumen yang digabungkan,
+  /// Satu penulisan ke disk. Secara sengaja tidak memicu [changes]: data baru saja ditulis secara sinkron, tidak boleh memicu lagi
+  /// Sinkronisasi otomatis; refresh UI dilakukan oleh sync controller invalidate provider.
   Future<void> applySyncedData({
     required List<WatchSnapshot> history,
     required List<WatchSnapshot> favorites,
@@ -493,7 +493,7 @@ class WatchStore {
     );
   }
 
-  /// 丢弃过期墓碑；已复活（记录比删除更新）或条目本就不存在时也一并清掉。
+  /// Buang makam yang kedaluwarsa; juga bersihkan jika sudah dihidupkan (catatan lebih baru dari penghapusan) atau item tidak ada.
   void _pruneTombstones() {
     final int cutoff =
         DateTime.now().subtract(tombstoneRetention).millisecondsSinceEpoch;
@@ -526,7 +526,7 @@ class WatchStore {
     _changes.add(null);
   }
 
-  /// 条目列表 → 存储字符串（测试播种复用同一格式）。
+  /// Daftar item → menyimpan string (format digunakan kembali untuk tes penanaman benih).
   static String encodeEntries(List<WatchSnapshot> entries) {
     return jsonEncode(
       <Object>[for (final WatchSnapshot entry in entries) entry.toJson()],
@@ -547,7 +547,7 @@ class WatchStore {
         };
       }
     } on FormatException {
-      // 脏数据按空处理。
+      // Data kotor diperlakukan sebagai kosong.
     }
     return const <String, int>{};
   }
@@ -566,9 +566,9 @@ class WatchStore {
         ];
       }
     } on FormatException {
-      // 脏数据按空处理，等待新写入覆盖。
+      // Data kotor diperlakukan sebagai kosong, menunggu penulisan baru untuk menimpanya.
     } on TypeError {
-      // 同上：字段类型异常的 JSON 不应打崩读取。
+      // Seperti di atas: JSON dengan tipe data yang tidak valid tidak boleh merusak pembacaan.
     }
     return const <WatchSnapshot>[];
   }

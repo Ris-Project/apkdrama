@@ -8,10 +8,10 @@ import '../app_state/tv_prefs.dart';
 import '../theme/app_colors.dart';
 import '../utils/copy_title.dart';
 
-/// 移动端播放页的「播放设置」弹层。
+/// Overlay "Setelan Pemutar" halaman putar mobile.
 ///
-/// 承接右栏和长按中间两个入口：清晰度、弹幕设置、自动播放、音量。
-/// 不常用但需要在播放中快速调整的项集中在这里，避免底部控制行拥挤。
+/// Menerima dua pintu masuk: rail kanan dan tekan lama tengah: kualitas, setelan danmaku, autoplay, volume.
+/// Item yang jarang dipakai tetapi perlu diatur cepat saat memutar dipusatkan di sini, menghindari bar kontrol bawah sesak.
 Future<void> showPlayerActionsSheet(
   BuildContext context, {
   required bool autoPlay,
@@ -83,13 +83,13 @@ class PlayerActionsSheet extends StatefulWidget {
   final VoidCallback onQuality;
   final VoidCallback onDanmakuSettings;
 
-  /// 下载行的状态文案（下载本集 / 下载中… / 已下载）；[downloadDone] 为
-  /// true 时行不可点。
+  /// Teks status baris unduhan (unduh episode ini / Mengunduh... / Selesai diunduh); [downloadDone] adalah
+  /// saat true, baris menjadi tidak dapat diklik.
   final String downloadLabel;
   final bool downloadDone;
   final VoidCallback? onDownload;
 
-  /// 手机竖屏时展示「竖屏控制栏」三档（issue #161），与设置页共用同一份偏好。
+  /// Mode potret ponsel menampilkan 'bar kontrol mode potret' (issue #161), menggunakan preferensi yang sama dengan halaman pengaturan.
   final bool showPortraitControls;
 
   /// "Salin judul" global: ketuk baris = judul langsung masuk clipboard.
@@ -113,8 +113,8 @@ class _PlayerActionsSheetState extends State<PlayerActionsSheet> {
     action();
   }
 
-  /// 竖屏控制栏三档选择：叠在当前弹层上，选完只关选择层，
-  /// 本层行值由 [portraitControlsModeNotifier] 监听自动刷新。
+  /// Tiga pilihan di kontrol bar mode potret: tumpang tindih di lapisan saat ini, setelah pilih hanya tutup lapisan pilihan,
+  /// Nilai baris ini diperbarui secara otomatis oleh [portraitControlsModeNotifier].
   void _pickPortraitControls(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
@@ -267,7 +267,7 @@ class _PlayerActionsSheetState extends State<PlayerActionsSheet> {
                 },
               ),
             ),
-            // 「竖屏控制栏」：与设置页同一偏好，播放中直接切换当前生效。
+            // "Bilah Kontrol Potret": preferensi sama dengan halaman pengaturan, langsung berlaku saat pemutaran.
             if (widget.showPortraitControls)
               ValueListenableBuilder<PortraitControlsMode>(
                 valueListenable: portraitControlsModeNotifier,
@@ -279,8 +279,8 @@ class _PlayerActionsSheetState extends State<PlayerActionsSheet> {
                       onTap: () => _pickPortraitControls(context),
                     ),
               ),
-            // 「电视遥控模式」：与设置页同一开关，播放中也能快速切换
-            // （issue #88）。iOS 是触屏无遥控场景，不展示。
+            // "Mode Remote TV": saklar sama dengan halaman pengaturan, bisa ganti cepat saat pemutaran
+            // (issue #88). iOS adalah layar sentuh tanpa remote, tidak ditampilkan.
             if (!kIsWeb && defaultTargetPlatform != TargetPlatform.iOS)
               ValueListenableBuilder<bool>(
                 valueListenable: tvControlModeNotifier,

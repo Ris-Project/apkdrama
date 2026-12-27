@@ -18,8 +18,8 @@ StreamInfo _stream(
     );
 
 void main() {
-  group('PlaybackBundle bytevc2 选流（issue #8）', () {
-    test('全清晰度 bytevc2 时 allUndecodable 为真', () {
+  group('Pemilihan stream bytevc2 PlaybackBundle (issue #8)', () {
+    test('Semua kualitas bytevc2 membuat allUndecodable true', () {
       final PlaybackBundle bundle = PlaybackBundle(
         episodeId: 'e1',
         streams: <StreamInfo>[
@@ -31,7 +31,7 @@ void main() {
       expect(bundle.decodablePreferred, isNull);
     });
 
-    test('部分 bytevc2 时 decodablePreferred 只挑可解码的最高分辨率', () {
+    test('Sebagian bytevc2: decodablePreferred hanya memilih resolusi tertinggi yang bisa didekode', () {
       final PlaybackBundle bundle = PlaybackBundle(
         episodeId: 'e1',
         streams: <StreamInfo>[
@@ -46,7 +46,7 @@ void main() {
       expect(picked!.definition, '720p');
     });
 
-    test('preferred 仍可能选中 bytevc2（兜底由播放器层提示）', () {
+    test('preferred tetap mungkin memilih bytevc2 (fallback diberi tahu di layer pemutar)', () {
       final PlaybackBundle bundle = PlaybackBundle(
         episodeId: 'e1',
         streams: <StreamInfo>[
@@ -54,18 +54,18 @@ void main() {
           _stream('1080p', 1080, codec: 'bytevc2'),
         ],
       );
-      // preferred 按分辨率最高选，仍会拿到 bytevc2 的 1080p；
-      // 播放器 _pickStream 优先用 decodablePreferred 规避。
+      // preferred pilih resolusi tertinggi, tetap dapat bytevc2 1080p; 
+      // Pemutar _pickStream lebih memilih decodablePreferred untuk menghindari masalah.
       expect(bundle.preferred!.definition, '1080p');
       expect(bundle.decodablePreferred!.definition, '720p');
     });
 
-    test('空流列表 allUndecodable 为假（避免空 bundle 误报）', () {
+    test('Daftar stream kosong allUndecodable false (menghindari false alarm bundle kosong)', () {
       final PlaybackBundle bundle = PlaybackBundle(episodeId: 'e1', streams: const <StreamInfo>[]);
       expect(bundle.allUndecodable, isFalse);
     });
 
-    test('isUndecodableCodec 只认 bytevc2', () {
+    test('isUndecodableCodec hanya mengenali bytevc2', () {
       expect(StreamInfo.isUndecodableCodec('bytevc2'), isTrue);
       expect(StreamInfo.isUndecodableCodec('h264'), isFalse);
       expect(StreamInfo.isUndecodableCodec(''), isFalse);

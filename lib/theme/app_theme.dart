@@ -5,13 +5,13 @@ import 'package:flutter/material.dart';
 import 'app_colors.dart';
 
 abstract final class AppTheme {
-  /// 统一中文字体。
+  /// Satukan font untuk teks Tionghoa.
   ///
-  /// Windows 下默认正文是 Segoe UI，它没有中文字形，每个汉字都要回退到
-  /// 微软雅黑；而字重变化时又会命中不同字面（Regular / Bold / 合成粗体），
-  /// 于是同一屏里中文、数字、英文像是几种字体拼起来的。这里按平台钉死一套
-  /// 中文优先的字体族，中英数字同出一源。Android 本身中英统一走 Noto，
-  /// 保持系统默认，避免指定了不存在的字族反而更乱。
+  /// Di Windows, teks default adalah Segoe UI, yang tidak memiliki bentuk huruf Cina, setiap karakter Cina harus kembali ke
+  /// Microsoft YaHei; dan saat perubahan berat huruf, akan memilih berbagai macam tampilan huruf (Regular / Bold / Bold sintetis),
+  /// Jadi dalam satu layar, teks Hanzi, angka, dan Inggris terlihat seperti font yang berbeda. Di sini kita tetapkan satu set untuk platform.
+  /// Keluarga font dengan prioritas bahasa Mandarin, huruf dan angka Mandarin-Inggris berasal dari sumber yang sama. Android sendiri menggunakan Noto untuk Mandarin dan Inggris secara terintegrasi,
+  /// pertahankan default sistem, untuk menghindari penentuan font family yang tidak ada malah membuat tampilan lebih kacau.
   static String? get _platformFontFamily {
     if (Platform.isWindows) {
       return 'Microsoft YaHei UI';
@@ -22,7 +22,7 @@ abstract final class AppTheme {
     return null;
   }
 
-  /// 字族回退链：平台首选字体缺失时按序尝试，最后回到系统默认。
+  /// Rantai fallback font: saat font platform utama tidak ada, coba secara berurutan, kembali ke font sistem default.
   static const List<String> _fontFamilyFallback = <String>[
     'Microsoft YaHei UI',
     'Microsoft YaHei',

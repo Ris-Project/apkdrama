@@ -51,16 +51,16 @@ void main() {
         ),
       );
 
-  testWidgets('外观模式是三段胶囊，默认选中跟随系统', (tester) async {
+  testWidgets('Mode tampilan berupa kapsul tiga segmen, default mengikuti sistem', (tester) async {
     await pumpSettings(tester);
     expect(find.text('Mode Tampilan'), findsOneWidget);
-    // 旧说法「夜间模式」不应再出现。
+    // Istilah lama 'mode malam' tidak boleh muncul lagi.
     expect(find.text('夜间模式'), findsNothing);
     expect(control(tester).labels, <String>['Ikuti Sistem', 'Mode Terang', 'Mode Gelap']);
     expect(control(tester).selectedIndex, 0);
   });
 
-  testWidgets('点深色模式段切到深色并落盘，再点浅色模式段切回', (tester) async {
+  testWidgets('Ketuk segmen gelap berpindah ke gelap dan tersimpan, ketuk segmen terang kembali', (tester) async {
     await pumpSettings(tester);
     await tester.tap(
       find.descendant(of: appearanceTile(), matching: find.text('Mode Gelap')),

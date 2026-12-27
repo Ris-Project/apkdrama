@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 String shaOf(String text) => crypto.sha256.convert(text.codeUnits).toString();
 
-/// 起一个固定回包的本地源；[delay] 用来模拟慢镜像。
+/// Menjalankan sumber lokal dengan balikan tetap; [delay] mensimulasikan mirror lambat.
 Future<HttpServer> serve(
   String body, {
   Duration delay = Duration.zero,
@@ -44,7 +44,7 @@ void main() {
 
   tearDown(() async {
     await server.close(force: true);
-    // 落选流可能还在收尾、句柄未释放，删不掉就留给系统临时目录清理。
+    // Ineligible stream might still be finalizing, handle not released, can't delete then leave for system temp dir cleanup.
     try {
       if (tempDir.existsSync()) {
         await tempDir.delete(recursive: true);
@@ -52,7 +52,7 @@ void main() {
     } catch (_) {}
   });
 
-  test('下载完成后写正式文件，二次调用直接复用不再请求', () async {
+  test('Setelah unduhan selesai menulis file resmi, pemanggilan kedua langsung reuse tanpa meminta lagi', () async {
     final String? first = await UpdateDownloader.download(
       assetUrl,
       directory: tempDir,
@@ -61,10 +61,10 @@ void main() {
     );
     expect(first, isNotNull);
     expect(File(first!).readAsStringSync(), 'fake-apk-content');
-    // 完成后不应残留 .part
+    // Setelah selesai, tidak boleh ada sisa .part
     expect(File('$first.part').existsSync(), isFalse);
 
-    // 关掉服务端，若仍去下载会失败；能拿到路径说明走了复用分支。
+    // Matikan server, jika masih mencoba unduh akan gagal; bisa dapat path berarti menggunakan cabang reuse.
     await server.close(force: true);
     final String? second = await UpdateDownloader.download(
       assetUrl,
@@ -76,7 +76,7 @@ void main() {
     expect(File(second!).readAsStringSync(), 'fake-apk-content');
   });
 
-  test('下载失败不留下可复用的正式文件', () async {
+  test('Unduhan gagal tidak meninggalkan file resmi yang bisa dipakai ulang', () async {
     final String badUrl = 'http://127.0.0.1:1/ApexDrama-v9.9.9-arm64-v8a.apk';
     final String? path = await UpdateDownloader.download(
       badUrl,
@@ -88,7 +88,7 @@ void main() {
     expect(tempDir.listSync(), isEmpty);
   });
 
-  test('多路并发：先下完且对得上摘要的候选胜出，不等慢的那路', () async {
+  test('Multi-jalur paralel: kandidat yang selesai dulu dan digestnya cocok menang, tidak menunggu jalur lambat', () async {
     final HttpServer slow = await serve(
       'slow-mirror',
       delay: const Duration(milliseconds: 400),
@@ -110,7 +110,7 @@ void main() {
     );
     expect(path, isNotNull);
     expect(File(path!).readAsStringSync(), 'fast-mirror');
-    // 落选流清理完成后不残留任何 .part
+    // After ineligible stream cleanup, no .part files should remain.
     await Future<void>.delayed(const Duration(milliseconds: 600));
     expect(
       tempDir.listSync().where((FileSystemEntity e) => e.path.endsWith('.part')),
@@ -118,7 +118,7 @@ void main() {
     );
   });
 
-  test('多路全部失败返回 null 且不留文件', () async {
+  test('Semua jalur gagal mengembalikan null dan tidak menyisakan file', () async {
     final String? path = await UpdateDownloader.download(
       assetUrl,
       directory: tempDir,
@@ -132,8 +132,8 @@ void main() {
     expect(tempDir.listSync(), isEmpty);
   });
 
-  group('完整性校验', () {
-    test('有可信摘要：被污染的快路作废，干净的慢路照常落盘', () async {
+  group('Verifikasi integritas', () {
+    test('Ada digest terpercaya: jalur cepat yang tercemar dibatalkan, jalur lambat yang bersih tetap tersimpan', () async {
       final HttpServer rogue = await serve('trojan');
       final HttpServer clean = await serve(
         'clean',
@@ -157,11 +157,11 @@ void main() {
       );
       expect(path, isNotNull);
       expect(File(path!).readAsStringSync(), 'clean');
-      // 下完先进入校验阶段，界面据此切换提示。
+      // Setelah selesai unduh masuk ke tahap verifikasi, UI mengganti pesan berdasarkan ini.
       expect(phases, contains(UpdatePhase.verifying));
     });
 
-    test('有可信摘要：所有候选都对不上则返回 null 且不留文件', () async {
+    test('Ada digest terpercaya: semua kandidat tidak cocok mengembalikan null dan tidak menyisakan file', () async {
       final String? path = await UpdateDownloader.download(
         assetUrl,
         directory: tempDir,
@@ -172,7 +172,7 @@ void main() {
       expect(tempDir.listSync(), isEmpty);
     });
 
-    test('两路几乎同时下完：只落盘一份，落选的收尾不抛未处理异常', () async {
+    test('Dua jalur hampir bersamaan selesai: hanya satu yang tersimpan, penutupan yang kalah tidak melempar unhandled exception', () async {
       final HttpServer a = await serve('same-bytes');
       final HttpServer b = await serve('same-bytes');
       addTearDown(() async {
@@ -191,7 +191,7 @@ void main() {
         );
         expect(path, isNotNull);
         expect(File(path!).readAsStringSync(), 'same-bytes');
-        // 只留正式文件与它的已校验标记，没有第二份、没有 .part。
+        // Hanya simpan file resmi dan tandanya sudah terverifikasi, tidak ada salinan kedua atau .part.
         await Future<void>.delayed(const Duration(milliseconds: 200));
         expect(
           tempDir.listSync().where((FileSystemEntity e) => e.path.endsWith('.part')),
@@ -204,7 +204,7 @@ void main() {
       }
     });
 
-    test('没有可信摘要：两家独立来源字节一致才落盘', () async {
+    test('Tanpa digest terpercaya: baru tersimpan bila byte dua sumber independen konsisten', () async {
       final HttpServer a = await serve('same-bytes');
       final HttpServer b = await serve('same-bytes');
       addTearDown(() async {
@@ -215,7 +215,7 @@ void main() {
       final String? path = await UpdateDownloader.download(
         assetUrl,
         directory: tempDir,
-        // 主机名不同才算两家来源。
+        // hostname berbeda dianggap dari dua sumber berbeda.
         urls: <String>[
           'http://localhost:${a.port}/pkg',
           'http://127.0.0.1:${b.port}/pkg',
@@ -225,7 +225,7 @@ void main() {
       expect(File(path!).readAsStringSync(), 'same-bytes');
     });
 
-    test('没有可信摘要：两家字节不一致则谁也不落盘', () async {
+    test('Tanpa digest terpercaya: byte dua penyedia tidak cocok, tidak ada satu pun yang tersimpan', () async {
       final HttpServer a = await serve('aaa');
       final HttpServer b = await serve('bbb');
       addTearDown(() async {
@@ -245,7 +245,7 @@ void main() {
       expect(tempDir.listSync(), isEmpty);
     });
 
-    test('没有可信摘要：只剩一家来源时不落盘', () async {
+    test('Tanpa digest terpercaya: tinggal satu sumber saja tidak tersimpan', () async {
       final String? path = await UpdateDownloader.download(
         assetUrl,
         directory: tempDir,
@@ -255,7 +255,7 @@ void main() {
       expect(tempDir.listSync(), isEmpty);
     });
 
-    test('没有可信摘要：同一家的两个地址不算两家', () async {
+    test('Tanpa digest terpercaya: dua alamat dari penyedia sama tidak dihitung dua penyedia', () async {
       final HttpServer other = await serve('fake-apk-content');
       addTearDown(() => other.close(force: true));
 
@@ -268,14 +268,14 @@ void main() {
       expect(tempDir.listSync(), isEmpty);
     });
 
-    test('缓存复用只认带已校验标记且内容未变的文件', () async {
+    test('Reuse cache hanya mengenali file dengan penanda tervalidasi dan isinya tak berubah', () async {
       const String name = 'ApexDrama-v9.9.9-arm64-v8a.apk';
       final File stale = File(
         '${tempDir.path}${Platform.pathSeparator}apexduanju-update-$name',
       );
       final File marker = File('${stale.path}.sha256');
 
-      // 旧版本下载的包：没有标记，服务端已关也必须重新下载（而不是直接用）。
+      // Paket yang diunduh dari versi lama: tidak ada tanda, meski server sudah dimatikan harus diunduh ulang (bukan langsung digunakan).
       stale.writeAsStringSync('leftover');
       await server.close(force: true);
       expect(
@@ -288,7 +288,7 @@ void main() {
       );
       expect(stale.existsSync(), isFalse);
 
-      // 正常下到一份带标记的包，改了内容后不能再当缓存用，要重新下载。
+      // Package yang diunduh dengan marka, setelah diubah tidak bisa digunakan lagi sebagai cache, harus diunduh ulang.
       server = await serve('fake-apk-content');
       assetUrl = 'http://127.0.0.1:${server.port}/$name';
       final String? good = await UpdateDownloader.download(
@@ -310,7 +310,7 @@ void main() {
       expect(stale.readAsStringSync(), 'fake-apk-content');
     });
 
-    test('缓存复用也要服从本次传入的可信摘要', () async {
+    test('Reuse cache pun harus tunduk pada digest terpercaya yang dikirim kali ini', () async {
       const String name = 'ApexDrama-v9.9.9-arm64-v8a.apk';
       final File cached = File(
         '${tempDir.path}${Platform.pathSeparator}apexduanju-update-$name',
@@ -329,7 +329,7 @@ void main() {
       expect(File(path!).readAsStringSync(), 'new-bytes');
     });
 
-    test('资产名带路径分隔符或 .. 直接返回 null', () async {
+    test('Nama aset dengan pemisah path atau .. langsung mengembalikan null', () async {
       final String? path = await UpdateDownloader.download(
         'http://127.0.0.1:${server.port}/..%2Fevil.apk',
         directory: tempDir,
@@ -340,7 +340,7 @@ void main() {
       expect(tempDir.listSync(), isEmpty);
     });
 
-    test('落盘的文件只有符合本平台约定命名才算可安装', () {
+    test('File tersimpan hanya dianggap bisa diinstal bila menurut penamaan konvensi platform ini', () {
       const String version = '9.9.9';
       const String dir = r'C:\Temp';
       bool openable(String name, UpdateTarget target) =>
@@ -358,7 +358,7 @@ void main() {
         openable('ApexDrama-9.9.9-windows-x64-setup.exe', UpdateTarget.windows),
         isTrue,
       );
-      // 发布页被当成安装包存下来、别的平台的包、换皮脚本都不认。
+      // Halaman rilis disimpan sebagai paket instalasi, paket dari platform lain, atau script perubahan kulit tidak akan mengenali.
       expect(openable('latest', UpdateTarget.windows), isFalse);
       expect(
         openable('ApexDrama-v9.9.9-arm64-v8a.apk', UpdateTarget.windows),
@@ -369,7 +369,7 @@ void main() {
         openable('ApexDrama-v9.9.8-arm64-v8a.apk', UpdateTarget.android),
         isFalse,
       );
-      // 不是下载器自己的命名前缀也不认。
+      // Tidak mengenai prefix nama yang bukan dari downloader sendiri.
       expect(
         UpdateDownloader.isOpenablePackage(
           '$dir${Platform.pathSeparator}ApexDrama-v9.9.9-arm64-v8a.apk',
@@ -381,12 +381,12 @@ void main() {
     });
   });
 
-  group('stall 计时器', () {
+  group('Timer stall', () {
     late HttpServer trickle;
 
-    test('整体耗时超过 stall 时长但持续有数据，仍能下完', () async {
-      // 分块必须够大：HttpResponse 会把小写入攒进缓冲区，1 字节一块在
-      // 客户端会被合并成一次读取，测不出「逐块重置」。
+    test('Total durasi melebihi stall tapi data terus masuk, tetap bisa selesai terunduh', () async {
+      // Blok harus cukup besar: HttpResponse akan menggabungkan tulisan kecil ke dalam buffer, 1 byte per blok di
+      // Klien akan digabungkan menjadi satu bacaan, tidak dapat menguji 'reset bertahap'.
       const int chunks = 8;
       const int chunkSize = 65536;
       trickle = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -420,7 +420,7 @@ void main() {
       expect(File(path!).lengthSync(), chunks * chunkSize);
     });
 
-    test('中途长时间收不到数据会被判定卡死并清理半截文件', () async {
+    test('Lama tidak menerima data di tengah jalan dinilai macet dan membersihkan file setengah jadi', () async {
       trickle = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       addTearDown(() => trickle.close(force: true));
       unawaited(
@@ -446,7 +446,7 @@ void main() {
       expect(tempDir.listSync(), isEmpty);
     });
 
-    test('卡死清理后迟到的数据不会写进已关闭的 sink', () async {
+    test('Data yang datang terlambat setelah pembersihan macet tidak ditulis ke sink yang sudah ditutup', () async {
       final HttpServer stalling = await HttpServer.bind(
         InternetAddress.loopbackIPv4,
         0,
@@ -465,7 +465,7 @@ void main() {
             await request.response.flush();
             await request.response.close();
           } catch (_) {
-            // 客户端取消订阅 / 断开后写入失败属预期。
+            // Pembatalan langganan klien / kegagalan menulis setelah terputus dianggap wajar.
           }
         }),
       );
@@ -500,7 +500,7 @@ void main() {
   });
 
   group('candidateUrls', () {
-    test('GitHub 资产：gh-proxy → xget → ghfast → 官方直链', () {
+    test('Aset GitHub: gh-proxy → xget → ghfast → tautan langsung resmi', () {
       const String asset =
           'https://github.com/o/r/releases/download/v1.5.0/ApexDrama-v1.5.0-arm64-v8a.apk';
       expect(UpdateDownloader.candidateUrls(asset), <String>[
@@ -511,7 +511,7 @@ void main() {
       ]);
     });
 
-    test('非 GitHub 地址不拼 xget，只保留前缀中转与直链', () {
+    test('Alamat non-GitHub tidak menyusun xget, hanya mempertahankan prefix relay dan tautan langsung', () {
       const String asset = 'https://example.com/ApexDrama.apk';
       expect(UpdateDownloader.candidateUrls(asset), <String>[
         'https://gh-proxy.com/$asset',
@@ -520,7 +520,7 @@ void main() {
       ]);
     });
 
-    test('按测速顺序生成候选，未列出的镜像补在末尾', () {
+    test('Kandidat dibuat menurut urutan speedtest, mirror yang tidak tercantum ditambahkan di ekor', () {
       const String asset =
           'https://github.com/o/r/releases/download/v1.5.0/ApexDrama-v1.5.0-arm64-v8a.apk';
       expect(

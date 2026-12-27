@@ -1,16 +1,16 @@
 import 'package:apexduanju/models/playback.dart';
 
-/// 恢复动作：按成本从低到高。
+/// Aksi pemulihan: menurut biaya dari rendah ke tinggi.
 ///
-/// backup 复用 SDK 已给的备用地址，不消耗解析额度；
-/// refresh 作废本集缓存重新取址，消耗一次额度；
-/// stop 交给上层显示错误态，不再自动重试。
+/// backup reuse alamat cadangan yang sudah diberikan SDK, tidak memakan jatah resolve;
+/// refresh membatalkan cache episode ini dan ambil alamat ulang, menghabiskan satu jatah;
+/// stop diserahkan ke layer atas menampilkan keadaan error, tidak lagi retry otomatis.
 enum PlaybackRecoveryAction { backup, refresh, stop }
 
-/// 一次播放会话内的恢复决策。
+/// Keputusan pemulihan dalam satu sesi pemutaran.
 ///
-/// 决策与执行分离：这里只决定下一步做什么，执行在 PlayerScreen。
-/// 每个会话内 backup / refresh 各最多一次，避免自动重试无限循环。
+/// Keputusan dan eksekusi dipisah: di sini hanya memutuskan langkah berikutnya, eksekusinya di PlayerScreen.
+/// Dalam satu sesi backup / refresh masing-masing maksimal sekali, menghindari loop retry otomatis tanpa akhir.
 class PlaybackRecovery {
   bool _backupTried = false;
   bool _refreshTried = false;

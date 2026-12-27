@@ -107,7 +107,7 @@ class FollowingScreen extends StatelessWidget {
   }
 }
 
-/// 追剧页右上角：云图标 = 立即手动同步一次；齿轮 = WebDAV 同步设置页。
+/// Pojok kanan atas halaman Ikuti Drama: ikon awan = sinkronisasi manual sekali sekarang; gir = halaman setelan sinkronisasi WebDAV.
 class _SyncHeaderActions extends ConsumerWidget {
   const _SyncHeaderActions();
 
@@ -164,7 +164,7 @@ class _SyncHeaderActions extends ConsumerWidget {
     );
   }
 
-  /// 手动同步：未配置时直接进设置页；已配置则同步并 toast 结果。
+  /// Sinkronisasi manual: Belum dikonfigurasi langsung ke halaman pengaturan; sudah dikonfigurasi maka sinkron dan tampilkan toast hasil.
   Future<void> _syncNow(BuildContext context, WidgetRef ref) async {
     final WebDavSyncState? state = ref.read(webDavSyncProvider).value;
     if (state == null) {
@@ -193,7 +193,7 @@ class _SyncHeaderActions extends ConsumerWidget {
   }
 }
 
-/// 继续观看：store 里 progress>0 且未播完的条目（时间倒序），下面挂收藏横滑。
+/// Lanjut menonton: entri di store dengan progress>0 dan belum selesai (urut waktu terbaru), di bawah tergantung koleksi geser horizontal.
 class _ContinueTab extends ConsumerWidget {
   const _ContinueTab({required this.onOpenTab});
 
@@ -218,7 +218,7 @@ class _ContinueTab extends ConsumerWidget {
       );
     }
 
-    // 桌面宽窗多列：继续观看卡由单列大卡改为 2-3 列并排，提高空间利用率。
+    // Jendela desktop lebar multi-kolom: kartu "Lanjutkan Menonton" diubah dari kartu besar 1 kolom menjadi 2-3 kolom berdampingan untuk meningkatkan efisiensi ruang.
     final double width = MediaQuery.sizeOf(context).width;
     final int columns = width >= 1160 ? 3 : (width >= 720 ? 2 : 1);
 
@@ -401,7 +401,7 @@ class _ContinueCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        // 进度条 = 已播秒数 / 总秒数。
+        // Progress bar = detik yang sudah diputar / total detik.
         Row(
           children: <Widget>[
             Expanded(
@@ -474,7 +474,7 @@ class _MiniPoster extends StatelessWidget {
   }
 }
 
-/// 收藏网格：收藏快照重建的最小 Drama（评分/在追自动隐藏）。
+/// Grid koleksi: Drama minimal yang dibangun ulang dari snapshot koleksi (rating/sedang diikuti disembunyikan otomatis).
 class _FavoritesTab extends ConsumerWidget {
   const _FavoritesTab();
 
@@ -517,7 +517,7 @@ class _FavoritesTab extends ConsumerWidget {
   }
 }
 
-/// 历史列表：时间倒序，支持单条删除与一键清空。
+/// Daftar riwayat: urut waktu terbaru, mendukung hapus satu dan hapus semua sekali klik.
 class _HistoryTab extends ConsumerWidget {
   const _HistoryTab();
 
@@ -677,7 +677,7 @@ class _HistoryRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
-          // 单条删除。
+          // Hapus satu per satu.
           IconButton(
             tooltip: 'Hapus Catatan',
             onPressed: onDelete,

@@ -13,9 +13,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fake_clock.dart';
 import 'support/fake_platform_player.dart';
 
-/// 锁定态解锁角标统一按「活动 + 超时」显隐：
-/// 桌面端与移动端都在锁定后显示角标、超时自动隐藏，
-/// 任意用户活动重新显示并重置计时，悬停停在角标上不冻结计时。
+/// Badge unlock keadaan terkunci seragam show/hide menurut "aktivitas + timeout":
+/// Desktop dan mobile sama-sama menampilkan badge setelah terkunci, auto-hide saat timeout,
+/// Aktivitas pengguna apa pun memunculkan kembali dan mereset timer, hover di badge tidak membekukan timer.
 void main() {
   late List<FakePlatformPlayer> created;
 
@@ -69,7 +69,7 @@ void main() {
       .widget<AnimatedOpacity>(find.byKey(const Key('player-controls')))
       .opacity;
 
-  testWidgets('桌面锁定后解锁角标按活动显示并 5 秒超时隐藏', (tester) async {
+  testWidgets('Desktop setelah terkunci badge unlock tampil menurut aktivitas dan timeout sembunyi 5 detik', (tester) async {
     await pumpPlayer(tester, size: const Size(1280, 720));
     await created.single.play();
     await tester.pump();
@@ -81,19 +81,19 @@ void main() {
 
     await tester.tap(find.byTooltip('Kunci Lapisan Kontrol'));
     await tester.pump();
-    expect(unlockBadge(), findsOneWidget, reason: '锁定后先显示解锁角标');
+    expect(unlockBadge(), findsOneWidget, reason: 'Setelah terkunci dulu menampilkan badge unlock');
 
-    // 指针移到角标上并静止：不再像旧逻辑那样永久冻结隐藏计时。
+    // Saat pointer berada di ikon dan diam: tidak lagi membekukan timer sembunyi secara permanen seperti logika lama.
     final Offset badgeCenter = tester.getCenter(unlockBadge());
     await mouse.moveTo(badgeCenter);
     await tester.pump();
     expect(unlockBadge(), findsOneWidget);
     await tester.pump(const Duration(seconds: 4));
-    expect(unlockBadge(), findsOneWidget, reason: '5 秒超时前保持显示');
+    expect(unlockBadge(), findsOneWidget, reason: 'Tetap tampil sebelum timeout 5 detik');
     await tester.pump(const Duration(seconds: 2));
-    expect(unlockBadge(), findsNothing, reason: '指针停在角标上不动也应 5 秒超时隐藏');
+    expect(unlockBadge(), findsNothing, reason: 'Kursor berhenti diam di badge tetap timeout sembunyi 5 detik');
 
-    // 鼠标活动重新唤出并重置计时。
+    // Aktivitas mouse mengaktifkan kembali dan mengatur ulang timer.
     await mouse.moveTo(const Offset(640, 360));
     await tester.pump();
     expect(unlockBadge(), findsOneWidget);
@@ -102,7 +102,7 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     expect(unlockBadge(), findsNothing);
 
-    // 点击画面活动也能唤出角标。
+    // Mengklik area aktivasi juga dapat memunculkan lencana.
     await tester.tapAt(const Offset(640, 360));
     await tester.pump();
     expect(unlockBadge(), findsOneWidget);
@@ -110,24 +110,24 @@ void main() {
     await tester.tap(unlockBadge());
     await tester.pump();
     expect(unlockBadge(), findsNothing);
-    expect(controlsOpacity(tester), 1, reason: '桌面解锁后恢复控制栏');
+    expect(controlsOpacity(tester), 1, reason: 'Setelah unlock desktop control bar dipulihkan');
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
-  testWidgets('移动端横屏锁定角标按活动显示并 5 秒超时隐藏', (tester) async {
+  testWidgets('Lanskap mobile badge kunci terkunci tampil menurut aktivitas dan timeout sembunyi 5 detik', (tester) async {
     await pumpPlayer(tester, size: const Size(800, 400));
     await created.single.play();
     await tester.pump();
 
     await tester.tap(find.byTooltip('Kunci Lapisan Kontrol'));
     await tester.pump();
-    expect(unlockBadge(), findsOneWidget, reason: '锁定后先显示解锁角标');
+    expect(unlockBadge(), findsOneWidget, reason: 'Setelah terkunci dulu menampilkan badge unlock');
 
     await tester.pump(const Duration(seconds: 4));
-    expect(unlockBadge(), findsOneWidget, reason: '5 秒超时前保持显示');
+    expect(unlockBadge(), findsOneWidget, reason: 'Tetap tampil sebelum timeout 5 detik');
     await tester.pump(const Duration(seconds: 2));
-    expect(unlockBadge(), findsNothing, reason: '移动端与桌面端统一 5 秒后角标自动隐藏');
+    expect(unlockBadge(), findsNothing, reason: 'Mobile dan desktop seragam badge auto-hide setelah 5 detik');
 
-    // 点击画面活动重新唤出角标。
+    // Mengklik area aktivasi kembali untuk memunculkan lencana.
     await tester.tapAt(const Offset(400, 200));
     await tester.pump();
     expect(unlockBadge(), findsOneWidget);
@@ -142,12 +142,12 @@ void main() {
     await tester.tap(unlockBadge());
     await tester.pump();
     expect(unlockBadge(), findsNothing);
-    expect(controlsOpacity(tester), 1, reason: '移动端解锁后反馈显示控制栏');
+    expect(controlsOpacity(tester), 1, reason: 'Setelah unlock mobile, umpan balik menampilkan control bar');
     await tester.pump(const Duration(seconds: 3));
-    expect(controlsOpacity(tester), 0, reason: '播放中解锁后的控制栏按 2 秒超时自动隐藏');
+    expect(controlsOpacity(tester), 0, reason: 'Setelah unlock saat memutar, control bar auto-hide dengan timeout 2 detik');
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
-  testWidgets('暂停锁定后解锁角标常显，恢复播放后恢复超时隐藏', (tester) async {
+  testWidgets('Setelah pause terkunci badge unlock selalu tampil, setelah pemutaran pulih timeout sembunyi kembali berlaku', (tester) async {
     await pumpPlayer(tester, size: const Size(1280, 720));
     await created.single.pause();
     await tester.pump();
@@ -157,13 +157,13 @@ void main() {
     expect(unlockBadge(), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 8));
-    expect(unlockBadge(), findsOneWidget, reason: '暂停态解锁角标不自动隐藏');
+    expect(unlockBadge(), findsOneWidget, reason: 'Badge unlock keadaan pause tidak auto-hide');
 
     await created.single.play();
     await tester.pump();
     await tester.pump(const Duration(seconds: 4));
-    expect(unlockBadge(), findsOneWidget, reason: '恢复播放后 5 秒内保持显示');
+    expect(unlockBadge(), findsOneWidget, reason: 'Setelah pemutaran pulih tetap tampil dalam 5 detik');
     await tester.pump(const Duration(seconds: 2));
-    expect(unlockBadge(), findsNothing, reason: '恢复播放后恢复 5 秒超时隐藏');
+    expect(unlockBadge(), findsNothing, reason: 'Setelah pemutaran pulih mengembalikan timeout sembunyi 5 detik');
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 }

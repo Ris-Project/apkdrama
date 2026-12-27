@@ -55,8 +55,8 @@ void main() {
     bossKeyComboNotifier.value = BossKeyCombo.defaultCombo;
   });
 
-  testWidgets('桌面下老板键与自动暂停开关可切换并落盘', (WidgetTester tester) async {
-    // foundation 不变量检查先于 addTearDown，必须在用例体内复位。
+  testWidgets('Di desktop boss key dan toggle auto pause bisa diganti dan tersimpan', (WidgetTester tester) async {
+    // pemeriksaan invarian foundation sebelum addTearDown, harus direset di dalam tubuh kasus uji.
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     try {
       await _runDesktopSettingsTest(tester);
@@ -65,7 +65,7 @@ void main() {
     }
   });
 
-  testWidgets('组合键捕获弹窗选定新组合并落盘', (WidgetTester tester) async {
+  testWidgets('Popup penangkap kombinasi memilih kombinasi baru dan tersimpan', (WidgetTester tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     try {
       tester.view.physicalSize = const Size(800, 600);
@@ -79,7 +79,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 默认组合展示在组合键行。
+      // Kombinasi default ditampilkan di bar kombinasi.
       expect(find.text('Ctrl+Alt+B'), findsOneWidget);
 
       await tester.ensureVisible(find.text('Kombinasi tombol'));
@@ -111,7 +111,7 @@ void main() {
     }
   });
 
-  testWidgets('非桌面平台不展示老板键分区', (WidgetTester tester) async {
+  testWidgets('Platform non-desktop tidak menampilkan seksi boss key', (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(theme: AppTheme.light, home: const PlaybackSettingsScreen()),
     );

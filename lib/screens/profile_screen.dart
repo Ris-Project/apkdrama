@@ -22,8 +22,8 @@ import 'feedback_screen.dart';
 import 'rank_screen.dart';
 import 'settings_screen.dart';
 
-/// 会员体系暂未上线：先隐藏「开通会员」入口。
-/// 会员页、banner 与相关代码全部保留，上线时把开关改回 true 即可恢复。
+/// Sistem membership belum diluncurkan: pintu masuk "Aktifkan Membership" disembunyikan dulu.
+/// Halaman membership, banner dan kode terkait semuanya dipertahankan, saat peluncuran cukup kembalikan toggle ke true.
 const bool _showMembershipEntry = false;
 
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -50,7 +50,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     _loadVersion();
   }
 
-  /// 「我的」页快捷检查更新（与设置页共用同一弹窗与提示逻辑）。
+  /// Halaman "Saya" menyediakan pintasan cek pembaruan (memakai dialog dan logika notifikasi yang sama dengan halaman pengaturan).
   Future<void> _checkUpdate() async {
     if (_checkingUpdate || _version.isEmpty) {
       return;
@@ -62,7 +62,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
   }
 
-  /// 真实版本号；测试 / 插件未注册环境静默降级为空（不展示版本）。
+  /// Nomor versi yang sebenarnya; di lingkungan pengujian / plugin tidak terdaftar, secara diam-diam turun level ke nilai kosong (tidak menampilkan versi).
   Future<void> _loadVersion() async {
     try {
       final PackageInfo info = await PackageInfo.fromPlatform();
@@ -70,7 +70,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         setState(() => _version = info.version);
       }
     } catch (_) {
-      // MissingPluginException：测试环境，保持空值。
+      // MissingPluginException: testing environment, tetapkan nilai null.
     }
   }
 
@@ -120,7 +120,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                // 电视遥控下靠 TvTextField 强制调起输入法，否则昵称填不进去。
+                // Di bawah remote TV, gunakan TvTextField untuk memaksa pemanggilan keyboard, otherwise nickname tidak bisa diisi.
                 TvTextField(
                   controller: controller,
                   autofocus: true,
@@ -175,7 +175,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
     await rememberNickname(nickname);
     if (mounted) {
-      setState(() {}); // 头像首字与昵称同步刷新
+      setState(() {}); // Sinkronkan segar huruf pertama avatar dengan nama panggilan
     }
   }
 
@@ -185,8 +185,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final double horizontal = horizontalPagePadding(context);
     final UserProfile profile = profileNotifier.value;
 
-    // 「我的」页统计走真实本地数据：追剧 = 继续观看条数，
-    // 收藏 / 历史 = 对应列表条数，与追剧页天然联动。
+    // Halaman "Koleksi Saya" menggunakan data lokal nyata: drama yang diikuti = jumlah episode untuk melanjutkan menonton,
+    // Koleksi / Riwayat = jumlah item daftar yang sesuai, terhubung secara alami dengan halaman menonton drama.
     final int followingCount = ref.watch(continueWatchingProvider).length;
     final int favoriteCount =
         ref.watch(favoritesProvider).value?.length ?? 0;
@@ -199,8 +199,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         child: ListView(
           padding: EdgeInsets.fromLTRB(horizontal, 16, horizontal, 28),
           children: <Widget>[
-            // 桌面宽窗不再左右分栏：会员入口隐藏后左栏只剩头像与统计，
-            // 分栏会显得很空。统一居中单列并限制最大宽度，宽屏自然左右留白。
+            // Di desktop jendela lebar tidak lagi berkolom kiri-kanan: setelah menyembunyikan akses anggota, kolom kiri hanya foto profil dan statistik,
+            // Pemisahan kolom akan terlihat sangat kosong. Satu kolom tengah dengan max width, layar lebar otomatis ada sela kiri/kanan.
             Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 640),

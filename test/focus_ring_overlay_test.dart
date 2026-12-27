@@ -5,20 +5,20 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 全局焦点描边的硬要求：
+/// Persyaratan wajib outline fokus global:
 ///
-/// - 焦点控件滚动后描边要跟着走（原来只在焦点变化时量一次，坐标会停在原处）；
-/// - 触屏交互不该被强制高亮；
-/// - 文本输入自己会画光标，不额外描边；
-/// - 只受「电视遥控模式」开关控制（issue #88），不再看平台写死。
+/// - Outline kontrol yang di-scroll harus mengikuti (dulu hanya diukur sekali saat fokus berubah, koordinatnya mentok di tempat lama);
+/// - Interaksi layar sentuh tidak boleh dipaksa highlight;
+/// - Input teks menggambar kursornya sendiri, tanpa outline tambahan;
+/// - Hanya dikontrol toggle "mode remote TV" (issue #88), tidak lagi melihat platform yang di-hardcode.
 void main() {
   const Key buttonKey = Key('ring-target');
 
   setUp(() {
-    // 默认自动策略在测试平台（安卓）下是 touch，描边本来就不该出现。
+    // Strategi otomatis default di platform tes (Android) adalah sentuhan, garis tepi seharusnya tidak muncul.
     FocusManager.instance.highlightStrategy =
         FocusHighlightStrategy.alwaysTraditional;
-    // 旧用例默认描边可用：全局开关出厂是关的，这里临时打开，结束恢复。
+    // Kasus lama default outline tersedia: switch global defaultnya mati, buka sementara di sini, kembalikan saat selesai.
     tvControlModeNotifier.value = true;
   });
 
@@ -27,7 +27,7 @@ void main() {
     tvControlModeNotifier.value = false;
   });
 
-  /// 描边组件读的开关来源可注入：这里统一用本地 notifier，不碰全局。
+  /// Sumber toggle yang dibaca komponen outline bisa di-inject: di sini dipakai notifier lokal saja, tidak menyentuh global.
   Widget app(Widget home, {ValueListenable<bool>? tvControlEnabled}) {
     return MaterialApp(
       theme: AppTheme.light,
@@ -79,7 +79,7 @@ void main() {
     return (paint.painter as dynamic).rect as Rect;
   }
 
-  testWidgets('焦点控件滚动后描边跟着移动', (WidgetTester tester) async {
+  testWidgets('Setelah kontrol difokus di-scroll, outline ikut bergerak', (WidgetTester tester) async {
     final ScrollController controller = ScrollController();
     addTearDown(controller.dispose);
     await pumpScrollable(
@@ -96,8 +96,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(ringRect(tester), isNotNull);
-    // 描边画在焦点节点自己的 RenderBox 上（比按钮外框略内缩几个像素），
-    // 所以比较的是它与按钮的相对位置，而不是绝对相等。
+    // Garis tepi digambar di RenderBox node fokus sendiri (sedikit lebih dalam dari kerangka tombol),
+    // Jadi yang dibandingkan adalah posisi relatifnya terhadap tombol, bukan kesetaraan absolut.
     final double gap = ringRect(tester)!.top -
         tester.getTopLeft(find.byKey(buttonKey)).dy;
 
@@ -105,15 +105,15 @@ void main() {
     await tester.pumpAndSettle();
 
     final double movedTo = tester.getTopLeft(find.byKey(buttonKey)).dy;
-    expect(movedTo, lessThan(-10), reason: '控件应已往上滚了一截');
+    expect(movedTo, lessThan(-10), reason: 'Kontrol seharusnya sudah tergulung naik sebentar');
     expect(
       ringRect(tester)!.top,
       closeTo(movedTo + gap, 1),
-      reason: '描边必须跟着滚动后的位置，而不是停在旧坐标',
+      reason: 'Outline wajib mengikuti posisi setelah scroll, bukan mentok di koordinat lama',
     );
   });
 
-  testWidgets('非滚动位移和窗口变化后描边跟随，空闲时不主动调度帧', (tester) async {
+  testWidgets('Outline mengikuti setelah perpindahan non-scroll dan perubahan jendela, saat idle tidak menjadwalkan frame sendiri', (tester) async {
     tester.view.physicalSize = const Size(400, 600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -140,10 +140,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(ringRect(tester)!.top, closeTo(original.top + 140, 1));
     expect(tester.binding.hasScheduledFrame, isFalse,
-        reason: '观察已渲染的帧不能让空闲界面持续刷新');
+        reason: 'Mengamati frame yang sudah dirender tidak membuat UI idle terus menyegarkan');
   });
 
-  testWidgets('切到触屏交互后收回焦点描边', (WidgetTester tester) async {
+  testWidgets('Beralih ke interaksi layar sentuh menarik kembali outline fokus', (WidgetTester tester) async {
     await pumpScrollable(
       tester,
       ElevatedButton(
@@ -156,30 +156,30 @@ void main() {
     final FocusNode node = Focus.of(tester.element(find.text('目标')));
     node.requestFocus();
     await tester.pumpAndSettle();
-    expect(ringPainter(), findsOneWidget, reason: '遥控器 / 键鼠下要显示');
+    expect(ringPainter(), findsOneWidget, reason: 'Remote / keyboard-mouse harus menampilkan');
 
-    // 手指按下按钮会切到 touch 模式；这里直接切策略，走同一条通知链路。
+    // Saat tombol ditekan, akan beralih ke mode touch; di sini langsung beralih strategi, menggunakan jalur notifikasi yang sama.
     FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTouch;
     await tester.pumpAndSettle();
     expect(
       FocusManager.instance.highlightMode,
       FocusHighlightMode.touch,
-      reason: '策略切换后模式应变成 touch',
+      reason: 'Setelah strategi berganti mode seharusnya menjadi touch',
     );
     expect(ringPainter(), findsNothing);
   });
 
-  testWidgets('输入框聚焦时不画焦点描边', (WidgetTester tester) async {
+  testWidgets('Input difokus tidak menggambar outline fokus', (WidgetTester tester) async {
     await pumpScrollable(tester, const TextField());
 
     await tester.tap(find.byType(TextField));
     await tester.pumpAndSettle();
 
     expect(FocusManager.instance.primaryFocus?.context, isNotNull);
-    expect(ringPainter(), findsNothing, reason: '输入框只显示自己的光标');
+    expect(ringPainter(), findsNothing, reason: 'Input hanya menampilkan kursornya sendiri');
   });
 
-  testWidgets('电视遥控模式关闭时不画描边（桌面端默认关）', (WidgetTester tester) async {
+  testWidgets('Mode remote TV mati tidak menggambar outline (desktop default mati)', (WidgetTester tester) async {
     final ValueNotifier<bool> enabled = ValueNotifier<bool>(false);
     addTearDown(enabled.dispose);
     await pumpScrollable(
@@ -198,11 +198,11 @@ void main() {
     expect(
       ringPainter(),
       findsNothing,
-      reason: '开关关闭时无论什么平台都不画描边（issue #88）',
+      reason: 'Toggle mati tidak menggambar outline di platform apa pun (issue #88)',
     );
   });
 
-  testWidgets('电视遥控模式开启后聚焦控件画描边', (WidgetTester tester) async {
+  testWidgets('Mode remote TV aktif, kontrol yang difokus digambar outline', (WidgetTester tester) async {
     final ValueNotifier<bool> enabled = ValueNotifier<bool>(true);
     addTearDown(enabled.dispose);
     await pumpScrollable(
@@ -218,10 +218,10 @@ void main() {
     Focus.of(tester.element(find.text('目标'))).requestFocus();
     await tester.pumpAndSettle();
 
-    expect(ringPainter(), findsOneWidget, reason: '遥控器场景需要可见焦点');
-    // 运行中把开关关掉要立即生效，不用等焦点再变。
+    expect(ringPainter(), findsOneWidget, reason: 'Skenario remote butuh fokus yang terlihat');
+    // Saat berjalan, mematikan saklar harus langsung berpengaruh, tidak perlu menunggu fokus berubah lagi.
     enabled.value = false;
     await tester.pumpAndSettle();
-    expect(ringPainter(), findsNothing, reason: '切换开关应即时生效');
+    expect(ringPainter(), findsNothing, reason: 'Mengubah toggle langsung efektif');
   });
 }

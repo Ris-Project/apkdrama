@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-/// 详情页配色：跟随全局明暗切换，不再固定深色。
+/// Skema warna halaman detail: mengikuti terang/gelap global, tidak lagi terkunci gelap.
 ///
-/// 深色保持原来的沉浸式观感（近黑底、半透明白字），浅色改用全局
-/// 暖白底 + 深浅文字与品牌色。详情页及其桌面双栏主体统一从这里取色。
+/// Gelap mempertahankan kesan imersif semula (dasar hampir hitam, teks putih semi-transparan), terang berganti ke
+/// Dasar putih hangat + teks gelap-terang dan warna brand. Halaman detail dan badan dua kolom desktop-nya mengambil warna dari sini seragam.
 @immutable
 class DetailPalette {
   const DetailPalette({
@@ -34,13 +34,13 @@ class DetailPalette {
 
   final bool isDark;
 
-  /// 页面底色。
+  /// Warna latar belakang halaman.
   final Color background;
 
-  /// 主面板/卡片底（右侧选集面板、简介块等）。
+  /// Bagian bawah panel utama/kartu (panel pemilihan episode di kanan, blok deskripsi, dll).
   final Color surface;
 
-  /// 面板内的次级元素底（集号默认格、标签、未选中的季/区间按钮）。
+  /// Dasar elemen sekunder di dalam panel (format default nomor episode, label, tombol musim/interval belum dipilih).
   final Color surfaceMuted;
 
   final Color hairline;
@@ -51,17 +51,17 @@ class DetailPalette {
   final Color icon;
   final Color accent;
 
-  /// 评分/收藏等需要更亮的品牌高亮色。
+  /// Skor/favorit dll. memerlukan warna highlight merek yang lebih cerah.
   final Color accentBright;
   final Color accentText;
   final Color accentSoft;
   final Color accentSoftBorder;
 
-  /// 浅底深字选中态（移动端集号、季 chip、桌面季片）。
+  /// Mode terpilih dengan latar belakang terang dan teks gelap (nomor episode di mobile, chip musim, musim dan episode di desktop).
   final Color chipSelectedBg;
   final Color chipSelectedFg;
 
-  /// 实心品牌色选中态（桌面端选集网格）。
+  /// Warna merek solid untuk keadaan terpilih (grid pilihan episode di desktop).
   final Color episodeSelectedBg;
   final Color episodeSelectedFg;
 

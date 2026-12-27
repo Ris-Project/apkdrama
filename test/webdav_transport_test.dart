@@ -24,35 +24,35 @@ void main() {
     'http://dav.jianguoyun.com/dav/',
     'http://nas.example.com:5005/dav',
     'http://8.8.8.8/dav',
-    // 刚好落在私网段之外。
+    // Tepat di luar rentang jaringan pribadi.
     'http://172.32.0.1/dav',
     'http://192.169.0.1/dav',
     'http://11.0.0.1/dav',
     'http://[2001:db8::1]/dav',
-    // 以私网地址开头的主机名，不能被前缀骗过。
+    // Nama host yang dimulai dengan alamat pribadi tidak bisa ditipu dengan awalan.
     'http://192.168.1.1.example.com/dav',
   ];
 
   group('plaintextHttpWarning', () {
-    test('局域网地址用明文 HTTP 不提示（自建 NAS 是设计用途）', () {
+    test('Alamat LAN dengan HTTP plaintext tidak memberi peringatan (NAS mandiri memang tujuan desainnya)', () {
       for (final String url in localHosts) {
         expect(plaintextHttpWarning(url), isNull, reason: url);
       }
     });
 
-    test('https 不提示', () {
+    test('https tidak memberi peringatan', () {
       expect(plaintextHttpWarning('https://dav.jianguoyun.com/dav/'), isNull);
       expect(plaintextHttpWarning('https://192.168.1.10/dav'), isNull);
     });
 
-    test('公网地址用明文 HTTP 给出风险提示', () {
+    test('Alamat publik dengan HTTP plaintext diberi peringatan risiko', () {
       for (final String url in publicHosts) {
         expect(plaintextHttpWarning(url), isNotNull, reason: url);
       }
       expect(plaintextHttpWarning('  http://nas.example.com/dav  '), isNotNull);
     });
 
-    test('不是 HTTP 地址时不出提示，格式错误交给表单校验', () {
+    test('Bukan alamat HTTP tidak memberi peringatan, format salah diserahkan ke validasi form', () {
       expect(plaintextHttpWarning(''), isNull);
       expect(plaintextHttpWarning('ftp://x'), isNull);
       expect(plaintextHttpWarning('dav.example.com'), isNull);

@@ -11,10 +11,10 @@ import '../theme/app_colors.dart';
 import 'cast_manual_dialog.dart';
 import 'cast_sheet_chrome.dart';
 
-/// 打开设备选择弹层，返回用户选中的电视；取消返回 null。
+/// Membuka overlay pemilihan perangkat, mengembalikan TV yang dipilih pengguna; batal mengembalikan null.
 ///
-/// iOS 自签包发不出 SSDP 组播，只展示手动添加的设备；其余平台默认自动
-/// 搜索，也提供手动添加兜底（隔离子网 / 老电视不回 M-SEARCH 时有用）。
+/// Paket self-signed iOS tidak bisa mengirim multicast SSDP, hanya menampilkan perangkat yang ditambahkan manual; platform lain default otomatis
+/// pencarian, juga menyediakan fallback tambah manual (berguna saat subnet terisolasi / TV lama tidak membalas M-SEARCH).
 Future<DlnaDevice?> showCastDevicePicker(
   BuildContext context, {
   Future<List<DlnaDevice>> Function()? scan,
@@ -56,7 +56,7 @@ class _CastDeviceSheetState extends State<_CastDeviceSheet> {
   List<DlnaDevice> _devices = const <DlnaDevice>[];
   String _error = '';
 
-  /// 已经选中过设备：弹层退场动画期间再点一次不能多 pop 一层。
+  /// Perangkat sudah dipilih: tidak boleh pop layer lagi saat animasi keluar sedang berlangsung.
   bool _picked = false;
 
   @override

@@ -3,13 +3,13 @@ import 'dart:convert';
 import '../app_state/sync_settings.dart';
 import '../data/local/watch_store.dart';
 
-/// 云端同步文档：收藏 + 观看记录（含进度/集数）+ 删除墓碑。
+/// Dokumen sinkronisasi cloud: koleksi + riwayat tontonan (termasuk progres/jumlah episode) + tombstone penghapusan.
 ///
-/// 采用「单 JSON 文件 + 记录级时间戳合并」而不是多文件 / 数据库：
-/// WebDAV 没有服务端合并能力，多文件逐个比对请求数会成倍增长；单个
-/// 文档可以一次 GET / 一次 PUT 完成双向同步，且内容可直接用文本编辑器
-/// 查看。每个条目自带 `lastWatchAt` 作为版本时间，删除记录写入墓碑，
-/// 冲突时「新者胜」。
+/// Memilih "satu file JSON + merge timestamp level catatan" alih-alih multi-file / database:
+/// WebDAV tidak punya kemampuan merge di sisi server, membandingkan banyak file satu per satu melipatgandakan jumlah permintaan; satu
+/// Dokumen bisa menyelesaikan sinkronisasi dua arah dengan satu GET / satu PUT, dan isinya bisa langsung diedit dengan editor teks
+/// melihat. Tiap entri membawa `lastWatchAt` sendiri sebagai waktu versi, catatan penghapusan ditulis ke tombstone,
+/// Saat konflik "yang baru menang".
 class SyncDocument {
   const SyncDocument({
     required this.history,
@@ -23,21 +23,21 @@ class SyncDocument {
   static const int schemaVersion = 1;
   static const String appId = 'ApexDrama';
 
-  /// 文件名固定：远程目录由用户配置。
+  /// Nama file tetap: direktori remote dikonfigurasi oleh pengguna.
   static const String fileName = 'watch-sync.json';
 
   final List<WatchSnapshot> history;
   final List<WatchSnapshot> favorites;
 
-  /// seriesId → 删除时间（unix 毫秒）。
+  /// seriesId → deletion time (unix milliseconds).
   final Map<String, int> deletedHistory;
   final Map<String, int> deletedFavorites;
 
-  /// 应用设置（倍速、昵称）。老版本客户端不认这个字段，忽略即可；
-  /// 它们回写云端时会丢字段，属于已知的降级行为。
+  /// Pengaturan aplikasi (kecepatan putar, nama panggilan). Klien versi lama tidak mengenali field ini, abaikan saja;
+  /// Saat ditulis kembali ke cloud, beberapa field akan hilang; ini merupakan perilaku downgrade yang sudah diketahui.
   final SyncableSettings? settings;
 
-  /// 文档自身更新时间，仅作可读信息，不参与合并。
+  /// Waktu pembaruan dokumen itu sendiri, hanya untuk informasi yang dapat dibaca, tidak ikut dalam penggabungan.
   final int updatedAt;
 
   factory SyncDocument.empty() {
@@ -85,8 +85,8 @@ class SyncDocument {
         : jsonEncode(json);
   }
 
-  /// 解析云端文件。结构不合法时抛 [FormatException]（调用方应停止同步，
-  /// 避免用空数据覆盖用户的云端文件）。
+  /// Parse file cloud. Bila struktur tidak valid lempar [FormatException] (pemanggil harus menghentikan sinkronisasi,
+  /// Hindari menimpa file cloud pengguna dengan data kosong).
   factory SyncDocument.fromJsonString(String raw) {
     final Object? decoded = jsonDecode(raw);
     if (decoded is! Map) {
@@ -114,7 +114,7 @@ class SyncDocument {
     );
   }
 
-  /// 内容签名：忽略 updatedAt / 排版差异，用于判断云端是否需要重写。
+  /// Tanda tangan konten: abaikan updatedAt / perbedaan format, digunakan untuk menentukan apakah perlu menulis ulang di cloud.
   String contentSignature() {
     return jsonEncode(<String, Object?>{
       'history': <Object>[
@@ -147,7 +147,7 @@ class SyncDocument {
           entries.add(entry);
         }
       } catch (_) {
-        // 单条脏数据跳过，不影响其余记录同步。
+        // Lewatkan data yang bermasalah, tidak mempengaruhi sinkronisasi catatan lainnya.
       }
     }
     return entries;
@@ -176,9 +176,9 @@ class SyncDocument {
   }
 }
 
-/// 双向合并：同一 seriesId 取 `lastWatchAt` 更新者；墓碑时间晚于记录
-/// 时间则视为删除。历史按上限裁剪，三端（本机 / 云端 / 其他设备）收敛
-/// 到同一份数据。
+/// Merge dua arah: untuk seriesId sama ambil pembaruan `lastWatchAt` terbaru; tombstone lebih baru dari catatan
+/// waktu dianggap penghapusan. Riwayat dipangkas menurut batas atas, tiga sisi (lokal / cloud / perangkat lain) konvergen
+/// ke file data yang sama.
 SyncDocument mergeSyncDocuments(
   SyncDocument local,
   SyncDocument remote,
@@ -228,8 +228,8 @@ SyncDocument mergeSyncDocuments(
   );
 }
 
-/// 设置整块合并：谁的 [SyncableSettings.updatedAt] 更新用谁；
-/// 只有一边有设置时直接采用那边。
+/// Merge blok setelan: siapa [SyncableSettings.updatedAt]-nya lebih baru yang dipakai;
+/// Saat hanya satu sisi punya setelan, langsung pakai sisi itu.
 SyncableSettings? _mergeSettings(
   SyncableSettings? local,
   SyncableSettings? remote,
@@ -249,10 +249,10 @@ List<WatchSnapshot> _mergeEntries(
   Map<String, int> tombstones,
 ) {
   final Map<String, WatchSnapshot> byId = <String, WatchSnapshot>{};
-  // 远端先放、本地后放：时间相同时保留本地对象。
-  // 同一条记录必须走 [mergeWatchSnapshot] 而不是整条取新——起播占位写入的
-  // progress=0 会被「新者胜」直接赢过来，把另一台设备上看到一半的进度冲成 0。
-  // 本地写入与云端合并共用同一条规则，否则修好一边会被另一边覆盖回去。
+  // Jarak jauh dulu, lokal setelahnya: saat waktu sama, pertahankan objek lokal.
+  // Satu entri harus menggunakan [mergeWatchSnapshot] bukan mengambil seluruhnya baru—penulisan placeholder saat memulai
+  // progress=0 akan langsung ditimpa oleh 'yang lebih baru', menghapus kemajuan setengah jalan dari perangkat lain.
+  // Aturan yang sama digunakan untuk penulisan lokal dan penggabungan cloud, jika tidak, perbaikan di satu sisi akan ditimpa oleh sisi lain.
   for (final WatchSnapshot entry in <WatchSnapshot>[...remote, ...local]) {
     final WatchSnapshot? existing = byId[entry.seriesId];
     byId[entry.seriesId] = existing == null
@@ -289,7 +289,7 @@ Map<String, int> _mergeTombstones(
   return merged;
 }
 
-/// 记录在删除之后又被观看 / 收藏（时间更新），墓碑失效并清理。
+/// Catatan setelah dihapus ditonton / dikoleksi lagi (waktu diperbarui), tombstone batal dan dibersihkan.
 void _dropObsoleteTombstones(
   Map<String, int> tombstones,
   List<WatchSnapshot> records,

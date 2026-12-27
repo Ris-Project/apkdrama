@@ -31,38 +31,38 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
-  // IndexedStack 页索引（与两套导航条目的 tab 一致）：
-  // 0 首页 / 1 分类 / 2 看剧 / 3 榜单 / 4 最近更新 / 5 追剧 / 6 我的。
-  // 榜单、最近更新只有桌面侧边栏展示，移动端底部导航不含，但页始终在栈内。
+  // Indeks halaman IndexedStack (sesuai dengan tab dari dua set navigasi):
+  // 0 Beranda / 1 Kategori / 2 Nonton drama / 3 Papan peringkat / 4 Terbaru / 5 Ikuti drama / 6 Saya.
+  // Papan peringkat dan update terbaru hanya ditampilkan di sidebar desktop, navigasi bawah di mobile tidak menyertakannya, tetapi halaman selalu ada di stack.
   static const int _rankTab = 3;
   static const int _updatesTab = 4;
   static const int _followingTabIndex = 5;
 
-  /// 宽窗断点：达到即用左侧导航栏（桌面），否则底部导航（移动端）。
-  /// 手机竖屏宽度（含平板 1/2 分屏）远低于该值，行为不变。
+  /// Titik lebar: mencapai batas ini gunakan bilah navigasi kiri (desktop), jika tidak gunakan navigasi bawah (mobile).
+  /// Lebar mode potret di ponsel (termasuk split screen 1/2 tablet) jauh di bawah nilai ini, perilaku tidak berubah.
   static const double _wideLayoutBreakpoint = 720;
 
   int _index = 0;
   FollowingTab _followingTab = FollowingTab.continueWatching;
 
-  /// 桌面侧边栏收起态（只显示图标），由侧边栏底部按钮切换，仅会话内生效。
+  /// Sidebar desktop dalam keadaan tertutup (hanya menampilkan ikon), diaktifkan oleh tombol di bagian bawah sidebar, hanya berlaku dalam sesi.
   bool _sideNavCollapsed = false;
 
-  /// 导航条目的焦点节点：TV 端「返回」要把焦点逐级收回导航用。
-  /// 按页索引（7 页）建节点，两套导航按各自条目的 tab 取用。
+  /// Node fokus item navigasi: TV 'kembali' harus mengembalikan fokus secara bertahap untuk navigasi.
+  /// Buat node berdasarkan indeks halaman (7 halaman), dua set navigasi mengambil tab berdasarkan item masing-masing.
   late final List<FocusNode> _navNodes = List<FocusNode>.generate(
     AppSideNav.entries.length,
     (int i) => FocusNode(debugLabel: 'nav$i'),
   );
 
-  /// 焦点是否停在导航上。为 true 时信息流停止播放（返回键回到导航即停播）。
+  /// Apakah fokus berada pada navigasi. Saat true, informasi stream berhenti diputar (tombol kembali ke navigasi menghentikan pemutaran).
   bool _navHasFocus = false;
 
-  /// 当前是不是遥控器 / 键鼠在操作。
+  /// Apakah sedang dikendalikan oleh remote/kontrol mouse & keyboard.
   ///
-  /// 「返回逐级收敛」与「焦点停在导航就停播」只对这类输入成立；触屏手机上
-  /// 返回应当直接交给系统，否则会把焦点搬到导航、看剧被无声暂停。
-  /// 用输入模式判断而不是屏幕尺寸：手机也能接键盘 / 遥控器，电视也有触屏。
+  /// "Kembali secara bertahap" dan "Fokus berhenti di navigasi, pemutaran berhenti" hanya berlaku untuk jenis input ini; di ponsel layar sentuh
+  /// Hasilnya harus langsung diberikan ke sistem, jika tidak fokus akan pindah ke navigasi dan pemutaran drama akan dijeda tanpa suara.
+  /// Gunakan mode input untuk menentukan bukan ukuran layar: ponsal bisa terhubung ke keyboard / remote, TV juga punya layar sentuh.
   bool get _remoteInput =>
       FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
 
@@ -88,11 +88,11 @@ class _AppShellState extends ConsumerState<AppShell> {
     setState(() => _navHasFocus = focused);
   }
 
-  /// 「返回」逐级收敛：
-  /// 内容区 → 导航 → 首页 → 交给系统退回桌面。
+  /// "Kembali" secara bertahap:
+  /// Area konten → Navigasi → Beranda → serahkan ke sistem untuk kembali ke desktop.
   ///
-  /// 只对遥控器 / 键鼠生效；触屏手机返回直接交给系统（false），
-  /// 不把焦点搬到导航上。
+  /// Hanya berlaku untuk remote / keyboard mouse; pengembalian di ponsel sentuh langsung diberikan ke sistem (false),
+  /// Jangan pindahkan fokus ke navigasi.
   bool _handleBack() {
     if (!_remoteInput) {
       return false;
@@ -112,12 +112,12 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   void initState() {
     super.initState();
-    // 触屏与遥控器来回切换时要重建：否则上一次遥控留下的 _navHasFocus
-    // 会一直压着信息流的 active，切回触屏后仍然是暂停状态。
+    // Switch antara layar sentuh dan remote TV harus di-rebuild: kalau tidak, _navHasFocus dari remote sebelumnya tersisa
+    // Terus menahan aktif dari feed info, setelah kembali ke layar sentuh masih dalam status jeda.
     FocusManager.instance.addHighlightModeListener(_onHighlightModeChanged);
-    // 启动默认检查更新：静默模式（失败/已是最新不提示，仅发现新版弹窗）。
+    // Saat memulai, secara default memeriksa pembaruan: mode diam (gagal/terbaru tidak ada notifikasi, hanya muncul popup jika ada versi baru).
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      // 通道引导先行：它和启动更新检查同为模态，串行避免双弹窗叠加。
+      // Panduan saluran diutamakan: ini dan pemeriksaan pembaruan dimulai sama-sama bersifat modal, lakukan serial untuk menghindari tumpang tindih dialog ganda.
       await _maybeShowChannelGuide();
       if (!mounted) {
         return;
@@ -131,7 +131,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     });
   }
 
-  /// 启动时按同步方式补一次自动同步（provider 就绪后执行）。
+  /// Saat memulai, lakukan sinkronisasi otomatis sekali secara sinkron (setelah provider siap).
   Future<void> _startupAutoSync() async {
     try {
       final WebDavSyncController controller = ref.read(
@@ -142,13 +142,13 @@ class _AppShellState extends ConsumerState<AppShell> {
         controller.checkAutoSync();
       }
     } catch (_) {
-      // 同步初始化失败不影响主流程。
+      // Gagal inisialisasi sinkron tidak mempengaruhi alur utama.
     }
   }
 
-  /// 首次打开通道引导：从未显式选过通道、本版本未推迟过时弹一次。
-  /// 确认即按所选通道落盘（显式选择后永不再弹）；推迟/关掉则记下当前版本，
-  /// 同版本不再弹、升任意后续版本再弹。
+  /// Panduan pembukaan channel pertama: belum pernah memilih channel secara eksplisit, tidak pernah menunda pop-up versi ini.
+  /// Konfirmasi berarti disimpan sesuai kanal yang dipilih (setelah dipilih secara eksplisit tidak akan muncul lagi); jika ditunda/dimatikan, catat versi saat ini,
+  /// Tidak muncul ulang jika versi sama, hanya muncul jika versi berikutnya dinaikkan.
   Future<void> _maybeShowChannelGuide() async {
     try {
       final PackageInfo info = await PackageInfo.fromPlatform();
@@ -166,13 +166,13 @@ class _AppShellState extends ConsumerState<AppShell> {
       }
       if (picked != null) {
         await saveUpdateChannel(picked);
-        // 与设置页切换一致：清掉旧通道的检查缓存，紧接着的启动检查会重查。
+        // konsisten dengan pengaturan halaman: hapus check cache channel lama, check startup berikutnya akan diulangi.
         await UpdateService.clearCache();
       } else {
         await saveGuidePostponedVersion(info.version);
       }
     } catch (_) {
-      // 插件未注册（测试环境）等情况：静默跳过。
+      // Plugin tidak terdaftar (lingkungan tes): lewati tanpa pemberitahuan.
     }
   }
 
@@ -182,11 +182,11 @@ class _AppShellState extends ConsumerState<AppShell> {
       if (!mounted) {
         return;
       }
-      // 后台测速下载镜像，不阻塞启动和更新检查；结果供后续下载排序。
+      // Tes kecepatan unduh mirror di background, tidak blokir startup dan cek pembaruan; hasil digunakan untuk sorting unduhan berikutnya.
       unawaited(UpdateMirrorProbe.warmUp(currentVersion: info.version));
       await UpdatePrompt.check(context, currentVersion: info.version, silent: true);
     } catch (_) {
-      // 插件未注册（测试环境）等情况：静默跳过。
+      // Plugin tidak terdaftar (lingkungan tes): lewati tanpa pemberitahuan.
     }
   }
 
@@ -212,8 +212,8 @@ class _AppShellState extends ConsumerState<AppShell> {
   Widget build(BuildContext context) {
     final AppColors colors = context.colors;
     final bool isDark = context.isDark;
-    // 保活 WebDAV 同步控制器：应用启动即挂上变更监听与每日检查，
-    // 不需要用户先打开同步设置页。
+    // Pertahankan controller sinkronisasi WebDAV: aplikasi langsung mengaitkan pendengar perubahan dan pemeriksaan harian saat boot,
+    // Tidak perlu pengguna membuka halaman pengaturan sinkronisasi dulu.
     if (WebDavSyncController.isSupported) {
       ref.watch(webDavSyncProvider);
     }
@@ -240,8 +240,8 @@ class _AppShellState extends ConsumerState<AppShell> {
                 onOpenUpdatesTab: () => _selectTab(_updatesTab),
               ),
               const CategoryScreen(),
-              // 焦点停在导航上时停播只对遥控器成立：触屏下 _navHasFocus
-              // 可能是上一次遥控留下的，不能继续压着看剧的 active。
+              // Saat fokus di navigasi, pemutusan pemutaran hanya berlaku untuk remote: di bawah sentuh _navHasFocus
+              // Mungkin sisa dari remote sebelumnya, tidak bisa menekan aktif untuk nonton drama.
               WatchFeedScreen(
                 active: _index == 2 && !(_remoteInput && _navHasFocus),
               ),
@@ -260,7 +260,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           );
 
           return PopScope(
-            // 返回键做成 TV 的逐级收敛，退出桌面交给下面的 SystemNavigator。
+            // Tombol kembali dibuat konvergen bertingkat seperti TV, keluar desktop diberikan ke SystemNavigator di bawah.
             canPop: false,
             onPopInvokedWithResult: (bool didPop, Object? result) {
               if (didPop) {
@@ -275,8 +275,8 @@ class _AppShellState extends ConsumerState<AppShell> {
               body: wide
                   ? Stack(
                       children: <Widget>[
-                        // 光晕铺满全窗，玻璃侧边栏背后取色用的就是这层；
-                        // 内容页各自的 AmbientGlow 会盖住内容区，不受影响。
+                        // Glow memenuhi jendela penuh, latar sidebar kaca di belakang mengambil warna dari lapisan ini;
+                        // AmbientGloss masing-masing halaman konten akan menutupi area konten, tidak terpengaruh.
                         const Positioned.fill(child: AmbientGlowBackdrop()),
                         Row(
                           children: <Widget>[

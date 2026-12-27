@@ -11,11 +11,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:apexduanju/screens/settings_screen.dart';
 import 'package:apexduanju/theme/app_theme.dart';
 
-/// 分享通道的返回值 / 行为由各用例注入。
+/// Nilai balik / perilaku kanal share di-inject menurut masing-masing kasus.
 const String _shareChannel = 'dev.fluttercommunity.plus/share';
 const String _pathProviderChannel = 'plugins.flutter.io/path_provider';
 
-/// 报告文本：分享的文件内容应与它逐字节一致。
+/// Teks laporan: isi file yang dibagikan harus byte-per-byte konsisten dengannya.
 const String _report = 'Log Diagnostik ApexDrama\nformat=1\napp_version=1.6.1+161\n';
 
 Future<String> _fixedReport({
@@ -34,7 +34,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
-    // 固定版本，报告头与「关于我们」右侧的版本号都可断言。
+    // Versi tetap, nomor versi di header dan di sebelah kanan 'Tentang Kami' bisa diassert.
     PackageInfo.setMockInitialValues(
       appName: 'ApexDrama',
       packageName: 'com.apexdrama.app',
@@ -53,7 +53,7 @@ void main() {
       }
       return null;
     });
-    // 分享插件会把 XFile.fromData 落到临时目录，这里给一个可检查的目录。
+    // Plugin berbagi akan menempatkan XFile.fromData ke direktori sementara, di sini diberikan direktori yang dapat diperiksa.
     _messenger.setMockMethodCallHandler(
       const MethodChannel(_pathProviderChannel),
       (MethodCall call) async => tempDir.path,
@@ -73,7 +73,7 @@ void main() {
     await tempDir.delete(recursive: true);
   });
 
-  /// 注入固定报告，避免界面测试触碰真实缓存目录。
+  /// Masukkan laporan tetap, hindari pengujian antarmuka menyentuh direktori cache nyata.
   Future<List<Map<String, String>>> pumpSettings(
     WidgetTester tester, {
     DiagnosticReportBuilder? builder,
@@ -121,8 +121,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// 分享插件会真的写临时文件，dart:io 的 future 只在真实事件循环上完成；
-  /// 假时钟里要交替让出真实时间与 pump，等分享通道调用落地。
+  /// Plugin berbagi benar-benar akan menulis file sementara, future dart:io hanya selesai pada event loop yang sesungguhnya.
+  /// Pada jam palsu, bergantian memberikan waktu nyata dan pump, menunggu panggilan channel berbagi selesai.
   Future<void> tapShareAndSettle(WidgetTester tester) async {
     await tester.tap(find.text('Bagikan File'));
     for (int i = 0; i < 30 && shareCalls.isEmpty; i++) {
@@ -148,7 +148,7 @@ void main() {
     );
 
     await openExportDialog(tester);
-    expect(find.text('Ekspor Log Diagnostik'), findsNWidgets(2)); // 行 + 对话框标题
+    expect(find.text('Ekspor Log Diagnostik'), findsNWidgets(2)); // Baris + judul dialog
     expect(find.textContaining('hanya tercatat di perangkat'), findsOneWidget);
     expect(find.textContaining('tidak diunggah otomatis'), findsOneWidget);
     expect(find.textContaining('kamu yang putuskan'), findsOneWidget);
@@ -198,7 +198,7 @@ void main() {
     expect(find.text('Log diagnostik sudah disalin, langsung tempel & kirim'), findsOneWidget);
     expect(find.byType(AlertDialog), findsNothing);
 
-    // 版本取构建信息：版本号 + 构建号，和 release 产物对得上。
+    // Versi diambil dari informasi build: nomor versi + nomor build, sesuai dengan produk release.
     expect(arguments.single['appVersion'], '1.6.1+161');
     expect(arguments.single['platform'], isNotEmpty);
     expect(arguments.single['osVersion'], isNotEmpty);
@@ -229,10 +229,10 @@ void main() {
     expect(
       File(path).readAsBytesSync(),
       utf8.encode(_report),
-      reason: '文件必须是 UTF-8 编码',
+      reason: 'File wajib berencoding UTF-8',
     );
     expect(args['mimeTypes'], <Object?>['text/plain']);
-    // iPad / macOS 的弹层锚点：宽高与位置都要给出。
+    // Anchor lapisan iPad / macOS: lebar, tinggi, dan posisi semuanya harus diberikan.
     for (final String key in <String>[
       'originX',
       'originY',
@@ -279,14 +279,14 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('Berbagi sistem tidak bisa dipanggil, salin teks lalu kirim manual'), findsOneWidget);
-    expect(clipboardWrites, isEmpty, reason: '失败时不能偷偷写剪贴板');
+    expect(clipboardWrites, isEmpty, reason: 'Saat gagal tidak boleh senyap-senyap menulis clipboard');
   });
 
   testWidgets('unavailable share result is neither success nor error', (
     WidgetTester tester,
   ) async {
-    // Windows 等平台的插件不报告结果，通道返回 unavailable；插件把 null
-    // 返回值也映射成同一个结果。此时不能声称已分享，也不能报失败。
+    // Plugin di platform seperti Windows tidak melaporkan hasil, channel mengembalikan unavailable; plugin meletakkan null
+    // Nilai kembalian juga dipetakan ke hasil yang sama. Saat ini tidak dapat mengklaim sudah dibagikan, juga tidak boleh melaporkan kegagalan.
     _messenger.setMockMethodCallHandler(const MethodChannel(_shareChannel), (
       MethodCall call,
     ) async {
@@ -304,7 +304,7 @@ void main() {
     expect(find.textContaining('tidak bisa dipanggil'), findsNothing);
     expect(find.textContaining('Gagal'), findsNothing);
     expect(find.byType(SnackBar), findsNothing);
-    expect(clipboardWrites, isEmpty, reason: '结果不可知时不能偷偷写剪贴板');
+    expect(clipboardWrites, isEmpty, reason: 'Hasil tak diketahui tidak boleh senyap-senyap menulis clipboard');
   });
 
   testWidgets('report failure suggests retrying', (WidgetTester tester) async {

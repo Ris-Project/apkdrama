@@ -6,7 +6,7 @@ import '../services/dlna/cast_controller.dart';
 import '../theme/app_colors.dart';
 import 'cast_sheet_chrome.dart';
 
-/// 投屏中的控制弹层：进度拖动、上一集 / 下一集、暂停 / 继续、重试、结束。
+/// Overlay kontrol saat screen casting: geser progres, episode sebelumnya / berikutnya, pause / lanjut, retry, akhiri.
 Future<void> showCastControlSheet(
   BuildContext context,
   CastController controller, {
@@ -43,8 +43,8 @@ class _CastControlSheet extends StatefulWidget {
 class _CastControlSheetState extends State<_CastControlSheet> {
   double? _draggingSeconds;
 
-  /// 结束 / 换设备只响应第一次点击：停止要等设备回话，可能挂十几秒，
-  /// 再点一次会多 pop 一层，把播放页也关掉。
+  /// Akhiri / Ganti perangkat hanya merespons klik pertama: berhenti harus menunggu balasan perangkat, mungkin memakan waktu puluhan detik,
+  /// Klik sekali lagi akan pop satu lapisan lagi, menutup halaman pemutaran juga.
   bool _leaving = false;
 
   String _phaseLabel(CastController c) => switch (c.phase) {
@@ -55,8 +55,8 @@ class _CastControlSheetState extends State<_CastControlSheet> {
         CastPhase.idle => 'Terhenti',
       };
 
-  /// 关掉面板再执行 [action]：面板退场动画期间按钮还能被点中，
-  /// 只放行第一次。
+  /// Matikan panel lalu jalankan [action]: tombol masih bisa diklik saat animasi keluar panel berlangsung,
+  /// Hizaiizinkan yang pertama saja.
   Future<void> _leave(Future<void> Function() action) async {
     if (_leaving) {
       return;
@@ -140,7 +140,7 @@ class _CastControlSheetState extends State<_CastControlSheet> {
         ),
       );
 
-  /// 出错提示；播放中回源持续失败时附带「重新加载」（重新取址并续播）。
+  /// Pesan kesalahan; saat pemutaran gagal berulang saat mengambil sumber, tambahkan 'Muat ulang' (ambil ulang alamat dan lanjutkan pemutaran).
   Widget _buildError(CastController c) => Padding(
         padding: const EdgeInsets.fromLTRB(18, 6, 18, 0),
         child: Row(

@@ -12,10 +12,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'support/fake_platform_player.dart';
 
-/// 播放页点击序列回归：单击/双击分离、双击不被拆成两次单击。
+/// Regresi urutan klik halaman putar: klik tunggal/ganda terpisah, klik ganda tidak terpecah jadi dua klik tunggal.
 ///
-/// 断言用「锁定入口按钮」（tooltip 'Kunci Lapisan Kontrol'）是否在树上——移动端
-/// 横屏/竖屏且控制层可见时渲染，正好可作为控制层可见性的探针。
+/// Asersi memakai apakah "tombol pintu masuk kunci" (tooltip 'Kunci Lapisan Kontrol') ada di tree — mobile
+/// dirender saat lanskap/potret dan control layer terlihat, pas dipakai sebagai probe keterlihatan control layer.
 void main() {
   final Drama drama = mockFeatured.first;
   late FakePlatformPlayer created;
@@ -24,7 +24,7 @@ void main() {
     portraitControlsModeNotifier.value = kDefaultPortraitControlsMode;
   });
 
-  // widget 测试里 defaultTargetPlatform 默认就是 android，无需覆盖。
+  // di widget test, defaultTargetPlatform defaultnya adalah android, tidak perlu ditimpa.
 
   Future<void> pumpPlayer(WidgetTester tester, Size size) async {
     tester.view.physicalSize = size;
@@ -61,8 +61,8 @@ void main() {
 
   Finder lockEntry() => find.byTooltip('Kunci Lapisan Kontrol');
 
-  /// 控制层可见性探针：读包裹锁定入口的 AnimatedOpacity 实际透明度
-  /// （控制层隐藏时控件仍留在树上，只是 opacity=0 且不接收指针）。
+  /// Probe visibilitas lapisan kontrol: baca opacity aktual dari AnimatedOpacity yang membungkus titik masuk yang dikunci
+  /// (Kontrol disembunyikan, widget tetap di tree dengan opacity=0 dan tidak menerima input pointer).
   bool controlsVisible(WidgetTester tester) {
     final Finder wrapper = find
         .ancestor(of: lockEntry(), matching: find.byType(AnimatedOpacity))
@@ -70,14 +70,14 @@ void main() {
     return tester.widget<AnimatedOpacity>(wrapper).opacity > 0.5;
   }
 
-  testWidgets('横屏单击切换控制栏，320ms 后生效', (WidgetTester tester) async {
+  testWidgets('Lanskap klik sekali ganti control bar, berlaku setelah 320ms', (WidgetTester tester) async {
     await pumpPlayer(tester, const Size(800, 400));
     await created.play();
     await tester.pump();
     expect(controlsVisible(tester), isTrue);
 
     await tester.tapAt(const Offset(400, 120));
-    // 未过双击窗口前不应立即执行。
+    // Tidak boleh langsung dieksekusi sebelum jendela diklik dua kali.
     await tester.pump(const Duration(milliseconds: 100));
     expect(controlsVisible(tester), isTrue);
     await tester.pump(const Duration(milliseconds: 320));
@@ -85,11 +85,11 @@ void main() {
     expect(controlsVisible(tester), isFalse);
   });
 
-  testWidgets('横屏双击只切一次，不拆成两次单击', (WidgetTester tester) async {
+  testWidgets('Lanskap klik dua kali hanya berganti sekali, tidak dipecah dua klik tunggal', (WidgetTester tester) async {
     await pumpPlayer(tester, const Size(800, 400));
     expect(controlsVisible(tester), isTrue);
 
-    // 两次快速点击（间隔小于 320ms）：应识别为双击，控制栏保持不变。
+    // Dua klik cepat (interval < 320ms): harus dianggap double klik, bilah kontrol tetap.
     await tester.tapAt(const Offset(400, 120));
     await tester.pump(const Duration(milliseconds: 120));
     await tester.tapAt(const Offset(400, 120));
@@ -98,7 +98,7 @@ void main() {
     expect(controlsVisible(tester), isTrue);
   });
 
-  testWidgets('竖屏双击不被拆成两次单击（无异常）', (WidgetTester tester) async {
+  testWidgets('Potret klik ganda tidak dipecah dua klik tunggal (tanpa pengecualian)', (WidgetTester tester) async {
     await pumpPlayer(tester, const Size(400, 800));
 
     await tester.tapAt(const Offset(200, 260));
@@ -109,12 +109,12 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('竖屏默认档单击只显隐控制栏（不暂停档）', (WidgetTester tester) async {
+  testWidgets('Tingkat default potret klik hanya tampil/sembunyi control bar (tingkat non-pause)', (WidgetTester tester) async {
     await pumpPlayer(tester, const Size(400, 800));
     await created.play();
     await tester.pump();
     expect(controlsVisible(tester), isTrue);
-    // 非恒显档：右侧操作栏仍居中（top/bottom 均为 0 的全高定位）。
+    // Untuk mode non-permanen: bilah operasi kanan tetap di tengah (posisi full-height dengan top/bottom 0).
     final Positioned centeredRail = tester.widget<Positioned>(
       find
           .ancestor(
@@ -128,11 +128,11 @@ void main() {
 
     await tester.tapAt(const Offset(200, 260));
     await tester.pump(const Duration(milliseconds: 100));
-    // 仍在双击窗口内，单击尚未生效。
+    // Masih di dalam window double klik, klik sekali belum berlaku.
     expect(controlsVisible(tester), isTrue);
     await tester.pump(const Duration(milliseconds: 320));
     await tester.pumpAndSettle();
-    // 不暂停档：单击把控制栏收起，而不是「唤出+暂停」后保持可见。
+    // Mode tidak jeda: klik sekali untuk menyembunyikan bilah kontrol, bukan 'munculkan+jeda' lalu tetap terlihat.
     expect(controlsVisible(tester), isFalse);
 
     await tester.tapAt(const Offset(200, 260));
@@ -141,7 +141,7 @@ void main() {
     expect(controlsVisible(tester), isTrue);
   });
 
-  testWidgets('竖屏单击暂停档：单击后控制栏保持可见', (WidgetTester tester) async {
+  testWidgets('Tingkat pause potret: setelah klik control bar tetap terlihat', (WidgetTester tester) async {
     portraitControlsModeNotifier.value =
         PortraitControlsMode.pauseWithControls;
     await pumpPlayer(tester, const Size(400, 800));
@@ -152,11 +152,11 @@ void main() {
     await tester.tapAt(const Offset(200, 260));
     await tester.pump(const Duration(milliseconds: 420));
     await tester.pumpAndSettle();
-    // 旧档单击=唤出+切播放：控制栏不收起（与不暂停档可区分）。
+    // Klik satu kali panel lama = tampilkan + ganti pemutaran: bilah kontrol tidak disembunyikan (dibedakan dari panel tidak jeda).
     expect(controlsVisible(tester), isTrue);
   });
 
-  testWidgets('竖屏常显档：单击切播放/暂停且超过自动隐藏时间仍可见', (
+  testWidgets('Tingkat selalu-tampil potret: klik mengganti putar/pause dan tetap terlihat melewati waktu auto-hide', (
     WidgetTester tester,
   ) async {
     portraitControlsModeNotifier.value =
@@ -165,7 +165,7 @@ void main() {
     await created.play();
     await tester.pump();
 
-    // 常显档：右侧操作栏贴右下角锚定（不挡画面中心），图标缩小。
+    // Item selalu ditampilkan: bilah operasi di sebelah kanan di-anker di pojok kanan bawah (tidak menutupi pusat gambar), ikon diperkecil.
     final Positioned bottomRail = tester.widget<Positioned>(
       find
           .ancestor(
@@ -181,14 +181,14 @@ void main() {
       23,
     );
 
-    // 常显档单击直接切播放状态，不必双击。
+    // Item selalu ditampilkan: klik sekali langsung mengubah status pemutaran, tidak perlu klik dua kali.
     await tester.tapAt(const Offset(200, 260));
     await tester.pump(const Duration(milliseconds: 420));
     await tester.pumpAndSettle();
     expect(created.state.playing, isFalse);
     expect(controlsVisible(tester), isTrue);
 
-    // 恢复播放并超过 2 秒自动隐藏延时仍常显。
+    // Setelah dipulihkan, delay auto-hide >2 detik masih muncul terus.
     await tester.tapAt(const Offset(200, 260));
     await tester.pump(const Duration(milliseconds: 420));
     await tester.pumpAndSettle();
@@ -198,7 +198,7 @@ void main() {
     expect(controlsVisible(tester), isTrue);
   });
 
-  testWidgets('竖屏可锁定控制层并解锁恢复', (WidgetTester tester) async {
+  testWidgets('Potret bisa mengunci control layer dan membuka kunci memulihkan', (WidgetTester tester) async {
     await pumpPlayer(tester, const Size(400, 800));
     await created.play();
     await tester.pump();

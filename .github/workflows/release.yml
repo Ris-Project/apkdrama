@@ -1,14 +1,14 @@
-# 推送 v*.*.* tag 后自动构建并发布到本仓库 Release。
+# Setelah mendorong tag v*.*.*, secara otomatis akan membangun dan merilis ke Release repositori ini.
 #
-# 约定详见根目录 AGENTS.md：
-#   - 代码、tag、构建与 Release 都在本仓库完成
-#   - 版本号来自 tag（v1.1.2 -> 1.1.2，构建号 112）
-#   - Release 标题固定 ApexDrama vx.y.z，正文取 updates.json 中该版本的 notes
+# Konvensi lihat di root AGENTS.md:
+#   - Kode, tag, build dan Release semuanya dikerjakan di repo ini
+#   - Nomor versi berasal dari tag (v1.1.2 -> 1.1.2, build number 112)
+#   - Judul Release tetap ApexDrama vx.y.z, isi diambil dari notes versi tersebut di updates.json
 #
-# 需要的 secrets（Android 正式签名）：
+# Secrets yang dibutuhkan (signature Android release):
 #   ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD /
 #   ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD
-# publish 使用仓库默认 GITHUB_TOKEN，需要 contents: write。
+# publish menggunakan GITHUB_TOKEN default repo, memerlukan izin contents: write.
 
 name: Release
 
@@ -39,7 +39,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ]; then
-            echo "::error::缺少 Android 签名 Secrets（ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS），拒绝用临时签名发版"
+            echo "::error::Tanda tangan Android Secrets hilang (ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS), menolak rilis dengan penandatanganan sementara"
             exit 1
           fi
           echo "$KEYSTORE_B64" | base64 -d > android/apex-release.jks
@@ -56,7 +56,7 @@ jobs:
         run: |
           tag="${GITHUB_REF_NAME#v}"
           if ! [[ "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::tag 必须是 vx.y.z 形式，当前为 ${GITHUB_REF_NAME}"
+            echo "::error::tag harus dalam format vx.y.z, sekarang ${GITHUB_REF_NAME}"
             exit 1
           fi
           IFS=. read -r major minor patch <<< "$tag"
@@ -64,7 +64,7 @@ jobs:
           code=$((major * 100 + minor * 10 + patch))
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
-          echo "版本 $name，构建号 $code"
+          echo "Versi $name, nomor build $code"
 
       - name: Sync pubspec version with tag
         run: |
@@ -84,7 +84,7 @@ jobs:
 
       - run: flutter pub get
 
-      # libmpv 的 4 个 jar 由 Gradle 插件从 GitHub releases 拉取，CI 可直连
+      # 4 jar libmpv diambil oleh Gradle plugin dari GitHub releases, CI bisa langsung terhubung
       - name: Build APKs
         run: flutter build apk --release --split-per-abi
 
@@ -117,7 +117,7 @@ jobs:
         run: |
           $tag = $env:GITHUB_REF_NAME -replace '^v', ''
           if ($tag -notmatch '^\d+\.\d+\.\d+$') {
-            throw "tag 必须是 vx.y.z 形式，当前为 $($env:GITHUB_REF_NAME)"
+            throw "tag harus dalam format vx.y.z, yang saat ini adalah $($env:GITHUB_REF_NAME)"
           }
           $parts = $tag.Split('.')
           $code = [int]$parts[0] * 100 + [int]$parts[1] * 10 + [int]$parts[2]
@@ -140,7 +140,7 @@ jobs:
 
       - run: flutter pub get
 
-      # 打包脚本会查找本机或 Program Files (x86) 下的 ISCC
+      # Script build akan mencari ISCC di lokal atau Program Files (x86),
       - name: Install Inno Setup
         run: choco install innosetup -y --no-progress
 
@@ -156,9 +156,9 @@ jobs:
             dist/*-windows-x64-setup.exe
           if-no-files-found: error
 
-  # 未签名 macOS 桌面包：Go SDK 编成 universal 静态库链进 Runner，
-  # ad-hoc 签名后打成 zip。没有 Developer ID 证书、不做公证，用户首次
-  # 打开需要清隔离标记（zip 内有使用说明，docs/build.md 有详细步骤）。
+  # Paket desktop macOS tidak ditandatangani: Go SDK dikompilasi menjadi library universal statis dan di-link ke Runner,
+  # Di-sign ad-hoc lalu di-zip. Tanpa sertifikat Developer ID, tidak dilakukan notarisasi, user pertama
+  # Perlu menghapus tanda isolasi untuk membuka (zip berisi petunjuk penggunaan, docs/build.md memiliki langkah-langkah detail).
   macos:
     name: Build macOS package
     runs-on: macos-15
@@ -173,7 +173,7 @@ jobs:
         run: |
           tag="${GITHUB_REF_NAME#v}"
           if ! [[ "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::tag 必须是 vx.y.z 形式，当前为 ${GITHUB_REF_NAME}"
+            echo "::error::tag harus dalam format vx.y.z, sekarang ${GITHUB_REF_NAME}"
             exit 1
           fi
           IFS=. read -r major minor patch <<< "$tag"
@@ -198,9 +198,9 @@ jobs:
 
       - run: flutter pub get
 
-      # 先单独编出 universal 静态库，出问题时这一步的日志比整包构建清楚。
-      # 显式校验产物：脚本万一提前退出（如 macOS 自带 bash 3.2 的变量解析差异），
-      # 不能让它「成功」着把缺库的状态交给下一步。
+      # Kompilasi universal static library terlebih dahulu, log langkah ini lebih jelas daripada build paket lengkap saat ada masalah.
+      # Validasi eksplisit hasil build: jika script keluar lebih dini (misal karena perbedaan parsing variabel di bash 3.2 macOS),
+      # Jangan biaya "berhasil" dengan kondisi kekurangan library ke langkah berikutnya.
       - name: Build Go SDK static library
         run: |
           ./tool/build_macos_sdk.sh
@@ -209,8 +209,8 @@ jobs:
       - name: Build and package
         run: SKIP_SDK=1 ./tool/package_macos.sh
 
-      # 防止 git path 依赖把 media_kit_video 编成空 stub：那种包能构建成功、
-      # analyze/test 全绿，但 Darwin 端视频全黑。必须看产物里的真实插件符号。
+      # Hindari git path dependency mengompilasi media_kit_video menjadi empty stub: package seperti itu bisa build sukses,
+      # analyze/test hijau semua, tapi video di sisi Darwin hitam semua. Harus lihat simbol plugin di hasil nyata.
       - name: Verify video plugin in macOS artifact
         run: python3 tool/verify_darwin_video_plugin.py macos dist/*-macos-universal.zip
 
@@ -220,8 +220,8 @@ jobs:
           path: dist/*-macos-universal.zip
           if-no-files-found: error
 
-  # 未签名 iOS 包：只做构建与附带发布，签名由使用者用 AltStore / SideStore /
-  # Sideloadly 完成。发布说明保留自签安装指引。
+  # Paket iOS tidak ditandatangani: hanya melakukan build dan rilis bersama, penandatanganan dilakukan oleh pengguna menggunakan AltStore / SideStore /
+  # Sideloadly selesai. Catatan rilis tetap menyertakan panduan instalasi self-signed.
   ios:
     name: Build unsigned iOS IPA
     runs-on: macos-15
@@ -233,7 +233,7 @@ jobs:
         run: |
           tag="${GITHUB_REF_NAME#v}"
           if ! [[ "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::tag 必须是 vx.y.z 形式，当前为 ${GITHUB_REF_NAME}"
+            echo "::error::tag harus dalam format vx.y.z, sekarang ${GITHUB_REF_NAME}"
             exit 1
           fi
           IFS=. read -r major minor patch <<< "$tag"
@@ -278,12 +278,12 @@ jobs:
           path: out/*.ipa
           if-no-files-found: error
 
-  # Linux 桌面包：把 build/linux/x64/release/bundle 整个目录打成 tar.gz，
-  # 与 macOS 一样只有一个顶层目录，解压后直接运行 bundle/apexduanju。
-  # 包内不含 libmpv（media_kit 链接系统库），运行需系统安装 libmpv。
-  # runner 固定 ubuntu-24.04：ubuntu-latest 已切到 26.04（glibc 2.43），
-  # 那样编出的包在 24.04 / Debian 13 上起不来；docs/build.md 的依赖清单
-  # 也以 24.04 为准（libmpv-dev 0.37）。
+  # Desktop Linux: seluruh direktori build/linux/x64/release/bundle dibuatkan tar.gz,
+  # Sama dengan macOS yang hanya memiliki satu direktori teratas, setelah diekstrak jalankan langsung bundle/apexduanju.
+  # Paket tidak mengandung libmpv (media_kit mengaitkan ke library sistem), membutuhkan libmpv terpasang di sistem untuk berjalan.
+  # runner fixed di ubuntu-24.04: ubuntu-latest sudah beralih ke 26.04 (glibc 2.43),
+  # Paket yang dibuat seperti itu tidak dapat berjalan di 24.04 / Debian 13; daftar dependensi di docs/build.md
+  # Juga menggunakan 24.04 sebagai standar (libmpv-dev 0.37).
   linux:
     name: Build Linux package
     runs-on: ubuntu-24.04
@@ -295,7 +295,7 @@ jobs:
         run: |
           tag="${GITHUB_REF_NAME#v}"
           if ! [[ "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::tag 必须是 vx.y.z 形式，当前为 ${GITHUB_REF_NAME}"
+            echo "::error::tag harus dalam format vx.y.z, sekarang ${GITHUB_REF_NAME}"
             exit 1
           fi
           IFS=. read -r major minor patch <<< "$tag"
@@ -307,8 +307,8 @@ jobs:
           sed -i -E "s/^version: .*/version: ${{ steps.v.outputs.name }}+${{ steps.v.outputs.code }}/" pubspec.yaml
           grep -n '^version:' pubspec.yaml
 
-      # 依赖清单与 docs/build.md「Linux 桌面开发」一致：
-      # GTK 工具链 + libmpv/libepoxy（media_kit_video 用 pkg-config 查找）。
+      # Daftar dependensi sesuai docs/build.md "Pengembangan Desktop Linux":
+      # Toolchain GTK + libmpv/libepoxy (media_kit_video menggunakan pkg-config untuk pencarian).
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
@@ -316,7 +316,7 @@ jobs:
             clang cmake ninja-build pkg-config libgtk-3-dev \
             libstdc++-12-dev libmpv-dev libepoxy-dev
 
-      # 构建期用 Go 把 SDK 核心编成 libopenhongguo.so，版本与 macOS job 一致。
+      # Saat build, gunakan Go untuk mengompilasi inti SDK menjadi libopenhongguo.so, versi sesuai dengan job macOS.
       - uses: actions/setup-go@v5
         with:
           go-version: '1.27.x'
@@ -337,7 +337,7 @@ jobs:
         run: |
           set -eu
           bundle="build/linux/x64/release/bundle"
-          # 缺任一个都说明构建不完整：可执行文件本体、Go 桥接库。
+          # jika ada yang kurang menunjukkan build tidak lengkap: file eksekusi utama, Go bridge library.
           test -x "$bundle/apexduanju"
           test -f "$bundle/lib/libopenhongguo.so"
           mkdir -p out
@@ -366,10 +366,10 @@ jobs:
       - name: Resolve version from tag
         id: v
         run: |
-          # workflow_dispatch 手动触发时 GITHUB_REF_NAME 不是 tag，版本解析
-          # 会产出垃圾值；发布只认 vx.y.z 形式，否则直接失败。
+          # Saat diaktifkan manual melalui workflow_dispatch, GITHUB_REF_NAME bukan tag, parsing versi
+          # Akan menghasilkan nilai sampah; rilis hanya mengenali format vx.y.z, langsung gagal jika tidak.
           if ! [[ "${GITHUB_REF_NAME}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::发布只支持 vx.y.z tag 触发，当前为 ${GITHUB_REF_NAME}"
+            echo "::error::Rilis hanya didukung oleh tag vx.y.z, yang saat ini adalah ${GITHUB_REF_NAME}"
             exit 1
           fi
           echo "name=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
@@ -379,15 +379,15 @@ jobs:
           path: dist
           merge-multiple: true
 
-      # updates.json 顶层有该版本条目 → 正式发布（notes 取条目）；
-      # 没有条目 → 预发布发布：优先取 prerelease.<版本> 子对象的手写摘要，
-      # 没有则靠 --generate-notes 自动生成 commit changelog。prerelease
-      # 子对象不会被 UpdateManifest.latest 当成稳定版本（非纯数字 key
-      # 被跳过），顶层直写预发布版本号是禁止的。
-      # 发布模式：updates.json 顶层条目 → stable（正式）；
-      # prerelease.<版本> 子对象有手写摘要 → pre-manual（预发布，正文用手
-      # 写摘要，不带 --generate-notes）；两者皆无 → pre-generated（预发布，
-      # 自动 changelog）。python 退出码经 && 短路，不会让 step 失败。
+      # updates.json memiliki entri versi di level teratas → rilis resmi (notes diambil dari entri);
+      # Tidak ada entri → rilis pra-rilis: ambil ringkasan manual dari sub-objek prerelease.<versi>,
+      # Jika tidak ada, maka --generate-notes akan otomatis menghasilkan changelog commit. prerelease
+      # Sub-objek tidak akan dianggap sebagai versi stabil oleh UpdateManifest.latest (key bukan angka murni,
+      # (dilewati), penulisan versi pra-rilis langsung ke level teratas dilarang.
+      # Mode rilis: entri teratas di updates.json → stable (stabil);
+      # Objek anak prerelease.<versi> memiliki ringkasan tulisan tangan → pre-manual (prarilis, isi di
+      # Tulis ringkasan, tanpa --generate-notes); jika tidak ada keduanya → pre-generated (prarilis,
+      # (changelog otomatis). kode keluar python && short-circuit, tidak akan membuat langkah gagal.
       - name: Decide publish mode
         id: mode
         run: |
@@ -412,12 +412,12 @@ jobs:
           PY
           fi
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
-          echo "发布模式：$mode"
+          echo "Mode rilis: $mode"
 
-      # NOTES.md：stable 取顶层条目 notes；pre-manual 取 prerelease 子对象
-      # 手写摘要。pre-generated 不用 NOTES.md——正文靠 --generate-notes 自动
-      # 生成 What's Changed，再在 Full Changelog 前插入一小段预发布说明。
-      # 各平台安装说明统一放 README，不在每条 Release 里重复贴。
+      # NOTES.md: stable mengambil entri notes teratas; pre-manual mengambil objek prarilis anak
+      # Ringkasan ditulis manual. pre-generated tidak perlu NOTES.md——isi otomatis dihasilkan oleh --generate-notes
+      # Hasilkan What's Changed, lalu sisipkan keterangan singkat pra-rilis sebelum Full Changelog.
+      # Petunjuk instalasi untuk semua platform diletakkan di README, tidak diulang di setiap Release.
       - name: Extract release notes from updates.json
         run: |
           ver="${{ steps.v.outputs.name }}"
@@ -466,19 +466,19 @@ jobs:
             echo "::error::tidak ada aset sama sekali di dist/"
             exit 1
           fi
-          # 幂等：Release 已存在（失败后重跑、tag 重推）时只改 flags 与
-          # 正文并重传资产，create 不接受资产参数、edit 也不接受，所以
-          # 走 edit + upload --clobber。edit 分支不无脑改写 prerelease
-          # 标记——pre-generated 重跑不得把已转正的版本打回预发布。
+          # Idempoten: Release sudah ada (saat dijalankan ulang setelah gagal atau tag di-push ulang) hanya mengubah flags dan
+          # Isi utama dan unggah ulang aset, create tidak menerima parameter aset, edit juga tidak, jadi
+          # Gunakan edit + upload --clobber. Edit branch tidak menulis ulang prerelease secara otomatis
+          # tanda—saat menjalankan ulang pre-generated yang sudah di-release tidak boleh dikembalikan ke pra-release.
           existed=false
           if gh release view "v$ver" >/dev/null 2>&1; then
             existed=true
           fi
 
           if [ "$mode" = "pre-generated" ]; then
-            # 正文 = GitHub 自动生成的 What's Changed + 中间一小段预发布
-            # 说明 + Full Changelog。先纯自动生成，再读回正文插入说明段。
-            # 平台安装说明不在此重复（README 已有）。
+            # Isi utama = What's Changed yang dihasilkan otomatis oleh GitHub + satu paragraf kecil pra-rilis
+            # Penjelasan + Changelog Lengkap. Di-generate secara otomatis dulu, lalu dibaca kembali untuk disisipkan ke dalam te utama.
+            # Panduan instalasi platform tidak diulang di sini (README sudah ada).
             if [ "$existed" = false ]; then
               gh release create "v$ver" \
                 --title "ApexDrama v$ver" \

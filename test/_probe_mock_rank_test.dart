@@ -1,4 +1,4 @@
-// 集成回归：验证 MockRankRepository 的两级目录与演员样本。
+// Regresi integrasi: memverifikasi struktur direktori dua tingkat dan sampel aktor MockRankRepository.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,19 +23,19 @@ Future<void> _pump(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('默认内容只有一组同名榜，且能切到演员内容', (tester) async {
+  testWidgets('Konten default hanya satu set papan bernama sama, dan bisa beralih ke konten aktor', (tester) async {
     await _pump(tester);
-    // 默认内容「全部」的三个榜，同名榜不重复出现。
+    // Tiga peringkat default untuk konten 'Semua', peringkat dengan nama yang sama tidak muncul dua kali.
     expect(find.text('Peringkat Terpopuler'), findsOneWidget);
     expect(find.text('Peringkat Drama Baru'), findsOneWidget);
     expect(find.text('Peringkat Tamat'), findsOneWidget);
-    // 一级内容分类存在。
+    // Kategori konten tingkat satu ada.
     expect(find.text('Semua'), findsOneWidget);
     expect(find.text('Drama Nyata'), findsOneWidget);
     expect(find.text('Aktor'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
 
-    // 切到演员：演员行按名字展示，且不伪造剧集。
+    // Ubah ke aktor: bar aktor ditampilkan berdasarkan nama, dan tidak membuat drama palsu.
     await tester.tap(find.text('Aktor'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
@@ -44,7 +44,7 @@ void main() {
     expect(find.text('7,0 jt populer'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    // 切回真人剧：只有它自己的两个榜。
+    // Ubah kembali ke drama: hanya ada dua papan peringkatnya.
     await tester.tap(find.text('Drama Nyata'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
@@ -54,7 +54,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  test('Mock 仓库按 content/board 返回不同条目', () async {
+  test('Repo Mock mengembalikan entri berbeda menurut content/board', () async {
     final MockRankRepository repo = MockRankRepository();
     final RankPage hot = await repo.rankPage(
       contentId: 'all',
@@ -79,7 +79,7 @@ void main() {
           .map((RankTab t) => t.contentId),
       <String>['actor'],
     );
-    // 同名榜在目录里仍各自独立（全部 / 真人剧 各有热播榜）。
+    // Daftar peringkat dengan nama yang sama tetap terpisah di dalam direktori (misalnya, 'Semua' dan 'drama' masing-masing memiliki daftar 'sedang tren').
     expect(actor.tabs.where((RankTab t) => t.label == 'Peringkat Terpopuler').length, 2);
   });
 }

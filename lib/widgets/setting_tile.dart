@@ -4,14 +4,14 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
-/// 值文本最多占该行可用宽度的比例：超过则省略号截断，
-/// 避免窄屏下的长值（仓库地址 / 官网域名）把标题挤没。
+/// Teks nilai maksimal menempati proporsi lebar tersedia baris itu: melebihi dipotong elipsis,
+/// menghindari nilai panjang di layar sempit (alamat repo / domain situs resmi) menghimpit judul habis.
 const double _maxValueWidthFactor = 0.55;
 
-/// 值右间距 / 箭头占位，用于反推值可用的宽度。
+/// Jarak kanan nilai / placeholder panah, untuk menebak balik lebar yang tersedia bagi nilai.
 const double _trailingChrome = 4 + 19;
 
-/// 无论值多长，标题至少保留的宽度（窄屏下也不至于完全消失）。
+/// Apapun panjang nilai, lebar minimal yang tetap dipertahankan judul (di layar sempit tidak sampai hilang total).
 const double _minTitleWidth = 48;
 
 class SettingTile extends StatelessWidget {
@@ -49,8 +49,8 @@ class SettingTile extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: LayoutBuilder(
                 builder: (BuildContext context, BoxConstraints constraints) {
-                  // 值可用宽度：行内宽度扣掉图标、标题最小保留和右侧箭头，
-                  // 再与比例上限取小，两者都不会让 Row 溢出。
+                  // Lebar yang tersedia: lebar baris dikurangi ikon, judul minimum yang dipertahankan, dan panah kanan,
+                  // lalu diambil yang lebih kecil dengan batas proporsi, keduanya tidak akan membuat Row meluap.
                   final double valueLimit = math.min(
                     constraints.maxWidth * _maxValueWidthFactor,
                     math.max(
@@ -82,10 +82,10 @@ class SettingTile extends StatelessWidget {
                           ),
                         ),
                       ),
-                      // 值 + 箭头必须整体贴右：标题用 Expanded 独占剩余宽度，
-                      // 值用受限的上限宽度包住，否则两者各 flex:1 会平分空间，
-                      // 把值和箭头挤到卡片中间（Windows 宽窗尤其明显）。
-                      // 上限按行内实际可用宽度算，嵌套在窄容器里也不会撑爆。
+                      // Nilai + panah harus menempel di kanan: judul pakai Expanded untuk mengisi sisa lebar,
+                      // Batasi nilai dengan lebar maksimum yang diizinkan, jika tidak, keduanya dengan flex:1 akan membagi ruang secara merata,
+                      // Mendorong nilai dan panah ke tengah kartu (terutama terlihat di jendela Windows lebar).
+                      // Batas atas dihitung dari lebar aktual yang tersedia, tidak akan melebar meski di dalam container sempit.
                       if (trailing != null)
                         trailing!
                       else ...<Widget>[

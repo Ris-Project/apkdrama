@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('pickSideloadScheme', () {
-    test('两个都装了优先 SideStore（设备端运行，无需电脑 AltServer）', () {
+    test('Keduanya terinstal prioritas SideStore (berjalan di perangkat, tanpa AltServer komputer)', () {
       expect(
         UpdatePrompt.pickSideloadSchemeForTest(
           sideStoreInstalled: true,
@@ -13,7 +13,7 @@ void main() {
       );
     });
 
-    test('只装 AltStore 时用 AltStore', () {
+    test('Hanya terinstal AltStore memakai AltStore', () {
       expect(
         UpdatePrompt.pickSideloadSchemeForTest(
           sideStoreInstalled: false,
@@ -23,7 +23,7 @@ void main() {
       );
     });
 
-    test('都没装时返回 null（弹窗不给这个按钮）', () {
+    test('Tidak ada yang terinstal mengembalikan null (popup tidak memberi tombol ini)', () {
       expect(
         UpdatePrompt.pickSideloadSchemeForTest(
           sideStoreInstalled: false,
@@ -39,7 +39,7 @@ void main() {
         'https://github.com/o/r/releases/download/v1.6.1/'
         'ApexDrama-1.6.1_ios_unsigned.ipa';
 
-    test('拼直装链接，IPA 地址整体编码进 url 参数', () {
+    test('Menyusun tautan sideload, alamat IPA di-encode utuh ke parameter url', () {
       expect(
         UpdatePrompt.buildSideloadInstallUrlForTest(
           scheme: 'sidestore',
@@ -49,7 +49,7 @@ void main() {
       );
     });
 
-    test('Tidak ada scheme 时返回 null', () {
+    test('Tanpa scheme mengembalikan null', () {
       expect(
         UpdatePrompt.buildSideloadInstallUrlForTest(
           scheme: null,
@@ -59,7 +59,7 @@ void main() {
       );
     });
 
-    test('下载地址不是 IPA 直链（回落到 Release 页面）时返回 null', () {
+    test('Alamat unduhan bukan tautan langsung IPA (fallback ke halaman Release) mengembalikan null', () {
       expect(
         UpdatePrompt.buildSideloadInstallUrlForTest(
           scheme: 'sidestore',

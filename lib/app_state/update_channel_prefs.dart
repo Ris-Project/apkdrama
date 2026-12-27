@@ -1,24 +1,24 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 应用内更新通道：稳定 / 预发布。
+/// Kanal pembaruan dalam aplikasi: stabil / pra-rilis.
 ///
-/// 稳定通道只收已转正的正式版；预发布通道额外收 GitHub prerelease
-/// Release（版本号同为 vx.y.z，无后缀）。默认预发布；已显式选过
-/// 稳定通道的用户有落盘值，不受默认变更影响。
+/// Kanal stabil hanya menerima versi resmi yang sudah dipromosikan; kanal pra-rilis tambahan menerima GitHub prerelease
+/// Release (nomor versi juga vx.y.z, tanpa akhiran). Default pre-release; sudah pernah dipilih eksplisit
+/// Pengguna kanal stabil punya nilai tersimpan, tidak terpengaruh perubahan default.
 enum UpdateChannel {
   stable('stable', 'Stabil', 'Lebih stabil'),
   prerelease('prerelease', 'Pra-rilis', 'Pembaruan cepat, mungkin kurang stabil');
 
   const UpdateChannel(this.storageValue, this.label, this.description);
 
-  /// SharedPreferences 里的存储值。
+  /// Nilai yang tersimpan di SharedPreferences.
   final String storageValue;
 
-  /// 界面展示名。
+  /// Nama tampilan antarmuka.
   final String label;
 
-  /// 一句话说明，展示在通道选择项下方。
+  /// Kalimat singkat, ditampilkan di bawah pilihan kanal.
   final String description;
 
   static UpdateChannel parse(String? raw) {
@@ -31,29 +31,29 @@ enum UpdateChannel {
   }
 }
 
-/// 当前更新通道（文件内 load/save + 顶层 notifier，与其它 app_state 一致）。
+/// Kanal pembaruan saat ini (load/save dalam file + notifier top-level, konsisten dengan app_state lain).
 final ValueNotifier<UpdateChannel> updateChannelNotifier =
     ValueNotifier<UpdateChannel>(UpdateChannel.prerelease);
 
-/// 用户是否显式选过通道：只有落盘值是合法 [UpdateChannel.storageValue]
-/// 时才为 true。它与「当前通道值」分开，是因为无落盘值时当前值回落到
-/// 默认的预发布——两者通道相同、语义不同（没表达过偏好 vs 明确选过）。
-/// 首次打开的通道引导靠它判断「已经表达过的人永不再弹」。
+/// Apakah pengguna pernah memilih kanal secara eksplisit: hanya bila nilai tersimpan adalah [UpdateChannel.storageValue] yang legal
+/// baru true. Dipisah dari "nilai kanal saat ini" karena tanpa nilai tersimpan, nilai saat ini fallback ke
+/// Pra-rilis default — keduanya kanal sama, semantik berbeda (belum pernah menyatakan preferensi vs eksplisit memilih).
+/// Panduan kanal saat pertama dibuka bergantung padanya menilai "yang sudah pernah menyatakan tidak pernah dimunculkan lagi".
 final ValueNotifier<bool> updateChannelChosenNotifier = ValueNotifier<bool>(
   false,
 );
 
 const String _kChannelKey = 'update.channel.v1';
 
-/// 通道引导「稍后再说」的落盘版本：本版本内不再弹，下个版本再弹。
+/// Versi tersimpan untuk "Nanti saja" pada panduan kanal: dalam versi ini tidak dimunculkan lagi, versi berikutnya baru muncul.
 const String _kGuidePostponedVersionKey = 'update.channel.guidePostponed.v1';
 
 String? _guidePostponedVersion;
 
-/// 「稍后再说」时点过的版本号；未推迟过为 null。
+/// Nomor versi yang pernah ditunda lewat "Nanti saja"; null bila belum pernah menunda.
 String? get guidePostponedVersion => _guidePostponedVersion;
 
-/// 启动时恢复更新通道偏好（在 runApp 前调用）。
+/// Saat start memulihkan preferensi kanal pembaruan (dipanggil sebelum runApp).
 Future<void> loadUpdateChannel() async {
   try {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -64,7 +64,7 @@ Future<void> loadUpdateChannel() async {
     );
     _guidePostponedVersion = prefs.getString(_kGuidePostponedVersionKey);
   } catch (_) {
-    // 偏好读不出来不影响使用：按默认预发布通道处理。
+    // Jika preferensi tidak dapat dibaca, tidak masalah: gunakan saluran pra-rilis default.
   }
 }
 
@@ -75,23 +75,23 @@ Future<void> saveUpdateChannel(UpdateChannel channel) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kChannelKey, channel.storageValue);
   } catch (_) {
-    // 落盘失败不影响本次会话状态。
+    // Disk write failure doesn't affect current session state.
   }
 }
 
-/// 记录「稍后再说」推迟到的版本（含版本号本身）。版本号精确相等比较：
-/// 同版本不再弹，升到任意后续版本再弹。
+/// Merekam versi yang ditunda lewat "Nanti saja" (termasuk nomor versinya sendiri). Perbandingan nomor versi eksak sama:
+/// Versi sama tidak dimunculkan lagi, dimunculkan lagi setelah naik ke versi berikutnya mana pun.
 Future<void> saveGuidePostponedVersion(String version) async {
   _guidePostponedVersion = version;
   try {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kGuidePostponedVersionKey, version);
   } catch (_) {
-    // 落盘失败不影响本次会话状态。
+    // Disk write failure doesn't affect current session state.
   }
 }
 
-/// 通道引导是否该弹出：从未显式选过通道、且未在本版本推迟过。
+/// Apakah panduan kanal seharusnya muncul: belum pernah memilih kanal eksplisit, dan belum pernah menunda di versi ini.
 bool shouldShowUpdateChannelGuide({
   required bool channelChosen,
   required String? postponedVersion,

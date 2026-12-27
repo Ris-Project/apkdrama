@@ -17,8 +17,8 @@ class SectionHeader extends StatelessWidget {
   final IconData? trailingIcon;
   final VoidCallback? onTrailingTap;
 
-  /// 右侧尾部是否带箭头。动作型尾部（如「清空」）传 false，避免箭头
-  /// 被读成「查看更多」。
+  /// Apakah bagian kanan memiliki panah. Tindakan di bagian kanan (seperti 'Bersihkan') dilewatkan false, untuk menghindari panah
+  /// Dibaca sebagai 'Lihat lebih banyak'.
   final bool showChevron;
 
   @override

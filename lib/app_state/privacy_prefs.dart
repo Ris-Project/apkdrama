@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 隐私与匿名遥测偏好：默认开启，用户可在「隐私设置」中随时关闭。
+/// Preferensi privasi dan telemetri anonim: default aktif, pengguna bisa mematikan kapan saja di "Setelan Privasi".
 final ValueNotifier<bool> telemetryEnabledNotifier = ValueNotifier<bool>(true);
 
 const String _kTelemetryEnabledKey = 'privacy.telemetryEnabled.v1';
@@ -11,10 +11,10 @@ const String _kInstallIdKey = 'privacy.installId.v1';
 
 String _cachedInstallId = '';
 
-/// 匿名随机安装 ID（仅用于去重统计活跃度与版本分布，卸载或重置即失效）。
+/// ID instalasi acak anonim (hanya untuk dedup statistik keaktifan dan distribusi versi, kedaluwarsa saat uninstall atau reset).
 String get anonymousInstallId => _cachedInstallId;
 
-/// 启动时恢复隐私偏好与匿名安装 ID（在 runApp 前调用）。
+/// Saat start memulihkan preferensi privasi dan ID instalasi anonim (dipanggil sebelum runApp).
 Future<void> loadPrivacyPrefs() async {
   try {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -34,18 +34,18 @@ Future<void> loadPrivacyPrefs() async {
   }
 }
 
-/// 更新匿名遥测开关并持久化。
+/// Memperbarui toggle telemetri anonim dan mempersistensikannya.
 Future<void> saveTelemetryEnabled(bool enabled) async {
   telemetryEnabledNotifier.value = enabled;
   try {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kTelemetryEnabledKey, enabled);
   } catch (_) {
-    // 落盘失败不影响本次会话状态。
+    // Disk write failure doesn't affect current session state.
   }
 }
 
-/// 重置匿名安装 ID（用户想刷新匿名标识时可调用）。
+/// Reset ID instalasi anonim (bisa dipanggil saat pengguna ingin menyegarkan identitas anonim).
 Future<void> resetAnonymousInstallId() async {
   final String next = _generateInstallId();
   _cachedInstallId = next;
@@ -53,7 +53,7 @@ Future<void> resetAnonymousInstallId() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kInstallIdKey, next);
   } catch (_) {
-    // 忽略落盘异常。
+    // Abaikan exception saat menulis ke disk.
   }
 }
 

@@ -4,11 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:apexduanju/theme/app_theme.dart';
 import 'package:apexduanju/widgets/setting_tile.dart';
 
-/// 回归：带值行的「值 + 箭头」必须贴住卡片右边缘。
-/// 曾因标题 Expanded 与值 Flexible 各 flex:1 平分剩余宽度，
-/// 值和箭头被挤到卡片中间（Windows 宽窗下表现为中段独立一列）。
+/// Regresi: baris bernilai "nilai + panah" wajib menempel ke tepi kanan kartu.
+/// Pernah karena judul Expanded dan nilai Flexible sama-sama flex:1 membagi dua sisa lebar,
+/// Nilai dan panah terdorong ke tengah kartu (di jendela lebar Windows tampak sebagai satu kolom terpisah di tengah).
 void main() {
-  /// pump 一个指定宽度的卡片，返回 (卡片矩形, 箭头矩形)。
+  /// pump a card of specified width, returns (card rectangle, arrow rectangle).
   Future<(Rect, Rect)> pumpTile(
     WidgetTester tester, {
     required double cardWidth,
@@ -42,7 +42,7 @@ void main() {
     );
   }
 
-  testWidgets('桌面宽窗：值行的箭头贴右，不落在卡片中段', (
+  testWidgets('Jendela lebar desktop: panah baris nilai menempel kanan, tidak jatuh di tengah kartu', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(1000, 400);
@@ -57,11 +57,11 @@ void main() {
     );
 
     expect(card.width, 960);
-    expect(card.right - chevron.right, 16, reason: '箭头应贴住卡片内边距');
-    expect(chevron.right, greaterThan(card.center.dx), reason: '不得落在中段');
+    expect(card.right - chevron.right, 16, reason: 'Panah harus menempel padding kartu');
+    expect(chevron.right, greaterThan(card.center.dx), reason: 'Tidak boleh jatuh di tengah');
   });
 
-  testWidgets('窄屏：长值被截断而不是溢出或挤掉标题', (WidgetTester tester) async {
+  testWidgets('Layar sempit: nilai panjang terpotong, bukan overflow atau menghimpit judul', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -78,7 +78,7 @@ void main() {
     expect(find.text('Situs Resmi Aplikasi'), findsOneWidget);
   });
 
-  testWidgets('无值行与有值行箭头同一右边缘', (WidgetTester tester) async {
+  testWidgets('Baris tanpa nilai dan baris bernilai panah di tepi kanan yang sama', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1000, 400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

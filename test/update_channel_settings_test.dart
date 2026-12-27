@@ -51,7 +51,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('更新通道是胶囊分段，两项都在行内，默认选中预发布', (
+  testWidgets('Kanal pembaruan berupa segmen kapsul, keduanya dalam satu baris, default memilih pra-rilis', (
     WidgetTester tester,
   ) async {
     await pumpSettings(tester);
@@ -75,7 +75,7 @@ void main() {
     );
   });
 
-  testWidgets('点稳定段后 notifier 更新且落盘为已选', (
+  testWidgets('Setelah ketuk segmen stabil notifier diperbarui dan tersimpan sebagai terpilih', (
     WidgetTester tester,
   ) async {
     await pumpSettings(tester);

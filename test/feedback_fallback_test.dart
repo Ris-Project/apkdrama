@@ -10,7 +10,7 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
 
-  test('summarizeNetwork 汇总代理环境与逐主机探活结果', () async {
+  test('summarizeNetwork merangkum lingkungan proxy dan hasil probe per host', () async {
     final String summary = await summarizeNetwork(
       prober: (String host) async => '$host dns=ok(2),https=404',
     );
@@ -20,7 +20,7 @@ void main() {
     expect(summary, contains('sign.sxuan.top dns=ok(2),https=404'));
   });
 
-  test('summarizeNetwork 探针抛错时降级为失败行', () async {
+  test('summarizeNetwork saat probe melempar error degradasi jadi baris gagal', () async {
     final String summary = await summarizeNetwork(
       prober: (String host) async => throw StateError('boom'),
     );
@@ -28,7 +28,7 @@ void main() {
     expect(summary, contains('$sdkApiHost probe=fail(StateError)'));
   });
 
-  testWidgets('带回退原因打开反馈页时显示一键反馈卡片', (
+  testWidgets('Membuka halaman masukan dengan alasan fallback menampilkan kartu masukan sekali klik', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -44,7 +44,7 @@ void main() {
     expect(find.textContaining('Jaringan bermasalah, periksa koneksi lalu coba lagi'), findsOneWidget);
   });
 
-  testWidgets('普通入口打开反馈页不显示回退卡片', (WidgetTester tester) async {
+  testWidgets('Pintu masuk biasa membuka halaman masukan tanpa kartu fallback', (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(theme: AppTheme.light, home: const FeedbackScreen()),
     );

@@ -35,13 +35,13 @@ import 'privacy_settings_screen.dart';
 import 'sdk_debug_screen.dart';
 import 'webdav_sync_screen.dart';
 
-/// 隐藏调试入口：仅当昵称精确等于该值时展示「SDK 调试」。
+/// Menyembunyikan pintu masuk debug: hanya bila nickname eksak sama dengan nilai itu menampilkan "Debug SDK".
 const String _debugNickname = 'Shangxuan';
 
-/// 导出诊断日志对话框的结果。
+/// Hasil dialog ekspor log diagnostik.
 enum _ExportAction { copy, share }
 
-/// 生成诊断报告文本（生产实现见 [DiagnosticLog.buildReport]）。
+/// Membuat teks laporan diagnostik (implementasi produksi lihat [DiagnosticLog.buildReport]).
 typedef DiagnosticReportBuilder = Future<String> Function({
   required String appVersion,
   required String platform,
@@ -51,7 +51,7 @@ typedef DiagnosticReportBuilder = Future<String> Function({
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key, this.buildDiagnosticReport});
 
-  /// 测试可注入；为空时用 [DiagnosticLog.instance]。
+  /// Bisa disisipkan saat pengujian; kosong gunakan [DiagnosticLog.instance].
   final DiagnosticReportBuilder? buildDiagnosticReport;
 
   @override
@@ -59,7 +59,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  /// 分享弹层的锚点（iPad / macOS 需要），取设置行的全局矩形。
+  /// Titik jangkar untuk laman berbagi (iPad / macOS memerlukan ini), mengambil persegi panjang global dari baris pengaturan.
   final GlobalKey _exportTileKey = GlobalKey();
 
   bool _notificationsEnabled = true;
@@ -68,7 +68,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   int _desktopCategory = 0;
   String _currentVersion = '';
 
-  /// 「版本+构建号」，导出报告用；平台通道未就绪时为空，报告里标「未知」。
+  /// "versi+nomor build", untuk laporan ekspor; kosong saat platform channel belum siap, ditandai sebagai "unknown" di laporan.
   String? _versionLabel;
 
   @override
@@ -77,10 +77,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _loadVersion();
   }
 
-  /// 真实版本号；插件未注册或读取失败时保持空值（不展示版本）。
+  /// Nomor versi yang sebenarnya; saat plugin tidak terdaftar atau gagal membaca, tetapkan nilai kosong (tidak menampilkan versi).
   ///
-  /// 结果只用于展示与报告头，导出流程不等它——平台通道异常时不能让
-  /// 「复制 / 分享」一直挂着。
+  /// Hasil hanya untuk ditampilkan dan header laporan, proses ekspor tidak menunggu—saat platform channel abnormal, tidak boleh
+  /// "Salin / Bagikan" selalu aktif.
   Future<void> _loadVersion() async {
     try {
       final PackageInfo info = await PackageInfo.fromPlatform();
@@ -93,11 +93,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         });
       }
     } catch (_) {
-      // MissingPluginException：测试环境 / 插件异常，保持空值。
+      // MissingPluginException: testing environment / plugin abnormal, tetapkan nilai null.
     }
   }
 
-  /// 检查更新：GitHub Release latest 对比当前版本，有新版弹窗引导浏览器下载。
+  /// Periksa pembaruan: bandingkan versi terbaru GitHub Release dengan versi saat ini, ada versi baru popup arahkan browser untuk unduh.
   Future<void> _checkUpdate() async {
     if (_checkingUpdate) {
       return;
@@ -109,8 +109,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
-  /// 外观模式行：跟随系统 / 浅色模式 / 深色模式三段胶囊，状态直接绑
-  /// [appearanceMode] notifier，不再维护本地双开关状态。
+  /// Bar mode tampilan: mengikuti sistem / mode terang / mode gelap tiga kapsul, status langsung diikat.
+  /// [appearanceMode] notifier, tidak lagi mempertahankan status sakelok ganda lokal.
   Widget _appearanceTile({bool showDivider = false}) {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: appearanceMode,
@@ -138,7 +138,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  /// 播放设置右侧摘要：当前倍速 + 默认清晰度，方便一眼看出播放偏好。
+  /// Ringkasan sisi kanan pengaturan pemutaran: kecepatan putar saat ini + resolusi default, memudahkan melihat preferensi pemutaran.
   String _playbackSummary(double rate, String definition) {
     final String speed = rate == rate.roundToDouble()
         ? rate.toStringAsFixed(0)
@@ -146,7 +146,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return 'Kecepatan ${speed}x · ${playbackDefinitionLabel(definition)}';
   }
 
-  /// 设置页右侧状态：未配置 / 当前同步方式简称。
+  /// Status di sisi kanan halaman pengaturan: belum dikonfigurasi / singkatan metode sinkronisasi saat ini.
   Widget _webDavTile(BuildContext context, WebDavSyncState? syncState) {
     final bool supported = WebDavSyncController.isSupported;
     return SettingTile(
@@ -178,7 +178,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  /// 更新通道入口：行内胶囊分段，稳定 / 预发布都在上面，左右滑动切换。
+  /// Titik masuk saluran pembaruan: segmen kapsul inline, stabil / pra-rilis di atas, geser kiri-kanan untuk beralih.
   Widget _updateChannelTile() {
     return ValueListenableBuilder<UpdateChannel>(
       valueListenable: updateChannelNotifier,
@@ -196,8 +196,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  /// 切换通道后清除两个通道的检查缓存并静默重查一次，
-  /// 避免 10 分钟缓存窗口里沿用旧通道的结果。
+  /// Setelah mengganti saluran, hapus cache pemeriksaan kedua saluran dan periksa ulang secara diam-diam.
+  /// Hindari penggunaan hasil saluran lama dalam jendela cache 10 menit.
   Future<void> _selectUpdateChannel(UpdateChannel picked) async {
     if (picked == updateChannelNotifier.value) {
       return;
@@ -227,7 +227,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     };
   }
 
-  /// 导出诊断日志：先说明本地记录与分享范围，再按用户选择复制或分享。
+  /// Ekspor log diagnostik: jelaskan dulu pencatatan lokal dan cakupan berbagi, lalu salin atau bagikan sesuai pilihan pengguna.
   Future<void> _exportDiagnostics() async {
     if (_exporting) {
       return;
@@ -289,21 +289,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         } else if (shared == true) {
           _snack('Diserahkan ke berbagi sistem');
         }
-        // null：用户取消，或插件回报「不可用」——结果无法确认，
-        // 既不当失败也不声称成功，不提示。
+        // null: user membatalkan, atau plugin melaporkan 'tidak tersedia' —— hasil tidak bisa dikonfirmasi,
+        // Tidak dianggap gagal juga tidak dianggap sukses, tidak ada notifikasi.
       }
     } catch (_) {
-      // 报告读取 / 剪贴板 / 分享失败都不抛到界面，提示稍后重试。
+      // Laporan gagal membaca / clipboard / share tidak dilempar ke UI, beri tugas coba lagi nanti.
       _snack('Ekspor gagal, bisa dicoba lagi nanti');
     } finally {
       _exporting = false;
     }
   }
 
-  /// 以 UTF-8 .txt 调起系统分享。true = 已交出，false = 插件抛错（调起失败），
-  /// null = 用户取消或结果无法确认（插件回报 unavailable）。
+  /// Membuka bagikan sistem dengan file .txt UTF-8. true = terserahkan, false = plugin melempar error (gagal memanggil),
+  /// null = user canceled or result cannot be confirmed (plugin reports unavailable).
   Future<bool?> _shareDiagnosticText(String text) async {
-    // iPad / macOS 的分享弹层需要锚点；对话框已关闭，用设置行的位置。
+    // Lapisan berbagi iPad / macOS memerlukan anchor; dialog sudah ditutup, gunakan posisi bar pengaturan.
     final RenderBox? anchor =
         _exportTileKey.currentContext?.findRenderObject() as RenderBox?;
     final Offset center = anchor == null
@@ -336,8 +336,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       );
       return switch (result.status) {
         ShareResultStatus.success => true,
-        // dismissed / unavailable 都拿不到确定的分享结果：用户可能已取消，
-        // 也可能插件没实现到能报告结果（如 Windows），一律不提示。
+        // dismissed / unavailable tidak memberikan hasil sharing yang pasti: user mungkin sudah membatalkan,
+        // mungkin plugin belum mengimplementasikan kemampuan melaporkan hasil (misal Windows), tidak tampilkan pesan apa pun.
         ShareResultStatus.dismissed || ShareResultStatus.unavailable => null,
       };
     } catch (_) {
@@ -472,8 +472,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             );
                           },
                         ),
-                      // 「电视遥控模式」：安卓与桌面端可切，iOS 是触屏无遥控
-                      // 场景不展示。默认值由启动时的电视环境探测决定（issue #88）。
+                      // 'Mode remote TV': Android dan desktop bisa beralih, iOS adalah layar sentuh tanpa remote
+                      // Tidak ditampilkan dalam skenario. Nilai default ditentukan oleh deteksi lingkungan TV saat startup (issue #88).
                       if (!kIsWeb && defaultTargetPlatform != TargetPlatform.iOS)
                         ValueListenableBuilder<bool>(
                           valueListenable: tvControlModeNotifier,
@@ -500,8 +500,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ValueListenableBuilder<UserProfile>(
                         valueListenable: profileNotifier,
                         builder: (BuildContext context, UserProfile profile, _) {
-                          // 默认隐藏调试入口，仅「上玄」可见；且只在该构建
-                          // 带 SDK 桥时展示（Linux 无桥的裁剪构建不提供）。
+                          // Sembunyikan debug entry secara default, hanya 'Shang Xuan' yang bisa melihat; dan hanya di build ini
+                          // Tampilkan dengan SDK bridge (build terpotongan Linux tanpa bridge tidak menyediakan).
                           final bool sdkReady =
                               ref.read(dataModeProvider.notifier).sdkAvailable;
                           if (!sdkReady ||
@@ -567,7 +567,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  /// 桌面端双栏设置中心（宽度 >= 840px）：左侧分类菜单 + 右侧对应设置面板。
+  /// Pengaturan pusat dua kolom untuk desktop (lebar >= 840px): menu kategori kiri + panel pengaturan kanan.
   Widget _buildDesktopSplitBody(
     BuildContext context,
     AppColors colors,
@@ -697,7 +697,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
             ),
-            // 与窄屏列表同一开关：桌面宽屏面板也放一份（issue #88）。
+            // Saklar sama dengan daftar layar sempit: letakkan juga di panel layar lebar desktop (issue #88).
             ValueListenableBuilder<bool>(
               valueListenable: tvControlModeNotifier,
               builder: (BuildContext context, bool enabled, _) {

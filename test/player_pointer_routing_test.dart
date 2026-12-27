@@ -13,10 +13,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fake_clock.dart';
 import 'support/fake_platform_player.dart';
 
-/// 点击来源分流：
-/// - 鼠标维持桌面语义，单击立即切播放/暂停；
-/// - 触摸/触控笔复用移动横屏语义，单击显隐控制栏、双击切播放；
-/// - Windows 触摸合成的鼠标事件按位置与时间窗去重，优先真实触摸。
+/// Pembagian aliran sumber klik:
+/// - Mouse mempertahankan semantik desktop, klik sekali langsung ganti putar/pause;
+/// - Sentuhan/stylus reuse semantik lanskap mobile, klik sekali tampil/sembunyi control bar, klik dua kali ganti putar;
+/// - Event mouse hasil sintesis sentuhan Windows di-dedup menurut posisi dan jendela waktu, sentuhan asli diprioritaskan.
 void main() {
   late List<FakePlatformPlayer> created;
 
@@ -73,7 +73,7 @@ void main() {
 
   const Offset screenCenter = Offset(640, 360);
 
-  testWidgets('桌面鼠标单击立即切播放，不走触摸控制栏语义', (tester) async {
+  testWidgets('Desktop klik mouse langsung ganti putar, tidak memakai semantik control bar sentuhan', (tester) async {
     await pumpPlayer(tester);
     await created.single.play();
     await tester.pump();
@@ -89,11 +89,11 @@ void main() {
     addTearDown(mouse.removePointer);
     await tester.pump();
 
-    expect(created.single.state.playing, isFalse, reason: '鼠标单击立即切到暂停');
-    expect(controlsOpacity(tester), 1, reason: '暂停后控制栏常显');
+    expect(created.single.state.playing, isFalse, reason: 'Klik mouse langsung ganti ke pause');
+    expect(controlsOpacity(tester), 1, reason: 'Setelah pause control bar selalu tampil');
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
-  testWidgets('桌面触屏单击显隐控制栏，等待双击窗口', (tester) async {
+  testWidgets('Desktop sentuhan klik sekali tampil/sembunyi control bar, menunggu jendela klik ganda', (tester) async {
     await pumpPlayer(tester);
     await created.single.play();
     await tester.pump();
@@ -102,20 +102,20 @@ void main() {
 
     await tester.tapAt(screenCenter);
     await tester.pump(const Duration(milliseconds: 100));
-    expect(controlsOpacity(tester), 0, reason: '需等待双击判定窗口');
+    expect(controlsOpacity(tester), 0, reason: 'Perlu menunggu jendela penilaian klik ganda');
     expect(created.single.state.playing, isTrue);
 
     await tester.pump(const Duration(milliseconds: 400));
-    expect(controlsOpacity(tester), 1, reason: '触摸单击唤出控制栏');
-    expect(created.single.state.playing, isTrue, reason: '触摸单击不切播放');
+    expect(controlsOpacity(tester), 1, reason: 'Sentuhan klik sekali memunculkan control bar');
+    expect(created.single.state.playing, isTrue, reason: 'Sentuhan klik sekali tidak mengganti pemutaran');
 
     await tester.tapAt(screenCenter);
     await tester.pump(const Duration(milliseconds: 400));
-    expect(controlsOpacity(tester), 0, reason: '再次单击收起控制栏');
+    expect(controlsOpacity(tester), 0, reason: 'Klik sekali lagi menyembunyikan control layer');
     expect(created.single.state.playing, isTrue);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
-  testWidgets('桌面触屏双击切换播放', (tester) async {
+  testWidgets('Desktop sentuhan klik dua kali mengganti pemutaran', (tester) async {
     await pumpPlayer(tester);
     await created.single.play();
     await tester.pump();
@@ -127,11 +127,11 @@ void main() {
     await tester.tapAt(screenCenter);
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(created.single.state.playing, isFalse, reason: '触摸双击切到暂停');
-    expect(controlsOpacity(tester), 1, reason: '暂停后控制栏常显');
+    expect(created.single.state.playing, isFalse, reason: 'Sentuhan klik dua kali ganti ke pause');
+    expect(controlsOpacity(tester), 1, reason: 'Setelah pause control bar selalu tampil');
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
-  testWidgets('触控笔单击复用触摸显隐控制栏语义', (tester) async {
+  testWidgets('Stylus klik sekali reuse semantik tampil/sembunyi control bar sentuhan', (tester) async {
     await pumpPlayer(tester);
     await created.single.play();
     await tester.pump();
@@ -147,18 +147,18 @@ void main() {
     addTearDown(stylus.removePointer);
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(controlsOpacity(tester), 1, reason: '触控笔单击唤出控制栏');
-    expect(created.single.state.playing, isTrue, reason: '触控笔单击不切播放');
+    expect(controlsOpacity(tester), 1, reason: 'Stylus klik sekali memunculkan control bar');
+    expect(created.single.state.playing, isTrue, reason: 'Stylus klik sekali tidak mengganti pemutaran');
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
-  testWidgets('Windows 触摸合成鼠标事件按位置时间窗去重', (tester) async {
+  testWidgets('Event mouse sintesis sentuhan Windows di-dedup menurut jendela posisi-waktu', (tester) async {
     await pumpPlayer(tester);
     await created.single.play();
     await tester.pump();
     await tester.pump(const Duration(seconds: 4));
     expect(controlsOpacity(tester), 0);
 
-    // 真实触摸单击后，系统在同一位置立即合成一次鼠标点击。
+    // Setelah klik sentuhan asli, sistem akan secara otomatis mensintesis klik mouse di posisi yang sama.
     await tester.tapAt(screenCenter);
     final TestGesture mouse = await tester.createGesture(
       kind: PointerDeviceKind.mouse,
@@ -172,12 +172,12 @@ void main() {
     expect(
       created.single.state.playing,
       isTrue,
-      reason: '合成鼠标点击不能把触摸单击误判成桌面播放切换',
+      reason: 'Klik mouse sintesis tidak boleh salah menilai klik sentuhan sebagai ganti putar desktop',
     );
-    expect(controlsOpacity(tester), 1, reason: '按真实触摸的单击语义显示控制栏');
+    expect(controlsOpacity(tester), 1, reason: 'Menampilkan control layer dengan semantik klik tunggal sentuhan nyata');
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
-  testWidgets('触摸按下期间到达的合成鼠标点击同样让位真实触摸', (tester) async {
+  testWidgets('Klik mouse sintesis yang tiba saat sentuhan ditekan juga mengalah pada sentuhan nyata', (tester) async {
     await pumpPlayer(tester);
     await created.single.play();
     await tester.pump();
@@ -199,10 +199,10 @@ void main() {
     await touch.up();
     await tester.pump(const Duration(milliseconds: 400));
     expect(created.single.state.playing, isTrue);
-    expect(controlsOpacity(tester), 1, reason: '真实触摸单击唤出控制栏');
+    expect(controlsOpacity(tester), 1, reason: 'Klik sentuhan nyata memunculkan control bar');
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
-  testWidgets('暂停时触屏单击不收起控制栏', (tester) async {
+  testWidgets('Saat pause klik sentuhan tidak menyembunyikan control bar', (tester) async {
     await pumpPlayer(tester);
     await created.single.play();
     await tester.pump();
@@ -221,10 +221,10 @@ void main() {
     await tester.tapAt(screenCenter);
     await tester.pump(const Duration(milliseconds: 400));
     expect(created.single.state.playing, isFalse);
-    expect(controlsOpacity(tester), 1, reason: '暂停时控制栏常显，触屏单击不收起');
+    expect(controlsOpacity(tester), 1, reason: 'Saat pause control bar selalu tampil, klik sentuhan tidak menyembunyikannya');
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
-  testWidgets('Android 平板触屏单击显隐控制栏，双击切播放', (tester) async {
+  testWidgets('Tablet Android sentuhan: klik sekali tampil/sembunyi control bar, klik dua kali ganti putar', (tester) async {
     await pumpPlayer(tester, size: const Size(1024, 768));
     await created.single.play();
     await tester.pump();
@@ -234,21 +234,21 @@ void main() {
     const Offset tabletCenter = Offset(512, 384);
     await tester.tapAt(tabletCenter);
     await tester.pump(const Duration(milliseconds: 400));
-    expect(controlsOpacity(tester), 1, reason: '平板触屏单击唤出控制栏');
+    expect(controlsOpacity(tester), 1, reason: 'Tablet sentuhan klik sekali memunculkan control layer');
     expect(created.single.state.playing, isTrue);
 
     await tester.tapAt(tabletCenter);
     await tester.pump(const Duration(milliseconds: 400));
-    expect(controlsOpacity(tester), 0, reason: '再次单击收起控制栏');
+    expect(controlsOpacity(tester), 0, reason: 'Klik sekali lagi menyembunyikan control layer');
 
     await tester.tapAt(tabletCenter);
     await tester.pump(const Duration(milliseconds: 120));
     await tester.tapAt(tabletCenter);
     await tester.pump(const Duration(milliseconds: 400));
-    expect(created.single.state.playing, isFalse, reason: '平板触屏双击切到暂停');
+    expect(created.single.state.playing, isFalse, reason: 'Tablet sentuhan klik dua kali ganti ke pause');
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
-  testWidgets('触摸去重窗口结束后真实鼠标点击仍生效', (tester) async {
+  testWidgets('Setelah jendela dedup sentuhan berakhir, klik mouse nyata tetap efektif', (tester) async {
     await pumpPlayer(tester);
     await created.single.play();
     await tester.pump();
@@ -271,11 +271,11 @@ void main() {
     expect(
       created.single.state.playing,
       isFalse,
-      reason: '时间窗结束后真实鼠标点击不被误吞',
+      reason: 'Setelah jendela waktu berakhir, klik mouse nyata tidak tertelan salah',
     );
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
-  testWidgets('一次触摸只吞掉一次合成鼠标点击', (tester) async {
+  testWidgets('Satu sentuhan hanya menelan satu klik mouse sintesis', (tester) async {
     await pumpPlayer(tester);
     await created.single.play();
     await tester.pump();
@@ -291,7 +291,7 @@ void main() {
     await mouse.down(screenCenter);
     await mouse.up();
     await tester.pump();
-    expect(created.single.state.playing, isTrue, reason: '合成鼠标点击被忽略');
+    expect(created.single.state.playing, isTrue, reason: 'Klik mouse sintesis diabaikan');
 
     await mouse.down(screenCenter);
     await mouse.up();
@@ -299,23 +299,23 @@ void main() {
     expect(
       created.single.state.playing,
       isFalse,
-      reason: '紧随其后的真实鼠标点击仍可切换播放',
+      reason: 'Klik mouse nyata yang langsung menyusul tetap bisa mengganti pemutaran',
     );
-    // 冲掉触摸单击的 320ms 待定计时器；暂停态不应把控制栏收起。
+    // Batalkan timer 320ms tunggu klik sentuh; status jeda tidak boleh menutup bilah kontrol.
     await tester.pump(const Duration(milliseconds: 400));
     expect(created.single.state.playing, isFalse);
     expect(controlsOpacity(tester), 1);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
-  testWidgets('鼠标点击取消尚未落地的触摸单击', (tester) async {
+  testWidgets('Klik mouse membatalkan klik sentuhan yang belum dituang', (tester) async {
     await pumpPlayer(tester);
     await created.single.pause();
     await tester.pump();
     expect(created.single.state.playing, isFalse);
     expect(controlsOpacity(tester), 1);
 
-    // 暂停态触屏摸一下，程序等 320ms 判定是否双击；鼠标在窗口内点击
-    // 另一位置恢复播放（避开同位置合成鼠标去重），触摸单击不应再落地。
+    // Saat terjeda, sentuh layar sekali, program tunggu 320ms buat cek double click; mouse klik di dalam window
+    // Pulihkan pemutaran di posisi lain (hindari duplikasi mouse pada posisi yang sama), sentuhan tunggal tidak boleh lagi sampai ke bawah.
     await tester.tapAt(screenCenter);
     await tester.pump(const Duration(milliseconds: 100));
     final TestGesture mouse = await tester.createGesture(
@@ -326,28 +326,28 @@ void main() {
     await mouse.up();
     addTearDown(mouse.removePointer);
     await tester.pump();
-    expect(created.single.state.playing, isTrue, reason: '鼠标点击恢复播放');
+    expect(created.single.state.playing, isTrue, reason: 'Klik mouse memulihkan pemutaran');
     expect(controlsOpacity(tester), 1);
 
     await tester.pump(const Duration(milliseconds: 400));
     expect(
       controlsOpacity(tester),
       1,
-      reason: '被鼠标点击取消的触摸单击不应在稍后落地收起控制栏',
+      reason: 'Klik sentuhan yang dibatalkan klik mouse tidak boleh dituang belakangan menyembunyikan control layer',
     );
 
     await tester.pump(const Duration(seconds: 3));
-    expect(controlsOpacity(tester), 0, reason: '播放中按 3 秒超时正常隐藏');
+    expect(controlsOpacity(tester), 0, reason: 'Sedang memutar auto-hide normal dengan timeout 3 detik');
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
-  testWidgets('触摸后同位置的真实鼠标点击不被去重丢弃', (tester) async {
+  testWidgets('Klik mouse nyata pada posisi sama setelah sentuhan tidak dibuang dedup', (tester) async {
     await pumpPlayer(tester);
     await created.single.pause();
     await tester.pump();
     expect(created.single.state.playing, isFalse);
     expect(controlsOpacity(tester), 1);
 
-    // 触摸单击后 Windows 会把鼠标坐标移到触摸位置；稍后在同一位置单击真实鼠标。
+    // Setelah klik sentuh, Windows memindahkan koordinat mouse ke posisi sentuh; nanti klik mouse nyata di posisi sama.
     await tester.tapAt(screenCenter);
     await tester.pump(const Duration(milliseconds: 120));
     final TestGesture mouse = await tester.createGesture(
@@ -361,7 +361,7 @@ void main() {
     expect(
       created.single.state.playing,
       isTrue,
-      reason: '同位置真实鼠标点击不应被合成鼠标去重误吞',
+      reason: 'Klik mouse nyata pada posisi sama tidak boleh tertelan dedup mouse sintesis',
     );
     expect(controlsOpacity(tester), 1);
 
@@ -369,9 +369,9 @@ void main() {
     expect(
       controlsOpacity(tester),
       1,
-      reason: '鼠标点击已取消待定触摸单击，控制栏按播放中规则保持到超时',
+      reason: 'Klik mouse membatalkan klik sentuhan tertunda, control bar dipertahankan menurut aturan sedang-memutar sampai timeout',
     );
     await tester.pump(const Duration(seconds: 3));
-    expect(controlsOpacity(tester), 0, reason: '播放中按 3 秒超时正常隐藏');
+    expect(controlsOpacity(tester), 0, reason: 'Sedang memutar auto-hide normal dengan timeout 3 detik');
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 }

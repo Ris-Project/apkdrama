@@ -12,7 +12,7 @@ import 'mp4_range.dart';
 part 'cast_proxy_cenc.dart';
 part 'cast_proxy_upstream.dart';
 
-/// 回源失败：地址过期（403）、网络不通等。带上可展示的原因。
+/// Tarik dari sumber gagal: alamat kedaluwarsa (403), jaringan tidak terjangkau dll. Disertai sebab yang bisa ditampilkan.
 class CastUpstreamException implements Exception {
   const CastUpstreamException(this.message);
 
@@ -22,18 +22,18 @@ class CastUpstreamException implements Exception {
   String toString() => message;
 }
 
-/// 本机上的投屏转发服务：电视从 `http://<局域网IP>:<端口>/cast/<token>` 拉流。
+/// Layanan forward screen casting di mesin ini: TV menarik stream dari `http://<IP LAN>:<port>/cast/<token>`.
 ///
-/// 为什么必须有它：
-/// - 视频 CDN 只认官方客户端 UA，电视自己的 UA 会被拒绝，本机代为回源；
-/// - 加密剧在电视上解不了，本机按 Range 回源后边解密边转发（见 cenc/）。
+/// Kenapa harus ada:
+/// - CDN video hanya menerima UA client resmi, UA TV sendiri ditolak, mesin ini menarik ulang dari sumber sebagai perantara;
+/// - Drama terenkripsi tidak bisa didekode di TV, mesin ini menarik dari sumber menurut Range lalu meneruskan sambil mendekripsi (lihat cenc/).
 ///
-/// 只放行随机 token 路径；每次 [start] 换一个 token，停止即关闭端口。
+/// Hanya meloloskan path token acak; setiap [start] mengganti token, berhenti langsung menutup port.
 class CastProxyServer {
   CastProxyServer({this.addressResolver, HttpClient? client})
       : _clientFactory = client == null ? null : (() => client);
 
-  /// 仅用于测试注入局域网地址（默认按目标设备探测本机出口地址）。
+  /// Hanya untuk pengujian suntikan; digunakan untuk menyuntikkan alamat LAN (secara default deteksi alamat keluar host ke perangkat target).
   final Future<String?> Function()? addressResolver;
   final HttpClient Function()? _clientFactory;
 
@@ -44,24 +44,24 @@ class CastProxyServer {
   String _userAgent = '';
   CencLayout? _layout;
 
-  /// 最近一次回源失败的原因；成功一次后清空。控制端据此提示用户。
+  /// Alasan gagal fallback terakhir; direset setelah berhasil sekali. Kontrol menampilkan ini ke pengguna.
   String? lastError;
 
-  /// 启动序号：[start] 途中有多个 await，[stop] 可能插在中间。每一步回来
-  /// 都对一下序号，对不上就把自己刚开的监听关掉，不留下没人管的端口。
+  /// Urutan pemulaiian: [start] ada beberapa await di tengah, [stop] bisa muncul di tengah. Setiap langkah kembali
+  /// Periksa semua nomor urut, jika tidak cocok matikan listener baru dibuka untuk tidak meninggalkan port yang tidak terkelola.
   int _session = 0;
 
   bool get isRunning => _server != null;
 
-  /// 启动转发并返回可交给电视的本地地址。
+  /// Teruskan pemulaiian dan kembalikan alamat lokal yang bisa diserahkan ke TV.
   ///
-  /// [towardHost] 是电视的地址，用来判断本机在局域网里的出口 IP。
-  /// 加密流在这里就把 `moov` 取回并校验，结构不认识时直接抛 [StateError]，
-  /// 不让电视去拉一个注定失败的地址。
+  /// [towardHost] adalah alamat TV, digunakan untuk menentukan IP ekstrasi mesin ini di LAN.
+  /// Enkripsi aliran di sini mengambil kembali `moov` dan memverifikasi, jika struktur tidak dikenali langsung lempar [StateError],
+  /// Jangan biarkan TV mengunduh alamat yang pasti gagal.
   ///
-  /// 资源（HTTP 客户端、监听）先留在局部变量里，每一步 await 回来都对一下
-  /// 启动序号，全部就绪才交给字段：途中有 [stop] 插进来（或新的一次启动）时，
-  /// 这一份只关闭自己开的东西，不会碰到别的会话。
+  /// Sumber daya (HTTP client, listener) sementara disimpan di variabel lokal, setiap langkah await dicek ulang
+  /// Urutan pemulaiian: semua siap baru diserahkan ke field; ada [stop] yang masuk di tengah (atau pemulaiian baru),
+  /// Ini hanya menutup apa yang dibukanya sendiri, tidak akan mempengaruhi sesi lain.
   Future<String> start({
     required CastMedia media,
     required String userAgent,
@@ -133,13 +133,13 @@ class CastProxyServer {
       try {
         await server.close(force: true);
       } catch (_) {
-        // 已关闭 / 端口已释放，无需处理。
+        // Sudah ditutup / port sudah dilepaskan, tidak perlu ditangani.
       }
     }
   }
 
-  /// 按 Range 回源并读完整段：给布局加载用。客户端、UA、候选地址都由
-  /// 调用方传入，不读会话字段——加载途中学字段可能已被别的会话改写。
+  /// Mengambil dari sumber berdasar Range dan membaca seluruh segmen: untuk layout loading. Klien, UA, dan alamat kandidat semuanya dari
+  /// Dikirim oleh pemanggil, tidak membaca field sesi—field yang dipelajari saat loading mungkin sudah diubah oleh sesi lain.
   Future<RangeChunk> _rangeFetch(
     HttpClient client,
     String userAgent,
@@ -190,7 +190,7 @@ class CastProxyServer {
     }
   }
 
-  /// 明文流：原样转发字节，只注入官方 UA 并透传 Range。
+  /// Aliran teks biasa: teruskan byte apa adanya, hanya injeksi UA resmi dan lewatkan Range.
   Future<void> _relay(HttpRequest request, CastMedia media) async {
     final HttpClientResponse response = await _openUpstream(
       _client!,
@@ -211,13 +211,13 @@ class CastProxyServer {
       await out.close();
       return;
     }
-    // 电视中途断开：关掉上游，不影响下一次请求。
+    // TV terputus di tengah jalan: matikan upstream, tidak mempengaruhi permintaan berikutnya.
     final StreamSubscription<List<int>> subscription = response.listen(
       (List<int> chunk) {
         try {
           out.add(chunk);
         } catch (_) {
-          // 设备中途断开：响应已关闭，关掉上游即可（见下方 out.done）。
+          // Perangkat terputus di tengah jalan: respons sudah ditutup, matikan upstream (lihat out.done di bawah).
         }
       },
       onError: (Object error) {
@@ -229,12 +229,12 @@ class CastProxyServer {
     unawaited(out.done.whenComplete(subscription.cancel).catchError((Object _) {}));
   }
 
-  /// 回源失败时尽力回一个 502；响应已经开始写出就放弃。
+  /// Saat gagal mengambil dari sumber asli, coba kembalikan 502; jika respons sudah mulai ditulis, maka berhenti.
   static Future<void> _recover(HttpResponse response) async {
     try {
       await _reply(response, HttpStatus.badGateway);
     } catch (_) {
-      // 响应已开始写出，无法再改状态码。
+      // Respon sudah mulai ditulis, tidak bisa mengubah status kode lagi.
     }
   }
 

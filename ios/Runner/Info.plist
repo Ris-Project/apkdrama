@@ -2,16 +2,16 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- 自建 / 局域网 WebDAV 常用 http，允许本地网络访问（不放开任意 HTTP） -->
+	<!-- Self-hosted / lokal WebDAV biasanya menggunakan http, izinkan akses jaringan lokal (tidak membuka HTTP sembarangan) -->
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
-	<!-- 投屏：局域网连接手动添加的电视会触发 iOS 本地网络权限提示 -->
+	<!-- Casting: menambahkan TV secara manual di jaringan lokal akan memicu perizinan jaringan lokal iOS -->
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>用于连接同一 Wi-Fi 下的电视并进行投屏</string>
-	<!-- 更新直装：探测 SideStore / AltStore 是否已安装（未声明时 canOpenURL 恒假） -->
+	<string>Untuk menyambung ke TV di Wi-Fi yang sama dan melakukan screen casting</string>
+	<!-- Update langsung: deteksi apakah SideStore / AltStore sudah terpasang (tanpa deklarasi, canOpenURL selalu salah) -->
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>sidestore</string>

@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('UpdateNotes.sanitize', () {
-    test('v1.9.1 形态：保留正文与 changelog，丢掉徽章段与 PR 地址', () {
+    test('Bentuk v1.9.1: mempertahankan isi dan changelog, membuang segmen badge dan alamat PR', () {
       const String raw = '## 本次更新\n'
           '\n'
           '- **修复 macOS / iOS 视频黑屏**：画面全黑；本版已恢复\n'
@@ -33,7 +33,7 @@ void main() {
       expect(notes.contains('feat(update): Linux 接入应用内更新'), isTrue);
     });
 
-    test('徽章段后面的同级标题与内容不被吞掉', () {
+    test('Judul dan konten se-level setelah segmen badge tidak tertelan', () {
       const String raw = '## 多平台下载\n'
           '\n'
           '[![Android](https://img.shields.io/badge/Android-3DDC84)](https://github.com/x/a.apk)\n'
@@ -45,14 +45,14 @@ void main() {
       expect(UpdateNotes.sanitize(raw), '## 附注\n\n- 支持覆盖安装');
     });
 
-    test('链接只留文字，图片整段去掉', () {
+    test('Tautan hanya menyisakan teks, gambar dihapus seluruh segmennya', () {
       final String notes = UpdateNotes.sanitize(
-        '- 详见 [发布页](https://github.com/x)，截图 ![预览](https://img/x.png) 已就绪',
+        '- Lihat [halaman rilis](https://github.com/x) untuk detail, screenshot ![preview](https://img/x.png) sudah siap',
       );
       expect(notes, '- 详见 发布页，截图 已就绪');
     });
 
-    test('裸地址与署名尾巴清掉，Full Changelog 行整行丢弃', () {
+    test('Alamat telanjang dan ekor signature dibersihkan, baris Full Changelog dibuang seluruhnya', () {
       const String raw = '* 修复 by @a-b_c in https://github.com/x/pull/1\n'
           '\n'
           '**Full Changelog**: https://github.com/x/commits/v1.9.1';
@@ -60,7 +60,7 @@ void main() {
       expect(UpdateNotes.sanitize(raw), '* 修复');
     });
 
-    test('纯文字说明：heading China diterjemahkan, isi baris tetap', () {
+    test('Penjelasan teks murni: heading Tionghoa diterjemahkan, isi baris tetap', () {
       const String raw = '## 本次更新\n\n- **修复**：Putar\n- 优化选集';
       expect(
         UpdateNotes.sanitize(raw),
@@ -68,7 +68,7 @@ void main() {
       );
     });
 
-    test('空正文返回空串，交给调用方兜底文案', () {
+    test('Isi kosong mengembalikan string kosong, fallback teks diserahkan ke pemanggil', () {
       expect(UpdateNotes.sanitize(''), '');
       expect(UpdateNotes.sanitize('  \n\n '), '');
       expect(

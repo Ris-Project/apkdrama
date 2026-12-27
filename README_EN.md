@@ -4,7 +4,7 @@
 
   An unofficial third-party short-drama client. No account required, free to use.
 
-  English | [简体中文](README.md)
+  English | [Indonesia](README.md)
 
   [![Release](https://img.shields.io/github/v/release/Sxuan-Coder/open-apex-drama?style=flat&color=3DDC84&logo=github&logoColor=white&label=Latest)](https://github.com/Sxuan-Coder/open-apex-drama/releases/latest) [![Platforms](https://img.shields.io/badge/Platforms-Android%20%C2%B7%20iOS%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-3DDC84?style=flat)](https://github.com/Sxuan-Coder/open-apex-drama/releases/latest)
 
@@ -201,7 +201,7 @@ Pick the package for your platform from
   Playback and basic usage have been verified in an iOS simulator on a Mac.
 - **macOS**: download macos-universal.zip, then drag ApexDrama.app into Applications.
   The build is ad-hoc signed and not Apple-notarized; after unzipping, keep
-  ApexDrama.app and the bundled "首次打开.command" in the same folder and double-click the
+  ApexDrama.app dan "first-open.command" yang dibundel dalam folder yang sama lalu klik dua kali file
   file to clear the quarantine flag and launch. If the system blocks the `.command`,
   right-click it → "Open" → "Open" again; otherwise run in a terminal:
 

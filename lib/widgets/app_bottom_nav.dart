@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
-/// 导航条目数据：[tab] 是在 AppShell 的 IndexedStack 中的页索引。
-/// 桌面侧边栏有 7 页（含榜单 / 最近更新），移动底部导航只有 5 页，
-/// 两边条目表各自维护、各自映射到同一套页索引，互不影响。
+/// Data entri navigasi: [tab] adalah indeks halaman dalam IndexedStack AppShell.
+/// Sidebar desktop punya 7 halaman (termasuk Papan Peringkat / Rilis Terbaru), navigasi bawah mobile hanya 5 halaman,
+/// Tabel entri kedua sisi masing-masing dikelola sendiri, masing-masing dipetakan ke set indeks halaman sama, saling tidak memengaruhi.
 class AppNavEntry {
   const AppNavEntry({
     required this.label,
@@ -31,15 +31,15 @@ class AppBottomNav extends StatelessWidget {
   final int index;
   final ValueChanged<int> onChanged;
 
-  /// 外部持有的焦点节点（TV 端「返回」要把焦点收回导航时用）。
+  /// Node fokus yang dipegang eksternal (TV 'kembali' harus mengembalikan fokus ke navigasi).
   final List<FocusNode>? focusNodes;
 
-  /// 导航条目获得/失去焦点时回调，供外层判断「焦点是否已在导航上」。
+  /// Callback saat item navigasi mendapatkan/kehilangan fokus, untuk lapisan luar menentukan 'apakah fokus sudah di navigasi'.
   final ValueChanged<bool>? onNavFocusChange;
 
-  /// 页索引须与 AppShell 的 IndexedStack 子顺序一致：
-  /// 0 首页 / 1 分类 / 2 看剧 / 3 榜单 / 4 最近更新 / 5 追剧 / 6 我的。
-  /// 移动端不展示 3、4（仍可从首页入口 push 进入）。
+  /// Indeks halaman harus konsisten dengan urutan IndexedStack anak AppShell:
+  /// 0 Beranda / 1 Kategori / 2 Nonton Drama / 3 Papan Peringkat / 4 Terbaru / 5 Ikuti Drama / 6 Saya.
+  /// Di mobile, tidak menampilkan 3, 4 (masih bisa masuk melalui entry point di halaman utama).
   static const List<AppNavEntry> entries = <AppNavEntry>[
     AppNavEntry(
       label: 'Beranda',

@@ -27,11 +27,11 @@ void main() {
       expect(
         request.headers.value(HttpHeaders.userAgentHeader),
         userAgent,
-        reason: '回源必须带官方 UA',
+        reason: 'Menarik dari sumber wajib membawa UA resmi',
       );
       final HttpResponse out = request.response;
       final String? range = request.headers.value(HttpHeaders.rangeHeader);
-      // 取消用例需要取消落在网络等待里：每个请求稍作延迟。
+      // Untuk kasus pembatalan, perlu membatalkan permintaan yang sedang menunggu jaringan: setiap permintaan sedikit ditunda.
       await Future<void>.delayed(const Duration(milliseconds: 30));
       if (range != null && range.startsWith('bytes=')) {
         final List<String> parts = range.substring(6).split('-');
@@ -68,7 +68,7 @@ void main() {
       try {
         await dir.delete(recursive: true);
       } catch (_) {
-        // Windows 上句柄释放有延迟，删不掉就留给系统临时目录。
+        // Pada Windows, penanganan handle memiliki delay, jika tidak bisa dihapus maka biarkan di direktori sementara sistem.
       }
     });
     return DownloadTask(
@@ -79,13 +79,13 @@ void main() {
     );
   }
 
-  test('加密流分块下载解密结果与整块一致（小切块跨样本边界）', () async {
+  test('Hasil dekripsi unduhan tersegmentasi stream terenkripsi konsisten dengan blok utuh (blok kecil melintasi batas sampel)', () async {
     const List<List<int>> spans = <List<int>>[
       <int>[5, 10, 25, 0],
       <int>[0, 33],
       <int>[1, 49],
     ];
-    // media 偏移必须用同一份 spans 计算：moov 大小随子样本表变化。
+    //offset media harus dihitung menggunakan yang sama spans: ukuran moov berubah sesuai tabel subsampel.
     final int offset = cencTestFile(key, spans).media;
     final (:Uint8List file, :Uint8List plain, :int media) = cencTestFile(
       key,
@@ -103,24 +103,24 @@ void main() {
     );
     final File done = await t.run();
     final Uint8List got = await done.readAsBytes();
-    // 成品 = 整个文件（moov 被改写、媒体区被解密），长度不变。
+    // Hasil = seluruh file (moov ditulis ulang, media di-dekripsi), panjang tetap.
     expect(got.length, file.length);
-    // mdat 负载区与期望的明文一致。
+    //payload mdat harus konsisten dengan plaintext yang diharapkan.
     expect(
       Uint8List.sublistView(got, media, media + plain.length),
       plain,
     );
-    // moov 里不再带加密标记（encv → avc1），与布局测试同一判据。
+    // moov tidak lagi membawa flag enkripsi (encv → avc1), kriteria yang sama dengan tes tata letak. 
     final String header = String.fromCharCodes(got.take(media));
     expect(header, contains('avc1'));
     expect(header, isNot(contains('encv')));
     expect(header, isNot(contains('senc')));
     expect(done.path.endsWith('.mp4'), isTrue);
-    // 小切块应产生多次请求（1MB 默认块下这个文件只要 1-2 次）。
+    // Potongan kecil harus memicu beberapa permintaan (dengan ukuran blok default 1MB, file ini hanya memerlukan 1-2 permintaan).
     expect(requests, greaterThan(2));
   });
 
-  test('明文流原样落盘，总长来自 Content-Range', () async {
+  test('Stream plaintext tersimpan apa adanya, total dari Content-Range', () async {
     bytes = Uint8List.fromList(List<int>.generate(9000, (i) => i & 0xff));
     final DownloadTask t = await task(
       'plain',
@@ -136,9 +136,9 @@ void main() {
     expect(last, 1.0);
   });
 
-  test('取消任务抛 DownloadCancelled 且删除半成品', () async {
+  test('Membatalkan tugas melempar DownloadCancelled dan menghapus setengah jadi', () async {
     bytes = cencTestFile(key, null).file;
-    // 切到 64 字节一块，保证进度回调先于完成，取消落在网络等待里。
+    // Ubah ke blok 64 byte, pastikan callback progress sebelum selesai, pembatalan jatuh ke dalam tunggu jaringan.
     final DownloadTask t = await task(
       'cancel',
       DownloadMedia(
@@ -159,6 +159,6 @@ void main() {
       throwsA(isA<DownloadCancelled>()),
     );
     expect(File(t.partFile.path).existsSync(), isFalse,
-        reason: '取消后 .part 半成品应已删除');
+        reason: 'Setelah batal setengah jadi .part seharusnya sudah terhapus');
   });
 }

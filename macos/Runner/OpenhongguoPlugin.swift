@@ -1,17 +1,17 @@
 import FlutterMacOS
 import Foundation
 
-/// openhongguo SDK 的 macOS 端实现，直接编进 Runner 可执行文件。
+/// Implementasi sisi macOS SDK openhongguo, langsung di-compile ke executable Runner.
 ///
-/// Dart 侧的 `package:openhongguo` 只认 MethodChannel 'dev.openhongguo/flutter'
-/// 上的三个方法（createClient / call / releaseClient），不关心谁在对面。
-/// Android 端是 gomobile 的 core.jar + libgojni.so，iOS 端是
-/// OpenhongguoCore.xcframework，Windows 端是一个 C++ 插件 LoadLibrary 加载
-/// openhongguo.dll。macOS 不走插件：SDK fork 的 pubspec 没有 macos 平台，
-/// 这里的 Swift 直接实现同一个通道，把调用转给静态库 libopenhongguo.a
-/// （Go c-archive 产物，见 tool/build_macos_sdk.sh）。
+/// `package:openhongguo` sisi Dart hanya mengenali MethodChannel 'dev.openhongguo/flutter'
+/// tiga metode di atasnya (createClient / call / releaseClient), tidak peduli siapa di seberang.
+/// Sisi Android berupa core.jar + libgojni.so buatan gomobile, sisi iOS berupa
+/// OpenhongguoCore.xcframework, sisi Windows plugin C++ yang dimuat lewat LoadLibrary
+/// openhongguo.dll. macOS tidak lewat plugin: pubspec fork SDK tidak punya platform macos,
+/// Swift di sini langsung mengimplementasikan kanal yang sama, meneruskan panggilan ke static library libopenhongguo.a
+/// (produk Go c-archive, lihat tool/build_macos_sdk.sh).
 ///
-/// C ABI（与 Windows 端的 openhongguo.dll 同一份源码 bindings/windowspoc/main.go）：
+/// C ABI (sumber yang sama bindings/windowspoc/main.go dengan openhongguo.dll sisi Windows):
 ///
 ///     char *OHGVersion(void);
 ///     char *OHGCreateClient(const char *profilePath, const char *configJSON);
@@ -19,13 +19,13 @@ import Foundation
 ///     void  OHGReleaseClient(int client);
 ///     void  OHGFreeString(char *s);
 ///
-/// 返回值都是 JSON 字符串、由调用方用 OHGFreeString 释放：
+/// Nilai balik semuanya string JSON, dilepas pemanggil dengan OHGFreeString:
 /// `{"id":n}` / `{"result":…}` / `{"error":{code,message,retryable,retryAfterMs}}`。
-/// Dart 端原样解码，所以这里不做任何改写。
+/// Sisi Dart dekode apa adanya, jadi di sini tidak ada penulisan ulang.
 ///
-/// 线程模型：OHGCall 是同步调用，内部覆盖 retryAttempts=3 + deviceResets=2 的
-/// 最坏情况（约 5 分钟），绝不能落在主线程上；这里丢进并发队列执行，完成后
-/// 回主线程应答。createClient / releaseClient 不发网络请求，主线程直接处理。
+/// Model thread: OHGCall adalah panggilan sinkron, di dalamnya menutup retryAttempts=3 + deviceResets=2
+/// Skenario terburuk (sekitar 5 menit), sama sekali tidak boleh jatuh di main thread; di sini dilempar ke antrean paralel, setelah selesai
+/// Menjawab kembali di main thread. createClient / releaseClient tidak mengirim permintaan jaringan, main thread langsung menangani.
 final class OpenhongguoPlugin: NSObject, FlutterPlugin {
   private static let channelName = "dev.openhongguo/flutter"
 
@@ -33,8 +33,8 @@ final class OpenhongguoPlugin: NSObject, FlutterPlugin {
   private let lock = NSLock()
   private var clients = Set<Int>()
 
-  /// 调用队列：并发，每个 OHGCall 一个线程，与 Android 端每次调用一个
-  /// goroutine、Windows 端固定大小 worker 池的并发度等价。
+  /// Antrian pemanggilan: konkuren, setiap OHGCall satu thread, sama dengan sisi Android yang setiap pemanggilan satu thread
+  /// goroutine, tingkat konkurensi worker pool berukuran tetap di Windows setara.
   private static let worker = DispatchQueue(
     label: "dev.openhongguo.call", qos: .userInitiated, attributes: .concurrent)
 
@@ -67,8 +67,8 @@ final class OpenhongguoPlugin: NSObject, FlutterPlugin {
         result(Self.releasedClientJSON)
         return
       }
-      // 同步阻塞，必须离开主线程；应答回到主线程，与 Android 端
-      // `main.post { result.success(out) }` 的语义一致。
+      // Sinkronisasi harus di luar thread utama; respons kembali ke thread utama, sama seperti di Android
+      // `main.post { result.success(out) }` semantics remain consistent.
       Self.worker.async {
         let out = Self.callSDK(id: id, method: method, argsJSON: argsJSON)
         DispatchQueue.main.async { result(out) }
@@ -92,15 +92,15 @@ final class OpenhongguoPlugin: NSObject, FlutterPlugin {
     let config = args["config"] as? String ?? ""
     let out = profile.withCString { path in
       config.withCString { cfg in
-        // OHGCreateClient 返回的字符串用 OHGFreeString 释放（Go 侧 C.CString
-        // 分配，不能交给 Swift 的 free）。
+        // String yang dikembalikan oleh OHGCreateClient dilepaskan dengan OHGFreeString (di sisi Go C.CString
+        // alokasi, tidak boleh dilepaskan oleh Swift free).
         guard let raw = OHGCreateClient(path, cfg) else { return "{}" as String }
         defer { OHGFreeString(raw) }
         return String(cString: raw)
       }
     }
-    // 记账：只有 {"id":n} 才登记，错误形状（{"error":…}）不登记，
-    // 后续 call 会落到「client was released」。
+    // Akuntansi: hanya {"id":n} yang terdaftar, bentuk salah ({"error":…}) tidak terdaftar,
+    // Pemanggilan berikutnya akan menyebabkan 'client was released'.
     if let id = Self.clientId(from: out) {
       lock.lock()
       clients.insert(id)
@@ -119,8 +119,8 @@ final class OpenhongguoPlugin: NSObject, FlutterPlugin {
     }
   }
 
-  /// 从 `{"id":3}` 里取客户端编号。Go 的 json.Marshal 输出紧凑格式，
-  /// 但这里按宽松解析做，避免依赖字段顺序。
+  /// Ambil nomor klien dari `{"id":3}`. json.Marshal dari Go menghasilkan format ringkas,
+  /// tetapi di sini parsing dilakukan dengan longgar untuk menghindari ketergantungan pada urutan field.
   private static func clientId(from json: String) -> Int? {
     if let data = json.data(using: .utf8),
       let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -131,10 +131,10 @@ final class OpenhongguoPlugin: NSObject, FlutterPlugin {
     return nil
   }
 
-  /// 设备档案默认位置：Application Support 下的独立目录。
+  /// Lokasi default profil perangkat: direktori terpisah di bawah Application Support.
   ///
-  /// 与 Android 的 noBackupFilesDir 语义对齐——设备身份不该随备份迁移。
-  /// iOS 端用的是同一套 applicationSupportDirectory + isExcludedFromBackup。
+  /// Menjaga semantik noBackupFilesDir Android - identitas perangkat tidak boleh berpindah bersama backup.
+  /// iOS menggunakan applicationSupportDirectory + isExcludedFromBackup yang sama.
   private static func defaultProfilePath() -> String {
     let fm = FileManager.default
     let base =
@@ -148,7 +148,7 @@ final class OpenhongguoPlugin: NSObject, FlutterPlugin {
     return dir.appendingPathComponent("anonymous.json").path
   }
 
-  /// 与 Kotlin / C++ 两端同一句文案，Dart 端按错误码映射。
+  /// Kalimat yang sama di Kotlin/C++, sisi Dart dipetakan berdasarkan kode error.
   private static let releasedClientJSON =
     #"{"error":{"code":"INVALID_OPTIONS","message":"openhongguo: client was released","retryable":false,"retryAfterMs":0}}"#
 }

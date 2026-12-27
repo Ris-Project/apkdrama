@@ -16,18 +16,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_platform_player.dart';
 
-/// 播放页桌面「旋转画面」：状态机循环、App 根部 RotatedBox 与
-/// MediaQuery 转置、平台收口与退页还原。
+/// "Putar gambar" desktop halaman putar: loop state machine, RotatedBox di akar App dan
+/// Transposisi MediaQuery, penyatuan platform dan pemulihan saat keluar halaman.
 ///
-/// 旋转包在 MaterialApp.builder（镜像 ApexApp 的结构），因为选集 /
-/// 倍速等弹层走根导航器，只在播放页内部转会漏掉弹层。
+/// Pembungkus rotasi di MaterialApp.builder (mencerminkan struktur ApexApp), karena pilih episode /
+/// Overlay seperti kecepatan memakai root navigator, hanya berputar di dalam halaman putar akan melewatkan overlay.
 void main() {
   final Drama drama = mockFeatured.first;
   late List<FakePlatformPlayer> created;
-  // SystemChannels.platform 的调用记录：守「安卓全屏只下发 portraitUp」
-  // 这条核心行为，回归成 landscape 测试也会红。
+  // Log pemanggilan SystemChannels.platform: ketat pada 'portraitUp' untuk layar penuh Android
+  // Perilaku inti ini, bahkan saat kembali ke test landscape juga masih error.
   final List<MethodCall> platformCalls = <MethodCall>[];
-  // 每个测试最多 addPointer 一次的鼠标指针，revealControls 反复复用。
+  // Untuk setiap tes, hanya boleh addPointer sekali untuk pointer mouse, revealControls digunakan berulang kali.
   TestGesture? mousePointer;
   bool pointerAdded = false;
 
@@ -44,8 +44,8 @@ void main() {
     screenRotationTurns.value = 0;
   });
 
-  /// 桌面 / 平台覆盖的用例执行器：widget 测试默认 Android，显式覆盖
-  /// 并保证用例结束前复位（foundation 的 invariant 检查先于 tearDown）。
+  /// Platform desktop / penutup kasus uji eksekutor: widget tes default Android, secara eksplisit menutupi
+  /// Dan pastikan di-reset sebelum akujian selesai (foundation invariant check sebelum tearDown).
   Future<void> runOnPlatform(
     WidgetTester tester,
     TargetPlatform platform,
@@ -64,8 +64,8 @@ void main() {
     Size physicalSize = const Size(1280, 720),
     double devicePixelRatio = 1,
   }) async {
-    // 窗口全屏链路要能走完：没有 mock 时 setTitleBarStyle 的 Future
-    // 永不完成，_windowBusy 卡死，旋转与全屏全部失效。
+    // Rantai layar penuh jendela harus dapat berjalan sampai selesai: tanpa mock, Future dari setTitleBarStyle
+    // Tidak akan selesai, _windowBusy macet, rotasi dan layar penuh menjadi tidak berfungsi.
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel('window_manager'),
@@ -75,9 +75,9 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(const MethodChannel('window_manager'), null);
     });
-    // _restorePortraitBeforePop 会 await setEnabledSystemUIMode；
-    // 测试环境没人应答该通道时 Future 永不完成，退页回调卡死。
-    // 必须用 SystemChannels.platform（JSON 编解码），自建同名通道编解码不符。
+    // _restorePortraitBeforePop akan menunggu setEnabledSystemUIMode;
+    // Di lingkungan pengujian, jika tidak ada yang merespons saluran ini, Future tidak akan pernah selesai, dan callback halaman fallback macet.
+    // Harus menggunakan SystemChannels.platform (encode/decode JSON), channel dengan nama sama yang dibuat manual tidak kompatibel.
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, (
           MethodCall call,
@@ -103,15 +103,15 @@ void main() {
         ],
         child: MaterialApp(
           theme: AppTheme.light,
-          // 镜像 ApexApp.builder：旋转 scope 包住整个导航器，rotateInsets
-          // 与生产装配一致（仅安卓真），桌面用例在平台覆盖下自然为假。
+          // Mirror ApexApp.builder: putar scope untuk membungkus navigator seluruhnya, rotateInsets
+          // Konsisten dengan assembly produksi (hanya Android asli), test case di platform secara alami false.
           builder: (BuildContext context, Widget? child) => ScreenRotationScope(
             rotateInsets:
                 !kIsWeb && defaultTargetPlatform == TargetPlatform.android,
             child: child ?? const SizedBox.shrink(),
           ),
-          // 播放页要从壳页 push 进来：maybePop 对首条路由不生效，
-          // home 直放 PlayerScreen 会让「返回」按钮点不动。
+          // Halaman pemutaran harus dipush dari halaman pembungkus: maybePop tidak berfungsi pada rute pertama,
+          // langsung memainkan PlayerScreen dari home akan membuat tombol 'kembali' tidak responsif.
           home: Scaffold(
             body: Center(
               child: Builder(
@@ -148,12 +148,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// 用鼠标悬停唤出控制层（桌面控制层由鼠标移动唤出）。
+  /// Arahkan kursor ke atas untuk memunculkan kontrol lapisan (kontrol desktop muncul dengan pergerakan mouse).
   ///
-  /// 必须用 createGesture + addPointer：startGesture 会发 down 事件，
-  /// 按住状态的 move 不产生 hover 事件，MouseRegion.onHover 不触发。
-  /// 只 pump 一帧让 setState 生效就返回：pumpAndSettle 会把假时钟推进
-  /// 过桌面 3 秒的自动隐藏计时器，控制层又被收回去，点按就落空了。
+  /// Harus menggunakan createGesture + addPointer: startGesture akan mengirim event down,
+  /// Pada status ditekan, move tidak menghasilkan event hover, MouseRegion.onHover tidak terpicu.
+  /// Hanya pompa satu frame untuk setState berfungsi lalu kembali: pumpAndSettle akan memajukan jam palsu.
+  /// Timer otomatis tersembunyi setelah 3 detik di desktop, lapisan kontrol diambil kembali, jadi klik menjadi tidak berfungsi.
   Future<void> revealControls(WidgetTester tester) async {
     final Offset center = tester.getCenter(find.byType(PlayerScreen));
     final TestGesture gesture = mousePointer ??=
@@ -167,20 +167,20 @@ void main() {
     addTearDown(gesture.removePointer);
   }
 
-  /// 旋转按钮按图标定位：IconButton 的 Tooltip 会生成独立的 RawTooltip
-  /// 节点，find.byTooltip 命中的盒子不是按钮本体，tap 会落空。
+  /// Tombol rotasi ditempatkan berdasarkan ikon: Tooltip dari IconButton akan membuat RawTooltip independen
+  /// Node, kotak yang dihasilkan oleh find.byTooltip bukan tombol itu sendiri, tap akan gagal.
   Finder rotateButtonFinder() => find.byIcon(Icons.screen_rotation_alt_rounded);
 
-  /// mark 之后下发的方向请求参数串（DeviceOrientation 索引：
-  /// 按枚举名断言，如 [DeviceOrientation.portraitUp]）。
+  /// string parameter arah yang dikirimkan setelah mark (DeviceOrientation index:
+  /// Assert berdasarkan nama enum, seperti [DeviceOrientation.portraitUp]).
   List<String> orientationArgsSince(int mark) => platformCalls
       .skip(mark)
       .where((MethodCall c) => c.method == 'SystemChrome.setPreferredOrientations')
       .map((MethodCall c) => '${c.arguments}')
       .toList();
 
-  /// 收尾：分轮推进假时钟，让播放页遗留的自动隐藏 / 预取计时器走完，
-  /// 避免 "Timer is still pending" 的 invariant 失败。
+  /// Penutupan: majukan jam semu secara bertahap, biarkan timer otomatis menyembunyikan / prefetch di halaman pemutaran selesai berjalan.
+  /// Hindari kegagalan invariant "Timer is still pending".
   Future<void> settle(WidgetTester tester) async {
     for (int i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 300));
@@ -188,7 +188,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('桌面循环：0 → 顺时针 → 逆时针 → 还原，MediaQuery 转置', (
+  testWidgets('Loop desktop: 0 → searah jarum jam → berlawanan jarum jam → pulih, transposisi MediaQuery', (
     WidgetTester tester,
   ) {
     return runOnPlatform(tester, TargetPlatform.windows, () async {
@@ -202,7 +202,7 @@ void main() {
       expect(screenRotationTurns.value, 1);
       final RotatedBox cw = tester.widget(find.byType(RotatedBox));
       expect(cw.quarterTurns, 1);
-      // 虚拟屏幕按转置取值：1280×720 的窗口在旋转子树里是 720×1280。
+      // Layar virtual mengambil nilai dengan transposisi: jendela 1280×720 di pohon rotasi adalah 720×1280.
       expect(
         tester
             .widgetList<MediaQuery>(find.byType(MediaQuery))
@@ -228,14 +228,14 @@ void main() {
     });
   });
 
-  testWidgets('移动端不出现旋转入口', (WidgetTester tester) {
+  testWidgets('Mobile tidak memunculkan pintu masuk rotasi', (WidgetTester tester) {
     return runOnPlatform(tester, TargetPlatform.android, () async {
       await pumpPlayer(tester);
       expect(screenRotationTurns.value, 0);
       expect(rotateButtonFinder(), findsNothing);
-      // 停播后不再续排 stall / 自动隐藏计时器，settle 才能把遗留计时器
-      // 全部走完（否则 invariant 报 Timer is still pending）。预加载会
-      // 建第二个播放器，用 last 不用 single。
+      // Setelah stop tidak lagi mengatur stall / timer auto-hide, settle baru bisa membersihkan timer tersisa
+      // Pastikan semua selesai (jika tidak, invariant akan melaporkan Timer masih pending). Pramuat akan
+      // Buat pemutar kedua, gunakan last bukan single.
       await settle(tester);
       await created.last.pause();
       await tester.pump();
@@ -243,7 +243,7 @@ void main() {
     });
   });
 
-  testWidgets('退页还原：旋转态 pop 后全局状态归零', (WidgetTester tester) {
+  testWidgets('Pulih saat keluar halaman: setelah rotasi di-pop status global di-nol-kan', (WidgetTester tester) {
     return runOnPlatform(tester, TargetPlatform.windows, () async {
       await pumpPlayer(tester);
       await revealControls(tester);
@@ -261,9 +261,9 @@ void main() {
     });
   });
 
-  /// 安卓手机伪全屏（issue #160）：点全屏不再请求系统横屏，
-  /// 改整树旋转 90°；再点退出全屏时旋转复位。
-  testWidgets('安卓手机点全屏：整树旋转进场，再点退出全屏复位', (WidgetTester tester) {
+  /// Mode layar penuh palsu di Android (issue #160): saat ikon layar penuh ditekan, tidak lagi meminta orientasi layar lebar sistem,
+  /// Putar seluruh pohon 90°; saat keluar dari layar penuh lagi, putar kembali ke posisi semula.
+  testWidgets('Ponsel Android ketuk layar penuh: seluruh tree berputar masuk, ketuk lagi keluar layar penuh dan reset', (WidgetTester tester) {
     return runOnPlatform(tester, TargetPlatform.android, () async {
       await pumpPlayer(
         tester,
@@ -277,16 +277,16 @@ void main() {
       final int enterMark = platformCalls.length;
       await tester.tap(find.byKey(const Key('portrait-fullscreen-hint')));
       await tester.pumpAndSettle();
-      expect(screenRotationTurns.value, 1, reason: '应改走整树旋转而非系统横屏');
+      expect(screenRotationTurns.value, 1, reason: 'Seharusnya memilih rotasi seluruh tree alih-alih lanskap sistem');
       expect(find.byType(RotatedBox), findsWidgets);
-      // 核心守门：进入只下发 portraitUp，绝不下发 landscape，
-      // 否则窗口 resize 冻帧（#160）会从这条通道回归。
+      // Pintu gerbang inti: hanya mengirimkan portraitUp untuk masuk, tidak pernah mengirimkan landscape,
+      // Kalau tidak, resize window akan freeze (#160) dan kembali melalui channel ini.
       expect(orientationArgsSince(enterMark), ['[DeviceOrientation.portraitUp]']);
 
       final int exitMark = platformCalls.length;
       await tester.tap(find.byIcon(Icons.fullscreen_exit_rounded).first);
       await tester.pumpAndSettle();
-      expect(screenRotationTurns.value, 0, reason: '退出全屏必须复位旋转');
+      expect(screenRotationTurns.value, 0, reason: 'Keluar layar penuh wajib me-reset rotasi');
       expect(find.byType(RotatedBox), findsNothing);
       expect(orientationArgsSince(exitMark), ['[DeviceOrientation.portraitUp]']);
 
@@ -296,8 +296,8 @@ void main() {
     });
   });
 
-  /// 安卓手机伪全屏下按返回：先复位旋转再退页（退页转场不经历旋转帧）。
-  testWidgets('安卓手机伪全屏返回：旋转复位后退页', (WidgetTester tester) {
+  /// Saat mode layar penuh palsu di Android ditekan tombol kembali: pertama-tama putar ulang ke orientasi normal sebelum keluar dari halaman (transisi keluar tidak melewati frame rotasi).
+  testWidgets('Kembali dari pseudo-fullscreen ponsel Android: rotasi di-reset baru keluar halaman', (WidgetTester tester) {
     return runOnPlatform(tester, TargetPlatform.android, () async {
       await pumpPlayer(
         tester,
@@ -311,13 +311,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(screenRotationTurns.value, 1);
 
-      // 控制层可能已自动隐藏（回箭头在隐藏时不可点）：点画面唤出，
-      // 只推进短时不让它再次收起。
+      // Lapisan kontrol mungkin sudah disembunyikan secara otomatis (tombol kembali tidak bisa diklik saat tersembunyi): sentuh layar untuk memunculkannya,
+      // Hanya dorong secara singkat agar tidak terlipat kembali.
       await tester.tap(find.byType(PlayerScreen));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
-      // _restorePortraitBeforePop 的轮询/延时靠假时钟推进：
-      // pumpAndSettle 在无待绘帧时会提前停住，走显式 pump 循环。
+      // _restorePortraitBeforePop polling/delay relies on fake clock advancement:
+      // pumpAndSettle akan berhenti lebih dulu jika tidak ada frame, paksa pump loop eksplisit.
       for (int i = 0; i < 12; i++) {
         await tester.pump(const Duration(milliseconds: 300));
       }
@@ -329,10 +329,10 @@ void main() {
     });
   });
 
-  /// 安卓手机物理横屏先行：窗口已是横屏时点全屏图标只认领全屏态，
-  /// 不下发竖屏锁（会触发窗口转回竖屏的 resize，即 #160 的冻帧路径），
-  /// 也不设整树旋转；再点一次才按原行为下发 portraitUp 回竖屏。
-  testWidgets('安卓手机物理横屏先行：点全屏不下发竖屏锁、不设旋转', (WidgetTester tester) {
+  /// Mode layar lebar fisik di Android diutamakan: saat jendela sudah dalam mode lebar, menekan ikon layar penuh hanya akan mengklaim status layar penuh,
+  /// Jangan kirim kunci layar potret (akan memicu resize yang mengembalikan jendela ke mode potret, yaitu jalur freeze frame #160),
+  /// Juga tidak memutar seluruh pohon; klik sekali lagi baru kirimkan portraitUp ke mode potret sesuai perilaku asli.
+  testWidgets('Ponsel Android fisik sudah lanskap lebih dulu: ketuk layar penuh tidak mengirim kunci potret, tidak menyetel rotasi', (WidgetTester tester) {
     return runOnPlatform(tester, TargetPlatform.android, () async {
       await pumpPlayer(
         tester,
@@ -342,7 +342,7 @@ void main() {
       created.last.emitVideoSize(1280, 720);
       await tester.pumpAndSettle();
 
-      // 物理转横：窗口尺寸变横屏，走宽布局，全屏图标呈退出态。
+      // Rotate landscape: ukuran window jadi landscape, pakai layout wide, fullscreen icon menunjuk ke exit state.
       tester.view.physicalSize = const Size(844, 390);
       await tester.pumpAndSettle();
       expect(screenRotationTurns.value, 0);
@@ -350,11 +350,11 @@ void main() {
       final int enterMark = platformCalls.length;
       await tester.tap(find.byIcon(Icons.fullscreen_exit_rounded).first);
       await tester.pumpAndSettle();
-      expect(screenRotationTurns.value, 0, reason: '物理横屏已是横屏，不应再设整树旋转');
+      expect(screenRotationTurns.value, 0, reason: 'Fisik sudah lanskap, tidak bo lagi menyetel rotasi seluruh tree');
       expect(
         orientationArgsSince(enterMark),
         isEmpty,
-        reason: '不应下发 portraitUp 让窗口转回竖屏（resize 冻帧）',
+        reason: 'Tidak boleh mengirim portraitUp memutar jendela kembali ke potret (resize beku)',
       );
 
       final int exitMark = platformCalls.length;
@@ -364,7 +364,7 @@ void main() {
       expect(
         orientationArgsSince(exitMark),
         ['[DeviceOrientation.portraitUp]'],
-        reason: '退出全屏才下发 portraitUp 回竖屏',
+        reason: 'Barulah saat keluar layar penuh mengirim portraitUp kembali ke potret',
       );
 
       await created.last.pause();

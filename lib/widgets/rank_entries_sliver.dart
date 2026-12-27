@@ -4,7 +4,7 @@ import '../models/catalog.dart';
 import '../models/drama.dart';
 import 'rank_entry_tile.dart';
 
-/// 榜单列数：手机单列，≥720 双列，≥1160 三列。
+/// Jumlah kolom papan peringkat: ponsel satu kolom, ≥720 dua kolom, ≥1160 tiga kolom.
 int rankColumns(double width) {
   if (width >= 1160) {
     return 3;
@@ -12,9 +12,9 @@ int rankColumns(double width) {
   return width >= 720 ? 2 : 1;
 }
 
-/// 榜单条目列表：按列宽把条目横向排成多列。
+/// Daftar entri papan: entri disusun horizontal menjadi banyak kolom menurut lebar kolom.
 ///
-/// 每行按自身类型渲染：演员行是圆头像列表且不可点击，短剧行打开剧集详情。
+/// Tiap baris dirender menurut tipenya sendiri: baris aktor berupa daftar avatar bulat dan tidak bisa diklik, baris drama membuka detail drama.
 class RankEntriesSliver extends StatelessWidget {
   const RankEntriesSliver({
     super.key,
@@ -26,7 +26,7 @@ class RankEntriesSliver extends StatelessWidget {
   final List<RankEntry> entries;
   final double horizontalPadding;
 
-  /// 短剧行的点击回调；演员行始终不可点击。
+  /// Callback klik baris drama pendek; baris aktor selalu tidak bisa diklik.
   final void Function(RankEntry entry)? onOpen;
 
   @override
@@ -62,7 +62,7 @@ class RankEntriesSliver extends StatelessWidget {
     if (entry.isActor) {
       return ActorRankTile(entry: entry);
     }
-    // 缺剧集数据的行无法打开详情，调用方已过滤，这里兜底不渲染空行。
+    // Baris tanpa data episode tidak bisa membuka detail, sudah difilter oleh pemanggil, di sini fallback tidak merender baris kosong.
     final Drama? drama = entry.drama;
     if (drama == null) {
       return const SizedBox.shrink();

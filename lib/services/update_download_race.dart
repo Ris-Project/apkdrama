@@ -4,14 +4,14 @@ import 'dart:io';
 import 'update_integrity.dart';
 import 'update_stall_watch.dart';
 
-/// 直连下载的阶段：界面据此切换提示文案。
+/// Tahapan unduhan langsung: UI mengganti teks petunjuk berdasarkan ini.
 enum UpdatePhase { downloading, verifying }
 
-/// 一轮并发下载。
+/// Satu ronde unduhan paralel.
 ///
-/// 所有候选同时发起；每路下完先算 SHA-256 再交给 [IntegrityGate]，第一个
-/// 通过校验的候选改名为正式文件并写下已校验标记，其余流作废。没有候选
-/// 通过校验时返回 null，且不留下任何文件。
+/// Semua kandidat dimulai bersamaan; tiap jalur setelah selesai dihitung SHA-256 dulu baru diserahkan ke [IntegrityGate], yang pertama
+/// Kandidat yang lolos verifikasi di-rename jadi file resmi dan ditulis penanda tervalidasi, stream lain dibatalkan. Tanpa kandidat
+/// Saat lolos verifikasi mengembalikan null, dan tidak menyisakan file apa pun.
 class UpdateRace {
   UpdateRace({
     required List<String> urls,
@@ -33,20 +33,20 @@ class UpdateRace {
   final void Function(UpdatePhase phase)? onPhase;
   final Completer<String?> _winner = Completer<String?>();
 
-  /// 还没出结果的候选：序号 → 来源归属。算摘要期间也算「没出结果」，
-  /// 否则会被误判成「剩下的候选凑不齐」而提前判负。
+  /// Kandidat yang belum menghasilkan hasil: nomor urut → sumber asal. Saat meringkas juga dianggap 'belum hasil',
+  /// Jika tidak, akan salah dikenal sebagai 'kandidat tersisa tidak cukup' dan dinyatakan kalah lebih cepat.
   final Map<int, String> _pending = <int, String>{};
 
   bool _verifying = false;
 
-  /// 已裁决出胜者、正在改名：这期间不能因为「没有候选了」判负。
+  /// Sudah ada pemenang dan sedang mengganti nama: tidak boleh dikalahkan karena 'tidak ada kandidat lagi'.
   bool _committing = false;
 
   double _best = 0;
 
   String partPath(int i) => '$savePath.$i.part';
 
-  /// 跑完这一轮：第一个通过校验的候选的正式路径，或 null。
+  /// Jalankan putaran ini: path resmi dari kandidat pertama yang lolos validasi, atau null.
   Future<String?> run(HttpClient client, {required Duration stallTimeout}) async {
     if (_urls.isEmpty) {
       return null;
@@ -55,7 +55,7 @@ class UpdateRace {
       unawaited(_runOne(i, client, stallTimeout));
     }
     final String? result = await _winner.future;
-    // 落选流收到下一块数据才会自己收尾；这里兜底清一遍半成品。
+    // Ineligible stream will finalize on receiving next data chunk; here fallback cleanup of half-done file.
     for (int i = 0; i < _urls.length; i++) {
       await _deletePart(partPath(i));
     }
@@ -87,7 +87,7 @@ class UpdateRace {
       _verifying = true;
       onPhase?.call(UpdatePhase.verifying);
     }
-    // 胜者落盘后的兜底清理可能已经删掉这一份：算不出摘要按落选处理。
+    // Fallback cleanup after winner is written to disk may have deleted this file: treat as ineligible if hash can't be calculated.
     final String digest;
     try {
       digest = await UpdateIntegrity.sha256File(done);
@@ -109,7 +109,7 @@ class UpdateRace {
       sha256: digest,
     );
     if (verdict.promote == null) {
-      // 没被采纳：扣住的留着等下一家，作废的删掉。
+      // Tidak diadopsi: yang ditahan tunggu untuk yang lain, yang tidak valid dihapus.
       if (!verdict.keep) {
         await _deletePart(done);
       }
@@ -117,7 +117,7 @@ class UpdateRace {
       return;
     }
     _committing = true;
-    // 触发裁决的这份只是见证：被采纳的是先前扣住的另一份时，它不落盘。
+    // Pemicu keputusan ini hanya saksi: ketika yang diadopsi adalah yang tertahan sebelumnya, ini tidak disimpan.
     if (verdict.promote != done) {
       await _deletePart(done);
     }
@@ -132,7 +132,7 @@ class UpdateRace {
     _settle();
   }
 
-  /// 剩下的候选再怎么等也凑不齐校验条件：判负。
+  /// Kandidat tersisa tidak akan memenuhi syarat verifikasi berapa pun lama menunggu: putuskan negatif.
   void _settle() {
     if (!_winner.isCompleted &&
         !_committing &&
@@ -141,7 +141,7 @@ class UpdateRace {
     }
   }
 
-  /// 进度比当前最快的高才上报；-1（长度未知）只在尚无已知进度时上报。
+  /// Hanya dilaporkan jika lebih tinggi dari progress tercepat saat ini; -1 (panjang tidak diketahui) hanya dilaporkan saat belum ada progress yang diketahui.
   double? _report(double value) {
     if (value < 0 ? _best > 0 : value <= _best) {
       return null;
@@ -150,8 +150,8 @@ class UpdateRace {
     return value;
   }
 
-  /// 下载一路候选到 [partPath]，完整收完返回 [partPath]；失败、被取消或
-  /// 被判卡死返回 null（半成品已清理）。不改名：落盘由裁决统一安排。
+  /// Unduh kandidat ke [partPath], kembali [partPath] setelah selesai; gagal, dibatalkan atau
+  /// Jika dianggap macet kembalikan null (setengah jadi sudah dibersihkan). Tidak mengganti nama: penyimpanan file diatur oleh penentu.
   static Future<String?> _download(
     String url,
     String partPath,
@@ -173,7 +173,7 @@ class UpdateRace {
     );
   }
 
-  /// 建连并校验状态码；任何失败返回 null（响应体已排空，连接可复用）。
+  /// Sambungkan dan verifikasi kode status; gagal apa pun kembalikan null (response body sudah dikosongkan, koneksi bisa dipakai ulang).
   static Future<HttpClientResponse?> _open(
     String url,
     HttpClient client,
@@ -195,7 +195,7 @@ class UpdateRace {
     }
   }
 
-  /// 把响应流写进 [partPath]，带无进度超时；完整收完返回 [partPath]。
+  /// Tulis respons ke [partPath] dengan timeout tanpa progress; setelah selesai kembalikan [partPath].
   static Future<String?> _save(
     HttpClientResponse response,
     String partPath, {
@@ -251,15 +251,15 @@ class UpdateRace {
       sub = null;
       await sink.flush();
       await sink.close();
-      // 已有别的候选先通过校验：丢弃自己的半截文件。
+      // Ada kandidat lain yang sudah lolos verifikasi: buang file setengah selesai sendiri.
       if (isCancelled()) {
         await _deletePart(partPath);
         return null;
       }
       return partPath;
     } catch (_) {
-      // stall 超时等失败路径也必须取消响应订阅，否则迟到数据会写进已
-      // 关闭的 sink，抛出未处理的 StateError。
+      // stall timeout/gagal harus cancel subscribe, kalau tidak data terlambat akan ditulis ke
+      // Sink yang ditutup akan melempar StateError yang tidak ditangani.
       await sub?.cancel();
       sub = null;
       await sink.close().catchError((Object _) => sink);
@@ -270,8 +270,8 @@ class UpdateRace {
     }
   }
 
-  /// 把通过校验的半成品改名为正式文件，并写下已校验标记（[digest] 是
-  /// 裁决时算出的 SHA-256）。
+  /// Ganti file yang sudah diverifikasi namun belum jadi menjadi nama file resmi, dan tulis marker verifikasi ([digest] adalah
+  /// SHA-256 yang dihitung saat penilaian).
   Future<bool> _commit(String partPath, String digest) async {
     try {
       final File target = File(savePath);
@@ -282,7 +282,7 @@ class UpdateRace {
       await File('$savePath.sha256').writeAsString(digest);
       return true;
     } catch (_) {
-      // 改名失败（Windows 上目标被占用等）：这份不留在临时目录里。
+      // Gagal mengganti nama (misal: file digunakan di Windows): jangan simpan di direktori sementara.
       await _deletePart(partPath);
       return false;
     }

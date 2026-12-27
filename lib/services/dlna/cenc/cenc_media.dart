@@ -6,11 +6,11 @@ import 'dart:math' show min;
 
 import 'mp4_boxes.dart';
 
-/// 按 Range 读取远端加密 MP4 的 `moov` 并建立解密布局。
+/// Membaca `moov` MP4 terenkripsi remote menurut Range dan membangun layout dekripsi.
 ///
-/// 不下载整个文件：先用一个窗口顺序扫顶层盒子找到 `moov`（水果的剧是
-/// faststart，`moov` 在文件头；也兼容 `moov` 在文件尾的非 faststart 文件），
-/// 再按需把它完整取回。
+/// Tidak mengunduh seluruh file: pakai satu window memindai box top-level secara berurutan menemukan `moov` (drama "buah" adalah
+/// faststart, `moov` ada di kepala file; juga kompatibel file non-faststart dengan `moov` di ekor),
+/// lalu ambil kembali secara penuh sesuai kebutuhan.
 Future<CencLayout> loadCencLayout({
   required RangeFetcher fetch,
   required List<int> key,
@@ -66,7 +66,7 @@ Future<CencLayout> loadCencLayout({
   throw const Mp4StructureError('Info indeks yang bisa dibaca tidak ditemukan di video');
 }
 
-/// 把小写十六进制的内容密钥转成字节；长度不对就是拿错了密钥。
+/// Mengubah kunci konten hex huruf kecil menjadi byte; panjang salah berarti salah ambil kunci.
 List<int> decodeContentKey(String hex) {
   if (hex.length != 32) {
     throw const Mp4StructureError('Kunci dekripsi video tidak valid');

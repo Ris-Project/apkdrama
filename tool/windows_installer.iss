@@ -31,7 +31,7 @@ WizardStyle=modern
 MinVersion=10.0
 ArchitecturesInstallIn64BitMode=x64compatible
 SetupIconFile=..\windows\runner\resources\app_icon.ico
-; 应用自身带全量运行时/数据目录，覆盖安装不残留
+; Aplikasi membawa runtime lengkap/direktori data sendiri, instal ulang tanpa residu
 UsePreviousAppDir=yes
 
 [Tasks]

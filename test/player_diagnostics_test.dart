@@ -18,10 +18,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fake_clock.dart';
 import 'support/fake_platform_player.dart';
 
-/// 播放诊断埋点：事件只带固定名字与分类后的值。
+/// Instrumentasi diagnostik pemutaran: event hanya membawa nama tetap dan nilai yang sudah diklasifikasi.
 ///
-/// 用假播放器驱动真实的事件流，验证缓冲 / 错误 / 尺寸 / 进度快照被记录，
-/// 且原始报错里的链接与凭据不会进入可导出的报告。
+/// Menggerakkan stream event nyata dengan pemutar palsu, memverifikasi snapshot buffer / error / ukuran / progres tercatat,
+/// Dan tautan serta kredensial dalam error asli tidak akan masuk laporan yang bisa diekspor.
 class _DiagnosticFake extends FakePlatformPlayer {
   void emitBuffering(bool buffering) {
     bufferingController.add(buffering);
@@ -41,8 +41,8 @@ class _DiagnosticFake extends FakePlatformPlayer {
   }
 }
 
-/// 只留在内存里的日志：widget 测试跑在 FakeAsync 里，真实文件 IO 会挂住。
-/// 事件仍走真实的 record 校验路径。
+/// Log yang hanya tinggal di memori: widget test berjalan di FakeAsync, file IO nyata akan menggantung.
+/// Event tetap melewati jalur validasi record yang nyata.
 class _MemoryLog extends DiagnosticLog {
   _MemoryLog(DateTime Function() now) : super(now: now);
 
@@ -182,7 +182,7 @@ void main() {
     expect(
       RegExp(' player_snapshot ').allMatches(await report()),
       hasLength(1),
-      reason: '15 秒内的位置事件只留一条快照',
+      reason: 'Event posisi dalam 15 detik hanya menyisakan satu snapshot',
     );
 
     clock.advance(const Duration(seconds: 15));
@@ -276,8 +276,8 @@ void main() {
   testWidgets(
     'records fallback rebuild failure after the old probe is cleared',
     (WidgetTester tester) async {
-      // 硬解失败 → 释放旧探针 → 重建失败：此时新探针还没挂上，失败必须直接
-      // 交给诊断服务，否则报告里完全看不到这次回退失败。
+      // Gagal dekode keras → lep probe lama → gagal rebuild: probe baru belum terpasang, kegagalan harus langsung
+      // Serahkan ke layanan diagnostik, kalau tidak di laporan tidak akan terlihat kegagalan fallback ini.
       final _MemoryLog memory = _MemoryLog(clock.now);
       int createdCount = 0;
       final PlayerEnvironment env = PlayerEnvironment(

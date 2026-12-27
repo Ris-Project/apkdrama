@@ -1,11 +1,11 @@
 import 'dlna_device.dart';
 
-/// 解析 UPnP 设备描述文档，取出展示名与 AVTransport / RenderingControl
-/// 控制地址。
+/// Mem-parse dokumen deskripsi perangkat UPnP, mengambil nama tampilan dan AVTransport / RenderingControl
+/// Alamat kontrol.
 ///
-/// 不引入 XML 依赖：文档结构固定，只需要几个字段；按 `<service>` 分块提取，
-/// 同时兼容带命名空间前缀（`<u:serviceType>`）。描述文档可能是 GBK 等非
-/// UTF-8 编码（老电视常见），名称解不出来时退回主机名，不影响控制。
+/// Tidak menarik dependensi XML: struktur dokumen tetap, hanya perlu beberapa field; diekstrak per blok `<service>`,
+/// Sekaligus kompatibel dengan prefix namespace (`<u:serviceType>`). Dokumen deskripsi bisa berencoding non-
+/// encoding UTF-8 (umum di TV lama); bila nama tak terbaca fallback ke hostname, tidak mengganggu kontrol.
 DlnaDevice? parseDeviceDescription(String xml, Uri location) {
   if (xml.trim().isEmpty) {
     return null;
@@ -59,7 +59,7 @@ String? _controlUrl(List<_ServiceBlock> services, String suffix) {
   return null;
 }
 
-/// 取第一个标签的文本内容（忽略命名空间前缀）。
+/// Mengambil isi teks tag pertama (mengabaikan prefix namespace).
 String _firstTag(String xml, String tag) {
   final RegExp regExp = RegExp(
     '<(?:\\w+:)?$tag\\b[^>]*>(.*?)</(?:\\w+:)?$tag>',
@@ -82,5 +82,5 @@ String _unescape(String value) {
       .replaceAll('&amp;', '&');
 }
 
-/// 按容错方式解码后带替换符的名字不可读（多半不是 UTF-8），不展示。
+/// Nama hasil dekode toleran dengan pengganti karakter tidak terbaca (kemungkinan besar bukan UTF-8), tidak ditampilkan.
 bool _readable(String name) => name.isNotEmpty && !name.contains('\uFFFD');

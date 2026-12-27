@@ -12,7 +12,7 @@ import '../widgets/page_layout.dart';
 import '../widgets/soft_chip.dart';
 import 'drama_detail_screen.dart';
 
-/// 更新日历展示的天数：今天前后各一周（与 SDK 的 dates 范围一致）。
+/// Jumlah hari kalender pembaruan: seminggu sebelum dan sesudah hari ini (konsisten dengan rentang dates SDK).
 const int _daySpan = 7;
 
 void openRecentUpdates(BuildContext context) {
@@ -23,11 +23,11 @@ void openRecentUpdates(BuildContext context) {
   );
 }
 
-/// 最近更新页：按日期查看当天上线的短剧。
+/// Halaman Rilis Terbaru: melihat drama pendek yang rilis hari itu menurut tanggal.
 class RecentUpdatesScreen extends ConsumerStatefulWidget {
   const RecentUpdatesScreen({super.key, this.showBack = true});
 
-  /// 从首页 push 进入时显示返回；作为桌面一级页签时由 AppShell 传 false。
+  /// Tampilkan tombol kembali saat masuk lewat push dari beranda; sebagai tab utama desktop, AppShell mengirim false.
   final bool showBack;
 
   @override
@@ -39,7 +39,7 @@ class _RecentUpdatesScreenState extends ConsumerState<RecentUpdatesScreen> {
   late final DateTime _today;
   late DateTime _selected;
 
-  /// 日期条初始把「今天」滚到中间，避免打开时选中项在屏幕外。
+  /// Bagian tanggal awal menggulir 'hari ini' ke tengah, agar saat dibuka item terpilih tidak di luar layar.
   final GlobalKey _todayChipKey = GlobalKey();
   final ScrollController _daysController = ScrollController();
 
@@ -71,7 +71,7 @@ class _RecentUpdatesScreenState extends ConsumerState<RecentUpdatesScreen> {
           _today.add(Duration(days: i)),
       ];
 
-  /// SDK 约定的日期格式：YYYYMMDD。
+  /// Format tanggal yang disepakati SDK: YYYYMMDD.
   static String dateKey(DateTime date) {
     return '${date.year}${_two(date.month)}${_two(date.day)}';
   }
@@ -101,7 +101,7 @@ class _RecentUpdatesScreenState extends ConsumerState<RecentUpdatesScreen> {
             PageHeader(title: 'Pembaruan Terbaru', showBack: widget.showBack),
             SizedBox(
               height: 46,
-              // 只有 15 个日期，全部构建后用 ensureVisible 居中「今天」。
+              // Hanya ada 15 tanggal, setelah semuanya dibuat, gunakan ensureVisible untuk memusatkan 'hari ini'.
               child: SingleChildScrollView(
                 controller: _daysController,
                 scrollDirection: Axis.horizontal,

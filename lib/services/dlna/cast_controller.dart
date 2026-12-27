@@ -10,28 +10,28 @@ import 'dlna_device.dart';
 
 part 'cast_controller_poll.dart';
 
-/// 投屏会话状态。
+/// Status sesi screen casting.
 enum CastPhase {
-  /// 未投屏。
+  /// Tidak dalam mode screen casting.
   idle,
 
-  /// 正在解析本集、起本地转发并让电视开播。
+  /// Sedang mengurai episode ini, memulai forwarding lokal, dan memulai tayangan di TV.
   connecting,
 
-  /// 电视正在播放 / 暂停。
+  /// TV sedang memutar / jeda.
   casting,
 
-  /// 最后或当前一集播完，且不再自动连播。
+  /// Episode terakhir atau saat ini selesai diputar, dan tidak lanjut otomatis.
   ended,
 
-  /// 启动或控制失败。
+  /// Gagal memulai atau mengontrol.
   error,
 }
 
-/// 一次投屏会话：本地转发 + DLNA 控制 + 设备状态轮询 + 自动连播。
+/// Satu sesi screen casting: forward lokal + kontrol DLNA + polling status perangkat + auto maraton.
 ///
-/// UI 只监听这个对象；页面销毁时必须调用 [dispose]，它会停止设备上的
-/// 播放并关闭本地转发端口。
+/// UI hanya mendengarkan objek ini; saat halaman dimusnahkan wajib memanggil [dispose], ia menghentikan di perangkat
+/// Memutar dan menutup port forward lokal.
 class CastController extends ChangeNotifier {
   CastController({
     CastProxyServer? proxy,
@@ -61,20 +61,20 @@ class CastController extends ChangeNotifier {
   int _ticks = 0;
   int _failures = 0;
 
-  /// 轮询重入保护：设备卡顿时单次轮询可能跑十几秒，不能每秒再叠一个。
+  /// Proteksi re-entransi polling: saat perangkat macet, satu polling bisa berlangsung puluhan detik, tidak boleh menambah polling baru setiap detik.
   bool _polling = false;
 
-  /// 回源错误连续出现的轮数：只出现一次的瞬断不打扰用户。
+  /// Jumlah putaran kesalahan pengambilan dari sumber asli yang berurutan: putus singkat yang hanya terjadi sekali tidak akan mengganggu pengguna.
   int _upstreamErrorTicks = 0;
 
-  /// 进行中的停止：等设备回话的这几秒里不再接受新的播放会话，
-  /// 重复调用 [stop] 复用同一个 Future。
+  /// Pemutaran berjalan yang dihentikan: selama beberapa detik menunggu respon perangkat, tidak menerima sesi pemutaran baru,
+  /// Pemanggilan berulang [stop] akan menggunakan Future yang sama.
   Future<({int episode, Duration position})>? _stopping;
 
-  /// 当前这集在设备上已经播完（区别于「中途被停」）。
+  /// Episode ini telah selesai dip di perangkat (berbeda dengan 'dihentikan di tengah jalan').
   bool _completedEpisode = false;
 
-  /// 启动序号：换集 / 停止后，旧集的异步结果一律丢弃。
+  /// Urutan pemulaiian: setelah ganti episode / berhenti, hasil asinkron episode lama dibuang semua.
   int _generation = 0;
   bool _disposed = false;
 
@@ -94,7 +94,7 @@ class CastController extends ChangeNotifier {
   bool get canSeek =>
       _phase == CastPhase.casting && !_busy && _duration > Duration.zero;
 
-  /// 切集入口只在设备上正在播（或已停在本集）时有效：停止之后会话已结束。
+  /// Pintu pergantian episode hanya valid saat perangkat sedang memutar (atau sudah berhenti di episode ini): Sesi berakhir setelah dihentikan.
   bool get _episodeControlsLive =>
       _queue != null && !_busy && (_phase == CastPhase.casting || _phase == CastPhase.ended);
 
@@ -102,9 +102,9 @@ class CastController extends ChangeNotifier {
 
   bool get canNext => _episodeControlsLive && _episode < _queue!.episodeCount;
 
-  /// 连接 [device] 并从第 [episode] 集的 [startAt] 处开始播。
+  /// Sambungkan ke [device] dan mulai memutar dari [startAt] pada episode [episode].
   ///
-  /// 失败不抛异常，状态落到 [CastPhase.error]，原因见 [errorMessage]。
+  /// Gagal tidak melempar exception, status jatuh ke [CastPhase.error], lihat alasan di [errorMessage].
   Future<void> start({
     required DlnaDevice device,
     required CastQueue queue,
@@ -120,11 +120,11 @@ class CastController extends ChangeNotifier {
     await playEpisode(episode, position: startAt, duration: duration);
   }
 
-  /// 在电视上播第 [episode] 集（换集会换一路本地转发地址并重新设置给电视）。
+  /// Putar episode [episode] di TV (mengganti episode akan mengganti aliran terusan lokal dan menyetel ulang ke TV).
   ///
-  /// 一次起播途中有多个 await，任何一步回来都可能已经被 [stop] / [dispose]
-  /// 作废（启动序号变了）。作废后直接返回，不碰任何共享资源：代理要么已被
-  /// 停止方关掉，要么还在 `start()` 里由它自己的会话校验负责收尾。
+  /// Ada banyak await dalam satu proses pemutaran, setiap langkah kembali mungkin sudah di [stop] / [dispose]
+  /// dibatalkan (nomor urut startup berubah). Setelah dibatalkan langsung kembali, tidak menyentuh resource bersama: proxy sudah
+  /// Penyedia layanan dimatikan, baik masih di dalam `start()` dan tanggung jawab penutupan diambil oleh sesi validasinya sendiri.
   Future<void> playEpisode(
     int episode, {
     Duration position = Duration.zero,
@@ -157,8 +157,8 @@ class CastController extends ChangeNotifier {
       if (_stale(generation)) {
         return;
       }
-      // 换集 / 重试都换一个控制端：旧的那份要关掉，否则每个都占着一条到
-      // 设备的连接池，连播多少集就漏多少个。
+      // Pergantian episode / retry menggunakan satu kontrol baru: yang lama harus ditutup, jika tidak setiap kontrol akan mengambil satu koneksi
+      // Pool koneksi perangkat, setiap episode yang diputar akan mengurangi satu.
       _transport?.close();
       final CastTransport transport = _transportFactory(device);
       _transport = transport;
@@ -183,12 +183,12 @@ class CastController extends ChangeNotifier {
   Future<void> previous() =>
       canPrevious ? playEpisode(_episode - 1) : Future<void>.value();
 
-  /// 失败后原地重试：强制重新解析，否则拿到的还是那个已过期的地址。
+  /// Setelah gagal, coba ulang di tempat: parsing ulang paksa, kalau tidak akan tetap dapat alamat yang kedaluwarsa.
   Future<void> retry() => _phase == CastPhase.error
       ? playEpisode(_episode, position: _position, fresh: true)
       : Future<void>.value();
 
-  /// 播放中回源持续失败（典型是地址过期）：保留进度重新取址并续播。
+  /// Gagal terus kembali sumber saat memutar (biasanya karena alamat kedaluwarsa): simpan kemajuan, dapatkan alamat baru, dan lanjutkan pemutaran.
   bool get canReload =>
       _phase == CastPhase.casting && _errorMessage.isNotEmpty && !_busy;
 
@@ -198,8 +198,8 @@ class CastController extends ChangeNotifier {
 
   Future<void> pause() => _send((CastTransport t) => t.pause());
 
-  /// 播完后再点播放：这集已经到头就从头再来；中途被停（比如在电视遥控器
-  /// 上按了停止、或回源断流）就从停下的位置重新取址续播。
+  /// Setelah selesai diputar diklik lagi: jika episode sudah selesai, mulai dari awal; jika dihentikan di tengah (misalnya melalui remote TV
+  /// Jika dihentikan, atau sumber terputus, lanjutkan pemutaran dari posisi berhenti dengan mengambil alamat baru.
   Future<void> resume() async {
     if (_phase == CastPhase.ended && !_busy) {
       await playEpisode(
@@ -221,13 +221,13 @@ class CastController extends ChangeNotifier {
     await _send((CastTransport t) => t.seek(target));
   }
 
-  /// 停止投屏，返回设备上最后停在第几集的什么位置（宿主据此接回本地播放）。
+  /// Berhenti screen casting, kembali ke episode dan posisi terakhir yang ditonton di perangkat (host dapat melanjutkan pemutaran lokal berdasarkan ini).
   ///
-  /// 一进来就作废在途的起播、轮询与控制指令，并冻结会话（切集 / 重试 /
-  /// 重新加载都不再响应）：等设备回话的这几秒里如果又起了新的一集，最后
-  /// 的清理会把新会话的代理和控制端一并关掉。设备只要被下发过地址就要发
-  /// Stop——包括还在连接的那几秒，否则代理关掉后设备仍停在播放态，对着
-  /// 一个已断流的地址。重复调用复用同一次停止。
+  /// Saat masuk, batalkan perintah pemutaran, polling, dan kontrol yang sedang berjalan, dan beku sesi (ganti episode / coba lagi /
+  /// Setelah tidak merespons reload: dalam beberapa detik menunggu respons perangkat, jika episode baru dimulai,
+  /// dari pembersihan akan menutup proxy dan kontrol sesi baru baru. Selama alamat telah dikirim ke perangkat, harus dikirim
+  /// Stop——termasuk beberapa detik saat masih terkoneksi, jika tidak setelah proxy dimatikan perangkat masih tetap dalam status main, menatap
+  /// Alamat yang sudah terputus. Pemanggilan berulang menggunakan penghentian yang sama.
   Future<({int episode, Duration position})> stop() {
     return _stopping ??= _stop().whenComplete(() => _stopping = null);
   }
@@ -246,13 +246,13 @@ class CastController extends ChangeNotifier {
         try {
           _position = await transport.position() ?? _position;
         } catch (_) {
-          // 设备已离线：沿用最后一次轮询到的位置。
+          // Perangkat sudah offline: gunakan posisi terakhir dari polling.
         }
       }
       try {
         await transport.stop();
       } catch (_) {
-        // 停止失败不影响本地清理。
+        // gagal stop tidak mempengaruhi cleanup lokal.
       }
     }
     await _reset();
@@ -274,7 +274,7 @@ class CastController extends ChangeNotifier {
     final CastTransport? transport = _transport;
     _transport = null;
     if (transport != null) {
-      // 关闭页面即停止设备上的播放（出错时设备往往也还在播，同样要停）。必须等停止请求发完再关客户端，否则命令会被中断。
+      // Menutup halaman = menghentikan pemutaran di perangkat (saat error, perangkat sering masih memutar, juga harus dihentikan). Harus menunggu semua permintaan berhenti dikirim sebelum menutup klien, atau perintah akan terputus.
       unawaited(
         transport.stop().catchError((Object _) {}).whenComplete(transport.close),
       );

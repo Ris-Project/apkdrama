@@ -18,7 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fake_clock.dart';
 import 'support/fake_platform_player.dart';
 
-/// 测试专用仓库：返回一条带备用地址的流，其余接口复用 Mock 实现。
+/// Repository khusus test: mengembalikan satu stream dengan alamat cadangan, API lain reuse implementasi Mock.
 class _BackupPlaybackRepository implements PlaybackRepository {
   _BackupPlaybackRepository(this._bundle);
 
@@ -44,7 +44,7 @@ class _BackupPlaybackRepository implements PlaybackRepository {
       _base.danmaku(seriesId, episodeId);
 }
 
-/// 首次解析正常，后续解析全部抛业务异常，用于模拟播放中断网 / 上游抖动。
+/// Resolve pertama normal, resolve berikutnya semuanya melempar pengecualian bisnis, untuk mensimulasikan putus jaringan / goyangan upstream saat memutar.
 class _FailAfterFirstResolveRepository implements PlaybackRepository {
   _FailAfterFirstResolveRepository(this._firstBundle);
 
@@ -100,11 +100,11 @@ void main() {
     },
   );
 
-  testWidgets('进度停滞 20 秒后用备用地址重开', (WidgetTester tester) async {
+  testWidgets('Progres stagnan 20 detik membuka ulang dengan alamat cadangan', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1280, 720);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    // widget 测试默认 lifecycleState 为 null，而停滞检测只在前台触发。
+    // tes widget secara default lifecycleState-nya null, sedangkan deteksi freeze hanya terjadi saat di layar depan. 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
 
     const String backup = 'https://cdn.example/backup.m3u8';
@@ -135,7 +135,7 @@ void main() {
         ),
       ),
     );
-    // 仓库有 300ms 延迟，开流前还要等一帧再等 350ms。
+    // Repo memiliki 300ms penundaan, sebelum membuka stream harus menunggu satu frame lagi 350ms.
     for (int i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
@@ -144,11 +144,11 @@ void main() {
     expect(
       created.single.calls.any((String call) => call.startsWith('open:')),
       isTrue,
-      reason: '首播应已开流',
+      reason: 'Pemutaran pertama seharusnya sudah mulai stream',
     );
 
-    // 定时器首次触发只记录基线；墙钟推进 20 秒后再触发才判定停滞。
-    // position 始终是 Duration.zero，FakePlatformPlayer 不会自行推进。
+    // Timer pertama kali aktif hanya mencatat baseline; penghentian baru akan dideteksi setelah jam dinding maju 20 detik.
+    // position selalu Duration.zero, FakePlatformPlayer tidak akan maju sendiri. 
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     clock.advance(PlaybackHealth.stallTimeout);
@@ -158,11 +158,11 @@ void main() {
     expect(
       created.single.calls.contains('open:$backup'),
       isTrue,
-      reason: '停滞恢复应改用备用地址',
+      reason: 'Pemulihan stagnan harus beralih ke alamat cadangan',
     );
   });
 
-  testWidgets('停滞恢复报错后当前集自行恢复播放时应自动清除错误提示', (
+  testWidgets('Setelah pemulihan stagnan melaporkan error, bila episode saat ini pulih sendiri info error harus otomatis dibersihkan', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(1280, 720);
@@ -205,7 +205,7 @@ void main() {
     created.single.tickPosition(const Duration(seconds: 10));
     await tester.pump();
 
-    // 停滞 20 秒触发 refresh 恢复，解析抛 ApiException 后显示错误提示。
+    // Jika terhenti selama 20 detik, trigger refresh untuk memulihkan, dan tampilkan pesan error jika menangkap ApiException saat parsing.
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     clock.advance(PlaybackHealth.stallTimeout);
@@ -214,12 +214,12 @@ void main() {
 
     expect(find.text('Konten gagal diambil untuk sementara, coba lagi nanti'), findsOneWidget);
 
-    // 停留在同一位置不应误清错误提示。
+    // Tetap di posisi yang sama tidak boleh menghapus pesan error secara tidak sengaja.
     created.single.tickPosition(const Duration(seconds: 10));
     await tester.pumpAndSettle();
     expect(find.text('Konten gagal diambil untuk sementara, coba lagi nanti'), findsOneWidget);
 
-    // 网络恢复后底层流继续播放、进度推进，错误提示应自动消失。
+    // Setelah jaringan pulih, stream dasar terus diputar, kemajuan berlanjut, pesan error harus menghilang secara otomatis.
     created.single.tickPosition(const Duration(seconds: 11));
     await tester.pumpAndSettle();
     expect(find.text('Konten gagal diambil untuk sementara, coba lagi nanti'), findsNothing);
@@ -267,7 +267,7 @@ void main() {
       created.single.tickPosition(const Duration(seconds: 10));
       await tester.pump();
 
-      // 切到第 2 集，第 2 集解析失败。
+      // Beralih ke episode 2, parsing episode 2 gagal.
       await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
       for (int i = 0; i < 12; i++) {
         await tester.pump(const Duration(milliseconds: 200));
@@ -276,7 +276,7 @@ void main() {
 
       expect(find.text('Konten gagal diambil untuk sementara, coba lagi nanti'), findsOneWidget);
 
-      // 旧集播放器仍在推进进度，不应清除第 2 集的错误提示。
+      // Pemutar episode lama masih memajukan progress, tidak boleh menghapus pesan error episode 2.
       created.single.tickPosition(const Duration(seconds: 12));
       await tester.pumpAndSettle();
       expect(find.text('Konten gagal diambil untuk sementara, coba lagi nanti'), findsOneWidget);

@@ -6,7 +6,7 @@ import '../app_state/danmaku_prefs.dart';
 import '../theme/app_colors.dart';
 import 'danmaku_settings_common.dart';
 
-/// 桌面端弹幕设置浮动面板：细档位 + 位置说明 + 静态预览。
+/// Panel mengambang setelan danmaku desktop: tingkat halus + penjelasan posisi + preview statis.
 class DanmakuSettingsPanel extends StatelessWidget {
   const DanmakuSettingsPanel({super.key});
 
@@ -134,7 +134,7 @@ class DanmakuSettingsPanel extends StatelessWidget {
   }
 }
 
-/// 桌面端位置选项：三宫格横排，图标 + 简述。
+/// Opsi posisi desktop: tiga kotak berjajar horizontal, ikon + deskripsi singkat.
 class _AreaOption extends StatelessWidget {
   const _AreaOption({
     required this.area,
@@ -231,7 +231,7 @@ class _AreaOption extends StatelessWidget {
   }
 }
 
-/// 桌面端静态预览：按当前字号与位置展示一条示例弹幕。
+/// Preview statis desktop: menampilkan satu danmaku contoh menurut ukuran font dan posisi saat ini.
 class _Preview extends StatelessWidget {
   const _Preview({required this.settings});
 

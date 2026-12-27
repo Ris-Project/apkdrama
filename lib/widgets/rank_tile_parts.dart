@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
-/// 榜单名次数字：第一名品牌色、前三名金色，其余灰色；保留排行榜的斜体加粗。
+/// Angka peringkat papan: pertama warna brand, tiga besar emas, sisanya abu-abu; mempertahankan italic bold papan peringkat.
 class RankNumber extends StatelessWidget {
   const RankNumber({super.key, required this.rank});
 
@@ -38,7 +38,7 @@ class RankNumber extends StatelessWidget {
   }
 }
 
-/// 热度行：火苗 + 服务端给的热度/人气文案。
+/// Baris popularitas: api + teks popularitas yang diberikan server.
 class RankScoreLine extends StatelessWidget {
   const RankScoreLine({super.key, required this.score});
 
@@ -72,7 +72,7 @@ class RankScoreLine extends StatelessWidget {
   }
 }
 
-/// 演员头像：缺 URL、加载中或失败都回落到人物占位。
+/// Avatar aktor: URL hilang, sedang memuat atau gagal semuanya fallback ke placeholder figur.
 class RankActorAvatar extends StatelessWidget {
   const RankActorAvatar({super.key, required this.url});
 
@@ -111,7 +111,7 @@ class RankActorAvatar extends StatelessWidget {
                 fit: BoxFit.cover,
                 excludeFromSemantics: true,
                 errorBuilder: (_, _, _) => placeholder,
-                // 解码完成前先露出占位，避免圆头像里闪白。
+                // Tampilkan placeholder sebelum decoding selesai untuk menghindari kilatan putih di dalam lingkaran avatar.
                 frameBuilder:
                     (BuildContext context, Widget child, int? frame, bool sync) {
                       return sync || frame != null ? child : placeholder;

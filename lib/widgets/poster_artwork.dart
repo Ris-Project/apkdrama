@@ -12,8 +12,8 @@ import 'gradient_artwork.dart';
 
 enum PosterVariant { card, thumb, full }
 
-/// 剧集封面：优先显示真实封面图（[Drama.coverUrl]），加载中/失败/
-/// 无封面时回落到三色渐变生成式占位，因此任何情况下都不空屏。
+/// Sampul drama: prioritas gambar sampul asli ([Drama.coverUrl]), saat memuat/gagal/
+/// Tanpa sampul fallback ke placeholder generatif gradasi tiga warna, jadi dalam kondisi apa pun layar tidak kosong.
 class PosterArtwork extends StatelessWidget {
   const PosterArtwork({
     super.key,
@@ -36,7 +36,7 @@ class PosterArtwork extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: <Widget>[
-        // 渐变兜底永远在底层：图片加载期间与失败时自然露出。
+        // Gradient fallback selalu di paling bawah: terlihat natural saat loading gambar dan saat error.
         GradientArtwork(
           colors: drama.coverColors,
           glyph: drama.title,
@@ -47,11 +47,11 @@ class PosterArtwork extends StatelessWidget {
         if (hasCover)
           LayoutBuilder(
             builder: (BuildContext context, BoxConstraints constraints) {
-              // 按布局宽度解码，但收敛到 256 像素一档（向上取整）：源图常见
-              // 750~1080 宽，而桌面卡片只有一两百逻辑像素，全尺寸解码白白占
-              // 内存与 UI 线程时间。收敛档位让 ImageCache 的 key 不随布局
-              // 微抖（旋转/滚动/状态栏变化）漂移——横竖屏往返时各自命中
-              // 之前已解码的那一份，避免整页封面重解 HEIC 造成掉帧。
+              // Decode berdasarkan lebar layout, tetapi konvergen ke level 256 piksel (pembulatan ke atas): sumber gambar umum
+              // Lebar 750~1080, sedangkan kartu desktop hanya memiliki beberapa ratus piksel logis, decoding ukuran penuh sia-sia
+              // Waktu thread memori dan UI. Konvergensi level agar ImageCache key tidak berubah dengan layout
+              // Getaran kecil (rotasi/scroll/perubahan status bar) bergerak – saat beralih antara mode potret dan lanskap masing-masing mengenai
+              // Hindari decoding ulang seluruh halaman cover HEIC yang menyebabkan frame drop.
               final double width = constraints.maxWidth;
               final int? cacheWidth = width.isFinite && width > 0
                   ? ((width * MediaQuery.devicePixelRatioOf(context)) / 256)
@@ -61,7 +61,7 @@ class PosterArtwork extends StatelessWidget {
               return _CoverImage(drama: drama, cacheWidth: cacheWidth);
             },
           ),
-        // 真实封面压一层暗色遮罩，保证角标/标题可读（与渐变占位的 scrim 一致）。
+        // Cover asli ditutupi layer mask gelap, pastikan badge/judul bisa dibaca (sama dengan scrim placeholder gradient).
         if (hasCover)
           DecoratedBox(
             decoration: BoxDecoration(
@@ -83,8 +83,8 @@ class PosterArtwork extends StatelessWidget {
   }
 }
 
-/// 从磁盘缓存取出的封面图；取出前与解码失败时都露出底下的渐变占位。
-/// 过期重下期间先显示旧图，新图到了原地替换。
+/// Gambar sampul yang diambil dari cache disk; sebelum diambil maupun saat dekode gagal, gradasi placeholder di bawahnya terlihat.
+/// Selama menunggu unduh ulang karena kedaluwarsa, tampilkan gambar lama dulu, gambar baru tiba langsung menggantikan di tempat.
 class _CoverImage extends StatefulWidget {
   const _CoverImage({required this.drama, this.cacheWidth});
 
@@ -111,10 +111,10 @@ class _CoverImageState extends State<_CoverImage> {
   @override
   void didUpdateWidget(_CoverImage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // 列表复用同一位置的组件时换成另一部剧，要重新取图。
+    // Saat menggunakan komponen di posisi yang sama di daftar untuk drama yang berbeda, gambar harus diambil ulang.
     if (oldWidget.drama.id != widget.drama.id ||
         oldWidget.drama.coverUrl != widget.drama.coverUrl) {
-      // 新剧的旧图与回退状态都不该沿用上一部的，先收起。
+      // Gambar dan status lama dari drama baru tidak boleh diwarisi dari sebelumnya, pertama-tama kumpulkan.
       _subscription?.cancel();
       _resetFallback();
       _file = null;
@@ -138,8 +138,8 @@ class _CoverImageState extends State<_CoverImage> {
     _fallbackImage = null;
   }
 
-  /// 过期时先出旧图、新图到了再替换；订阅出错只停在这里，
-  /// 已经显示的封面保持不动。
+  /// Saat kedaluwarsa, tampilkan gambar lama dulu, ganti dengan yang baru setelah tiba; jika langganan gagal, proses berhenti di sini,
+  /// Sampul yang sudah ditampilkan dipertahankan di tempatnya.
   void _listen() {
     _subscription = CoverCache.instance.load(widget.drama).listen((File file) {
       if (mounted) {
@@ -151,8 +151,8 @@ class _CoverImageState extends State<_CoverImage> {
     }, onError: (Object error) {});
   }
 
-  /// 原解码失败后的一次性回退：仅 Windows / Linux 且文件确为 HEIC 时才调
-  /// 包内解码。
+  /// Fallback sekali setelah dekode gagal: hanya dipanggil untuk Windows/Linux dan file benar-benar HEIC.
+  /// Dekoding dalam paket.
   Future<void> _scheduleFallback(File file) async {
     if (_fallbackStarted || !mounted) {
       return;
@@ -163,8 +163,8 @@ class _CoverImageState extends State<_CoverImage> {
       return;
     }
     if (!await fileLooksLikeHeic(file.path)) {
-      // 原解码失败但文件不是 HEIC（真损坏 / 非该格式）：维持渐变占位。
-      // 排查时这行能区分「没走回退」与「回退解码失败」。
+      // Dekoding asli gagal tetapi file bukan HEIC (rusak / bukan format): pertahankan placeholder gradien.
+      // Baris ini membantu membedakan 'fallback tidak dijalankan' dan 'fallback decoding gagal' saat debugging.
       if (kDebugMode) {
         debugPrint('[heic-fallback] header file bukan HEIC, lewati dekode paket: '
             '${file.path}');
@@ -177,7 +177,7 @@ class _CoverImageState extends State<_CoverImage> {
     await _decodeViaLibheif(file, gen);
   }
 
-  /// 调包内 libheif 解码并转成 [ui.Image]；结果落在 [_fallbackImage]。
+  /// Ganti libheif di dalam paket untuk dekode dan ubah menjadi [ui.Image]; hasilnya masuk ke [_fallbackImage].
   Future<void> _decodeViaLibheif(File file, int gen) async {
     try {
       final HeicDecodeResult result = await decodeHeicFile(file.path);
@@ -206,7 +206,7 @@ class _CoverImageState extends State<_CoverImage> {
       );
     } catch (error) {
       debugPrint('[heic-fallback] dekode paket gagal: $error');
-      // 失败维持原状：露出底层渐变占位，与原行为一致。
+      // Gagal dipertahankan: tampilkan placeholder gradien latar belakang, sesuai perilaku asli.
     }
   }
 
@@ -229,13 +229,13 @@ class _CoverImageState extends State<_CoverImage> {
       cacheWidth: widget.cacheWidth,
       fit: BoxFit.cover,
       alignment: Alignment.topCenter,
-      // CDN 签名 URL 失效、断网且无缓存、缓存目录不可用：静默回落渐变占位。
-      // Windows / Linux 上原解码失败且文件确为 HEIC 时，改走包内 libheif。
+      // CDN signature URL tidak valid, jaringan terputus tanpa cache, direktori cache tidak tersedia: kembali ke placeholder gradien tanpa pemberitahuan.
+      // On Windows/Linux when original decode fails and file is confirmed HEIC, use bundled libheif instead.
       errorBuilder: (_, _, _) {
         _scheduleFallback(file);
         return const SizedBox.shrink();
       },
-      // 加载完成前也露出渐变底，避免闪白。
+      // Tampilkan gradien latar belakang sebelum loading selesai untuk menghindari flash putih.
       frameBuilder:
           (BuildContext context, Widget child, int? frame, bool wasLoaded) {
             if (wasLoaded || frame != null) {

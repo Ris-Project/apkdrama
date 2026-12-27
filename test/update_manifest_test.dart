@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('UpdateManifest.latest', () {
-    test('选出版本号最大的合法条目', () {
+    test('Memilih entri legal dengan nomor versi terbesar', () {
       final UpdateManifestEntry? entry = UpdateManifest.latest(
         <String, dynamic>{
           '1.4.0': <String, dynamic>{'date': '2026-11-17', 'notes': 'old'},
@@ -20,7 +20,7 @@ void main() {
       expect(entry?.publishedAt, DateTime(2026, 12, 1));
     });
 
-    test('忽略缺 notes 或结构错误的条目', () {
+    test('Entri tanpa notes atau struktur salah diabaikan', () {
       final UpdateManifestEntry? entry = UpdateManifest.latest(
         <String, dynamic>{
           '1.5.0': <String, dynamic>{'notes': 'ok'},
@@ -31,7 +31,7 @@ void main() {
       expect(entry?.version, '1.5.0');
     });
 
-    test('没有合法条目返回 null', () {
+    test('Tanpa entri legal mengembalikan null', () {
       expect(UpdateManifest.latest(<String, dynamic>{}), isNull);
       expect(
         UpdateManifest.latest(<String, dynamic>{'bad': <String, dynamic>{}}),
@@ -39,7 +39,7 @@ void main() {
       );
     });
 
-    test('prerelease 子对象不参与稳定清单挑选', () {
+    test('Sub-objek prerelease tidak ikut pemilihan manifest stabil', () {
       final UpdateManifestEntry? entry = UpdateManifest.latest(
         <String, dynamic>{
           '1.7.0': <String, dynamic>{'notes': 'stable'},
@@ -51,7 +51,7 @@ void main() {
       expect(entry?.version, '1.7.0');
     });
 
-    test('只有 prerelease 子对象的清单返回 null', () {
+    test('Manifest yang hanya punya sub-objek prerelease mengembalikan null', () {
       expect(
         UpdateManifest.latest(<String, dynamic>{
           'prerelease': <String, dynamic>{
@@ -62,7 +62,7 @@ void main() {
       );
     });
 
-    test('downloads 映射按平台读取', () {
+    test('Pemetaan downloads dibaca menurut platform', () {
       final UpdateManifestEntry? entry = UpdateManifest.latest(
         <String, dynamic>{
           '1.5.0': <String, dynamic>{
@@ -89,7 +89,7 @@ void main() {
   });
 
   group('UpdateManifest.isNewerVersion', () {
-    test('逐段数字比较，段数不足补 0', () {
+    test('Membandingkan angka per segmen, segmen kurang dilengkapi 0', () {
       expect(UpdateManifest.isNewerVersion('1.10.0', '1.9.9'), isTrue);
       expect(UpdateManifest.isNewerVersion('1.0.1', '1.0'), isTrue);
       expect(UpdateManifest.isNewerVersion('1.0', '1.0.0'), isFalse);
@@ -106,7 +106,7 @@ void main() {
       target: target,
     );
 
-    test('Windows 用 setup.exe，Android 用 arm64 APK', () {
+    test('Windows memakai setup.exe, Android memakai APK arm64', () {
       expect(
         urlFor(UpdateTarget.windows),
         'https://github.com/o/r/releases/download/v1.5.1/'
@@ -119,7 +119,7 @@ void main() {
       );
     });
 
-    test('macOS 用 universal zip，不带 v 前缀', () {
+    test('macOS memakai universal zip, tanpa prefix v', () {
       expect(
         urlFor(UpdateTarget.macos),
         'https://github.com/o/r/releases/download/v1.5.1/'
@@ -127,7 +127,7 @@ void main() {
       );
     });
 
-    test('Linux 用 linux-x64.tar.gz，不带 v 前缀', () {
+    test('Linux memakai linux-x64.tar.gz, tanpa prefix v', () {
       expect(
         urlFor(UpdateTarget.linux),
         'https://github.com/o/r/releases/download/v1.5.1/'
@@ -135,7 +135,7 @@ void main() {
       );
     });
 
-    test('iOS 用未签名 IPA，下划线连版本号、不带 v 前缀', () {
+    test('iOS memakai IPA tanpa tanda tangan, versi disambung underscore, tanpa prefix v', () {
       expect(
         urlFor(UpdateTarget.ios),
         'https://github.com/o/r/releases/download/v1.5.1/'
@@ -143,7 +143,7 @@ void main() {
       );
     });
 
-    test('Android 指定 ABI 时拼对应架构的 APK', () {
+    test('Android menyusun APK arsitektur sesuai saat ABI ditentukan', () {
       expect(
         UpdateManifest.assetUrl(
           owner: 'o',
@@ -159,7 +159,7 @@ void main() {
   });
 
   group('UpdateTarget.current', () {
-    test('按平台取目标，非桌面、非移动回落 Android', () {
+    test('Mengambil target menurut platform, non-desktop non-mobile fallback Android', () {
       expect(
         UpdateTarget.current(
           isWindows: true,
@@ -208,7 +208,7 @@ void main() {
     });
   });
 
-  test('镜像列表包含 xget 与 jsDelivr 双节点', () {
+  test('Daftar mirror memuat dua node xget dan jsDelivr', () {
     final List<String> urls = UpdateManifest.urls(owner: 'o', repo: 'r');
     expect(urls.first, 'https://xget.xi-xu.me/gh/o/r/raw/master/updates.json');
     expect(
@@ -225,7 +225,7 @@ void main() {
     );
   });
 
-  test('仓库 updates.json 可被解析出最新版本', () {
+  test('updates.json repo bisa di-parse mendapat versi terbaru', () {
     final Map<String, dynamic> json = jsonDecode(
       File('updates.json').readAsStringSync(),
     ) as Map<String, dynamic>;

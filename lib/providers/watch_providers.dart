@@ -4,19 +4,19 @@ import '../data/local/watch_store.dart';
 import '../data/mock_data.dart';
 import '../models/drama.dart';
 
-/// 本地观看数据（历史 / 收藏 / 继续观看）的 Riverpod 包装。
+/// Pembungkus Riverpod data tontonan lokal (riwayat / koleksi / lanjut menonton).
 ///
-/// [watchStoreProvider] 承载唯一的 [WatchStore] 实例；测试可用
-/// `watchStoreProvider.overrideWith((ref) async => store)` 注入内存库。
+/// [watchStoreProvider] memegang satu-satunya instance [WatchStore]; test bisa memakai
+/// `watchStoreProvider.overrideWith((ref) async => store)` meng-inject database in-memory.
 ///
-/// SharedPreferences 不可用（纯 Dart widget 测试、插件未注册）时 store
-/// 会降级为内存实现——与 homeFeedProvider 失败降级 mock 的策略一致，
-/// 此时播种演示数据，保证追剧页在降级环境下仍有内容可看。
+/// Saat SharedPreferences tidak tersedia (widget test Dart murni, plugin belum terdaftar) store
+/// Akan degradasi ke implementasi in-memory — strategi konsisten dengan fallback mock homeFeedProvider,
+/// Saat itu menanam data demo, memastikan halaman ikuti drama tetap punya konten di lingkungan degradasi.
 
 final FutureProvider<WatchStore> watchStoreProvider =
     FutureProvider<WatchStore>((Ref ref) => WatchStore.load());
 
-/// 历史记录（时间倒序，按 seriesId 去重，上限 100）。
+/// Riwayat tontonan (urut waktu terbaru, dedup per seriesId, maksimum 100).
 class HistoryNotifier extends AsyncNotifier<List<WatchSnapshot>> {
   @override
   Future<List<WatchSnapshot>> build() async {
@@ -25,7 +25,7 @@ class HistoryNotifier extends AsyncNotifier<List<WatchSnapshot>> {
     return store.history();
   }
 
-  /// 播放进度落盘（播放页节流写入 + 关键节点即时写入）。
+  /// Penyimpanan kemajuan pemutaran (penulisan throttle di halaman pemutaran + penulisan instan di titik kunci).
   Future<void> upsertWatchProgress(WatchSnapshot entry) async {
     final WatchStore store = await ref.read(watchStoreProvider.future);
     await _seedDemoData(store);
@@ -35,14 +35,14 @@ class HistoryNotifier extends AsyncNotifier<List<WatchSnapshot>> {
     }
   }
 
-  /// 单条删除历史。
+  /// Hapus satu riwayat.
   Future<void> removeHistory(String seriesId) async {
     final WatchStore store = await ref.read(watchStoreProvider.future);
     await store.removeHistory(seriesId);
     state = AsyncData<List<WatchSnapshot>>(store.history());
   }
 
-  /// 清空全部历史（收藏不受影响）。
+  /// Hapus seluruh riwayat (koleksi tidak terpengaruh).
   Future<void> clearHistory() async {
     final WatchStore store = await ref.read(watchStoreProvider.future);
     await store.clearHistory();
@@ -56,7 +56,7 @@ historyProvider =
       HistoryNotifier.new,
     );
 
-/// 收藏列表（快照、无进度要求；时间倒序）。
+/// Daftar koleksi (snapshot, tanpa syarat progres; urut waktu terbaru).
 class FavoritesNotifier extends AsyncNotifier<List<WatchSnapshot>> {
   @override
   Future<List<WatchSnapshot>> build() async {
@@ -65,7 +65,7 @@ class FavoritesNotifier extends AsyncNotifier<List<WatchSnapshot>> {
     return store.favorites();
   }
 
-  /// 收藏切换：详情页与追剧页共用，状态天然联动。
+  /// Toggle koleksi: digunakan bersama oleh halaman detail dan halaman ikuti, statusnya terhubung secara alami.
   Future<void> toggleFavorite(WatchSnapshot entry) async {
     final WatchStore store = await ref.read(watchStoreProvider.future);
     await _seedDemoData(store);
@@ -73,7 +73,7 @@ class FavoritesNotifier extends AsyncNotifier<List<WatchSnapshot>> {
     state = AsyncData<List<WatchSnapshot>>(store.favorites());
   }
 
-  /// 取消收藏。
+  /// Batalkan koleksi.
   Future<void> removeFavorite(String seriesId) async {
     final WatchStore store = await ref.read(watchStoreProvider.future);
     await store.removeFavorite(seriesId);
@@ -87,7 +87,7 @@ favoritesProvider =
       FavoritesNotifier.new,
     );
 
-/// 继续观看 = 历史里有进度且未播完的条目（时间倒序）。
+/// Lanjut menonton = entri di riwayat yang punya progres dan belum selesai (urut waktu terbaru).
 final Provider<List<WatchSnapshot>> continueWatchingProvider =
     Provider<List<WatchSnapshot>>((Ref ref) {
       final List<WatchSnapshot>? history = ref.watch(historyProvider).value;
@@ -102,8 +102,8 @@ final Provider<List<WatchSnapshot>> continueWatchingProvider =
       );
     });
 
-/// 某部剧是否已收藏（详情页收藏态图标用）。
-/// family 的具体类型（ProviderFamily）未从 flutter_riverpod 主出口导出，依赖推断。
+/// Apakah satu drama sudah dikoleksi (dipakai ikon keadaan koleksi halaman detail).
+/// Tipe konkret milik family (ProviderFamily) tidak diekspor dari pintu utama flutter_riverpod, bergantung pada inferensi.
 final isFavoriteProvider = Provider.family<bool, String>((
   Ref ref,
   String seriesId,
@@ -115,12 +115,12 @@ final isFavoriteProvider = Provider.family<bool, String>((
   return favorites.any((WatchSnapshot entry) => entry.seriesId == seriesId);
 });
 
-/// 演示播种：仅在 store 降级为内存实现且对应列表为空时执行，幂等。
-/// mock 假设一集约 2 分钟；时间按列表顺序递减，保证与 mock 观感一致
-/// （排在前面的条目更新）。
+/// Penanaman demo: hanya dijalankan saat store degradasi ke implementasi memori dan daftar terkait kosong, idempoten.
+/// Mock mengasumsikan satu episode sekitar 2 menit; waktu berkurang menurut urutan daftar, agar konsisten dengan persepsi mock
+/// (entri lebih awal yang diperbarui).
 ///
-/// 历史里只有最新一条保留观看中进度（继续观看页维持原 mock 的单卡
-/// 布局），其余条目进度归零、只出现在历史列表。
+/// Di riwayat hanya entri terbaru yang mempertahankan progres "sedang menonton" (halaman lanjut menonton mempertahankan satu kartu mock lama
+/// layout), progres entri lain di-nol-kan, hanya muncul di daftar riwayat.
 Future<void> _seedDemoData(WatchStore store) async {
   if (store.isPersistent) {
     return;

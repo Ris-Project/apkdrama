@@ -23,17 +23,17 @@ import 'rank_screen.dart';
 import 'recent_updates_screen.dart';
 import 'search_screen.dart';
 
-/// 首页轮播是否展示：桌面宽窗隐藏（比例失衡、且没有运营位内容），
-/// 电视遥控模式同样隐藏（横幅 PageView 会占掉大半屏并与遥控左右键的
-/// 焦点移动打架）；移动端非遥控保留。抽成纯函数便于在桌面宿主上单测。
+/// Apakah carousel beranda ditampilkan: jendela lebar desktop disembunyikan (rasio timpang, dan tak ada konten slot promo),
+/// Mode remote TV juga disembunyikan (PageView banner akan menguasai setengah layar dan dengan tombol kiri-kanan remote
+/// bertabrakan pergerakan fokus); mobile non-remote dipertahankan. Diekstrak jadi fungsi murni agar mudah di-unit-test di host desktop.
 bool homeCarouselVisible({required bool isDesktop, required bool tvMode}) =>
     !isDesktop && !tvMode;
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key, this.onOpenRankTab, this.onOpenUpdatesTab});
 
-  /// 桌面宽窗下由 AppShell 注入：榜单 / 最近更新已是一级页签，点首页入口
-  /// 直接切页签；窄窗（移动底部导航）为 null 或不生效，仍走 push。
+  /// Di bawah jendela desktop yang lebar, disuntikkan oleh AppShell: papan peringkat / pembaruan terakhir sudah menjadi tab tingkat satu, klik entri beranda
+  /// langsung beralih tab; jendela sempit (navigasi bawah di ponsel) adalah null atau tidak berfungsi, tetap menggunakan push.
   final VoidCallback? onOpenRankTab;
   final VoidCallback? onOpenUpdatesTab;
 
@@ -44,17 +44,17 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   static const List<String> _tabs = <String>['Rekomendasi', 'Drama Animasi', 'Drama', 'Film'];
 
-  /// 桌面（Windows / macOS / Linux）走宽窗布局：隐藏首页轮播、海报限高 380。
-  /// 移动端保留轮播并按原始比例撑高。
+  /// Desktop (Windows / macOS / Linux) menggunakan layout jendela lebar: sembunyikan carousel beranda, poster terbatas tinggi 380.
+  /// Mobile mempertahankan carousel dan menaikkan tinggi sesuai rasio asli.
   static bool get _isDesktop =>
       Platform.isWindows || Platform.isMacOS || Platform.isLinux;
 
   int _tabIndex = 0;
 
-  /// 当前频道的分页游标；空串表示第一页。
+  /// Kursor paginasi channel saat ini; string kosong menandakan halaman pertama.
   String _cursor = '';
 
-  /// 本地轮转次数：仅在服务端没有下一页（单页频道 / 降级数据）时使用。
+  /// Jumlah rotasi lokal: hanya digunakan saat server tidak memiliki halaman berikutnya (single page channel / data fallback).
   int _rotation = 0;
   int _bannerIndex = 0;
   late final PageController _bannerController = PageController();
@@ -65,11 +65,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.dispose();
   }
 
-  /// 当前频道数据（含 mock 降级标记）。
+  /// Data channel saat ini (termasuk penanda degradasi mock).
   AsyncValue<HomeFeed> get _feedAsync =>
       ref.watch(homeFeedProvider(HomeFeedKey(_tabs[_tabIndex], _cursor)));
 
-  /// 兜底轮转：服务端已无下一页时至少让「换一换」有可见反馈。
+  /// Fallback rotasi: ketika server tidak memiliki halaman berikutnya, setidaknya berikan umpan balik visual untuk 'Ganti'.
   List<Drama> _rotated(List<Drama> base) {
     if (_rotation == 0 || base.length < 2) {
       return base;
@@ -78,17 +78,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return <Drama>[...base.sublist(offset), ...base.sublist(0, offset)];
   }
 
-  /// 「换一换」：优先取服务端的下一页内容，没有下一页才退回本地轮转。
+  /// "Ganti": mengutamakan konten halaman berikutnya dari server, baru kembali ke rotasi lokal jika tidak ada halaman berikutnya.
   void _shuffleFeed() {
     final HomeFeed? feed = _feedAsync.value;
     if (feed == null) {
-      return; // 上一页还没加载完，避免并发翻页。
+      return; // Halaman sebelumnya belum selesai dimuat, hindari penerjemahan halaman bersamaan.
     }
     final String next = feed.hasMore && feed.cursor.isNotEmpty
         ? feed.cursor
         : '';
     if (next != _cursor) {
-      // 有下一页 → 换一批内容；已在最后一页 → 回到第一页重新开始。
+      // Ada halaman berikutnya → Ganti sekelompok konten; sudah di halaman terakhir → Kembali ke halaman pertama untuk memulai ulang.
       setState(() {
         _cursor = next;
         _rotation = 0;
@@ -102,7 +102,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     openSearch(context);
   }
 
-  /// 与 AppShell 相同的宽窗断点：达到即为桌面布局（侧栏一级页签）。
+  /// Titik breakpoint lebar yang sama dengan AppShell: mencapai berarti tata letak desktop (tab halaman tingkat pertama di samping).
   static const double _wideLayoutBreakpoint = 720;
 
   bool get _wideLayout =>
@@ -140,7 +140,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final double cardWidth = (contentWidth - (columns - 1) * 11) / columns;
     final double itemExtent = cardWidth * 4 / 3 + 62;
     final AsyncValue<HomeFeed> feedAsync = _feedAsync;
-    // 「换一换」轮转后的展示列表；推荐网格与轮播共用，否则桌面端点了没反应。
+    // "Ganti" daftar tampilan setelah rotasi; grid rekomendasi dan carousel digunakan bersama, kalau tidak desktop tidak akan bereaksi saat diklik.
     final List<Drama> feed = _rotated(
       feedAsync.value?.items ?? const <Drama>[],
     );
@@ -158,7 +158,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   selectedIndex: _tabIndex,
                   onSelect: (int index) => setState(() {
                     _tabIndex = index;
-                    // 换频道回到该频道第一页，避免沿用上一个频道的游标。
+                    // Ganti kembali ke halaman pertama kanal untuk menghindari menggunakan kursor dari kanal sebelumnya.
                     _cursor = '';
                     _rotation = 0;
                   }),
@@ -179,10 +179,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ),
               ),
-            // 首页轮播：移动端保留；桌面版与电视遥控模式暂时隐藏（宽窗下
-            // 横幅比例失衡，且当前没有运营位内容；电视上还与遥控左右键打架）。
-            // _HeroCarousel 代码保留，恢复时去掉条件即可。读法与搜索页一致，
-            // 切页签回来时会随页面重建重新取值。
+            // Carousel beranda: di ponsel dipertahankan; desktop mode TV remote sementara disembunyikan (jendela lebar
+            // Rasio bendera tidak seimbang, dan saat ini tidak ada konten posisi operasi; di TV juga bertentangan dengan tombol remote kiri-kanan).
+            // Kode _HeroCarousel dipertahankan, saat restore cukup hapus kondisinya. Cara baca sama dengan halaman pencarian,
+            // Saat kembali tab, nilai diambil ulang saat halaman dibangun ulang.
             if (homeCarouselVisible(
               isDesktop: _isDesktop,
               tvMode: tvControlModeNotifier.value,
@@ -274,10 +274,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-/// 降级提示条：真实数据拉取失败时显示原因并允许重试。
+/// Banner info degradasi: saat gagal menarik data nyata menampilkan sebab dan mengizinkan retry.
 ///
-/// 整条点按是重试；右侧「反馈」打开带回退原因的反馈页，一键把诊断
-/// 日志与网络探针发到 GitHub Issue（issue #159 验收时定的规矩）。
+/// Seluruh ketukan adalah retry; "Masukan" di kanan membuka halaman masukan yang membawa alasan fallback, sekali klik mengirim
+/// log dan probe jaringan dikirim ke GitHub Issue (aturan yang ditetapkan saat acceptance issue #159).
 class _FallbackBanner extends StatelessWidget {
   const _FallbackBanner({
     required this.reason,
@@ -530,9 +530,9 @@ class _HeroCarousel extends StatelessWidget {
       borderRadius: BorderRadius.circular(18),
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
-          // 移动端维持 1.30 竖版比例；桌面同比例但限高 380：更宽的窗口
-          // 不再线性撑高（1.30 在 900+ 宽会撑出 700px），窄窗口自动回到
-          // 原比例，任何宽度都不会压到底部标题溢出。
+          // Mobile mempertahankan rasio 1.30 mode potret; desktop menggunakan rasio yang sama tetapi dibatasi tinggi 380: jendela yang lebih lebar
+          // Tidak lagi memanjang secara linear (1.30 pada lebar 900+ akan mencapai 700px), jendela sempit otomatis kembali ke
+          // Aspek rasio asli, tidak akan tumpah ke judul bawah pada lebar apa pun.
           final double height = math.min(constraints.maxWidth / 1.30, 380);
           return SizedBox(
             height: desktop ? height : constraints.maxWidth / 1.30,
@@ -684,7 +684,7 @@ class _HeroPage extends StatelessWidget {
                     ),
                     _Dot(),
                   ],
-                  // 上游集数缺失（0）时隐藏，避免「全0集」。
+                  // Saat jumlah episode hilang (0) dari sumber, sembunyikan untuk menghindari '0 episode'.
                   if (drama.episodes > 0)
                     Text(
                       'Total ${drama.episodes} episode',
@@ -746,7 +746,7 @@ class _UpdateCard extends StatelessWidget {
                   fit: StackFit.expand,
                   children: <Widget>[
                     PosterArtwork(drama: drama),
-                    // 上游集数缺失（0）时隐藏角标。
+                    // Saat jumlah episode hilang (0) dari sumber, sembunyikan ikon.
                     if (drama.episodes > 0)
                       Positioned(
                         left: 7,
@@ -805,7 +805,7 @@ class _UpdateCard extends StatelessWidget {
 }
 
 
-/// 最近更新横滑：newReleases 真实数据，加载/失败回落 mock 过渡。
+/// Geser horizontal Rilis Terbaru: data nyata newReleases, gagal memuat fallback mock transisi.
 class _RecentUpdatesRow extends ConsumerWidget {
   const _RecentUpdatesRow({required this.horizontal});
 

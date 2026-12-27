@@ -16,7 +16,7 @@ import '../widgets/app_pill_button.dart';
 import '../widgets/page_header.dart';
 import '../widgets/page_layout.dart';
 
-/// 打开 WebDAV 云同步管理页（设置页与追剧页右上角设置图标共用）。
+/// Membuka halaman manajemen sinkronisasi cloud WebDAV (dipakai bersama ikon setelan pojok kanan atas halaman setelan dan halaman ikuti drama).
 Future<void> openWebDavSync(BuildContext context) {
   if (!WebDavSyncController.isSupported) {
     return Future<void>.value();
@@ -42,7 +42,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen>
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _dirController = TextEditingController();
 
-  // 电视遥控模式下输入框要靠焦点变化强制调起系统键盘（见 _onFieldFocusChange）。
+  // Di mode remote TV, input box harus memaksa system keyboard muncul melalui perubahan fokus (lihat _onFieldFocusChange).
   final FocusNode _serverFocus = FocusNode(debugLabel: 'webdav.server');
   final FocusNode _usernameFocus = FocusNode(debugLabel: 'webdav.username');
   final FocusNode _passwordFocus = FocusNode(debugLabel: 'webdav.password');
@@ -52,7 +52,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen>
   bool _testing = false;
   bool _initialized = false;
 
-  /// 系统输入法当前是否弹着：弹着时确定键归输入法、焦点变化也不再重复调起。
+  /// Apakah sistem input saat ini terbuka: saat terbuka, tombol enter dikendalikan oleh input, perubahan fokus tidak memicu ulang.
   bool _imeVisible = false;
 
   @override
@@ -70,11 +70,11 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen>
     _loadSettings();
   }
 
-  /// 遥控模式下任一输入框拿到焦点就强制调起系统输入法（issue #166）：
-  /// 电视上光聚焦不弹键盘，Flutter 的隐式调起也经常不弹，必须走原生
-  /// SHOW_FORCED（与搜索页同一套做法，见 device_profile 的说明）。
-  /// 服务器地址与远程文件夹有默认值，账号 / 应用密码为空必填，
-  /// 键盘叫不出来时用户直接卡死在这两项上。
+  /// Dalam mode remote, setiap kali input box mendapat fokus, paksa panggil sistem keyboard (issue #166):
+  /// Saat fokus cahaya di TV tidak memunculkan keyboard, pemanggilan implisit Flutter juga sering tidak munculkan, harus melalui native
+  /// SHOW_FORADA (sama dengan halaman pencarian, lihat penjelasan di device_profile).
+  /// Server dan folder remote memiliki nilai default, akun / password wajib diisi jika kosong,
+  /// Jika keyboard tidak bisa dipanggil, pengguna akan terjebak di dua opsi ini.
   void _onFieldFocusChange(FocusNode node) {
     if (!tvControlModeNotifier.value || !node.hasFocus || _imeVisible) {
       return;
@@ -86,9 +86,9 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen>
     });
   }
 
-  /// 输入框已聚焦时按遥控器「确定」键再调起：此时焦点没变、Tap 不会
-  /// 重发，确定键事件冒泡到输入框外层这里接住。输入法已经弹着时放行，
-  /// 交给输入法窗口自己处理按键。
+  /// Kotak input sudah fokus, tekan tombol 'OK' remote lagi: fokus tidak berubah, Tap tidak akan
+  /// Teruskan kunci event ke luar untuk ditangkap. Izinkan jika keyboard sudah terbuka,
+  /// Dibiarkan pada jendela input method untuk menangani tombol.
   KeyEventResult _handleTvConfirmKey(FocusNode node, KeyEvent event) {
     if (!tvControlModeNotifier.value || _imeVisible) {
       return KeyEventResult.ignored;
@@ -130,7 +130,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen>
     }
     final WebDavConfig config = syncState.settings.config;
     _serverController.text = config.serverUrl;
-    // 展示归一化后的凭据：全角 ＠ 等会在页面上直接变成半角。
+    // Tampilkan kredensial yang dinormalisasi: karakter full-width seperti ＠ akan langsung berubah menjadi half-width di halaman.
     _usernameController.text = config.authUsername;
     _passwordController.text = config.authPassword;
     _dirController.text = config.remoteDir;
@@ -162,7 +162,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen>
     );
   }
 
-  /// 把输入框里的全角字符 / 零宽字符即时修正，用户能直接看到变化。
+  /// Perbaiki karakter full-width / zero-width di kotak input secara real-time, pengguna dapat langsung melihat perubahannya.
   void _normalizeFields() {
     final String username = normalizeWebDavCredential(_usernameController.text)
         .trim();
@@ -234,7 +234,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen>
   }
 
   Future<void> _syncNow() async {
-    // 先用当前输入保存，避免改了地址却同步到旧服务器。
+    // Gunakan input saat ini untuk menyimpan, hindari mengubah alamat namun disinkronkan ke server lama.
     final bool saved = await _saveConfig(autoSync: false, showToast: false);
     if (!saved || !mounted) {
       return;
@@ -247,7 +247,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen>
     }
   }
 
-  /// 切换同步策略；「覆盖云端」会丢云端独有记录，先二次确认。
+  /// Mengganti strategi sinkronisasi; 'Timpa Cloud' akan menghapus catatan unik di cloud, konfirmasi ulang terlebih dahulu.
   Future<void> _selectStrategy(SyncStrategy strategy) async {
     if (strategy == SyncStrategy.localOverwrite) {
       final bool confirmed =
@@ -330,7 +330,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen>
                         const _SectionCaption('Setelan Server'),
                         _SectionCard(
                           children: <Widget>[
-                            // 明文 HTTP 的风险提示随输入即时变化。
+                            // Peringatan risiko HTTP plaintext berubah sesuai input secara real-time.
                             ValueListenableBuilder<TextEditingValue>(
                               valueListenable: _serverController,
                               builder: (
@@ -674,7 +674,7 @@ class _FieldRow extends StatelessWidget {
   final FocusNode focusNode;
   final VoidCallback onTap;
 
-  /// 外层 Focus 接确定键冒泡（电视调起输入法），自己不请求焦点。
+  /// Focus luar membiarkan tombol konfirmasi berpindah (TV memunculkan keyboard), tidak meminta fokus.
   final FocusOnKeyEventCallback onKeyEvent;
   final String hint;
   final bool obscure;
@@ -682,7 +682,7 @@ class _FieldRow extends StatelessWidget {
   final TextInputType? keyboardType;
   final bool showDivider;
 
-  /// 输入框下方的常驻提示（如明文 HTTP 风险）；null 不显示。
+  /// Petunjuk tetap di bawah kotak input (seperti risiko HTTP plaintext); null untuk tidak menampilkan.
   final String? note;
 
   @override
@@ -708,7 +708,7 @@ class _FieldRow extends StatelessWidget {
               Row(
                 children: <Widget>[
                   Expanded(
-                    // 外层 Focus 只接确定键冒泡（电视调起输入法），自己不请求焦点。
+                    // Focus luar hanya menerima gelembung tombol konfirmasi (memunculkan keyboard TV), tidak meminta fokus sendiri.
                     child: Focus(
                       canRequestFocus: false,
                       onKeyEvent: onKeyEvent,
@@ -785,7 +785,7 @@ IconData _strategyIcon(SyncStrategy strategy) {
   };
 }
 
-/// 单选行：标题 + 一行说明 + 右侧勾选圈（同步方式 / 同步策略共用）。
+/// Baris pilihan tunggal: judul + satu baris penjelasan + lingkaran centang di kanan (dipakai bersama cara sinkron / strategi sinkron).
 class _ChoiceRow extends StatelessWidget {
   const _ChoiceRow({
     required this.icon,

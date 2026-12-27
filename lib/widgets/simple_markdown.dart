@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-/// Release notes 的轻量 Markdown 渲染（够用即可，不引第三方解析库）。
+/// Renderer Markdown ringan untuk Release notes (cukup dipakai saja, tidak menarik library parse pihak ketiga).
 ///
-/// 支持：`#`/`##`/`###` 标题、`-`/`*` 无序列表、`1.` 有序列表、
-/// 行内 `**加粗**` 与 `` `代码` ``、链接 `[文字](url)` 只显示文字。
-/// 其余行按普通段落。
+/// Dukungan: judul `#`/`##`/`###`, daftar tak berurut `-`/`*`, daftar berurut `1.`,
+/// `**bold**` inline dan `` `kode` ``, tautan `[teks](url)` hanya menampilkan teks.
+/// Baris lainnya sebagai paragraf biasa.
 class SimpleMarkdown extends StatelessWidget {
   const SimpleMarkdown(this.data, {super.key, this.baseStyle});
 
@@ -23,7 +23,7 @@ class SimpleMarkdown extends StatelessWidget {
         continue;
       }
       final String trimmed = line.trim();
-      // 标题：# / ## / ###
+      // Judul: # / ## / ###
       final RegExpMatch? heading = RegExp(r'^(#{1,3})\s+(.*)$').firstMatch(
         trimmed,
       );
@@ -41,7 +41,7 @@ class SimpleMarkdown extends StatelessWidget {
         ));
         continue;
       }
-      // 无序列表
+      // Daftar tidak berurutan
       final RegExpMatch? bullet = RegExp(r'^[-*•]\s+(.*)$').firstMatch(trimmed);
       if (bullet != null) {
         blocks.add(Padding(
@@ -73,7 +73,7 @@ class SimpleMarkdown extends StatelessWidget {
         ));
         continue;
       }
-      // 有序列表：保留「1. 」原样作为段落（缩进对齐）
+      // Daftar berurutan: pertahankan "1. " apa adanya sebagai paragraf (indentasi sejajar)
       final RegExpMatch? ordered = RegExp(r'^(\d+[.、)])\s+(.*)$').firstMatch(
         trimmed,
       );
@@ -106,7 +106,7 @@ class SimpleMarkdown extends StatelessWidget {
     );
   }
 
-  /// 去掉行内的 md 标记（用于标题等纯文本位置）。
+  /// Hapus tanda md di dalam baris (digunakan untuk posisi teks murni seperti judul).
   static String _plain(String text) {
     return text
         .replaceAllMapped(RegExp(r'\*\*(.+?)\*\*'), (Match m) => m.group(1)!)
@@ -117,7 +117,7 @@ class SimpleMarkdown extends StatelessWidget {
         );
   }
 
-  /// 行内标记 → TextSpan：**加粗**、`代码`、[文字](url) 只留文字。
+  /// Marker dalam baris → TextSpan: **bold**, `code`, [text](url) hanya menyisakan teks.
   static TextSpan _inline(String text, TextStyle base) {
     final List<InlineSpan> spans = <InlineSpan>[];
     final RegExp pattern = RegExp(

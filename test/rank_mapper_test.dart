@@ -24,7 +24,7 @@ const _contents = <RankContent>[
 ];
 
 void main() {
-  test('映射保留一级分类及同名榜单的不同ID', () {
+  test('Pemetaan mempertahankan ID berbeda kategori level satu dan papan bernama sama', () {
     final page = rankPageFromRanking(
       const ShortRanking(
         contents: _contents,
@@ -52,7 +52,7 @@ void main() {
     );
   });
 
-  test('响应实际ID优先于过时的selected标记', () {
+  test('ID respons nyata diprioritaskan di atas penanda selected yang kedaluwarsa', () {
     final page = rankPageFromRanking(
       const ShortRanking(contents: _contents, content: 'all', board: 'all_hot'),
     );
@@ -68,14 +68,14 @@ void main() {
     );
   });
 
-  test('没有响应ID时从两级selected推导且不能选中同分类所有榜单', () {
+  test('Tanpa ID respons, diterka dari selected dua tingkat dan tidak boleh memilih semua papan satu kategori', () {
     final page = rankPageFromRanking(const ShortRanking(contents: _contents));
     expect(page.tabs.where((tab) => tab.selected).map((tab) => tab.boardId), [
       'human_hot',
     ]);
   });
 
-  test('演员条目保留头像人气作品信息而不伪造Drama', () {
+  test('Entri aktor mempertahankan avatar popularitas info karya tanpa memalsukan Drama', () {
     final page = rankPageFromRanking(
       const ShortRanking(
         items: <RankItem>[
@@ -102,7 +102,7 @@ void main() {
     expect(entry.details, ['67部作品']);
   });
 
-  test('缺actorId的演员行仍不能当成短剧', () {
+  test('Baris aktor tanpa actorId tetap tidak boleh dianggap drama pendek', () {
     final page = rankPageFromRanking(
       const ShortRanking(
         items: <RankItem>[RankItem(actor: '演员乙', position: 1)],
@@ -112,7 +112,7 @@ void main() {
     expect(page.entries.single.drama, isNull);
   });
 
-  test('没有二级榜单的演员分类仍保留可达入口', () {
+  test('Kategori aktor tanpa papan level dua tetap mempertahankan pintu masuk yang terjangkau', () {
     final page = rankPageFromRanking(
       const ShortRanking(
         content: 'actor',
@@ -125,7 +125,7 @@ void main() {
     expect(page.tabs.single.contentSelected, isTrue);
   });
 
-  test('正常短剧使用页面名次并保留Drama映射', () {
+  test('Drama pendek normal memakai peringkat halaman dan mempertahankan pemetaan Drama', () {
     final page = rankPageFromRanking(
       const ShortRanking(
         items: <RankItem>[

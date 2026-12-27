@@ -14,7 +14,7 @@ void main() {
   Future<bool> alwaysKnownDevice() async => true;
   Future<bool> neverKnownDevice() async => false;
 
-  test('从未选过且命中问题设备时自动开启并落盘', () async {
+  test('Belum pernah memilih dan mengenai perangkat bermasalah otomatis aktif dan tersimpan', () async {
     await loadPlaybackPrefs();
     expect(surfaceTextureCompatNotifier.value, isFalse);
 
@@ -27,7 +27,7 @@ void main() {
     expect(prefs.getBool('playback.surfaceTextureCompat.v1'), isTrue);
   });
 
-  test('未命中问题设备时不自动开启', () async {
+  test('Tidak mengenai perangkat bermasalah tidak auto-enable', () async {
     await loadPlaybackPrefs();
 
     await autoEnableSurfaceTextureCompatIfNeeded(
@@ -39,7 +39,7 @@ void main() {
     expect(prefs.getBool('playback.surfaceTextureCompat.v1'), isNull);
   });
 
-  test('用户手动关过后自动探测不再覆盖', () async {
+  test('Setelah pengguna mematikan manual, deteksi otomatis tidak lagi menimpa', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{
       'playback.surfaceTextureCompat.v1': false,
     });
@@ -52,7 +52,7 @@ void main() {
     expect(surfaceTextureCompatNotifier.value, isFalse);
   });
 
-  test('脏值回落默认且不算已选过，仍可被探测自动开启', () async {
+  test('Nilai kotor fallback ke default dan tidak dihitung pernah memilih, tetap bisa auto-enable oleh deteksi', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{
       'playback.surfaceTextureCompat.v1': 'yes',
     });
@@ -66,7 +66,7 @@ void main() {
     expect(surfaceTextureCompatNotifier.value, isTrue);
   });
 
-  testWidgets('播放设置里可手动开启兼容输出并落盘', (
+  testWidgets('Output kompatibel bisa diaktifkan manual di setelan pemutar dan tersimpan', (
     WidgetTester tester,
   ) async {
     await loadPlaybackPrefs();

@@ -1,8 +1,8 @@
-/// `updates.json` 国内兜底清单。
+/// Daftar fallback lokal `updates.json`.
 ///
-/// GitHub API 在国内可能不可达或触发限流，此时改读仓库里的
-/// `updates.json`（经 xget / jsDelivr 镜像），再按 Release 资产命名
-/// 规则拼出下载地址。清单结构示例：
+/// GitHub API di jaringan lokal bisa tidak terjangkau atau kena rate limit, saat itu baca dari repo
+/// `updates.json` (lewat mirror xget / jsDelivr), lalu menurut penamaan aset Release
+/// aturan menyusun alamat unduhan. Contoh struktur manifest:
 ///
 /// ```json
 /// {
@@ -17,16 +17,16 @@
 /// }
 /// ```
 ///
-/// `downloads` 可选：有则优先使用，便于发布后修正资产地址；没有则按
-/// [assetUrl] 的固定命名规则拼接。
+/// `downloads` opsional: bila ada dipakai lebih dulu, memudahkan koreksi alamat aset setelah rilis; tidak ada menurut
+/// Disambung menurut aturan penamaan tetap [assetUrl].
 class UpdateManifest {
   const UpdateManifest._();
 
-  /// 版本号只接受数字与点，避免把描述性 key 当成版本。
+  /// Nomor versi hanya menerima angka dan titik, hindari memperlakukan key deskriptif sebagai versi.
   static final RegExp _versionPattern = RegExp(r'^\d+(?:\.\d+)*$');
 
-  /// 清单候选地址：xget 优先（国内直连最快），jsDelivr 双节点兜底，
-  /// 最后才是 GitHub raw 官方地址。
+  /// Kandidat alamat: xget diutamakan (koneksi langsung tercepat di Cina), jsDelivr dengan fallback double node,
+  /// GitHub raw URL adalah alamat resmi terakhir.
   static List<String> urls({required String owner, required String repo}) {
     return <String>[
       'https://xget.xi-xu.me/gh/$owner/$repo/raw/master/updates.json',
@@ -36,10 +36,10 @@ class UpdateManifest {
     ];
   }
 
-  /// 取清单中版本号最大的合法条目；没有合法条目返回 null。
+  /// Ambil entri valid dengan nomor versi terbesar dari daftar; kembalikan null jika tidak ada entri valid.
   ///
-  /// 条目必须带非空 `notes`，与发布脚本「updates.json 缺条目就失败」的
-  /// 约束保持一致。
+  /// Item harus memiliki `notes` yang tidak kosong, dengan skrip pembaruan"updates.json kegagalan jika item hilang"
+  /// Batasan harus konsisten.
   static UpdateManifestEntry? latest(Map<String, dynamic> json) {
     UpdateManifestEntry? best;
     for (final MapEntry<String, dynamic> item in json.entries) {
@@ -68,14 +68,14 @@ class UpdateManifest {
     return best;
   }
 
-  /// 按发布约定拼 Release 资产地址。
+  /// Gabungkan alamat aset Release berdasarkan kesepakatan rilis.
   ///
-  /// Android 前缀带 `v`（`ApexDrama-v1.5.1-arm64-v8a.apk`），Windows
-  /// 不带 `v`（`ApexDrama-1.5.1-windows-x64-setup.exe`），macOS 同样
-  /// 不带 `v`（`ApexDrama-1.5.1-macos-universal.zip`），Linux 也是
-  /// （`ApexDrama-1.5.1-linux-x64.tar.gz`），iOS 是下划线连版本号的
-  /// 未签名 IPA（`ApexDrama-1.5.1_ios_unsigned.ipa`），与 release.yml 的
-  /// 产物命名一致。Android 的架构由 [androidAbi] 给出，默认 arm64。
+  /// Android prefix pakai `v` (`ApexDrama-v1.5.1-arm64-v8a.apk`) , Windows
+  /// Tanpa `v` (`ApexDrama-1.5.1-windows-x64-setup.exe`), macOS juga
+  /// Tanpa `v` (`ApexDrama-1.5.1-macos-universal.zip`), Linux juga
+  /// (`ApexDrama-1.5.1-linux-x64.tar.gz`), iOS menggunakan garis bawah untuk menghubungkan nomor versi
+  /// IPA tidak ditandatangani (`ApexDrama-1.5.1_ios_unsigned.ipa`), dengan release.yml
+  /// Penamaan produk konsisten. Arsitektur Android diberikan oleh [androidAbi], default arm64.
   static String assetUrl({
     required String owner,
     required String repo,
@@ -91,8 +91,8 @@ class UpdateManifest {
     return 'https://github.com/$owner/$repo/releases/download/v$version/$file';
   }
 
-  /// 资产文件名（不含路径）。命名规则只在这里写一份：下载地址、Release
-  /// 资产筛选、镜像测速的探针地址都按它拼，避免三处各写一遍后走样。
+  /// Nama file aset (tanpa path). Aturan penamaan hanya ditulis di sini: alamat unduhan, Release
+  /// Filter aset dan al probe pengukuran kecepatan mirror disusun berdasarkan ini untuk menghindari perbedaan jika ditulis di tiga tempat.
   static String assetName({
     required String version,
     required UpdateTarget target,
@@ -107,8 +107,8 @@ class UpdateManifest {
     };
   }
 
-  /// 语义化版本比较：逐段数字比较，段数不足补 0。
-  /// 1.10 > 1.9；1.0.1 > 1.0；非法字符按 0 处理。
+  /// Perbandingan versi semantik: bandingkan per segmen angka, isi 0 jika jumlah segmen kurang.
+  /// 1.10 > 1.9; 1.0.1 > 1.0;  karakter ilegal diperlakukan sebagai 0.
   static bool isNewerVersion(String candidate, String current) {
     final List<int> a = _versionSegments(candidate);
     final List<int> b = _versionSegments(current);
@@ -145,7 +145,7 @@ class UpdateManifest {
   }
 }
 
-/// 清单里的单条版本信息。
+/// Info versi tunggal di dalam manifest.
 class UpdateManifestEntry {
   const UpdateManifestEntry({
     required this.version,
@@ -158,18 +158,18 @@ class UpdateManifestEntry {
   final String notes;
   final DateTime? publishedAt;
 
-  /// 可选的显式下载地址，key 为 `android-arm64` / `windows-x64` /
+  /// URL unduh eksplisit opsional, key-nya adalah `android-arm64` / `windows-x64` /
   /// `macos-universal` / `linux-x64`。
   final Map<String, String> downloads;
 
-  /// 当前平台的显式下载地址；没有配置时返回 null，由调用方按命名规则拼接。
+  /// Alamat unduh eksplisit untuk platform saat ini; mengembalikan null jika tidak dikonfigurasi, pemanggil menggabungkannya menurut aturan penamaan.
   String? downloadFor({required UpdateTarget target}) {
     return downloads[target.manifestKey];
   }
 }
 
-/// 更新目标的五个平台。发布资产命名与 `updates.json` 的 `downloads` key
-/// 都按它分支；Android 是缺省值，保持与历史行为一致。
+/// Lima platform target pembaruan. Penamaan aset rilis dan key `downloads` di `updates.json`
+/// semuanya bercabang menurut ini; Android adalah nilai default, mempertahankan konsistensi dengan perilaku historis.
 enum UpdateTarget {
   android('android-arm64'),
   windows('windows-x64'),
@@ -179,12 +179,12 @@ enum UpdateTarget {
 
   const UpdateTarget(this.manifestKey);
 
-  /// `updates.json` 的 `downloads` 里该平台的 key。
+  /// key untuk platform tersebut di `downloads` dari `updates.json`.
   final String manifestKey;
 
-  /// 按 dart:io 的平台分支判断；其余回落 Android。
-  /// iOS 必须单独分支：回落 Android 会拼出 APK 地址，而 Release 里
-  /// 只有未签名 IPA，递给用户或侧载工具都装不上。
+  /// Menurut cabang platform dart:io; yang lain kembali ke Android.
+  /// iOS harus memiliki cabang terpisah: fallback ke Android akan menghasilkan URL APK, sementara di Release
+  /// Hanya IPA yang tidak ditandatangani, tidak dapat diinstal oleh pengguna atau alat side-loading.
   static UpdateTarget current({
     required bool isWindows,
     required bool isMacos,

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// 只有 http / https 才交给系统处理：`file:`、自定义协议（`ms-settings:`
-/// 之类）在桌面上会直接拉起本机程序，远端下发的链接不允许走到那一步。
-/// 链接非法或没有主机时返回 null。
+/// Hanya http / https yang diserahkan ke sistem: `file:`, protokol kustom (`ms-settings:`
+/// dan sejenisnya) di desktop langsung memanggil program lokal, tautan yang dikirim remote tidak boleh sampai ke langkah itu.
+/// Tautan tidak valid atau tanpa host mengembalikan null.
 Uri? externalUri(String url) {
   final Uri? uri = Uri.tryParse(url);
   if (uri == null ||
@@ -14,8 +14,8 @@ Uri? externalUri(String url) {
   return uri;
 }
 
-/// 用系统浏览器打开外部链接；失败（无浏览器 / 链接非法）时轻提示，
-/// 不抛异常打断调用方 UI。
+/// Membuka tautan eksternal dengan browser sistem; saat gagal (tanpa browser / tautan tidak valid) info ringan,
+/// Tidak melempar pengecualian yang memutus UI pemanggil.
 Future<void> openInBrowser(BuildContext context, String url) async {
   final Uri? uri = externalUri(url);
   if (uri == null) {

@@ -1,6 +1,6 @@
 import '../../models/playback.dart';
 
-/// 一次下载任务选定的流：与投屏同一套「单文件 MP4」判据。
+/// Stream yang dipilih satu tugas unduhan: set kriteria "MP4 file tunggal" yang sama dengan screen casting.
 class DownloadMedia {
   const DownloadMedia({
     required this.upstream,
@@ -12,18 +12,18 @@ class DownloadMedia {
   final Uri upstream;
   final Uri? backupUpstream;
 
-  /// CENC 内容密钥（小写十六进制）；明文流为空。
+  /// Kunci konten CENC (heksadesimal kecil) ; kosong untuk stream teks biasa.
   final String contentKeyHex;
 
-  /// 清晰度标签，落盘 meta.json 用。
+  /// Label resolusi, disimpan di meta.json.
   final String definition;
 
   bool get encrypted => contentKeyHex.isNotEmpty;
 }
 
-/// 该流能否下载：与 [castableStream] 同判据——只支持单文件 MP4，
-/// HLS / 分段 DASH / 无地址 / 不可解码（bytevc2）一律排除；
-/// 加密流还要求拿到密钥且为 CENC。
+/// Bisa diunduh atau tidak stream ini: kriteria sama dengan [castableStream] — hanya mendukung MP4 file tunggal,
+/// HLS / DASH tersegmentasi / tanpa alamat / tidak bisa didekode (bytevc2) semuanya dikecualikan;
+/// Stream terenkripsi juga menuntut kunci didapat dan berformat CENC.
 StreamInfo? downloadableStream(StreamInfo stream, PlaybackBundle bundle) {
   if (stream.url.isEmpty || stream.undecodable || stream.dash || stream.hls) {
     return null;
@@ -36,9 +36,9 @@ StreamInfo? downloadableStream(StreamInfo stream, PlaybackBundle bundle) {
   return cenc && bundle.hasKey ? stream : null;
 }
 
-/// 挑选下载用的一路流。下载产物会被解密成明文，所以「明文优先」
-/// 对最终画质没有意义：直接同档位 H.264 优先、分辨率最高，
-/// 避免把同一画质的加密高清晰度档漏掉。
+/// Memilih satu jalur stream untuk unduhan. Hasil unduhan akan didekripsi menjadi plaintext, jadi "plaintext diprioritaskan"
+/// Tidak bermakna bagi kualitas akhir: langsung H.264 kualitas sama diprioritaskan, resolusi tertinggi,
+/// menghindari tingkat kualitas tinggi terenkripsi kualitas sama terlewat.
 StreamInfo? pickDownloadStream(PlaybackBundle bundle, {String? preferred}) {
   final List<StreamInfo> candidates = <StreamInfo>[
     for (final StreamInfo s in bundle.streams)
@@ -66,7 +66,7 @@ StreamInfo? pickDownloadStream(PlaybackBundle bundle, {String? preferred}) {
 bool _h264(StreamInfo s) =>
     s.codec == 'h264' || s.codec == 'avc' || s.codec == 'avc1';
 
-/// 由解析结果拼出下载媒体；没有可下载的流返回 null。
+/// Menyusun media unduhan dari hasil resolve; tidak ada stream yang bisa diunduh mengembalikan null.
 DownloadMedia? downloadMediaFor(PlaybackBundle bundle, {String? preferred}) {
   final StreamInfo? stream = pickDownloadStream(bundle, preferred: preferred);
   if (stream == null) {
@@ -86,7 +86,7 @@ DownloadMedia? downloadMediaFor(PlaybackBundle bundle, {String? preferred}) {
   );
 }
 
-/// 该解析结果没有任何可下载流的用户可读原因。
+/// Sebab yang terbaca pengguna bahwa hasil resolve ini tidak punya stream yang bisa diunduh.
 String downloadUnsupportedReason(PlaybackBundle bundle) {
   final bool hlsOnly = bundle.streams.isNotEmpty &&
       bundle.streams.every((StreamInfo s) => s.hls || s.dash);

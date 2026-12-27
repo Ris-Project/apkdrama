@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_state/update_channel_prefs.dart';
 import '../theme/app_colors.dart';
 
-/// 通道引导的宽窗断点：与 AppShell 的宽布局断点（720）同口径。
+/// Breakpoint jendela lebar panduan kanal: kaliber sama dengan breakpoint layout lebar AppShell (720).
 const double updateChannelGuideWideBreakpoint = 720;
 
 const Map<UpdateChannel, String> _channelDescriptions =
@@ -12,9 +12,9 @@ const Map<UpdateChannel, String> _channelDescriptions =
       UpdateChannel.stable: 'Hanya menerima versi stabil resmi, lebih stabil, ritme pembaruan lebih lambat',
     };
 
-/// 弹出通道引导。返回用户确认的通道；点「稍后再说」、点遮罩关闭均返回 null。
+/// Memunculkan panduan kanal. Mengembalikan kanal yang dikonfirmasi pengguna; "Nanti saja" maupun menutup dengan mengetuk luar mengembalikan null.
 ///
-/// 宽窗（桌面）走居中对话框，窄窗走底部弹层；落盘动作由调用方负责。
+/// Jendela lebar (desktop) memakai dialog di tengah, jendela sempit memakai overlay bawah; aksi penyimpanan diserahkan ke pemanggil.
 Future<UpdateChannel?> showUpdateChannelGuide(BuildContext context) async {
   final bool wide =
       MediaQuery.sizeOf(context).width >= updateChannelGuideWideBreakpoint;
@@ -22,8 +22,8 @@ Future<UpdateChannel?> showUpdateChannelGuide(BuildContext context) async {
     return showDialog<UpdateChannel>(
       context: context,
       builder: (BuildContext dialogContext) => Dialog(
-        // 上下边距收窄：电视 1080p 在逻辑像素下只有 540 高，默认边距加内容高度
-        // 会让底部「稍后再说」溢出被裁；再包一层滚动兜住更矮的窗口。
+        // margin atas dan bipersempit: TV 1080p hanya memiliki tinggi 540 dalam pikelogis, margin default + tinggi konten
+        // akan membuat 'nanti dulu' di bagian banya overflow; bungkus lagi dengan scroll untuk window lebih rendah.
         insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 12),
         backgroundColor: dialogContext.colors.surface,
         shape: RoundedRectangleBorder(
@@ -58,10 +58,10 @@ Future<UpdateChannel?> showUpdateChannelGuide(BuildContext context) async {
   );
 }
 
-/// 通道引导内容：新版变化说明 + 通道二选一。
+/// Isi panduan kanal: penjelasan perubahan versi baru + pilih salah satu kanal.
 ///
-/// [onConfirm] / [onPostpone] 供测试注入捕获结果；为空时通过 Navigator
-/// 返回结果（确认返回所选通道，推迟返回 null）。
+/// [onConfirm] / [onPostpone] untuk test meng-inject penangkap hasil; saat kosong lewat Navigator
+/// Mengembalikan hasil (konfirmasi mengembalikan kanal yang dipilih, menunda mengembalikan null).
 class UpdateChannelGuide extends StatefulWidget {
   const UpdateChannelGuide({
     super.key,
@@ -70,7 +70,7 @@ class UpdateChannelGuide extends StatefulWidget {
     this.onPostpone,
   });
 
-  /// 宽窗形态只放大标题字号；布局结构与窄窗一致。
+  /// Bentuk lebar hanya memperbesar ukuran judul; struktur layout sama dengan bentuk sempit.
   final bool wide;
   final ValueChanged<UpdateChannel>? onConfirm;
   final VoidCallback? onPostpone;

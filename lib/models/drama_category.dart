@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'drama.dart';
 
-/// A browse category on the 分类 tab.
+/// A browse category pada tab Kategori.
 ///
 /// [displayCount] is the marketing library size shown on the tile; the actual
 /// static mock library only contains a handful of titles per category.

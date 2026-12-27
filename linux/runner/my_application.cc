@@ -24,9 +24,9 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
-// 加载随包分发的窗口图标：优先可执行文件同级的 data/apexduanju.png，
-// 开发态（flutter run 跑 intermediates 目录）退回当前目录的相对文件名。
-// 读不到就返回 nullptr，调用方静默跳过——图标缺失不该影响启动。
+// Memuat ikon jendela yang didistribusikan bersama paket: prioritas data/apexduanju.png satu level dengan executable,
+// Mode pengembangan (flutter run menjalankan dari direktori intermediates) fallback ke nama file relatif direktori saat ini.
+// Bila tidak terbaca kembalikan nullptr, penelepon diam-diam melewatinya — ikon hilang tidak boleh mengganggu startup.
 static GdkPixbuf* load_app_icon() {
   g_autofree gchar* icon_path = nullptr;
   char exe_path[PATH_MAX];
@@ -48,8 +48,8 @@ static GdkPixbuf* load_app_icon() {
   return gdk_pixbuf_new_from_file("apexduanju.png", &error);
 }
 
-// Linux 下 GTK 不会自动设置应用图标（窗口 / 任务栏 / 应用菜单都是通用图标），
-// 所以在窗口显示前显式设置默认图标与窗口图标。
+// Di Linux GTK tidak otomatis menyetel ikon aplikasi (jendela / taskbar / menu aplikasi memakai ikon generik),
+// Karena itu sebelum jendela tampil, ikon default dan ikon jendela disetel eksplisit.
 static void apply_app_icon(GtkWindow* window) {
   GdkPixbuf* icon = load_app_icon();
   if (icon == nullptr) {

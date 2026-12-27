@@ -18,10 +18,10 @@ import '../recommend_rotation.dart';
 import '../remote/openhongguo_service.dart';
 import 'repositories.dart';
 
-/// 两个仓库共用的 SDK 调用包装：拿客户端、执行、失败时翻译并记诊断日志。
+/// Pembungkus panggilan SDK yang dipakai dua repo bersama: ambil client, eksekusi, saat gagal diterjemahkan dan dicatat ke log diagnostik.
 ///
-/// 取址的结果要回报给签名服务的熔断器：成功说明签名服务恢复了（清零冷却），
-/// 被服务端拒绝说明内置签名这条路也不通（缩短冷却，尽早回头探测）。
+/// Hasil resolve harus dilaporkan ke circuit breaker layanan tanda tangan: sukses berarti layanan tanda tangan pulih (reset cooldown),
+/// Ditolak server berarti jalur tanda tangan bawaan juga buntu (persingkat cooldown, secepatnya kembali probe).
 Future<T> _guardSdk<T>(
   OpenhongguoService service,
   NetOp op,
@@ -46,7 +46,7 @@ Future<T> _guardSdk<T>(
   }
 }
 
-/// 基于水果端 SDK 的实现。
+/// Implementasi berbasis SDK sisi buah.
 class SdkCatalogRepository implements CatalogRepository {
   SdkCatalogRepository({
     OpenhongguoService? service,
@@ -58,16 +58,16 @@ class SdkCatalogRepository implements CatalogRepository {
 
   final OpenhongguoService _service;
 
-  /// 季数探测冷却用的时间源；可注入便于测试。
+  /// Sumber waktu yang digunakan untuk pendingin deteksi jumlah musim; dapat disuntik untuk memudahkan pengujian.
   final DateTime Function() _now;
 
-  /// 观看历史里的剧 id；推荐区据此把看过的排到后面。
-  /// 数据层不直接依赖 Riverpod，由 provider 注入读取方式。
+  /// ID drama di riwayat tonton; area rekomendasi mengatur drama yang sudah ditonton ke bagian akhir berdasarkan ini.
+  /// Lapisan data tidak bergantung langsung pada Riverpod, provider menyuntikkan cara membaca.
   final Set<String> Function()? _watchedSource;
 
   Set<String> get _watched => _watchedSource?.call() ?? const <String>{};
 
-  /// [op] 用于诊断日志：SDK 请求失败时记下操作类别与错误码。
+  /// [op] untuk log diagnostik: saat permintaan SDK gagal, catat kategori operasi dan kode error.
   Future<T> _guard<T>(
     NetOp op,
     Future<T> Function(OpenhongguoClient client) run,
@@ -120,8 +120,8 @@ class SdkCatalogRepository implements CatalogRepository {
           pageSize: pageSize,
         ),
       );
-      // 官方搜索页会混入帖子 / UGC 视频（episodeCount 为 0），它们不是剧集，
-      // 点开详情会返回 101000 content_gone。搜索结果只保留有集数的条目。
+      // Halaman pencarian resmi akan mencampurkan posting / video UGC (episodeCount adalah 0), mereka bukan episode,
+      // Membuka detail akan mengembalikan kode 101000 content_gone. Hasil pencarian hanya menyertakan entri yang memiliki episode.
       final List<SeriesSummary> dramas = <SeriesSummary>[
         for (final SeriesSummary item in page.items)
           if (item.episodeCount > 0) item,
@@ -136,8 +136,8 @@ class SdkCatalogRepository implements CatalogRepository {
           for (final SeriesSummary item in dramas)
             dramaFromSummary(
               item,
-              // 搜索摘要不带类型；批量详情里有 content_type，
-              // 电影 / 漫剧在结果页就能标对，不用等点进详情。
+              // Ringkasan pencarian tidak menyertakan tipe; dalam batch detail ada content_type,
+              // Film / drama animasi dapat ditandai dengan benar di halaman hasil, tidak perlu menunggu untuk masuk ke detail.
               kind: kindForContentType(
                 details[item.id]?.series?.contentType.value ?? 0,
               ),
@@ -153,21 +153,21 @@ class SdkCatalogRepository implements CatalogRepository {
     });
   }
 
-  /// 季数按合集 id 缓存：同合集的不同季、重复搜索都只查一次。
-  /// 单季（0）同样写入，否则每次搜索都会对它重新探测。
+  /// Jumlah musim di-cache berdasarkan ID koleksi: musim berbeda dari koleksi yang sama dan pencarian duplikat hanya akan di-query sekali.
+  /// Musim tunggal (0) juga ditulis, jika tidak setiap pencarian akan mendeteksi ulang.
   final Map<String, int> _seasonCountCache = <String, int>{};
 
-  /// 探测失败的合集与失败时间；冷却期内不再重试，过期后允许再探一次。
+  /// Deteksi koleksi yang gagal dan waktu kegagalannya; tidak mencoba lagi dalam periode pending, diizinkan untuk mendeteksi sekali lagi setelah kedaluwarsa.
   final Map<String, DateTime> _seasonProbeFailedAt = <String, DateTime>{};
   static const Duration _seasonProbeRetryAfter = Duration(minutes: 10);
 
-  /// 单页最多补几部剧的季数。seasons() 内部不止一次请求，而匿名设备的
-  /// 目录额度有限，不能对每个结果都查。
+  /// Maksimal berapa musim drama yang bisa ditambah per halaman. seasons() meminta lebih dari sekali, dan perangkat anonim
+  /// kuota direktori terbatas, tidak bisa memeriksa setiap hasil.
   static const int _seasonCountProbeLimit = 3;
 
-  /// 搜索接口不返回封面和多季标记（SDK 的 ParseSearch 只映射
-  /// id/标题/简介/集数），直接渲染会整屏渐变色块、也看不出是否多季。
-  /// 这里用一次 getSeriesBatch 批量补齐；失败时保持无封面，不影响结果本身。
+  /// API pencarian tidak mengembalikan cover dan penanda musim ganda (ParseSearch SDK hanya memetakan
+  /// id/judul/sinopsis/jumlah episode), merender langsung akan menghasilkan blok gradien penuh layar, sulit melihat apakah ada beberapa musim.
+  /// Di sini menggunakan getSeriesBatch sekali untuk melengkapi secara batch; saat gagal, tetap tanpa sampul, tidak memengaruhi hasilnya.
   static Future<Map<String, SeriesDetail>> _searchDetails(
     OpenhongguoClient client,
     List<SeriesSummary> items,
@@ -191,8 +191,8 @@ class SdkCatalogRepository implements CatalogRepository {
     }
   }
 
-  /// 给「标题直接命中且确为多季」的结果补总季数，供卡片显示「共 N 季」。
-  /// 只探测前几部：同名的不同制作版本都会各自给出季数。
+  /// Untuk hasil 'judul cocok persis dan merupakan multi-musim', tambahkan total musim untuk ditampilkan di kartu sebagai 'Total N Musim'.
+  /// Hanya deteksi beberapa seri pertama: versi produksi berbeda dengan nama sama akan masing-masing memiliki jumlah musimnya.
   Future<void> _primeSeasonCounts(
     OpenhongguoClient client,
     List<SeriesSummary> items,
@@ -241,13 +241,13 @@ class SdkCatalogRepository implements CatalogRepository {
       if (count > 0) {
         _seasonCountCache[key] = count;
       } else {
-        // 查到了但一季都没有：多半是服务端抖动，按失败处理（冷却后再探），
-        // 否则 0 被永久记住，卡片再也不显示季数。
+        // Ketemu tapi satu musim tidak ada: kebanyakan karena fluktuasi server, anggap gagal (cooldown lalu cek lagi),
+        // Kalau tidak, 0 akan diingat permanen, kartu tidak akan menampilkan jumlah musim lagi.
         _seasonProbeFailedAt[key] = _now();
       }
     } catch (_) {
-      // 季接口失败不影响搜索结果本身，卡片不显示季数即可；
-      // 只记下失败时间，冷却期内不重复探测。
+      // Gagal pada API musim tidak mempengaruhi hasil pencarian itu sendiri, cukup jangan tampilkan jumlah musim di kartu;
+      // Hanya catat waktu kegagalan, jangan ulangi deteksi selama periode pendinginan.
       _seasonProbeFailedAt[_seasonKey(seriesId, detail)] = _now();
     }
   }
@@ -326,9 +326,9 @@ class SdkCatalogRepository implements CatalogRepository {
         );
       } on Object catch (error) {
         final ApiException translated = OpenhongguoService.translate(error);
-        // SDK 把「首屏 0 条」也报成 CONTENT_UNAVAILABLE；筛选没有命中是
-        // 正常结果（拼错 scene 的旧 id 时也会走到这里），落成空页交给界面
-        // 显示空态，不能当网络故障让用户反复重试。
+        // SDK juga melaporkan '0 item di layar pertama' sebagai CONTENT_UNAVAILABLE; filter yang tidak terjadi adalah
+        // Hasil normal (juga terjadi salah id scene lama), tampilkan halaman kosong ke UI
+        // Tampilkan state kosong, tidak boleh dianggap jaringer error agar user tidak retry berulang kali.
         if (translated.code == 'CONTENT_UNAVAILABLE') {
           recordEmptyPage(NetOp.filter);
           return const DramaPage(items: <Drama>[]);
@@ -349,8 +349,8 @@ class SdkCatalogRepository implements CatalogRepository {
   Future<List<FilterGroupData>> filterPanel({String genre = ''}) {
     return _guard<List<FilterGroupData>>(NetOp.filterPanel,
         (OpenhongguoClient client) async {
-      // 面板随 scene 不同：default / comic_series / ai_series 的主题、
-      // 设定 id 各成一套，不能共用一份面板。
+      // Panel berbeda untuk setiap scene: default / comic_series / ai_series,
+      // Tetapkan id masing-masing menjadi satu set, tidak boleh berbagi panel yang sama.
       final List<FilterRow> rows = await client.shortFilterPanel(genre);
       return <FilterGroupData>[
         for (final FilterRow row in rows)
@@ -366,21 +366,21 @@ class SdkCatalogRepository implements CatalogRepository {
     });
   }
 
-  /// 详情聚合缓存：同一部剧反复进入时直接复用，避免重复消耗匿名目录额度，
-  /// 也避免推荐位每次刷新出不同内容。过期后重新拉取，失败时退回旧数据。
+  /// Cache agregasi detail: gunakan kembali saat masuk drama yang sama berulang kali, untuk menghindari konsumsi kuota direktori anonim,
+  /// Juga hindari konten berbeda muncul di setiap refresh area rekomendasi. Setelah kedaluwarsa, ambil ulang, gagal kembali ke data lama.
   static const Duration _detailCacheTtl = Duration(minutes: 10);
   static const int _detailCacheLimit = 40;
 
-  /// 推荐候选池最多翻的页数：一页约十条，三页足够让不同剧切出不同窗口，
-  /// 又不至于一次把匿名目录额度吃光；结果按类型缓存十分钟。
+  /// Jumlah maksimal halaman yang bisa dibalik di kandidat rekomendasi: satu halaman sekitar sepuluh item, tiga halaman cukup untuk berbagai drama dengan window berbeda,
+  /// Tetapi tidak sampai menghabiskan kuota direktori anonim sekaligus; hasil di-cache per jenis selama 10 menit.
   static const int _recommendPoolPages = 3;
 
-  /// 推荐位一次展示的条数（横向列表，约一屏四张）。
+  /// Jumlah item yang ditampilkan sekaligus di area rekomendasi (daftar horizontal, sekitar empat per layar).
   static const int _recommendCount = 10;
   final Map<String, _CachedDetail> _detailCache = <String, _CachedDetail>{};
 
-  /// 进行中的详情请求：同一部剧的并发调用复用同一个 Future，
-  /// 不各自消耗一次目录额度。
+  /// Permintaan detail yang sedang berlangsung: Pemanggilan konkurens untuk drama yang sama akan menggunakan ulang Future yang sama.
+  /// Jangan mengonsumsi kuota direktori masing-masing.
   final Map<String, Future<SeriesDetailData>> _detailInFlight =
       <String, Future<SeriesDetailData>>{};
   final Map<String, _CachedFeed> _kindFeedCache = <String, _CachedFeed>{};
@@ -403,8 +403,8 @@ class SdkCatalogRepository implements CatalogRepository {
     try {
       final SeriesDetailData data = await _guard<SeriesDetailData>(NetOp.detail,
           (OpenhongguoClient client) async {
-        // 先取详情确定类型；推荐、多季、同类型频道随后并行发出，
-        // 不再等三个请求全部结束才补推荐。
+        // ambil detail dulu untuk menentukan tipe; rekomendasi, multi musim, channel sejenis dikirim paralel,
+        // tidak lagi menunggu ketiga request selesai untuk menampilkan rekomendasi.
         final Series series = await client.getSeries(seriesId);
         final String kind = kindForContentType(series.contentType.value);
         final Future<Recommend> recommendFuture = client.seriesRecommend(
@@ -462,7 +462,7 @@ class SdkCatalogRepository implements CatalogRepository {
     if (_detailCache.length <= _detailCacheLimit) {
       return;
     }
-    // 超出上限时淘汰最旧的一条，避免长会话无限增长。
+    // Melebihi batas: yang dihapus adalah yang tertua, menghindari pertumbuhan tak terbatas sesi panjang.
     String? oldestKey;
     DateTime? oldestAt;
     for (final MapEntry<String, _CachedDetail> entry in _detailCache.entries) {
@@ -476,10 +476,10 @@ class SdkCatalogRepository implements CatalogRepository {
     }
   }
 
-  /// 推荐候选池：同类型频道翻若干页的结果。
-  /// 池子越大，不同剧轮转出来的差异越明显；按类型缓存摊薄多页请求的额度开销。
+  /// Kandidat rekomendasi: hasil dari beberapa halaman yang dibalik di saluran tipe yang sama.
+  /// Semakin besar pool, semakin berbeda drama yang berputar; cache berdasarkan jenis untuk menyebar biaya kuota permintaan multi halaman.
   Future<List<Drama>> _recommendPool(OpenhongguoClient client, String kind) async {
-    // 频道名要走映射表：短剧对应「真人剧」频道，直接传中文类型名服务端不认。
+    // Nama saluran harus melalui tabel pemetaan: drama pendek sesuai dengan saluran 'drama', langsung mengirimkan nama jenis Teks layanan tidak dikenal.
     final String? channel = kDiscoverChannels[kind];
     if (channel == null) {
       return const <Drama>[];
@@ -509,7 +509,7 @@ class SdkCatalogRepository implements CatalogRepository {
         }
         cursor = result.cursor;
       } catch (_) {
-        // 翻页失败就用手上已有的部分，不回退整块推荐。
+        // Jika gagal memuat halaman, gunakan bagian yang sudah ada, tidak fallback ke seluruh rekomendasi.
         break;
       }
     }
@@ -520,9 +520,9 @@ class SdkCatalogRepository implements CatalogRepository {
     return pool;
   }
 
-  /// 统一处理详情页推荐：匿名接口固定回通用的「更多好剧」（与当前剧无关、
-  /// 且恒为真人剧），这里把通用榜单（仅短剧可信）与频道池合并后轮转，
-  /// 让不同剧拿到不同的一组，同题材优先并排除看过的。
+  /// Satukan penanganan rekomendasi di halaman detail: API anonim selalu mengembalikan 'drama lainnya' (tidak terkait drama saat ini,
+  /// Dan selalu drama, di sini gabungkan peringkat umum (hanya drama pendek yang bisa dipercaya) dengan pool kanal lalu putar bergantian,
+  /// Let different dramas get different groups, prioritize same genre and exclude watched ones.
   static _Recommendation _recommendationFor({
     required Series series,
     required Recommend recommend,
@@ -542,8 +542,8 @@ class SdkCatalogRepository implements CatalogRepository {
         items: generic,
       );
     }
-    // 非短剧类型不信通用榜单（那是全真人剧），只用同类型频道池，
-    // 拿不到就隐藏推荐区，避免漫剧下面挂一排真人剧。
+    // Untuk drama pendek, tidak percaya pada papan peringkat umum (itu untuk drama semua), hanya gunakan pool saluran sejenis,
+    // Jika tidak didapat, sembunyikan area rekomendasi untuk menghindari drama animasi dengan satu baris drama di bawahnya.
     final List<Drama> source = kind == '短剧'
         ? <Drama>[...generic, ...pool]
         : pool;
@@ -571,8 +571,8 @@ class SdkCatalogRepository implements CatalogRepository {
     );
   }
 
-  /// 以当前剧 id 的稳定哈希为起点做环形切片：不同剧看到不同的窗口，
-  /// 同一部剧结果稳定（详情缓存期内不会跳动）。
+  /// Ring buffer di-hash stabil dari id drama saat ini: drama berbeda melihat jendela berbeda,
+  /// Hasil untuk drama yang sama stabil (tidak berubah selama periode cache detail).
   static List<Drama> _rotationSlice(
     List<Drama> pool, {
     required String seed,
@@ -584,7 +584,7 @@ class SdkCatalogRepository implements CatalogRepository {
       for (final Drama item in ordered)
         if (!watched.contains(item.id)) item,
     ];
-    // 排除看过后不足一屏，就把看过的按同样顺序补在末尾，避免推荐位变短。
+    // Jika yang sudah ditonton kurang dari satu layar, tambahkan yang sudah ditonton di akhir dengan urutan yang sama untuk mencegah slot rekomendasi menjadi lebih pendek.
     final List<Drama> picked = <Drama>[
       ...fresh,
       if (fresh.length < _recommendCount)
@@ -633,7 +633,7 @@ class SdkCatalogRepository implements CatalogRepository {
   }
 }
 
-/// 榜单：短剧榜（contents/boards 提供 Tab，items 提供条目）。
+/// Papan peringkat: papan drama pendek (contents/boards menyediakan Tab, items menyediakan entri).
 class SdkRankRepository implements RankRepository {
   SdkRankRepository({OpenhongguoService? service})
       : _service = service ?? OpenhongguoService.instance;
@@ -647,7 +647,7 @@ class SdkRankRepository implements RankRepository {
       final ShortRanking ranking = await client.shortRank(
         ShortRankQuery(content: contentId, board: boardId),
       );
-      // 两级目录与演员行的映射在 data/rank_mapper.dart，便于脱离网络单测。
+      // Pemetaan dua level direktori ke baris aktor ada di data/rank_mapper.dart, memudahkan testing offline tanpa jaringan.
       return rankPageFromRanking(ranking);
     } catch (error) {
       throw OpenhongguoService.translate(error);
@@ -655,10 +655,10 @@ class SdkRankRepository implements RankRepository {
   }
 }
 
-/// 播放解析：按分集缓存结果（匿名设备额度有限，绝不重复解析）。
+/// Resolve pemutaran: hasil di-cache per episode (jatah perangkat anonim terbatas, sama sekali tidak mem-parse ulang).
 ///
-/// 缓存只在两种情况下让路：服务端给了 [PlaybackBundle.expiresAt] 且已到期，
-/// 或调用方开流失败后显式调用 [invalidate]。未给出失效时间的地址按长期有效处理。
+/// Cache hanya memberi jalan dalam dua keadaan: server memberi [PlaybackBundle.expiresAt] dan sudah lewat,
+/// atau pemanggil memanggil [invalidate] eksplisit setelah mulai stream gagal. Alamat tanpa waktu kedaluwarsa diperlakukan berlaku lama.
 class SdkPlaybackRepository implements PlaybackRepository {
   SdkPlaybackRepository({
     OpenhongguoService? service,
@@ -669,10 +669,10 @@ class SdkPlaybackRepository implements PlaybackRepository {
   })  : _service = service ?? OpenhongguoService.instance,
         _now = now ?? DateTime.now,
         _backoff = resolveBackoff ?? _resolveBackoff,
-        // 取址通道由 runtime.json 远程控制，见 [RuntimeConfig]。
+        // Channel alamat dikontrol dari runtime.json remote, lihat [RuntimeConfig].
         _playbackChannel = playbackChannel ??
             (() => RuntimeConfig.playbackChannel.value),
-        // 注入自定义 service 的测试请一并注入 rotation：默认那个绑在真实单例上。
+        // Untuk test dengan custom service, inject juga rotation: defaultnya terikat ke singleton nyata.
         _rotation = rotation ?? OpenhongguoService.rotation();
 
   final OpenhongguoService _service;
@@ -682,27 +682,27 @@ class SdkPlaybackRepository implements PlaybackRepository {
   final PlaybackChannel Function() _playbackChannel;
   final Map<String, PlaybackBundle> _cache = <String, PlaybackBundle>{};
 
-  /// 缓存条目上限：长时间追剧不会无限增长，超了淘汰最早写入的那条。
+  /// Batas atas item cache: tidak akan tumbuh tak terbatas saat menonton drama berkelanjutan, yang tertua akan dihapus jika melebihi batas.
   static const int _cacheLimit = 128;
 
-  /// 按集的作废计数：[invalidate] 某一集时该集自增，用来识别「作废之前就开始」
-  /// 的解析结果。只记被作废过的集，所以不会随解析次数增长。
+  /// Hitung pembatalan per episode: saat [invalidate] episode tertentu, hitungannya bertambah untuk mengidentifikasi 'dimulai sebelum pembatalan'.
+  /// hasil parsing. Hanya catat episode yang pernah dibatalkan, jadi tidak bertambah dengan jumlah parsing.
   final Map<String, int> _cacheEpoch = <String, int>{};
 
-  /// 进行中的解析：并发请求同一集只发一次。
+  /// Pemrosesan yang sedang berlangsung: Permintaan konkurens untuk satu episode hanya dikirim sekali.
   final Map<String, Future<PlaybackBundle>> _inFlight =
       <String, Future<PlaybackBundle>>{};
 
-  /// 进行中的前台恢复：与 [_inFlight] 分开，避免和后台预加载抢同一份结果。
+  /// Pemulihan di foreground saat berjalan: dipisahkan dari [_inFlight], hindari persaingan untuk hasil yang sama dengan pra-muat di background.
   final Map<String, Future<PlaybackBundle>> _foreground =
       <String, Future<PlaybackBundle>>{};
 
-  /// 到期前多久就视为过期：开流本身要花时间，卡着到期点取出的地址拉不动。
+  /// Berapa lama sebelum kedaluwarsa: membutuhkan waktu untuk membuka stream, alamat yang diambil tepat di tenggang waktu tidak bisa digunakan.
   static const Duration _expiryMargin = Duration(seconds: 30);
 
-  /// 分集列表缓存：播放器每次切集 / 重试启动都会重新取一遍列表，而
-  /// listEpisodes 是分页接口（百集剧要翻多页）。列表几乎不变，按剧缓存一段时间；
-  /// 过期后刷新失败时退回旧列表，不影响切集。
+  /// Cache daftar episode: pemutar mengambil ulang daftar setiap kali mengganti episode / memulai ulang, sedangkan
+  /// listEpisodes adalah interface paginasi (drama 100 episode perlu halaman ganda). Daftar hampir tidak berubah, di-cache per drama untuk sementara waktu;
+  /// Gagal refresh karena kadaluarsa: kembali ke daftar lama, tidak mempengaruhi pergantian episode.
   static const Duration _episodesCacheTtl = Duration(minutes: 10);
   static const int _episodesCacheLimit = 20;
   final Map<String, _CachedEpisodes> _episodesCache =
@@ -710,7 +710,7 @@ class SdkPlaybackRepository implements PlaybackRepository {
   final Map<String, Future<List<EpisodeInfo>>> _episodesInFlight =
       <String, Future<List<EpisodeInfo>>>{};
 
-  /// [op] 用于诊断日志：SDK 请求失败时记下操作类别与错误码。
+  /// [op] untuk log diagnostik: saat permintaan SDK gagal, catat kategori operasi dan kode error.
   Future<T> _guard<T>(
     NetOp op,
     Future<T> Function(OpenhongguoClient client) run,
@@ -727,7 +727,7 @@ class SdkPlaybackRepository implements PlaybackRepository {
     return _dedupe(_episodesInFlight, seriesId, () async {
       try {
         final List<EpisodeInfo> items = await _fetchEpisodes(seriesId);
-        // 服务端偶发返回空列表；本地有旧列表时沿用旧列表，不把空结果交出去。
+        // Server kadang kala mengembalikan list kosong; jika ada list loka, gunakan list lama, jangan kembalikan hasil kosong.
         if (items.isEmpty && cached != null) {
           return _keepStale(cached);
         }
@@ -745,7 +745,7 @@ class SdkPlaybackRepository implements PlaybackRepository {
     });
   }
 
-  /// 沿用旧列表时顺延它的有效期：网络持续异常时不必每次切集都重试一遍。
+  /// Saat menggunakan daftar lama, perpanjang masa berlakunya: tidak perlu mencoba ulang setiap kali ganti episode saat jaringan terus bermasalah.
   List<EpisodeInfo> _keepStale(_CachedEpisodes cached) {
     cached.at = _now();
     return cached.items;
@@ -766,8 +766,8 @@ class SdkPlaybackRepository implements PlaybackRepository {
   Future<List<EpisodeInfo>> _fetchEpisodes(String seriesId) {
     return _guard<List<EpisodeInfo>>(NetOp.episodes,
         (OpenhongguoClient client) async {
-        // listEpisodes 是分页接口（默认一页 20 条），必须按 cursor 翻页
-        // 拉全，否则百集剧只显示首页 20 集。上限防御：单剧最多 50 页。
+        // listEpisodes adalah interface paginasi (default 20 item per halaman), harus di-paginate dengan cursor
+        // Ambil semua, kalau tidak drama dengan banyak episode hanya menampilkan 20 episode di halaman pertama. Pertahanan batas: maksimal 50 halaman per drama.
         final List<EpisodeInfo> all = <EpisodeInfo>[];
         String? cursor;
         for (int page = 0; page < 50; page++) {
@@ -787,18 +787,18 @@ class SdkPlaybackRepository implements PlaybackRepository {
     });
   }
 
-  /// 解析重试退避：服务端播放接口会间歇性返回空结果或 5xx（实测成片出现，
-  /// 几十秒后自愈），而 SDK 把空结果当成设备失效、每次都要换 2 台设备。
-  /// App 侧先原地重试几次，能覆盖掉大部分抖动，避免直接给用户报错。
+  /// Parsing retry backoff: server playback interface intermittently returns empty results or 5xx (observed in final builds,
+  /// Akan pulih sendiri setelah puluhan detik), sedangkan SDK menganggap hasil kosong sebagai kegagalan perangkat dan selalu mengganti 2 perangkat.
+  /// App coba ulangi beberapa kali di tempat, bisa atasi sebagian besar fluktuasi, hindari error langsung ke user.
   static const List<Duration> _resolveBackoff = <Duration>[
     Duration(seconds: 1),
     Duration(seconds: 3),
     Duration(seconds: 6),
   ];
 
-  /// 这些错误码属于「服务端一时取不到」，值得重试；其余（内容下架、
-  /// 需要登录等）重试也不会变好。SIGNER_UNAVAILABLE 多为客户端到签名
-  /// 服务的瞬时网络抖动（服务端正常），1 秒后重试往往就成功。
+  /// Kode-kode kesalahan ini termasuk 'server sementara tidak dapat diakses', layak untuk dicoba lagi; yang lainnya (konten dihapus dari rak,
+  /// Tidak akan membaik meski diulang (misalnya, perlu login). SIGNER_UNAVAILABLE kebanyakan karena masalah klien ke penandatanganan
+  /// Jaringan sementinggal di server (server normal), sering berhasil jika dicoba lagi dalam 1 detik.
   static bool _retryableResolve(String code) {
     switch (code) {
       case 'ANONYMOUS_LIMITED':
@@ -812,9 +812,9 @@ class SdkPlaybackRepository implements PlaybackRepository {
     }
   }
 
-  /// 已缓存的地址是否还能用。expiresAt 为 0 表示服务端没给失效时间，
-  /// 此时只能继续复用（重新解析要消耗额度），交给开流失败后的
-  /// [invalidate] 兜底。
+  /// Apakah URL yang sudah di-cache masih valid. expiresAt = 0 berarti server tidak memberi waktu kedaluwarsa,
+  /// Saat ini hanya dapat terus digunakan ulang (mengembaliinya akan menghabiskan kuota), diberikan kepada
+  /// [invalidate] fallback.
   bool _isUsable(PlaybackBundle bundle) {
     if (bundle.expiresAt <= 0) {
       return true;
@@ -827,7 +827,7 @@ class SdkPlaybackRepository implements PlaybackRepository {
   void invalidate(String episodeId) {
     _cacheEpoch[episodeId] = (_cacheEpoch[episodeId] ?? 0) + 1;
     _cache.remove(episodeId);
-    // 该集若还在解析中，让后续请求另起一次；旧请求完成时因计数已变不会回写缓存。
+    // Jika episode masih dalam parsing, biarkan request berikutnya dimulai ulang; request lama selesai tapi karena count sudah berubah tidak akan menulis cache.
     _inFlight.remove(episodeId);
     _foreground.remove(episodeId);
   }
@@ -850,7 +850,7 @@ class SdkPlaybackRepository implements PlaybackRepository {
     );
   }
 
-  /// 前台点播：解析结果全是坏流时多试两步，仍不行才把坏结果交出去。
+  /// Pemutaran di latar depan: jika semua hasil parsing buruk, coba dua langkah lagi, jika masih tidak berhasil, serahkan hasil buruk.
   @override
   Future<PlaybackBundle> resolveForPlayback(String episodeId) {
     return _dedupe(_foreground, episodeId, () async {
@@ -859,14 +859,14 @@ class SdkPlaybackRepository implements PlaybackRepository {
         return initial;
       }
 
-      // 坏流不入缓存（见 [_resolveWithRetry]），这次是重新向服务端取址。
-      // 服务端按解析时机分配编码，换一次往往就能拿到可解码的那一档。
+      // Stream buruk tidak masuk cache (lihat [_resolveWithRetry]), ini pengambilan alamat dari server lagi.
+      // Server menetapkan encoding berdasarkan waktu parsing, biasanya sekali pergantian sudah bisa decoding.
       final PlaybackBundle refreshed = await resolve(episodeId);
       if (!refreshed.allUndecodable) {
         return refreshed;
       }
 
-      // 同一台设备持续给同一档坏编码：换一台新匿名设备再取址。
+      // Perangkat yang sama terus memberikan encoding buruk di level yang sama: ganti ke perangkat anonim baru untuk mengambil alamat.
       final PlaybackBundle? recovered = await _rotation.rotate<PlaybackBundle>(
         (OpenhongguoClient client) async {
           final PlaybackBundle bundle =
@@ -889,7 +889,7 @@ class SdkPlaybackRepository implements PlaybackRepository {
     });
   }
 
-  /// 写入缓存并维持条目上限（FIFO：先淘汰最早写入的那条）。
+  /// Tulis ke cache dan batasi jumlah item (FIFO: hapus yang paling lama ditulis dulu).
   void _rememberPlayback(String episodeId, PlaybackBundle bundle) {
     _cache.remove(episodeId);
     if (_cache.length >= _cacheLimit) {
@@ -911,14 +911,14 @@ class SdkPlaybackRepository implements PlaybackRepository {
             return bundleFrom(result);
           },
         );
-        // 全部无法解码的结果不缓存：缓存了就等于把黑屏钉死在这集上，
-        // 每次重进都拿同一份坏流，也没机会再向服务端要别的编码。
+        // semua hasil tidak bisa di-decode tidak di-cache: jika di-cache sama saja mengikat layar hitam di episode ini,
+        // Setiap masuk ulang dapatkan stream buruk yang sama, tidak ada kesempatan minta encoding lain dari server.
         if (bundle.hasPlayableStream &&
             epoch == (_cacheEpoch[episodeId] ?? 0)) {
           _rememberPlayback(episodeId, bundle);
         }
-        // 记录各清晰度编码：bytevc2 等无法解码的编码会在播放器层
-        // 黑屏，取址日志看不出问题，必须在这里留痕（issue #8）。
+        // Catat set encoding resolusi: encoding seperti bytevc2 yang tidak bisa didekode akan di layer pemutar
+        // Layar hitam, log pengambilan alamat tidak menunjukkan masalah, harus di-catat di sini (issue #8).
         final String codecs = bundle.streams
             .map((StreamInfo s) => '${s.definition}:${s.codec}')
             .join(',');
@@ -946,8 +946,8 @@ class SdkPlaybackRepository implements PlaybackRepository {
           (OpenhongguoClient client) async {
         final List<DanmakuCue> cues = <DanmakuCue>[];
         String cursor = '';
-        // 服务端按播放时间分 30 秒一段下发，一集通常 2~6 页；
-        // 上限 30 页防止异常情况下无限翻页。
+        // Server membagi berdasarkan waktu putar menjadi segmen 30 detik; satu episode biasanya 2~6 halaman;
+        // batas 30 halaman untuk mencegah infinite scroll dalam kondisi abnormal.
         for (int page = 0; page < 30; page++) {
           final DanmakuPage result = await client.listDanmaku(
             seriesId,
@@ -964,7 +964,7 @@ class SdkPlaybackRepository implements PlaybackRepository {
             break;
           }
           if (result.cursor == cursor) {
-            break; // 游标没有推进，避免死循环
+            break; // kursor tidak maju, hindari loop tak terbatas
           }
           cursor = result.cursor;
         }
@@ -977,10 +977,10 @@ class SdkPlaybackRepository implements PlaybackRepository {
     }
   }
 
-  /// 播放解析诊断日志。写入系统临时目录的 `apex-resolve.log`。
+  /// Diagnostik log pemutaran. Ditulis ke direktori sistem sementara `apex-resolve.log`.
   ///
-  /// 线上「匿名设备次数已用尽」这类报错只有错误码，看不出是哪一集、
-  /// 失败在分集列表还是播放解析上，出问题时要靠这份日志定位。
+  /// Kesalahan seperti 'batas perangkat anonim tercapai' di server hanya memiliki kode error, tidak bisa menentukan episode mana,
+  /// Gagal di daftar episode atau parsing pemutaran, log ini diperlukan untuk lokalisasi masalah.
   static void _logResolve(String line) {
     final String stamp = DateTime.now().toIso8601String();
     debugPrint('[resolve] $line');
@@ -991,16 +991,16 @@ class SdkPlaybackRepository implements PlaybackRepository {
         flush: true,
       );
     } catch (_) {
-      // 日志写失败不影响播放。
+      // Gagal menulis log tidak memengaruhi pemutaran.
     }
   }
 }
 
-/// 同一 key 并发调用共享一个进行中的请求，结束后（成功或失败）移除。
+/// Panggilan paralel dengan key sama berbagi satu permintaan yang sedang berjalan, setelah selesai (sukses maupun gagal) dihapus.
 ///
-/// 注意不能用 `map[k] ??= run().whenComplete(() => map.remove(k))`：
-/// `remove` 会返回那个 Future 本身，whenComplete 把它当成要等待的结果，
-/// 形成自等待，Future 永远不完成。
+/// Perhatikan tidak boleh memakai `map[k] ??= run().whenComplete(() => map.remove(k))`:
+/// `remove` mengembalikan Future itu sendiri, whenComplete menganggapnya hasil yang harus ditunggu,
+/// membentuk await ke dirinya sendiri, Future tidak akan pernah selesai.
 Future<T> _dedupe<T>(
   Map<String, Future<T>> inFlight,
   String key,
@@ -1012,7 +1012,7 @@ Future<T> _dedupe<T>(
   }
   late final Future<T> created;
   created = run().whenComplete(() {
-    // 只摘除自己：key 上可能已被 invalidate 后的新请求替换。
+    // Hapus hanya diri sendiri: key mungkin telah diganti oleh permintaan baru setelah di-invalidate.
     if (identical(inFlight[key], created)) {
       inFlight.remove(key);
     }
@@ -1021,7 +1021,7 @@ Future<T> _dedupe<T>(
   return created;
 }
 
-/// 带过期时间的详情缓存。
+/// Cache detail dengan waktu kedaluwarsa.
 class _CachedDetail {
   _CachedDetail(this.data) : at = DateTime.now();
 
@@ -1032,7 +1032,7 @@ class _CachedDetail {
       DateTime.now().difference(at) < SdkCatalogRepository._detailCacheTtl;
 }
 
-/// 带过期时间的分集列表缓存；时间源由仓库注入，便于测试。
+/// Cache daftar episode dengan waktu kedaluwarsa; sumber waktu di-inject repository, memudahkan test.
 class _CachedEpisodes {
   _CachedEpisodes(this.items, DateTime Function() now)
       : _now = now,
@@ -1041,14 +1041,14 @@ class _CachedEpisodes {
   final List<EpisodeInfo> items;
   final DateTime Function() _now;
 
-  /// 入缓存（或最近一次被沿用）的时间。
+  /// Waktu masuk ke cache (atau terakhir kali digunakan).
   DateTime at;
 
   bool get isFresh =>
       _now().difference(at) < SdkPlaybackRepository._episodesCacheTtl;
 }
 
-/// 带过期时间的频道列表缓存。
+/// Cache daftar kanal dengan waktu kedaluwarsa.
 class _CachedFeed {
   _CachedFeed(this.items) : at = DateTime.now();
 
@@ -1059,7 +1059,7 @@ class _CachedFeed {
       DateTime.now().difference(at) < SdkCatalogRepository._detailCacheTtl;
 }
 
-/// 详情页推荐区的最终内容与标题。
+/// Konten akhir dan judul area rekomendasi halaman detail.
 class _Recommendation {
   const _Recommendation({required this.title, required this.items});
 

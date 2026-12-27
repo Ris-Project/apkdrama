@@ -7,19 +7,19 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../app_state/privacy_prefs.dart';
 
-/// 自建轻量遥测后端接收地址。
+/// Alamat penerimaan backend telemetri ringan buatan sendiri.
 ///
-/// 可通过 `--dart-define=TELEMETRY_ENDPOINT=https://...` 在构建期覆盖；
-/// 缺省指向官网子路径。若为空字符串则静默跳过上报。
+/// Bisa ditimpa saat build lewat `--dart-define=TELEMETRY_ENDPOINT=https://...`;
+/// Default menunjuk sub-path situs resmi. String kosong melaporkan dilewati diam-diam.
 const String kTelemetryEndpoint = String.fromEnvironment(
   'TELEMETRY_ENDPOINT',
   defaultValue: 'https://apexdrama.sxapex.com/api/telemetry',
 );
 
-/// 极简匿名遥测服务：
-/// - 严格遵守 [telemetryEnabledNotifier]，关闭后不发任何请求。
-/// - 只上报匿名安装 ID、应用版本、平台与事件名，绝不携带个人或观影数据。
-/// - 全程异步、短超时、静默吞错，绝不影响主流程体验。
+/// Layanan telemetri anonim minimal:
+/// - Patuh penuh pada [telemetryEnabledNotifier], setelah dimatikan tidak mengirim permintaan apa pun.
+/// - Hanya melaporkan ID instalasi anonim, versi aplikasi, platform dan nama event, sama sekali tidak membawa data pribadi atau data tontonan.
+/// - Sepenuhnya asinkron, timeout pendek, error ditelan diam-diam, sama sekali tidak mengganggu pengalaman alur utama.
 class TelemetryService {
   TelemetryService._();
 
@@ -29,12 +29,12 @@ class TelemetryService {
 
   String? _appVersion;
 
-  /// 上报冷启动事件（在 runApp 之后异步调用，不阻塞首帧）。
+  /// Laporkan event cold start (dipanggil asinkron setelah runApp, tidak memblokir frame pertama).
   void trackAppLaunch() {
     unawaited(track('app_launch'));
   }
 
-  /// 上报单个匿名事件。
+  /// Laporkan satu event anonim.
   Future<void> track(
     String event, {
     Map<String, Object?> extra = const <String, Object?>{},
@@ -94,7 +94,7 @@ class TelemetryService {
       );
       await response.drain<void>().timeout(_timeout);
     } catch (_) {
-      // 遥测失败静默忽略，不打扰用户。
+      // Gagal telemetri diabaikan diam-diam, tidak mengganggu pengguna.
     } finally {
       client.close(force: true);
     }

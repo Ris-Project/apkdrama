@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'drama.dart';
 
-/// 发现页（首页频道）的一页：条目 + 下一页游标。
+/// Satu halaman feed discovery (kanal beranda): entri + cursor halaman berikutnya.
 ///
-/// [cursor] 为空表示没有下一页；调用方把它原样回传给仓库即可继续翻页。
+/// [cursor] kosong berarti tidak ada halaman berikutnya; pemanggil mengembalikannya apa adanya ke repository untuk lanjut paging.
 @immutable
 class DramaPage {
   const DramaPage({
@@ -18,12 +18,12 @@ class DramaPage {
   final bool hasMore;
 }
 
-/// 榜单页数据：顶部内容/榜单 Tab + 条目列表。
+/// Data halaman papan: Tab konten/papan di atas + daftar entri.
 ///
-/// 服务端的目录是两级的：内容（全部 / 真人剧 / 演员…）下面挂榜单
-/// （推荐榜 / 热播榜…），不同内容下会出现同名榜单。这里仍保留平铺的
-/// [tabs]，但每项带上 [contentLabel] / [contentSelected]，由 UI 先按内容
-/// 过滤再展示榜单，避免顶部出现重复的同名 Tab。
+/// Direktori server berlapis dua: di bawah konten (Semua / Drama / Aktor...) menggantung papan peringkat
+/// (papan rekomendasi / papan tren...), di bawah konten berbeda bisa muncul papan bernama sama. Di sini tetap dipertahankan
+/// [tabs], tapi tiap item membawa [contentLabel] / [contentSelected], UI dulu menurut konten
+/// difilter baru menampilkan papan, menghindari Tab bernama sama duplikat di atas.
 @immutable
 class RankTab {
   const RankTab({
@@ -35,19 +35,19 @@ class RankTab {
     this.contentSelected = false,
   });
 
-  /// 榜单名，如「热播榜」。
+  /// Nama papan peringkat, seperti 'Daftar Tren'.
   final String label;
 
-  /// 所属内容的显示名，如「全部」「真人剧」「演员」。
+  /// Nama tampilan konten, seperti 'Semua', 'drama', 'aktor'.
   final String contentLabel;
   final String contentId;
   final String boardId;
 
-  /// 当前内容与当前榜单**同时**被选中才算当前 Tab；
-  /// 不能用「内容选中 or 榜单选中」，否则同一内容下的所有榜单都会被点亮。
+  /// Konten saat ini dan peringkat saat ini **harus** dipilih bersamaan untuk dianggap sebagai Tab saat ini;
+  /// Tidak bisa menggunakan "konten terpilih atau daftar terpilih", jika tidak semua daftar dalam konten yang sama akan menyala.
   final bool selected;
 
-  /// 所属内容本身是否被选中（一级 Tab 用）。
+  /// Apakah konten itu sendiri dipilih (digunakan untuk Tab utama).
   final bool contentSelected;
 }
 
@@ -66,23 +66,23 @@ class RankEntry {
 
   final int rank;
 
-  /// 剧集条目；演员行没有对应短剧，保持 null，不要为它拼一部假剧。
+  /// Item episode; jika tidak ada drama pendek yang sesuai untuk baris aktor, biarkan sebagai null, jangan buat drama palsu.
   final Drama? drama;
 
-  /// 显示热度，如 "25,5 jt trending"；演员行是人气，如 "7,0 jt populer"。
+  /// Tampilkan popularitas, seperti "25,5 jt trending"; baris aktor adalah popularitas, seperti "7,0 jt populer".
   final String score;
   final String actor;
 
-  /// 演员行的演员标识与头像；演员行的 [actor] 是演员名。
-  /// （SDK 另有账号 ID userId，与这里的演员标识不是一回事。）
+  /// ID dan foto profil aktor di baris aktor; [actor] di baris aktor adalah nama aktor.
+  /// (SDK memiliki ID akun userId terpisah, bukan sama dengan identifikasi aktor di sini.).
   final String actorId;
   final String avatarUrl;
 
-  /// 演员行代表作（"《Drama》"）与附注行（"10 karya"）。
+  /// Baris karya representatif aktor ("Drama") dan baris catatan ("10 karya").
   final String intro;
   final List<String> details;
 
-  /// 是不是演员榜行：带演员 ID，或没有剧集但有演员名。
+  /// apakah ini baris daftar aktor: memiliki ID aktor, atau tidak memiliki episode tetapi memiliki nama aktor.
   bool get isActor => actorId.isNotEmpty || (drama == null && actor.isNotEmpty);
 }
 
@@ -98,12 +98,12 @@ class RankPage {
   final List<RankTab> tabs;
   final List<RankEntry> entries;
 
-  /// 本页对应的内容 / 榜单 ID（服务端回显）；默认榜单为空串。
+  /// ID konten / papan peringkat yang sesuai dengan halaman ini (dibalik oleh server); default papan peringkat adalah string kosong.
   final String contentId;
   final String boardId;
 }
 
-/// 搜索候选：联想词或热词条目。
+/// Kandidat pencarian: kata saran atau entri pencarian populer.
 @immutable
 class SearchCandidate {
   const SearchCandidate({
@@ -116,25 +116,25 @@ class SearchCandidate {
 
   final String text;
 
-  /// 热词条目携带剧集信息；纯联想词为空。
+  /// Entri pencarian populer membawa informasi episode; kata kunci saran murni adalah kosong.
   final String seriesId;
   final String coverUrl;
   final int episodeCount;
   final String score;
 }
 
-/// 搜索首页（未输入时）：猜你想搜 + 热搜榜。
+/// Beranda pencarian (belum mengetik): rekomendasi pencarian + daftar pencarian populer.
 @immutable
 class SearchHome {
   const SearchHome({required this.guesses, required this.hotBoard});
 
   final List<SearchCandidate> guesses;
 
-  /// 主热搜榜（HotSearch.boards 第一个）。
+  /// Daftar pencarian populer utama (HotSearch.boards yang pertama).
   final List<SearchCandidate> hotBoard;
 }
 
-/// 分类筛选面板：多个筛选项（题材/状态/排序…），每项一组可选值。
+/// Panel filter kategori: beberapa item filter (genre/status/urutan...), tiap item satu set nilai pilihan.
 @immutable
 class FilterGroupData {
   const FilterGroupData({

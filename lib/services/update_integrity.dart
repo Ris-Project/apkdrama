@@ -7,15 +7,15 @@ import 'package:crypto/crypto.dart' as crypto;
 import 'update_manifest.dart';
 import 'update_mirrors.dart';
 
-/// 更新包的可信边界：下载地址白名单、来源归属、落盘前的校验裁决。
+/// Batas kepercayaan paket pembaruan: whitelist alamat unduhan, atribusi sumber, putusan verifikasi sebelum ke disk.
 ///
-/// 中转镜像只负责传字节，不被信任：
-/// - 下载地址只认本仓库该版本的 Release（[allowedDownloadUrl]）。清单里的
-///   `downloads` 覆盖值同样要过这一关：地址一旦能指向别处，所有镜像都会
-///   如实代理同一份文件，「两家一致」就失去了意义；
-/// - 候选下完后交给 [IntegrityGate] 裁决：有 GitHub 给出的摘要就按它验，
-///   没有就要求两家独立运营的来源字节一致；
-/// - 打开前文件名还必须是本平台的约定命名（[isExpectedAssetName]）。
+/// Mirror perantara hanya meneruskan byte, tidak dipercaya:
+/// - Alamat unduhan hanya menerima Release versi tersebut di repo ini ([allowedDownloadUrl]). Di manifest,
+///   nilai override `downloads` juga harus melewati gerbang ini: begitu alamat bisa menunjuk ke tempat lain, semua mirror ikut
+///   Mem-proxy file yang sama apa adanya, "keduanya konsisten" jadi kehilangan makna;
+/// - Setelah semua kandidat terunduh diserahkan ke [IntegrityGate] untuk diputuskan: ada digest dari GitHub memakai itu,
+///   Tidak ada maka menuntut sumber byte dari dua penyedia yang mengelola independen konsisten;
+/// - Sebelum dibuka nama file juga harus mengikuti penamaan konvensi platform ini ([isExpectedAssetName]).
 class UpdateIntegrity {
   const UpdateIntegrity._();
 
@@ -27,10 +27,10 @@ class UpdateIntegrity {
 
   static final RegExp _digest = RegExp(r'^sha256:([0-9A-Fa-f]{64})$');
 
-  /// 下载地址白名单：https、GitHub 主机、本仓库该版本的 Release 路径。
+  /// Daftar putih alamat unduhan: https, host GitHub, path Rilis versi repositori ini.
   ///
-  /// 放行则原样返回，否则 null，由调用方回退到发布页或按命名规则拼装的
-  /// 固定地址。
+  /// Jika dilewatkan, kembalikan as-is; jika tidak, kembalikan null, dan pemanggil akan fallback ke halaman rilis atau menggabungkan sesuai aturan penamaan
+  /// Alamat tetap.
   static String? allowedDownloadUrl(
     String url, {
     required String owner,
@@ -53,11 +53,11 @@ class UpdateIntegrity {
       return null;
     }
     final List<String> rest = segments.sublist(3);
-    // 发布页：/releases/latest、/releases/tag/v<版本>。
+    // Halaman rilis: /releases/latest, /releases/tag/v<versi>.
     final bool isLatest = rest.length == 1 && rest[0] == 'latest';
     final bool isTagPage =
         rest.length == 2 && rest[0] == 'tag' && rest[1] == 'v$version';
-    // 安装包：/releases/download/v<版本>/<文件名>。
+    // Paket instalasi: /releases/download/v<versi>/<nama file>.
     final bool isAsset =
         rest.length == 3 &&
         rest[0] == 'download' &&
@@ -66,18 +66,18 @@ class UpdateIntegrity {
     return isLatest || isTagPage || isAsset ? url : null;
   }
 
-  /// 是否为 `/releases/download/` 下的安装包地址（发布页不算）。
+  /// apakah ini adalah URL paket instalasi di bawah `/releases/download/` (halaman rilis tidak dihitung).
   static bool isReleaseAsset(String url) {
     final List<String> segments = Uri.tryParse(url)?.pathSegments ??
         const <String>[];
-    // <owner>/<repo>/releases/download/<tag>/<文件名>
+    // <owner>/<repo>/releases/download/<tag>/<nama file>
     return segments.length >= 6 &&
         segments[segments.length - 4] == 'releases' &&
         segments[segments.length - 3] == 'download';
   }
 
-  /// GitHub 资产的 `digest` 字段（`sha256:<hex>`）→ 小写十六进制；
-  /// 缺失或格式不符返回 null。
+  /// Field `digest` di asset GitHub (`sha256:<hex>`) → heksadesimal kecil; 
+  /// Mengembalikan null jika hilang atau format tidak sesuai.
   static String? parseDigest(Object? digest) {
     if (digest is! String) {
       return null;
@@ -86,7 +86,7 @@ class UpdateIntegrity {
     return match?.group(1)?.toLowerCase();
   }
 
-  /// 候选地址的来源归属：官方直链与各家镜像各算一家，其余按主机名。
+  /// Sumber kandidat alamat: tautan resmi dan mirror masing-masing dihitung terpisah, sisanya berdasarkan nama host.
   static String operatorOf(String url) {
     final Uri? uri = Uri.tryParse(url);
     final String host = uri?.host ?? '';
@@ -99,11 +99,11 @@ class UpdateIntegrity {
     return UpdateMirrors.idForHost(host) ?? host;
   }
 
-  /// 能否当保存用的文件名：只允许字母数字与 `._-`，挡住路径分隔符、
-  /// 隐藏文件与 `..`。
+  /// Apakah bisa digunakan sebagai nama file untuk penyimpanan: hanya huruf, angka, dan `._-` yang diizinkan, memblok pemisah path,
+  /// Sembunyikan file dan `..`.
   static bool isSafeFileName(String name) => _safeFileName.hasMatch(name);
 
-  /// 文件名是否为本平台约定的发布资产命名，且版本号与要更新的版本一致。
+  /// Apakah nama file adalah aset rilis yang disepakati untuk platform ini, dan nomor versinya cocok dengan versi yang akan diperbarui.
   static bool isExpectedAssetName(
     String name, {
     required String version,
@@ -112,8 +112,8 @@ class UpdateIntegrity {
     if (!isSafeFileName(name)) {
       return false;
     }
-    // Android 带 v 前缀，桌面不带；版本号后面不能紧跟数字或点，
-    // 否则 1.9.2 会匹配上 1.9.20 的包。
+    // Android membawa awalan v, desktop tidak; setelah nomor versi tidak boleh langsung diikuti angka atau titik,
+    // Kalau tidak, versi 1.9.2 akan cocok dengan paket 1.9.20.
     final String escaped = RegExp.escape(version);
     final bool named =
         RegExp('^ApexDrama-v$escaped(?![0-9.])').hasMatch(name) ||
@@ -121,8 +121,8 @@ class UpdateIntegrity {
     if (!named) {
       return false;
     }
-    // Windows 与 macOS 都用 .zip，必须再按平台标识区分，否则两个平台的
-    // 包会互相放行。
+    // Windows dan macOS menggunakan .zip, harus dibedakan berdasarkan identifikasi platform, jika tidak file kedua platform
+    // Paket saling izinkan.
     final String lower = name.toLowerCase();
     return switch (target) {
       UpdateTarget.android => lower.endsWith('.apk'),
@@ -140,7 +140,7 @@ class UpdateIntegrity {
     };
   }
 
-  /// 文件 SHA-256（小写十六进制）。在独立 isolate 里算，不卡界面。
+  /// SHA-256 file (heksadesimal kecil). Dihitung di isolate terpisah agar tidak membekukan UI.
   static Future<String> sha256File(String path) =>
       Isolate.run(() => _hashFile(path));
 
@@ -169,27 +169,27 @@ class UpdateIntegrity {
   }
 }
 
-/// 落盘前的校验裁决。每路候选下完后把来源与摘要报上来，由它决定谁能
-/// 改名为正式文件：
-/// - 构造时给了 [expectedSha256]（GitHub API 给出的资产摘要）：对上即采纳，
-///   对不上作废；
-/// - 没给：先到的扣住，等另一家独立运营的来源报上相同的摘要才采纳先到
-///   的那份；各家都不一致就继续等后面的候选裁决。
+/// Putusan verifikasi sebelum ke disk. Tiap jalur kandidat setelah selesai melaporkan sumber dan digest, ia memutuskan siapa yang boleh
+/// Di-rename menjadi file resmi:
+/// - Saat konstruksi diberi [expectedSha256] (digest aset dari GitHub API): cocok langsung diadopsi,
+///   tidak cocok maka batal;
+/// - Tidak diberi: yang datang lebih dulu ditahan, baru diadopsi setelah sumber lain yang mengelola independen melaporkan digest sama seperti
+///   yang satu itu; kalau tidak ada yang konsisten terus menunggu kandidat berikutnya untuk diputuskan.
 class IntegrityGate {
   IntegrityGate(this.expectedSha256);
 
-  /// 可信摘要；null 表示没有，改走「两家一致」。
+  /// Hash tepercaya; null berarti tidak ada, beralih ke 'keduanya konsisten'.
   final String? expectedSha256;
 
   final Map<String, ({String partPath, String sha256})> _held =
       <String, ({String partPath, String sha256})>{};
 
-  /// 已经裁决出一份：之后的候选一律作废，避免两家 2:2 分歧时各落各的盘。
+  /// Sudah diputuskan pemenangnya; semua kandidat setelahnya dibatalkan untuk menghindari seri 2:2.
   bool _decided = false;
 
-  /// 报告一路候选下完。`promote` 非空表示该路径可以落盘（可能是先前扣住
-  /// 的那一份，此时当前这份只是见证）；`keep` 为 true 表示当前这份先留着，
-  /// 否则由调用方删除——唯一例外是当前这份自己就是 `promote`。
+  /// Laporkan kandidat selesai diunduh. `promote` tidak kosong berarti path ini bisa disimpan (mungkin sebelumnya ditahan
+  /// salinan itu, sementara salinan ini sekarang hanya sebagai saksi); `keep` bernilai true berarti simpan dulu salinan ini,
+  /// Jika tidak, akan dihapus oleh pemanggil—kecuali untuk dokumen ini yang merupakan `promote` itu sendiri.
   ({String? promote, bool keep}) offer({
     required String operator,
     required String partPath,
@@ -219,7 +219,7 @@ class IntegrityGate {
     return (promote: null, keep: true);
   }
 
-  /// 还在跑的候选是 [pendingOperators] 时，继续等下去还有没有结果。
+  /// Jika kandidat masih berjalan di [pendingOperators], lanjungkan menunggu hasilnya.
   bool canStillSucceed(Iterable<String> pendingOperators) {
     final Set<String> pending = pendingOperators.toSet();
     if (expectedSha256 != null) {
@@ -231,7 +231,7 @@ class IntegrityGate {
     return <String>{..._held.keys, ...pending}.length >= 2;
   }
 
-  /// 被扣住的半成品路径，收尾时清理。
+  /// Path setengah jadi yang terblokir, dibersihkan saat penutupan.
   Iterable<String> get leftovers =>
       _held.values.map((({String partPath, String sha256}) e) => e.partPath);
 }

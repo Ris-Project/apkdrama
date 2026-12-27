@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'cenc_layout.dart';
 import 'mp4_boxes.dart';
 
-/// 样本表遍历器：把 stsz / stsc / stco(co64) / senc 展开成逐样本记录。
+/// Penelusur tabel sampel: meng-unwrap stsz / stsc / stco(co64) / senc menjadi catatan per sampel.
 class CencSampleReader {
   CencSampleReader(this.moov, Mp4Box stbl, this.ivSize)
       : sizes = mp4Require(moov, stbl, 'stsz'),
@@ -23,7 +23,7 @@ class CencSampleReader {
   final Mp4Box offsetsBox;
   late final ({Uint8List rows, int count}) offsets;
 
-  /// `senc` 行数据与读取游标。
+  /// `senc` data baris dan kursor pembacaan.
   late Uint8List _aux;
   int _cursor = 0;
   late bool _subsamples;
@@ -80,8 +80,8 @@ class CencSampleReader {
     counter.setRange(0, ivSize, iv);
     final CencSample sample = CencSample(offset, size, counter);
     sample.spans = _subsamples ? _spans() : <int>[0, size];
-    // 子样本长度之和不能超过样本本身：对不上的索引说明文件结构已经变了，
-    // 照着解会把下一段明文 / 别的样本也一起异或，宁可明确拒绝。
+    // Panjang total subsampel tidak boleh melebihi sampel itu sendiri: indeks yang tidak cocok menunjukkan struktur file sudah berubah,
+    // Mengikuti solusi ini akan meng-XOR sepotong teks berikutnya / sampel lain secara bersamaan, lebih baik menolak secara eksplisit.
     if (sample.spans.fold<int>(0, (int sum, int span) => sum + span) > size) {
       throw const Mp4StructureError('Indeks enkripsi video tidak konsisten');
     }

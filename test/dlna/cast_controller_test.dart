@@ -14,17 +14,17 @@ class _FakeTransport implements CastTransport {
   final List<String> calls = <String>[];
   String state = 'PLAYING';
 
-  /// 不为 null 时 play() 会挂到它完成，用来模拟「连接途中」。
+  /// Jika tidak null, play() akan menunggu hingga selesai, digunakan untuk mensimulasikan "sedang terhubung".
   Completer<void>? gate;
 
-  /// 不为 null 时 transportState() 会挂到它完成，模拟「设备回话很慢」。
+  /// Jika tidak null, transportState() akan menunggu hingga selesai, mensimulasikan "perangkat lambat merespons".
   Completer<void>? stateGate;
 
-  /// 分别让 stop() / pause() 挂到各自完成；暂停挂起结束后抛错。
+  /// Masing-masing biarkan stop() / pause() menunggu hingga selesai; setelah jeda selesai, lempar kesalahan.
   Completer<void>? stopGate;
   Completer<void>? pauseGate;
 
-  /// 下一次 play() 抛错，用来模拟启动失败。
+  /// play() berikutnya dilempar error, untuk mensimulasikan kegagalan start.
   bool failNextPlay = false;
   Duration current = Duration.zero;
   int stateChecks = 0;
@@ -102,7 +102,7 @@ void main() {
   );
 
   group('CastController', () {
-    test('先 Play 等设备报 PLAYING 再 Seek，播完自动连播下一集并上报进度', () async {
+    test('Dulu Play menunggu perangkat melaporkan PLAYING baru Seek, selesai auto-maraton episode berikutnya dan melaporkan progres', () async {
       final _FakeTransport transport = _FakeTransport();
       final List<CastProgress> reported = <CastProgress>[];
       final List<int> loaded = <int>[];
@@ -138,7 +138,7 @@ void main() {
         orderedEquals(<String>['setUri:测试剧 第1集', 'play', 'seek:25']),
       );
 
-      // 模拟播放到片尾然后电视停住 → 应自动切第 2 集。
+      // Simulasikan hingga akhir episode lalu TV terhenti → harus otomatis ke episode 2.
       await Future<void>.delayed(const Duration(milliseconds: 40));
       transport
         ..current = const Duration(seconds: 58)
@@ -155,8 +155,8 @@ void main() {
     });
   });
 
-  group('CastController 停止与重试', () {
-    test('连接途中结束投屏：给设备发 Stop，之后不再补发播放 / 跳转', () async {
+  group('CastController berhenti dan retry', () {
+    test('Mengakhiri screen cast di tengah koneksi: mengirim Stop ke perangkat, setelahnya tidak lagi menyusulkan putar / seek', () async {
       final _FakeTransport transport = _FakeTransport();
       final CastController controller = CastController(
         proxy: _StubProxy(),
@@ -181,7 +181,7 @@ void main() {
       expect(transport.calls, contains('play'));
       await controller.stop();
       expect(transport.calls, contains('stop'));
-      // 被挂起的 play() 这才返回：不能再去 Seek 或进入播放态。
+      // play() yang ditunda baru kembali: tidak bisa lagi Seek atau masuk ke status pemutaran.
       transport.gate!.complete();
       await starting;
       await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -189,7 +189,7 @@ void main() {
       expect(controller.phase, CastPhase.idle);
     });
 
-    test('失败后重试会强制重新解析；出错时销毁仍会给设备发 Stop', () async {
+    test('Retry setelah gagal memaksa resolve ulang; saat error, dispose tetap mengirim Stop ke perangkat', () async {
       final _FakeTransport transport = _FakeTransport();
       final List<bool> freshFlags = <bool>[];
       final CastController controller = CastController(
@@ -222,8 +222,8 @@ void main() {
     });
   });
 
-  group('CastController 停止与晚到的轮询', () {
-    test('查询设备的请求晚回来：结束后不能被它触发连播', () async {
+  group('CastController berhenti dan polling yang datang terlambat', () {
+    test('Permintaan query perangkat kembali terlambat: setelah berakhir tidak boleh terpicu maraton olehnya', () async {
       final _FakeTransport transport = _FakeTransport();
       final List<int> loaded = <int>[];
       final CastController controller = CastController(
@@ -247,7 +247,7 @@ void main() {
           onProgress: (_) {},
         ),
       );
-      // 已经正常播过（_played 为真），下一轮查询挂在设备回话上。
+      // Sudah diputar normal (_played benar), query berikutnya dilampirkan ke sesi perangkat.
       await Future<void>.delayed(const Duration(milliseconds: 80));
       expect(transport.calls.where((String c) => c == 'play').length, 1);
       transport.stateGate = Completer<void>();
@@ -257,9 +257,9 @@ void main() {
         ..state = 'STOPPED'
         ..current = const Duration(seconds: 59);
       final Future<void> stopping = controller.stop();
-      // stop 自己会读位置 / 发 Stop（不走被挂起的那个查询）。
+      // stop akan membaca posisi / kirim Stop (tidak menjalankan query yang di-tasksuspend).
       await stopping;
-      // 被挂起的轮询这时才回来，带着「播完了」：必须整个作废。
+      // Polling yang ditunda baru kembali sekarang, membawa 'selesai': seluruhnya harus dibatalkan.
       transport.stateGate!.complete();
       await Future<void>.delayed(const Duration(milliseconds: 120));
       expect(loaded, <int>[1]);
@@ -269,7 +269,7 @@ void main() {
     });
   });
 
-  group('CastController 停止窗口与晚到的控制指令', () {
+  group('Jendela berhenti CastController dan perintah kontrol yang datang terlambat', () {
     Future<CastController> casting(
       _FakeTransport transport,
       List<int> loaded,
@@ -298,7 +298,7 @@ void main() {
       return controller;
     }
 
-    test('停止还在等设备回话时点下一集无效；重复停止复用同一次', () async {
+    test('Saat berhenti masih menunggu perangkat menjawab, ketuk episode berikutnya tidak efektif; berhenti berulang reuse sesi yang sama', () async {
       final _FakeTransport transport = _FakeTransport();
       final List<int> loaded = <int>[];
       final CastController controller = await casting(transport, loaded);
@@ -309,7 +309,7 @@ void main() {
       await controller.next();
       await controller.reload();
       await Future<void>.delayed(const Duration(milliseconds: 60));
-      expect(loaded, <int>[1], reason: '停止期间不能起新的一集');
+      expect(loaded, <int>[1], reason: 'Selama berhenti tidak boleh memulai episode baru');
       expect(transport.calls.where((String c) => c == 'stop').length, 1);
       transport.stopGate!.complete();
       await first;
@@ -317,7 +317,7 @@ void main() {
       expect(controller.canNext, isFalse);
     });
 
-    test('上一集挂起的暂停请求晚到失败，不能把新一集打成出错', () async {
+    test('Permintaan pause yang menggantung dari episode sebelumnya datang terlambat dan gagal, tidak boleh membuat episode baru jadi error', () async {
       final _FakeTransport transport = _FakeTransport();
       final List<int> loaded = <int>[];
       final CastController controller = await casting(transport, loaded);
@@ -332,7 +332,7 @@ void main() {
       expect(controller.errorMessage, isEmpty);
     });
 
-    test('回源断流让设备中途停住：转出错态，重试从原位置重新取址', () async {
+    test('Sumber putus di tengah membuat perangkat berhenti: berubah ke keadaan error, retry resolve ulang dari posisi semula', () async {
       final _FakeTransport transport = _FakeTransport();
       final List<int> loaded = <int>[];
       final List<bool> freshFlags = <bool>[];
@@ -365,7 +365,7 @@ void main() {
         ..state = 'STOPPED'
         ..current = const Duration(seconds: 30);
       await Future<void>.delayed(const Duration(milliseconds: 120));
-      expect(controller.phase, CastPhase.error, reason: '没播完就停 + 回源报错 = 断流');
+      expect(controller.phase, CastPhase.error, reason: 'Berhenti sebelum selesai + error menarik dari sumber = stream putus');
       expect(controller.errorMessage, contains('kedaluwarsa'));
       expect(controller.position, const Duration(seconds: 30));
 
@@ -376,8 +376,8 @@ void main() {
     });
   });
 
-  group('CastController 播完判定', () {
-    test('设备一直报播放中但进度越过时长，也算播完并连播', () async {
+  group('Penilaian selesai CastController', () {
+    test('Perangkat terus melaporkan memutar tapi progres melewati durasi, tetap dinilai selesai dan maraton', () async {
       final _FakeTransport transport = _FakeTransport();
       final List<CastProgress> reported = <CastProgress>[];
       final CastController controller = CastController(
@@ -402,7 +402,7 @@ void main() {
       );
       transport.current = const Duration(seconds: 58);
       await Future<void>.delayed(const Duration(milliseconds: 60));
-      expect(controller.episode, 1, reason: '差 2 秒到片尾不应提前判完');
+      expect(controller.episode, 1, reason: 'Kurang 2 detik ke akhir video tidak dinilai selesai lebih awal');
 
       transport.current = const Duration(seconds: 62);
       await Future<void>.delayed(const Duration(milliseconds: 80));
@@ -411,8 +411,8 @@ void main() {
     });
   });
 
-  group('描述解析与手动探测', () {
-    test('带命名空间的描述文档解析出 AVTransport 与友好名', () {
+  group('Parse deskripsi dan probe manual', () {
+    test('Dokumen deskripsi bernamespace mem-parse AVTransport dan nama ramah', () {
       const String xml = '''
 <root xmlns="urn:schemas-upnp-org:device-1-0">
   <device>
@@ -433,7 +433,7 @@ void main() {
       expect(parsed?.avTransportUrl, Uri.parse('http://192.168.1.9:8080/upnp/control/av'));
     });
 
-    test('只填 IP 时按常见路径探测，返回第一个支持的设备', () async {
+    test('Hanya isi IP mem-probe path umum, mengembalikan perangkat pertama yang didukung', () async {
       final List<Uri> tried = <Uri>[];
       final ManualDeviceProbe probe = ManualDeviceProbe(
         fetch: (Uri location) async {

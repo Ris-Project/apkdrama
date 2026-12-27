@@ -14,13 +14,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 刚进详情页、分集还没回来时点「立即播放」的行为。
+/// Perilaku "Putar sekarang" saat baru masuk halaman detail dan episode belum kembali.
 ///
-/// 这种时刻列表卡片上的集数可能还是 0，直接进播放页会被「未开播」兜底
-/// 拦住，弹出与事实不符的提示。详情页改为先等分集（播放前的懒加载）：
-/// 等待期间按钮禁用，失败或确实为空才给提示。
+/// Pada saat seperti itu jumlah episode di kartu daftar mungkin masih 0, langsung masuk halaman putar akan di-fallback "belum tayang"
+/// tertahan, memunculkan pesan yang tidak sesuai fakta. Halaman detail diubah menunggu episode dulu (lazy load sebelum memutar):
+/// Selama menunggu tombol dinonaktifkan, hanya bila gagal atau memang kosong baru diberi petunjuk.
 void main() {
-  // 列表卡片还没拿到集数时就是这样：episodes 为 0。
+  // Saat daftar kartu belum mendapatkan jumlah episode: episodes adalah 0.
   const Drama pendingDrama = Drama(
     id: 'pending-drama',
     title: '待加载短剧',
@@ -30,7 +30,7 @@ void main() {
     episodes: 0,
     rating: 0,
     viewers: '',
-    description: '详情与分集都还在路上。',
+    description: 'Detail dan episode keduanya masih di jalan.',
     coverColors: <Color>[
       Color(0xFF2B1E3A),
       Color(0xFF4B3560),
@@ -65,14 +65,14 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('分集没回来时点播放会先等待，不误报未开播', (WidgetTester tester) async {
+  testWidgets('Episode belum kembali ketuk putar akan menunggu dulu, tidak salah melaporkan belum tayang', (WidgetTester tester) async {
     final Completer<List<EpisodeInfo>> pending =
         Completer<List<EpisodeInfo>>();
     await pumpDetail(
       tester,
       playback: _PendingPlaybackRepository(pending.future),
     );
-    // 详情聚合（mock 300ms）落地后，分集仍在等。
+    // Setelah detail terkumpul (mock 300ms) disimpan, episode masih menunggu.
     await tester.pump(const Duration(milliseconds: 350));
 
     await tester.tap(find.text('Putar Sekarang'));
@@ -81,32 +81,32 @@ void main() {
     expect(find.text('Menyiapkan pemutaran…'), findsOneWidget);
     expect(find.text('Drama ini belum tayang, segera hadir'), findsNothing);
 
-    // 确实没有分集：提示未开播，且没有进播放页。
+    // Tidak ada episode: tampilkan belum tayang, dan jangan masuk ke halaman pemutaran.
     pending.complete(const <EpisodeInfo>[]);
     await tester.pumpAndSettle();
     expect(find.text('Drama ini belum tayang, segera hadir'), findsOneWidget);
     expect(find.byType(PlayerScreen), findsNothing);
   });
 
-  testWidgets('分集加载失败时给出错误提示并留在详情页', (WidgetTester tester) async {
+  testWidgets('Gagal memuat episode memberi info error dan tetap di halaman detail', (WidgetTester tester) async {
     await pumpDetail(tester, playback: _FailingPlaybackRepository());
     await tester.pump(const Duration(milliseconds: 350));
 
     await tester.tap(find.text('Putar Sekarang'));
     await tester.pump();
-    // 分集 provider 会短暂重试两次，之后才把错误交给播放入口。
+    // Provider episode akan mencoba dua kali singkat, sebelum menyerahkan kesalahan ke pintu masuk pemutaran.
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpAndSettle();
 
     expect(find.text('Konten gagal diambil untuk sementara, coba lagi nanti'), findsOneWidget);
     expect(find.byType(PlayerScreen), findsNothing);
-    // 失败后按钮恢复可点，不卡在「准备中」。
+    // Setelah kegagalan, tombol dikembalikan dapat diklik, tidak terjebak di 'Menyiapkan'.
     expect(find.text('Putar Sekarang'), findsOneWidget);
   });
 }
 
-/// 分集请求一直不返回：模拟刚进详情页时的窗口。
+/// Permintaan episode tidak pernah kembali: mensimulasikan jendela saat baru masuk halaman detail.
 class _PendingPlaybackRepository extends MockPlaybackRepository {
   _PendingPlaybackRepository(this.future);
 
@@ -116,7 +116,7 @@ class _PendingPlaybackRepository extends MockPlaybackRepository {
   Future<List<EpisodeInfo>> episodes(String seriesId) => future;
 }
 
-/// 分集请求直接失败：验证错误文案与按钮恢复。
+/// Permintaan episode langsung gagal: memverifikasi teks error dan pemulihan tombol.
 class _FailingPlaybackRepository extends MockPlaybackRepository {
   @override
   Future<List<EpisodeInfo>> episodes(String seriesId) async {

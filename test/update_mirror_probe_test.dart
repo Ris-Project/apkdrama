@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('UpdateMirrorProbe.rank', () {
-    test('成功项按总耗时升序，失败项殿后', () {
+    test('Item sukses urut total waktu naik, item gagal di belakang', () {
       final List<String> order = UpdateMirrorProbe.rank(<MirrorProbeResult>[
         const MirrorProbeResult(
           id: UpdateMirrors.xgetId,
@@ -28,7 +28,7 @@ void main() {
       ]);
     });
 
-    test('总耗时相同按首字节延迟排序', () {
+    test('Total waktu sama diurutkan menurut latensi byte pertama', () {
       final List<String> order = UpdateMirrorProbe.rank(<MirrorProbeResult>[
         const MirrorProbeResult(
           id: UpdateMirrors.xgetId,
@@ -46,7 +46,7 @@ void main() {
       expect(order, <String>[UpdateMirrors.ghfastId, UpdateMirrors.xgetId]);
     });
 
-    test('全部失败时保持默认顺序', () {
+    test('Semua gagal mempertahankan urutan default', () {
       final List<String> order = UpdateMirrorProbe.rank(<MirrorProbeResult>[
         MirrorProbeResult.failed(UpdateMirrors.ghProxyId),
         MirrorProbeResult.failed(UpdateMirrors.xgetId),
@@ -57,7 +57,7 @@ void main() {
   });
 
   group('UpdateMirrorProbe.preferredOrder', () {
-    test('读取测速缓存并补齐缺失镜像', () async {
+    test('Membaca cache speedtest dan melengkapi mirror yang hilang', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{
         'update.mirrorOrder': <String>[
           UpdateMirrors.ghProxyId,
@@ -71,7 +71,7 @@ void main() {
       ]);
     });
 
-    test('没有缓存时返回默认顺序', () async {
+    test('Tanpa cache mengembalikan urutan default', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       expect(
         await UpdateMirrorProbe.preferredOrder(),

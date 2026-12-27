@@ -1,11 +1,11 @@
-/// 更新包下载镜像的 URL 拼装与排序。
+/// Perakitan URL dan pengurutan mirror unduhan paket pembaruan.
 ///
-/// 三种镜像的格式不同：
+/// Format ketiga mirror berbeda:
 /// - xget：`github.com/owner/repo/...` → `xget.xi-xu.me/gh/owner/repo/...`；
-/// - ghfast / gh-proxy：前缀 + 完整原始 URL。
+/// - ghfast / gh-proxy: prefix + URL asli lengkap.
 ///
-/// 默认顺序只在启动测速完成前使用；测速结果由
-/// `update_mirror_probe.dart` 写入缓存。
+/// Urutan default hanya dipakai sebelum speedtest startup selesai; hasil speedtest oleh
+/// Ditulis ke cache oleh `update_mirror_probe.dart`.
 class UpdateMirrors {
   const UpdateMirrors._();
 
@@ -13,16 +13,16 @@ class UpdateMirrors {
   static const String ghfastId = 'ghfast';
   static const String ghProxyId = 'gh-proxy';
 
-  /// 默认下载顺序：实测 gh-proxy 首字节延迟最低，xget 次之，ghfast 最慢。
-  /// 启动测速完成后会被实测顺序覆盖。
+  /// Urutan unduhan default: pengujian menunjukkan gh-proxy memiliki latensi byte pertama terendah, diikuti xget, dan ghfast paling lambat.
+  /// Hasil pengukuran kecepatan saat memulai akan ditimpa oleh hasil pengukuran aktual.
   static const List<String> defaultOrder = <String>[
     ghProxyId,
     xgetId,
     ghfastId,
   ];
 
-  /// 后台测速顺序与默认下载顺序分开，避免调整默认顺序时改变“第一个
-  /// 被测镜像”的偏差。
+  /// Urutan pengujian kecepatan di background terpisah dari urutan unduhan default, untuk menghindari perubahan urutan default mempengaruhi "yang pertama
+  /// Deviasi dari 'mirror yang diuji'.
   static const List<String> probeOrder = <String>[
     xgetId,
     ghfastId,
@@ -36,7 +36,7 @@ class UpdateMirrors {
 
   static const String _xgetPrefix = 'https://xget.xi-xu.me/gh';
 
-  /// 按镜像 id 拼下载地址；非 GitHub 地址不会生成 xget 链接。
+  /// Gabungkan alamat unduhan berdasarkan id mirror; alamat non-GitHub tidak akan menghasilkan tautan xget.
   static String? url(String id, String assetUrl) {
     if (id == xgetId) {
       return _xgetUrl(assetUrl);
@@ -45,8 +45,8 @@ class UpdateMirrors {
     return prefix == null ? null : '$prefix$assetUrl';
   }
 
-  /// 生成下载候选地址：按 [order] 排序，未列出的镜像补在末尾，
-  /// 官方直链始终最后。
+  /// Hasilkan kandidat alamat unduhan: urutkan berdasarkan [order], mirror yang tidak terdaftar ditambahkan di akhir,
+  /// Tautan resmi selalu menjadi pilihan terakhir.
   static List<String> candidates(String assetUrl, {List<String>? order}) {
     final List<String> ids = <String>[];
     for (final String id in <String>[...?order, ...defaultOrder]) {
@@ -65,7 +65,7 @@ class UpdateMirrors {
     return urls;
   }
 
-  /// 镜像主机名 → 镜像 id；不是已知镜像的主机返回 null。
+  /// Mirror hostname → mirror id; kembalikan null jika bukan mirror yang dikenal.
   static String? idForHost(String host) {
     for (final MapEntry<String, String> entry in _prefixes.entries) {
       if (Uri.parse(entry.value).host == host) {

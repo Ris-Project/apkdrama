@@ -14,7 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fake_platform_player.dart';
 
 void main() {
-  testWidgets('加载中的预览滑走后不能启动播放', (tester) async {
+  testWidgets('Preview yang sedang memuat digeser pergi tidak boleh memulai pemutaran', (tester) async {
     final pending = Completer<void>();
     final old = _DelayedOpenPlayer(pending.future);
     final players = await _mountFeed(tester, old);
@@ -34,7 +34,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('切换到已预加载的下一页时先静音旧页', (tester) async {
+  testWidgets('Beralih ke halaman berikutnya yang sudah pra-muat, mute halaman lama dulu', (tester) async {
     final mute = Completer<void>();
     final old = _DelayedMutePlayer();
     final players = await _mountFeed(tester, old);

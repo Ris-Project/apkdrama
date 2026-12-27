@@ -9,12 +9,12 @@ import 'update_manifest.dart';
 import 'update_mirrors.dart';
 import 'update_service.dart';
 
-/// 启动后台测速三个下载镜像，按「拿到 512KB 探针数据的总耗时」排序。
+/// Menjalankan speedtest tiga mirror unduhan di latar belakang saat start, diurutkan menurut "total waktu mendapat data probe 512KB".
 ///
-/// - 总耗时同时包含首字节延迟和传输速度，符合「延迟最低、下载最快」；
-/// - 结果缓存 6 小时，避免每次启动都消耗流量；
-/// - 全部镜像失败时不写缓存，下次启动重试；
-/// - 下载开始时若测速仍在进行，[_preferredOrder] 最多等 4 秒。
+/// - Total waktu memuat latensi byte pertama dan kecepatan transfer, sesuai "latensi terendah, unduhan tercepat";
+/// - Hasil di-cache 6 jam, menghindari boros kuota tiap start;
+/// - Saat semua mirror gagal tidak menulis cache, dicoba ulang saat start berikutnya;
+/// - Saat unduhan mulai dan speedtest masih berjalan, [_preferredOrder] menunggu maksimal 4 detik.
 class UpdateMirrorProbe {
   const UpdateMirrorProbe._();
 
@@ -27,7 +27,7 @@ class UpdateMirrorProbe {
 
   static Future<void>? _running;
 
-  /// 应用启动时调用；同一时刻只跑一轮测速。
+  /// Dipanggil saat aplikasi mulai; hanya satu tes kecepatan yang berjalan pada satu waktu.
   static Future<void> warmUp({
     required String currentVersion,
     bool force = false,
@@ -66,8 +66,8 @@ class UpdateMirrorProbe {
         version,
         androidAbiToken: await deviceAndroidAbiToken(),
       );
-      // 串行测速：并发会互相抢带宽，测出来的“最快”会随启动顺序波动，
-      // 不能代表单独下载时的真实速度。
+      // Pengukuran kecepatan serial: konkurensi akan saling merebut bandwidth, 'tercepat' yang diukur akan bergegas sesuai urutan start,
+      // Tidak bisa mewakili kecepatan aktual saat mengunduh secara terpisah.
       final List<MirrorProbeResult> results = <MirrorProbeResult>[];
       for (final String id in UpdateMirrors.probeOrder) {
         final String? url = UpdateMirrors.url(id, assetUrl);
@@ -77,18 +77,18 @@ class UpdateMirrorProbe {
               : await _probe(id, url),
         );
       }
-      // 全部失败（例如启动时没网）：保留旧缓存/默认顺序，下次再试。
+      // Jika semua gagal (misal: tidak ada jaringan saat startup): simpan cache/lama urutan, coba lagi di lain waktu.
       if (results.every((MirrorProbeResult result) => !result.ok)) {
         return;
       }
       await prefs.setStringList(_cOrder, rank(results));
       await prefs.setInt(_cProbedAt, DateTime.now().millisecondsSinceEpoch);
     } catch (_) {
-      // 测速只影响下载排序，失败时继续用默认顺序。
+      // Speed test hanya mempengaruhi urutan download, jika gagal lanjutkan dengan urutan default.
     }
   }
 
-  /// 读取测速顺序；没有缓存且测速仍在进行时，最多等 [_downloadWait]。
+  /// Membaca urutan pengukuran kecepatan; tanpa cache dan pengukuran masih berlangsung, tunggu maksimal [_downloadWait].
   static Future<List<String>> preferredOrder() async {
     try {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -105,12 +105,12 @@ class UpdateMirrorProbe {
         }
       }
     } catch (_) {
-      // 读取失败按默认顺序。
+      // Jika gagal dibaca, gunakan urutan default.
     }
     return UpdateMirrors.defaultOrder;
   }
 
-  /// 成功项按总耗时升序；失败项按默认顺序排在最后。
+  /// Item yang berhasil diurutkan berdasarkan total waktu naik; item yang gagal diurutkan berdasarkan urutan default di akhir.
   static List<String> rank(List<MirrorProbeResult> results) {
     final List<MirrorProbeResult> sorted = List<MirrorProbeResult>.of(results)
       ..sort((MirrorProbeResult a, MirrorProbeResult b) {
@@ -156,8 +156,8 @@ class UpdateMirrorProbe {
     return elapsed >= 0 && elapsed < _cacheWindow.inMilliseconds;
   }
 
-  /// 探针拿到的地址必须与实际下载同形，否则测到的首字节延迟和真实下载
-  /// 不是一回事。资产命名统一由 [UpdateManifest.assetName] 决定。
+  /// Alamat yang diambil oleh probe harus sesuai bentuk dengan unduhan sebenarnya, jika tidak, pengukuran delay byte pertama dan unduhan nyata
+  /// Ini bukan hal yang sama. Penamaan aset ditentukan oleh [UpdateManifest.assetName].
   static String _assetUrl(String version, {String? androidAbiToken}) {
     final UpdateTarget target = UpdateTarget.current(
       isWindows: Platform.isWindows,
@@ -239,7 +239,7 @@ class UpdateMirrorProbe {
   }
 }
 
-/// 单个镜像的测速结果。
+/// Hasil speedtest satu mirror.
 class MirrorProbeResult {
   const MirrorProbeResult({
     required this.id,
@@ -251,10 +251,10 @@ class MirrorProbeResult {
   final String id;
   final bool ok;
 
-  /// 响应头到达时间；总耗时相同时用它做次要排序。
+  /// Waktu kedatangan header; saat total waktu sama, gunakan ini untuk pengurutan sekunder.
   final Duration? ttfb;
 
-  /// 拿到 512KB 探针数据的总耗时。
+  /// Total waktu untuk mendapatkan data probe 512KB.
   final Duration total;
 
   static MirrorProbeResult failed(String id) {

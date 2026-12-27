@@ -15,16 +15,16 @@ const List<String> _searchTargets = <String>[
   'ssdp:all',
 ];
 
-/// 通过 SSDP 搜索同一局域网内的 DLNA 媒体渲染设备。
+/// Mencari perangkat media renderer DLNA dalam LAN yang sama lewat SSDP.
 ///
-/// 只做 M-SEARCH（不做开机广播订阅）：搜索结果用于用户手动选择设备。
-/// 响应是发回本机临时端口的单播包，收包不依赖组播权限；但多网卡机器
-/// （VPN、虚拟网卡、有线 + 无线）的默认出口未必是电视所在的网段，所以
-/// 每个网卡各开一个 socket 发送。
+/// Hanya M-SEARCH (tanpa subscribe broadcast saat startup): hasil pencarian dipakai pengguna memilih perangkat manual.
+/// Responsnya adalah paket unicast yang dikirim kembali ke port sementara mesin ini, menerima paket tidak bergantung izin multicast; tapi mesin multi-NIC
+/// (VPN, NIC virtual, kabel + nirkabel) egress default-nya belum tentu subnet tempat TV berada, jadi
+/// Tiap NIC membuka satu socket sendiri untuk mengirim.
 class DlnaDiscovery {
   const DlnaDiscovery();
 
-  /// 搜索并返回可用设备（只保留声明了 AVTransport 的）。
+  /// Cari dan kembalikan perangkat yang tersedia (hanya yang mendeklarasikan AVTransport).
   Future<List<DlnaDevice>> scan({
     Duration timeout = const Duration(seconds: 3),
     int attempts = 3,
@@ -50,7 +50,7 @@ class DlnaDiscovery {
         socket.broadcastEnabled = true;
         sockets.add(socket);
       } catch (_) {
-        // 某个网卡绑不上（已断开 / 无权限）不影响其他网卡。
+        // Gagal bind ke NIC tertentu (sudah disconnect / tanpa izin) tidak mempengaruhi NIC lain.
       }
     }
     if (sockets.isEmpty) {
@@ -86,7 +86,7 @@ class DlnaDiscovery {
           try {
             socket.send(utf8.encode(_searchRequest(target)), group, 1900);
           } catch (_) {
-            // 单次发送失败（例如网络切换）不终止整个搜索。
+            // Gagal kirim satu kali (misal ganti jaringan) tidak berhenti seluruh pencarian.
           }
         }
       }
@@ -116,7 +116,7 @@ class DlnaDiscovery {
         addresses.addAll(interface.addresses);
       }
     } catch (_) {
-      // 列不出网卡时退回默认出口。
+      // Tidak bisa mendaftar NIC: kembali ke keluaran default.
     }
     return addresses.isEmpty ? <InternetAddress>[InternetAddress.anyIPv4] : addresses;
   }
@@ -129,7 +129,7 @@ class DlnaDiscovery {
       'USER-AGENT: ApexDrama/1.0 UPnP/1.1\r\n'
       '\r\n';
 
-  /// 解析 SSDP 响应里的 LOCATION（大小写不敏感）；不是 http 地址的忽略。
+  /// Mengurai LOCATION dari respons SSDP (tidak sensitif huruf); diabaikan jika bukan alamat http.
   static String? _header(String text) {
     for (final String line in const LineSplitter().convert(text)) {
       final int colon = line.indexOf(':');
@@ -146,7 +146,7 @@ class DlnaDiscovery {
   }
 }
 
-/// 拉取设备描述文档并解析；拿不到或不支持视频投屏时返回 null。
+/// Mengambil dan mem-parse dokumen deskripsi perangkat; kembalikan null bila tidak didapat atau tidak mendukung screen cast video.
 Future<DlnaDevice?> fetchDeviceDescription(
   Uri location, {
   http.Client? client,

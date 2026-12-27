@@ -4,29 +4,29 @@ import 'aes_ctr.dart';
 import 'cenc_sample_reader.dart';
 import 'mp4_boxes.dart';
 
-/// 一个加密样本（一帧）在文件中的位置与解密参数。
+/// Posisi satu sampel terenkripsi (satu frame) dalam file beserta parameter dekripsinya.
 class CencSample {
   CencSample(this.offset, this.size, this.iv) : spans = <int>[0, size];
 
   final int offset;
   final int size;
 
-  /// 16 字节初始计数器：8 字节 IV 的方案后 8 字节补零。
+  /// 16 byte counter awal: 8 byte terakhir dari 8 byte IV diset nol.
   final Uint8List iv;
 
-  /// 子样本区间（明文字节数、密文字节数）交替；整帧加密时只有一组。
+  /// Interval sub-sampel (byte teks terang, byte teks terenkripsi) bergantian; saat frame terenkripsi penuh hanya ada satu grup.
   List<int> spans;
 }
 
-/// 一份 CENC（cenc-aes-ctr）MP4 的解密布局。
+/// Layout dekripsi satu MP4 CENC (cenc-aes-ctr).
 ///
-/// 由 `moov` 解析而来，[moov] 是改写后的副本：加密声明被就地换成等长的
-/// `free` / 原始编码标签，文件总长度与所有偏移都不变，电视按普通 MP4 读。
+/// Berasal dari parse `moov`, oov] adalah salinan yang sudah ditulis ulang: deklarasi enkripsi ditukar di tempat menjadi sepanjang sama
+/// `free` / label codec asli, total panjang file dan semua offset tidak berubah, TV membacanya sebagai MP4 biasa.
 class CencLayout {
   CencLayout._(this._ctr, this.start, this.moov, this.total, this.samples);
 
-  /// 解析 [moov]（含 8 字节盒子头）；[start] 是它在文件中的偏移，
-  /// [total] 是文件总长度，[key] 是 16 字节内容密钥。
+  /// Mengurai [moov] (termasuk header box 8 byte); [start] adalah offsetnya di file,
+  /// [total] adalah panjang total file, [key] adalah kunci konten 16 byte.
   factory CencLayout.parse(Uint8List moov, int start, int total, List<int> key) {
     if (key.length != 16) {
       throw const Mp4StructureError('Kunci dekripsi video tidak valid');
@@ -53,14 +53,14 @@ class CencLayout {
 
   final AesCtr _ctr;
 
-  /// `moov` 在文件中的起始偏移与改写后的内容。
+  /// `moov` offset awal dalam file dan konten yang ditulis ulang.
   final int start;
   final Uint8List moov;
   final int total;
   final List<CencSample> samples;
 
-  /// 就地解密落在文件偏移 [offset] 处的 [data]：与 `moov` 重叠的部分换成
-  /// 改写后的内容，与样本重叠的部分按 CTR 解密。长度不变。
+  /// Dekripsi in-place data pada offset file [offset]: bagian yang tumpang tindih dengan `moov` diganti dengan
+  /// Konten yang ditulis ulang, bagian yang tumpang tindih dengan sampel di-dekode dengan CTR. Panjang tetap sama.
   void apply(int offset, Uint8List data) {
     final int end = offset + data.length;
     final int moovEnd = start + moov.length;
@@ -110,7 +110,7 @@ class CencLayout {
     }
   }
 
-  /// 解析一条轨道的样本表；未加密的轨道返回空列表。
+  /// Mengurai tabel sampel satu trek; trek yang tidak terenkripsi mengembalikan daftar kosong.
   static List<CencSample> _trackSamples(Uint8List moov, Mp4Box track) {
     Mp4Box? cursor = track;
     for (final String type in <String>['mdia', 'minf', 'stbl']) {
@@ -146,7 +146,7 @@ class CencLayout {
     return samples;
   }
 
-  /// 读取 `sinf`：校验方案是 cenc，返回 `frma` 的原始编码与 `tenc` 的 IV 长度。
+  /// Membaca `sinf`: skema validasi adalah cenc, mengembalikan encoding asli `frma` dan panjang IV `tenc`.
   static (Uint8List, int) _protection(Uint8List moov, Mp4Box entry, int from) {
     final Mp4Box scope = Mp4Box('', from - 8, from, entry.end);
     final Mp4Box? sinf = mp4Child(moov, scope, 'sinf');
@@ -175,7 +175,7 @@ class CencLayout {
     return (Uint8List.sublistView(moov, frma.body, frma.body + 4), ivSize);
   }
 
-  /// 脱敏：原始编码标签写回，加密声明全部改成等长的 free。
+  /// Pseudonymisasi: label encoding asli ditulis kembali, semua deklarasi enkripsi diubah menjadi free dengan panjang sama.
   static void _stripEncryption(
     Uint8List moov,
     Mp4Box entry,
@@ -189,8 +189,8 @@ class CencLayout {
         blankType(moov, box.start + 4);
       }
     }
-    // pssh（系统 DRM 的头信息）按规范是 moov 的直接子盒，不在样本条目里。
-    // 盒体起点取解析结果而不是写死的 8：largesize 盒头是 16 字节。
+    // pssh (header sistem DRM) menurut spesifikasi adalah sub-box langsung dari moov, tidak ada dalam entri sampel. 
+    // Titik awal box diambil dari hasil parsing, bukan nilai hardcode 8: header box largesize adalah 16 byte.
     final Mp4Box top = mp4Boxes(moov, 0, moov.length).first;
     for (final Mp4Box box in mp4Boxes(moov, top.body, top.end)) {
       if (box.type == 'pssh') {

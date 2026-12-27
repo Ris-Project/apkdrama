@@ -107,8 +107,8 @@ install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   CONFIGURATIONS Profile;Release
   COMPONENT Runtime)
 
-# HEIC 封面回退：随包分发纯解码 libheif / libde265、heifshim 与 LGPL-3.0 许可。
-# 构建开关见 tool/build_heic_dlls.md；仅 Windows 原解码失败且为 HEIC 时加载。
+# Fallback cover HEIC: distribusikan pure decoding libheif / libde265, heifshim dan lisensi LGPL-3.0 bersama paket.
+# Lihat tombol build di tool/build_heic_dlls.md; hanya dimuat jika dekoding asli gagal di Windows dan file berformat HEIC.
 set(HEIC_DLL_DIR "${CMAKE_CURRENT_SOURCE_DIR}/heic_dlls")
 if(EXISTS "${HEIC_DLL_DIR}/heif.dll")
   install(FILES "${HEIC_DLL_DIR}/heif.dll" "${HEIC_DLL_DIR}/libde265.dll"

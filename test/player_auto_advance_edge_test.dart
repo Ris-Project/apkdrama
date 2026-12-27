@@ -20,13 +20,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fake_clock.dart';
 import 'support/fake_platform_player.dart';
 
-/// 自动连播的边界用例：补 [player_auto_advance_test] 没覆盖的几条分支。
+/// Kasus batas auto maraton: menutup beberapa cabang yang belum tercakup [player_auto_advance_test].
 ///
-/// - 拖到片尾后手动暂停：控制层要补弹，不能一直压着；
-/// - 连播启动失败：过渡态必须收尾，错误页要能操作；
-/// - 桌面截帧遮罩：截图成功时真的盖住、起播后真的撤掉；
-/// - 桌面切集：复用预取结果，不重复消耗解析额度；
-/// - 最后一集播完：回到普通暂停观感，不再开流。
+/// - Ditarik sampai akhir video lalu pause manual: control layer harus dimunculkan, tidak boleh terus tertekan;
+/// - Start maraton gagal: keadaan transisi wajib dibersihkan, halaman error harus bisa dioperasikan;
+/// - Mask tangkapan layar desktop: saat screenshot sukses benar-benar menutupi, setelah start benar-benar dilepas;
+/// - Ganti episode desktop: reuse hasil prefetch, tidak mengulang konsumsi jatah resolve;
+/// - Episode terakhir selesai: kembali ke kesan pause biasa, tidak memulai stream lagi.
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
@@ -36,10 +36,10 @@ void main() {
 
   tearDown(harness.reset);
 
-  /// 假播放器报的时长是两分钟（见 [FakePlatformPlayer.episodeDuration]）。
+  /// Durasi yang dilaporkan pemutar palsu adalah dua menit (lihat [FakePlatformPlayer.episodeDuration]).
   const Duration nearEnd = Duration(minutes: 1, seconds: 59, milliseconds: 500);
 
-  testWidgets('拖到片尾后手动暂停，控制层在 350ms 后补弹', (
+  testWidgets('Ditarik sampai akhir lalu pause manual, control layer muncul menyusul setelah 350ms', (
     WidgetTester tester,
   ) async {
     await harness.pump(tester);
@@ -48,7 +48,7 @@ void main() {
     await player.play();
     await tester.pump();
     await tester.pump(const Duration(seconds: 4));
-    expect(harness.controlsOpacity(tester), 0, reason: '前置：控制层已自动收起');
+    expect(harness.controlsOpacity(tester), 0, reason: 'Prasyarat: control layer sudah auto-sembunyi');
 
     player.tickPosition(nearEnd);
     await tester.pump();
@@ -57,18 +57,18 @@ void main() {
     expect(
       harness.controlsOpacity(tester),
       0,
-      reason: '片尾暂停先压住，等 completed 确认是不是连播',
+      reason: 'Pause akhir video ditekan dulu, menunggu completed memastikan maraton atau tidak',
     );
 
     await tester.pump(const Duration(milliseconds: 400));
     expect(
       harness.controlsOpacity(tester),
       greaterThan(0.5),
-      reason: '不是连播就要把控制层放出来，否则用户没有入口',
+      reason: 'Bukan maraton harus memunculkan control layer, kalau tidak pengguna tidak punya pintu masuk',
     );
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
-  testWidgets('连播启动失败时恢复控制层并显示错误页', (WidgetTester tester) async {
+  testWidgets('Start maraton gagal memulihkan control layer dan menampilkan halaman error', (WidgetTester tester) async {
     await harness.pump(tester, playback: _FailingNextEpisodeRepository());
     final FakePlatformPlayer player = harness.player;
 
@@ -87,12 +87,12 @@ void main() {
     expect(
       harness.controlsOpacity(tester),
       greaterThan(0.5),
-      reason: '过渡失败后控制层必须回来，否则错误页没法重试',
+      reason: 'Setelah transisi gagal control layer wajib kembali, kalau tidak halaman error tak bisa di-retry',
     );
     expect(find.textContaining('Gagal'), findsWidgets);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
-  testWidgets('桌面端截图成功时用最后一帧遮罩，起播后撤掉', (
+  testWidgets('Desktop screenshot sukses memakai mask frame terakhir, dilepas setelah mulai memutar', (
     WidgetTester tester,
   ) async {
     harness.screenshotBytes = _kTinyPng;
@@ -104,7 +104,7 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
 
     await harness.captureLastFrame(tester, player, nearEnd);
-    expect(player.shots, 1, reason: '片尾前应抓一帧');
+    expect(player.shots, 1, reason: 'Sebelum akhir video harus menangkap satu frame');
 
     player.emitEpisodeEnd();
     await tester.pump();
@@ -112,19 +112,19 @@ void main() {
     expect(
       find.byType(RawImage),
       findsOneWidget,
-      reason: '过渡期应盖着最后一帧，遮住 mpv 重新 open 的黑帧',
+      reason: 'Selama transisi harus menutup frame terakhir, menyembunyikan frame hitam saat mpv open ulang',
     );
 
     await harness.settle(tester);
-    expect(find.byType(RawImage), findsNothing, reason: '新流就绪后应撤掉');
+    expect(find.byType(RawImage), findsNothing, reason: 'Setelah stream baru siap harus ditarik');
     expect(
       player.calls.where((String call) => call.startsWith('open:')),
       hasLength(2),
-      reason: '应已自动连播到下一集',
+      reason: 'Seharusnya sudah auto-maraton ke episode berikutnya',
     );
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
-  testWidgets('桌面端切集复用预取结果，第二集只解析一次', (
+  testWidgets('Ganti episode desktop reuse hasil prefetch, episode ke-2 hanya resolve sekali', (
     WidgetTester tester,
   ) async {
     final _RecordingRepository repo = _RecordingRepository();
@@ -134,7 +134,7 @@ void main() {
     await player.play();
     await tester.pump();
     await harness.settle(tester);
-    expect(repo.resolveCount('${mockHero.id}-ep2'), 1, reason: '开播后应预解析下一集');
+    expect(repo.resolveCount('${mockHero.id}-ep2'), 1, reason: 'Setelah mulai seharusnya pre-resolve episode berikutnya');
 
     await tester.drag(find.byType(PlayerScreen), const Offset(0, -400));
     await tester.pump(const Duration(milliseconds: 320));
@@ -143,11 +143,11 @@ void main() {
     expect(
       repo.resolveCount('${mockHero.id}-ep2'),
       1,
-      reason: '切集复用预取结果，不能再解析一次（匿名额度有限）',
+      reason: 'Ganti episode reuse hasil prefetch, tidak boleh resolve lagi (jatah anonim terbatas)',
     );
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
-  testWidgets('连播过渡超时后加载圈也恢复（给用户反馈）', (WidgetTester tester) async {
+  testWidgets('Maraton transisi timeout, loading circle juga pulih (memberi umpan balik pengguna)', (WidgetTester tester) async {
     await harness.pump(tester, playback: _HangingNextEpisodeRepository());
     final FakePlatformPlayer player = harness.player;
 
@@ -160,18 +160,18 @@ void main() {
     await tester.pump();
     player.emitEpisodeEnd();
     await tester.pump();
-    expect(harness.controlsOpacity(tester), 0, reason: '过渡刚开始应保持收起');
+    expect(harness.controlsOpacity(tester), 0, reason: 'Transisi baru mulai harus tetap tersembunyi');
 
     await tester.pump(const Duration(seconds: 5));
-    expect(harness.controlsOpacity(tester), 0, reason: '超时前仍然保持收起');
+    expect(harness.controlsOpacity(tester), 0, reason: 'Sebelum timeout tetap mempertahankan tersembunyi');
 
-    // 兜底上限是 10 秒：解析挂住时不能一直「冻结帧 + 无控件 + 无加载圈」。
-    // 控制层恢复由 player_auto_advance_test 覆盖，这里只钉住加载圈。
+    // Fallback maksimum 10 detik: saat parsing macet, tidak boleh terus 'frame beku + tidak ada kontrol + tidak ada loading circle'.
+    // Pemulihan kontrol ditimpa oleh player_auto_advance_test, di sini hanya menahan loading indicator.
     await tester.pump(const Duration(seconds: 6));
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
-  testWidgets('季末续播下一季，退出后保留实际看到的季、集和进度', (tester) async {
+  testWidgets('Di akhir musim lanjut ke musim berikutnya, setelah keluar tetap menyimpan musim, episode dan progres yang benar-benar ditonton', (tester) async {
     final last = mockHero.episodeTitles.isEmpty ? 6 : mockHero.episodeTitles.length;
     final next = mockDramas.firstWhere((d) => d.id != mockHero.id);
     final detail = SeriesDetailData(drama: mockHero, isMultiSeason: true, seasons: [
@@ -199,7 +199,7 @@ void main() {
     expect(history.firstWhere((entry) => entry.seriesId == mockHero.id).lastEpisodeNumber, last);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
-  testWidgets('最后一集播完回到普通暂停观感，不再开流', (WidgetTester tester) async {
+  testWidgets('Episode terakhir selesai kembali ke kesan pause biasa, tidak mulai stream lagi', (WidgetTester tester) async {
     final int lastEpisode = mockHero.episodeTitles.isEmpty
         ? 6
         : mockHero.episodeTitles.length;
@@ -220,17 +220,17 @@ void main() {
     expect(
       harness.controlsOpacity(tester),
       greaterThan(0.5),
-      reason: '没有下一集时不该压住控制层',
+      reason: 'Tanpa episode berikutnya tidak boleh menekan control layer',
     );
     expect(
       player.calls.where((String call) => call.startsWith('open:')),
       hasLength(1),
-      reason: '最后一集不该再开流',
+      reason: 'Episode terakhir tidak boleh mulai stream lagi',
     );
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 }
 
-/// 播放页测试夹具：注入假播放器、统一窗口尺寸与等待节奏。
+/// Fixture test halaman putar: inject pemutar palsu, seragamkan ukuran jendela dan ritme penantian.
 class _Harness {
   final List<FakePlatformPlayer> _created = <FakePlatformPlayer>[];
   final FakeClock _clock = FakeClock();
@@ -256,7 +256,7 @@ class _Harness {
     },
   );
 
-  /// mock 仓库带人为延迟，开流前还要等一帧再等 350ms：推进足够的时间。
+  /// mock repository dengan delay sengaja, sebelum membuka stream harus menunggu satu frame lalu 350ms: maju waktu yang cukup.
   Future<void> settle(WidgetTester tester) async {
     for (int i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 200));
@@ -264,7 +264,7 @@ class _Harness {
     await tester.pumpAndSettle();
   }
 
-  /// 桌面尺寸：不走手机竖屏的上滑动画，链路最短。
+  /// Ukuran desktop: tidak menggunakan animasi geser ke atas layar vertikal ponsel, jalur terpendek.
   Future<void> pump(
     WidgetTester tester, {
     PlaybackRepository? playback,
@@ -298,16 +298,16 @@ class _Harness {
     await settle(tester);
   }
 
-  /// 控制层实际透明度：控制层隐藏时控件仍在树上，只是 opacity=0。
+  /// Opaktual lapisan kontrol: saat lapisan disembunyikan, kontrol masih ada di pohon, hanya saja opacity=0.
   double controlsOpacity(WidgetTester tester) {
     return tester
         .widget<AnimatedOpacity>(find.byKey(const Key('player-controls')))
         .opacity;
   }
 
-  /// 推进到 [position] 并等截图 + 图片解码完成。
+  /// Maju ke [position] dan tunggu sampai snapshot + dekode gambar selesai.
   ///
-  /// 图片编解码走真实事件循环，纯 fake async 推进不了，必须 `runAsync`。
+  /// Penyandian gambar menggunakan loop peristiwa nyata, fake async saja tidak cukup, harus `runAsync`.
   Future<void> captureLastFrame(
     WidgetTester tester,
     FakePlatformPlayer player,
@@ -326,7 +326,7 @@ class _Harness {
   }
 }
 
-/// 支持截图的假播放器：返回一小张 PNG，用来验证遮罩链路。
+/// Pemutar palsu pendukung screenshot: mengembalikan satu PNG kecil, untuk memverifikasi rantai mask.
 class _ScreenshotFake extends FakePlatformPlayer {
   _ScreenshotFake(this.bytes);
 
@@ -343,7 +343,7 @@ class _ScreenshotFake extends FakePlatformPlayer {
   }
 }
 
-/// 第二集解析失败：预取与连播启动都会失败，覆盖「过渡态收尾」分支。
+/// Resolve episode ke-2 gagal: prefetch dan start maraton sama-sama gagal, menutup cabang "pembersihan keadaan transisi".
 class _FailingNextEpisodeRepository extends MockPlaybackRepository {
   @override
   Future<PlaybackBundle> resolve(String episodeId) async {
@@ -359,7 +359,7 @@ class _FailingNextEpisodeRepository extends MockPlaybackRepository {
 }
 
 
-/// 第二集解析挂起（永不返回）：模拟服务端无响应。
+/// Resolve episode ke-2 menggantung (tidak pernah kembali): mensimulasikan server tanpa respons.
 class _HangingNextEpisodeRepository extends MockPlaybackRepository {
   @override
   Future<PlaybackBundle> resolve(String episodeId) {
@@ -370,7 +370,7 @@ class _HangingNextEpisodeRepository extends MockPlaybackRepository {
   }
 }
 
-/// 记录解析了哪些分集，用来验证预取结果是否被复用。
+/// Mencatat episode mana yang di-resolve, untuk memverifikasi apakah hasil prefetch dipakai ulang.
 class _RecordingRepository extends MockPlaybackRepository {
   final List<String> resolved = <String>[];
 
@@ -384,7 +384,7 @@ class _RecordingRepository extends MockPlaybackRepository {
   }
 }
 
-/// 1x1 透明 PNG：够 [instantiateImageCodec] 解出一帧即可。
+/// PNG transparan 1x1: cukup agar [instantiateImageCodec] mengeluarkan satu frame.
 final Uint8List _kTinyPng = Uint8List.fromList(<int>[
   0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D,
   0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,

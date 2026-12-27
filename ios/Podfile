@@ -1,10 +1,10 @@
-# iOS 的 CocoaPods 配置。
+# Konfigurasi CocoaPods iOS.
 #
-# 内容来自本机 Flutter 3.47.9 的模板
+# Isinya dari template Flutter 3.47.9 di mesin ini
 # packages/flutter_tools/templates/cocoapods/Podfile-ios，
-# 只把平台版本从注释改成显式声明：与 Runner 的
-# IPHONEOS_DEPLOYMENT_TARGET = 15.0 和 openhongguo 的
-# s.platform = :ios, '15.0' 保持一致，避免依赖隐式默认值。
+# Hanya mengubah versi platform dari komentar menjadi deklarasi eksplisit: dengan Runner
+# IPHONEOS_DEPLOYMENT_TARGET = 15.0 dan milik openhongguo
+# s.platform = :ios, '15.0' konsisten, menghindari bergantung pada default implisit.
 platform :ios, '15.0'
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.

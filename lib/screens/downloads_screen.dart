@@ -16,7 +16,7 @@ import '../widgets/page_layout.dart';
 import '../widgets/underline_tabs.dart';
 import '../widgets/ambient_glow.dart';
 
-/// 我的下载：已下载的剧按剧分组展示；下载中展示队列与进度。
+/// Unduhan Saya: drama yang sudah diunduh dikelompokkan per drama; yang sedang mengunduh menampilkan antrean dan progres.
 class DownloadsScreen extends ConsumerStatefulWidget {
   const DownloadsScreen({super.key, required this.onBrowse});
 
@@ -169,7 +169,7 @@ class _DramaCardState extends ConsumerState<_DramaCard> {
         await DownloadStore.deleteEpisode(root, drama.id, episodeId);
       }
     } catch (e) {
-      // Windows 上文件被占用（正被播放/杀毒扫描）会抛：提示而不是静默。
+      // On Windows file in use (being played/anti-virus scan) will throw: show prompt instead of silent.
       error = '$e';
     }
     if (mounted) {
@@ -195,8 +195,8 @@ class _DramaCardState extends ConsumerState<_DramaCard> {
     ));
   }
 
-  /// 本地只有剧 id / 剧名 / 封面色，构造最小 Drama 供播放页用；
-  /// 离线播放走 localEpisodeId 分支，不依赖这里的集数信息。
+  /// Hanya ada id drama / judul drama / warna cover di lokal, buat Drama minimal untuk halaman pemutaran;
+  /// Pemutaran offline menggunakan cabang localEpisodeId, tidak bergantung pada informasi jumlah episode di sini.
   Drama _minimalDrama() => Drama(
         id: drama.id,
         title: drama.title,
@@ -294,7 +294,7 @@ class _DramaCardState extends ConsumerState<_DramaCard> {
   }
 }
 
-/// 字节数的可读文案（KB / MB），下载页两处共用。
+/// Teks terbaca jumlah byte (KB / MB), dipakai bersama dua tempat di halaman unduhan.
 String formatDownloadSize(int bytes) {
   if (bytes < 1 << 20) {
     return '${(bytes / (1 << 10)).toStringAsFixed(0)} KB';
@@ -376,7 +376,7 @@ class _EpisodeRow extends StatelessWidget {
 
 }
 
-/// 删除按钮的小图标：进行中转圈，否则画删除 outline。
+/// Ikon kecil tombol hapus: berputar saat sedang berjalan, jika tidak menggambar outline hapus.
 class _DeleteActionIcon extends StatelessWidget {
   const _DeleteActionIcon({required this.deleting, required this.colors});
 

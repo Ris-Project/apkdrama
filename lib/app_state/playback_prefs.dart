@@ -3,26 +3,26 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/device_profile.dart';
 
-/// 全局播放偏好：倍速、自动连播、默认清晰度、桌面预加载。
+/// Preferensi pemutar global: kecepatan putar, auto maraton, kualitas default, pra-muat desktop.
 ///
-/// 这些都是「用户习惯」而不是「单集状态」：在任意一部剧里调过之后，
-/// 换剧、切集、重启应用都沿用同一个值。模式与 appearance.dart /
-/// profile.dart 一致——全局 ValueNotifier + 启动加载 + 写入即通知。
+/// Semuanya "kebiasaan pengguna" bukan "status satu episode": setelah diatur di drama mana pun,
+/// Ganti drama, ganti episode, restart aplikasi semuanya memakai nilai yang sama. Pola mengacu appearance.dart /
+/// konsisten dengan profile.dart — ValueNotifier global + dimuat saat start + menulis langsung memberi tahu.
 final ValueNotifier<double> playbackRateNotifier = ValueNotifier<double>(1.0);
 
-/// 自动连播：一集播完是否自动切下一集。
+/// Auto maraton: setelah satu episode selesai apakah otomatis ganti episode berikutnya.
 final ValueNotifier<bool> autoPlayNotifier = ValueNotifier<bool>(true);
 
-/// 默认清晰度标签（如 `1080p`）；空串表示「自动」（按可用最高档选）。
+/// Label kualitas default (misal `1080p`); string kosong berarti "otomatis" (pilih tingkat tertinggi yang tersedia).
 final ValueNotifier<String> preferredDefinitionNotifier =
     ValueNotifier<String>('');
 
-/* 竖屏单击行为（issue #161）
- * - alwaysVisible：常显——控制栏不自动隐藏；单击切换播放/暂停，双击同样切换。
- * - toggleWithoutPause：单击出现，不暂停——单击只显/隐控制栏，双击切换播放。
- *   ★默认★ 与横屏同一套手势语义。
- * - pauseWithControls：单击暂停并出现——单击直接暂停并唤出控制栏，双击不切换。
- * 仅本地偏好，不进 WebDAV 同步。
+/* Perilaku klik sekali di mode potret (issue #161)
+ * - alwaysVisible: selalu tampil — control bar tidak sembunyi otomatis; klik sekali memutar/jeda, klik dua kali juga begitu.
+ * - toggleWithoutPause: klik sekali muncul tanpa jeda — klik hanya menampilkan/menyembunyikan control bar, klik dua kali mengganti putar.
+ * ★default★ Sama dengan semantik gestur mode lanskap.
+ * - pauseWithControls: klik sekali jeda dan muncul — klik langsung jeda dan memunculkan control bar, klik dua kali tidak berganti.
+ * Hanya preferensi lokal, tidak masuk sinkronisasi WebDAV.
  */
 enum PortraitControlsMode {
   alwaysVisible,
@@ -38,7 +38,7 @@ extension PortraitControlsModeLabel on PortraitControlsMode {
   };
 }
 
-/// 设置页三档的展示顺序与用户列出的顺序一致。
+/// Urutan tampil tiga tingkat di halaman setelan konsisten dengan urutan yang diberikan pengguna.
 const List<PortraitControlsMode> kPortraitControlsModeOptions =
     <PortraitControlsMode>[
       PortraitControlsMode.alwaysVisible,
@@ -59,14 +59,14 @@ PortraitControlsMode portraitControlsModeFromName(String? name) {
   return kDefaultPortraitControlsMode;
 }
 
-/// 视频兼容输出（issue #150）：开启后播放器视频输出走 SurfaceTexture
-/// 分支，绕开部分盒子 HEVC 硬解向 ImageReader Surface 分配缓冲失败
-/// 而回退软解的问题。默认关；名单设备首次启动自动开启（见
-/// [autoEnableSurfaceTextureCompatIfNeeded]），用户手动选过以手动为准。
+/// Output video kompatibel (issue #150): setelah aktif output video pemutar lewat SurfaceTexture
+/// cabang, menghindari sebagian box gagal alokasi buffer HEVC hard-decode ke ImageReader Surface
+/// dan masalah fallback soft-decode. Default mati; perangkat dalam daftar auto-enable saat start pertama (lihat
+/// [autoEnableSurfaceTextureCompatIfNeeded]), pilihan manual pengguna selalu diutamakan.
 final ValueNotifier<bool> surfaceTextureCompatNotifier =
     ValueNotifier<bool>(false);
 
-/// 用户是否已经有过明确选择（手动切过开关）：决定探测能否自动开启。
+/// Apakah pengguna sudah pernah punya pilihan tegas (pernah mengubah toggle manual): menentukan deteksi boleh auto-enable atau tidak.
 bool _surfaceTextureCompatConfigured = false;
 
 const String _kRateKey = 'playback.rate.v1';
@@ -77,22 +77,22 @@ const String _kSurfaceCompatKey = 'playback.surfaceTextureCompat.v1';
 const String _kPortraitControlsKey = 'playback.portraitControls.v1';
 bool windowsPreloadEnabled = true;
 
-/// 桌面端下一集预加载：只用 desktop 播放链路，设置页按平台展示。
-/// 非 Windows（macOS）不读该值，保持播放页原有行为。
+/// Pra-muat episode berikutnya di desktop: hanya jalur pemutar desktop, halaman setelan menampilkan menurut platform.
+/// Non-Windows (macOS) tidak membaca nilai ini, mempertahankan perilaku asli halaman putar.
 Future<void> saveWindowsPreload(bool enabled) async {
   windowsPreloadEnabled = enabled;
   try {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_windowsPreloadKey, enabled);
   } catch (_) {
-    // 落盘失败时仍沿用本次选择。
+    // When disk write fails, still use current selection.
   }
 }
 
-/// 本地默认倍速；1.0 表示原速。
+/// Kecepatan default lokal; 1.0 berarti kecepatan asli.
 const double kDefaultPlaybackRate = 1.0;
 
-/// 可选倍速档位：播放页倍速面板与设置页「默认倍速」共用，避免两处漂移。
+/// Tingkat kecepatan opsional: panel kecepatan halaman putar dan "kecepatan default" halaman setelan dipakai bersama, menghindari menyimpang di dua tempat.
 const List<double> kPlaybackRateOptions = <double>[
   0.5,
   0.75,
@@ -107,7 +107,7 @@ const List<double> kPlaybackRateOptions = <double>[
   6.0,
 ];
 
-/// 可选的默认清晰度档位；空串代表「自动」。
+/// Tingkat kualitas default opsional; string kosong berarti "otomatis".
 const List<String> kPlaybackDefinitionOptions = <String>[
   '',
   '1080p',
@@ -115,15 +115,15 @@ const List<String> kPlaybackDefinitionOptions = <String>[
   '540p',
 ];
 
-/// 档位在设置页上的显示文案。
+/// Teks tampilan tingkat di halaman setelan.
 String playbackDefinitionLabel(String definition) {
   return definition.isEmpty ? 'Otomatis' : definition;
 }
 
-/// 启动时恢复上次的播放偏好（在 runApp 前调用）。
+/// Saat start memulihkan preferensi pemutar terakhir (dipanggil sebelum runApp).
 ///
-/// SharedPreferences 不可用（widget 测试 / 插件未注册）时降级为默认值，
-/// 接口行为一致。
+/// Saat SharedPreferences tidak tersedia (widget test / plugin belum terdaftar) degradasi ke nilai default,
+/// perilaku interface konsisten.
 Future<void> loadPlaybackPrefs() async {
   try {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -140,7 +140,7 @@ Future<void> loadPlaybackPrefs() async {
       _surfaceTextureCompatConfigured = true;
       surfaceTextureCompatNotifier.value = surfaceCompat;
     } else {
-      // 没存过（或存的是脏值）：不算用户选过，允许名单探测自动开启。
+      // Belum tersimpan (atau nilai corrupt): tidak dianggap sudah dipilih pengguna, izinkan auto-detection.
       _surfaceTextureCompatConfigured = false;
       surfaceTextureCompatNotifier.value = false;
     }
@@ -157,7 +157,7 @@ Future<void> loadPlaybackPrefs() async {
   }
 }
 
-/// 记住用户新选的倍速：更新全局状态并落盘，失败只影响下次启动的恢复。
+/// Mengingat kecepatan baru pilihan pengguna: memperbarui status global dan menyimpan, gagal hanya memengaruhi pemulihan start berikutnya.
 Future<void> savePlaybackRate(double rate) async {
   if (rate <= 0) {
     return;
@@ -167,45 +167,45 @@ Future<void> savePlaybackRate(double rate) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setDouble(_kRateKey, rate);
   } catch (_) {
-    // 落盘失败不影响本次播放。
+    // Disk write failure doesn't affect current playback.
   }
 }
 
-/// 记住自动连播开关。
+/// Mengingat toggle auto maraton.
 Future<void> saveAutoPlay(bool enabled) async {
   autoPlayNotifier.value = enabled;
   try {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kAutoPlayKey, enabled);
   } catch (_) {
-    // 落盘失败不影响本次播放。
+    // Disk write failure doesn't affect current playback.
   }
 }
 
-/// 记住竖屏单击行为；落盘失败仍沿用本次选择。
+/// Mengingat perilaku klik sekali potret; kegagalan penyimpanan tetap mengikuti pilihan kali ini.
 Future<void> savePortraitControlsMode(PortraitControlsMode mode) async {
   portraitControlsModeNotifier.value = mode;
   try {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kPortraitControlsKey, mode.name);
   } catch (_) {
-    // 落盘失败不影响本次播放。
+    // Disk write failure doesn't affect current playback.
   }
 }
 
-/// 记住默认清晰度；空串表示自动。
+/// Mengingat kualitas default; string kosong berarti otomatis.
 Future<void> savePreferredDefinition(String definition) async {
   preferredDefinitionNotifier.value = definition;
   try {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kDefinitionKey, definition);
   } catch (_) {
-    // 落盘失败不影响本次播放。
+    // Disk write failure doesn't affect current playback.
   }
 }
 
-/// 记住视频兼容输出选择（issue #150）：手动选过即作准，
-/// 落盘失败时内存值仍生效，仅下次启动回落默认。
+/// Mengingat pilihan output video kompatibel (issue #150): pernah memilih manual langsung jadi acuan,
+/// Saat penyimpanan gagal nilai memori tetap efektif, hanya fallback ke default saat start berikutnya.
 Future<void> saveSurfaceTextureCompat(bool enabled) async {
   surfaceTextureCompatNotifier.value = enabled;
   _surfaceTextureCompatConfigured = true;
@@ -213,15 +213,15 @@ Future<void> saveSurfaceTextureCompat(bool enabled) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kSurfaceCompatKey, enabled);
   } catch (_) {
-    // 落盘失败不影响本次播放。
+    // Disk write failure doesn't affect current playback.
   }
 }
 
-/// 名单设备首次自动开启视频兼容输出（issue #150）。
+/// Perangkat dalam daftar auto-enable output video kompatibel pertama kali (issue #150).
 ///
-/// 用户从未手动选过、且原生探测命中名单机型时才自动开启，
-/// 与「电视遥控模式」的自动开启同一先例：手动选择永远优先，
-/// 普通设备不写任何偏好。探测函数可注入以便单测。
+/// Hanya bila pengguna belum pernah memilih manual dan deteksi native mengenai model dalam daftar baru auto-enable,
+/// Preseden sama dengan auto-enable "mode remote TV": pilihan manual selalu diprioritaskan,
+/// Perangkat normal tidak menulis preferensi apa pun. Fungsi deteksi bisa di-inject untuk unit test.
 Future<void> autoEnableSurfaceTextureCompatIfNeeded({
   Future<bool> Function()? knownDeviceDetector,
 }) async {

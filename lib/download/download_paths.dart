@@ -5,27 +5,27 @@ import 'package:path_provider/path_provider.dart';
 
 import '../app_state/download_prefs.dart';
 
-/// 下载根目录解析：自定义目录优先，回退各平台默认位置。
+/// Resolusi root unduhan: direktori kustom diprioritaskan, fallback ke lokasi default tiap platform.
 ///
-/// 目录结构：
+/// Struktur direktori:
 /// ```
 /// <root>/ApexDrama/downloads/<dramaId>/meta.json
 /// <root>/ApexDrama/downloads/<dramaId>/<episodeId>.mp4
 /// ```
-/// Android 用应用私有外部目录（免权限）；桌面端放「视频」目录，用户可见好删。
+/// Android memakai direktori eksternal privat aplikasi (bebas izin); desktop ditaruh di direktori "Video", terlihat pengguna dan mudah dihapus.
 class DownloadPaths {
   DownloadPaths._();
 
-  /// 测试注入：非空时绕过真实文件系统。
+  /// Sisipan pengujian: jika tidak kosom, lewati sistem file nyata.
   @visibleForTesting
   static String? Function()? platformRootForTesting;
 
-  /// resolveRoot 成功解析过的默认根目录缓存：让播放页的「是否已下载」
-  /// 探测能走纯同步路径（widget 测试的 fake async 里不能做异步文件 IO）。
+  /// resolveRoot successfully parsed default root directory cache: lets the playback page's 'is downloaded'
+  /// Deteksi apakah dapat menggunakan path sinkronisasi murni (tidak dapat melakukan IO file asinkron di fake async widget test).
   static String? _cachedDefaultRoot;
 
-  /// 同步可得的已知根目录（默认目录已缓存过 + 自定义目录）。未缓存过默认
-  /// 目录时返回的列表不含默认目录——此时也不可能有已下载内容。
+  /// Root directory yang tersinkronisasi (default directory sudah di-cache + custom directory). Default belum di-cache
+  /// daftar yang dikembalikan saat direktori diakses tidak berisi direktori default -- pada saat ini tidak mungkin ada konten yang sudah diunduh.
   static List<String> knownRootsSync() {
     final List<String> roots = <String>[];
     final String? def = _cachedDefaultRoot;
@@ -39,8 +39,8 @@ class DownloadPaths {
     return roots;
   }
 
-  /// 自定义目录固定拼到 `<custom>/ApexDrama/downloads`：用户选的可能是
-  /// 「视频」这类父目录，直接当根目录会把无关文件夹当成剧集展示甚至删除。
+  /// Direktori kustom digabungkan ke `<custom>/ApexDrama/downloads`: yang dipilih pengguna mungkin adalah
+  /// Direktori induk seperti "Video" akan langsung dianggap sebagai direktori akar, yang dapat menampilkan bahkan menghapus folder yang tidak relevan sebagai episode.
   static String? _customRootSync() {
     final String custom = customDownloadDirNotifier.value;
     if (custom.isEmpty) {
@@ -49,7 +49,7 @@ class DownloadPaths {
     return _join(<String>[custom, 'ApexDrama', 'downloads']);
   }
 
-  /// 最终生效的下载根目录（已创建；失败回退时也保证存在）。
+  /// Direktori unduhan akhir yang berlaku (sudah dibuat; fallback juga memastikan ada).
   static Future<String> resolveRoot() async {
     final String? custom = _customRootSync();
     if (custom != null) {
@@ -58,13 +58,13 @@ class DownloadPaths {
         await dir.create(recursive: true);
         return dir.path;
       } catch (_) {
-        // 自定义目录不可写时回退默认位置。
+        // Saat direktori kustom tidak bisa ditulis, fallback ke lokasi default.
       }
     }
     return _defaultRoot();
   }
 
-  /// 下载页扫描用的全部已知根目录：默认 + 自定义（存在才返回）。
+  /// Semua direktori akar yang diketahui untuk pemindaian halaman unduhan: default + kustom (hanya dikembalikan jika ada).
   static Future<List<String>> knownRoots() async {
     final List<String> roots = <String>[];
     try {
@@ -87,7 +87,7 @@ class DownloadPaths {
       throw UnsupportedError('Web tidak mendukung unduhan lokal');
     }
     if (defaultTargetPlatform == TargetPlatform.android) {
-      // 应用私有外部目录：免存储权限，卸载自动清理。
+      // Direktori eksternal privat aplikasi: tanpa izin penyimpanan, dibersihkan saat di-uninstall.
       final Directory? ext = await getExternalStorageDirectory();
       final Directory base =
           ext ?? await getApplicationDocumentsDirectory();
@@ -101,7 +101,7 @@ class DownloadPaths {
       _cachedDefaultRoot = root;
       return root;
     }
-    // 桌面端：视频目录（Windows: %USERPROFILE%\Videos；macOS: ~/Movies）。
+    // Desktop: direktori video (Windows: %USERPROFILE%\Videos; macOS: ~/Movies).
     final String? videos = _videosRoot();
     final String root = videos != null
         ? _join(<String>[videos, 'ApexDrama', 'downloads'])
@@ -124,7 +124,7 @@ class DownloadPaths {
       return home == null ? null : _join(<String>[home, 'Movies']);
     }
     if (Platform.isWindows) {
-      // 视频库通常在 %USERPROFILE%\Videos；取不到时回退文档目录。
+      // Perpustakaan video biasanya di %USERPROFILE%\Videos; jika tidak bisa didapat, kembali ke direktori dokumen.
       final String? profile = Platform.environment['USERPROFILE'];
       return profile == null ? null : _join(<String>[profile, 'Videos']);
     }

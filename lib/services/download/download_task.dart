@@ -6,12 +6,12 @@ import '../dlna/cenc/cenc_media.dart';
 import '../dlna/mp4_range.dart';
 import 'download_media.dart';
 
-/// 下载任务被取消。
+/// Tugas unduhan dibatalkan.
 class DownloadCancelled implements Exception {
   const DownloadCancelled();
 }
 
-/// 下载目标没有可下载的流（HLS / DASH / 无密钥等）。
+/// Target unduhan tidak punya stream yang bisa diunduh (HLS / DASH / tanpa kunci dll).
 class DownloadUnsupported implements Exception {
   const DownloadUnsupported(this.reason);
 
@@ -21,26 +21,26 @@ class DownloadUnsupported implements Exception {
   String toString() => reason;
 }
 
-/// 下载进度快照：字节与总长（未知为 0）。
+/// Snapshot progres unduhan: byte dan total (0 bila tidak diketahui).
 class DownloadProgress {
   const DownloadProgress({required this.bytes, required this.total});
 
   final int bytes;
   final int total;
 
-  /// 0.0 ~ 1.0；总长未知时返回 0。
+  /// 0.0 ~ 1.0; kembali 0 jika panjang total tidak diketahui.
   double get fraction => total <= 0 ? 0 : (bytes / total).clamp(0.0, 1.0);
 }
 
-/// 一个分集的下载引擎：回源（官方 UA）→ 解密 → 原子落盘。
+/// Mesin unduh satu episode: tarik dari sumber (UA resmi) → dekripsi → tersimpan atomik.
 ///
-/// 产物是已解密的标准 MP4：
-/// - 明文流直接流式转发写盘；
-/// - CENC 加密流先按 Range 取 `moov` 建立解密布局，再按固定块下载，
-///   每块 `CencLayout.apply` 就地解密后追加写盘（`apply` 对任意偏移与
-///   跨样本边界的块都正确，与投屏转发用的是同一份实现）。
+/// Hasilnya adalah MP4 standar yang sudah didekripsi:
+/// - Stream plaintext langsung diteruskan streaming ke disk;
+/// - Stream terenkripsi CENC: ambil `moov` menurut Range dulu untuk membangun layout dekripsi, lalu unduh per blok tetap,
+///   Setiap blok didekripsi di tempat oleh `CencLayout.apply` lalu ditambahkan ke disk (`apply` untuk offset dan
+///   Blok yang melewati batas sampel semuanya benar, memakai implementasi yang sama dengan penerusan screen casting).
 ///
-/// 写盘用 `.part` 中间名，全部成功后原子 rename，残留不会被视为成品。
+/// Penulisan disk memakai nama perantara `.part`, setelah semua sukses rename atomik, residu tidak dianggap produk jadi.
 class DownloadTask {
   DownloadTask({
     required this.media,
@@ -54,8 +54,8 @@ class DownloadTask {
   final String userAgent;
   final File partFile;
 
-  /// 分块大小：加密流按此切块逐块解密（必须能被 `apply` 处理任意边界，
-  /// 该实现满足），同时限制单次内存占用。
+  /// Ukuran blok: aliran terenkripsi dipotong menjadi blok-blok dan didekripsi secara bertahap (harus dapat diproses `apply` pada batas apa pun,
+  /// Implementasi ini memenuhi), sambil membatasi penggunaan memori per satu kali.
   final int chunkSize;
 
   final HttpClient Function()? _clientFactory;
@@ -63,10 +63,10 @@ class DownloadTask {
   bool _cancelled = false;
   bool _ran = false;
 
-  /// 取消任务：下一次网络往返或写盘前会抛 [DownloadCancelled]。
+  /// Batalkan tugas: akan melempar [DownloadCancelled] sebelum jaringan berikutnya atau penulisan disk.
   void cancel() => _cancelled = true;
 
-  /// 执行下载；[onProgress] 每 块 回调一次。成功返回成品文件。
+  /// Eksekusi unduhan; [onProgress] dipanggil sekali per blok. Mengembalikan file hasil jika berhasil.
   Future<File> run({void Function(DownloadProgress)? onProgress}) async {
     if (_ran) {
       throw StateError('Tugas yang sama hanya bisa dijalankan sekali');
@@ -91,8 +91,8 @@ class DownloadTask {
       try {
         await partFile.rename(done.path);
       } on FileSystemException {
-        // Windows 上目标被占用等极端情况：内容已完整，保留 .part 也不安全，
-        // 直接删除半成品并上抛。
+        // Pada Windows, kasus ekstrem seperti file digunakan: konten sudah lengkap, menyimpan .part pun tidak aman,
+        // Hapus file setengah jadi dan langsung throw.
         try {
           await partFile.delete();
         } catch (_) {}
@@ -100,7 +100,7 @@ class DownloadTask {
       }
       return done;
     } on DownloadCancelled {
-      // 取消不留半成品，避免残留被扫描成进行中的任务。
+      // Batalkan tanpa meninggalkan setengah jadi, hindari sisa terdeteksi sebagai tugas sedang berjalan.
       try {
         await partFile.delete();
       } catch (_) {}
@@ -110,7 +110,7 @@ class DownloadTask {
     }
   }
 
-  /// 加密流：建布局后分块下载，逐块解密写盘。
+  /// Aliran terenkripsi: setelah layout selesai, unduh sepotong-sepotong, dekripsi sepotong dan tulis ke disk.
   Future<void> _runEncrypted(
     HttpClient client,
     List<Uri> candidates,
@@ -141,7 +141,7 @@ class DownloadTask {
     }
   }
 
-  /// 明文流：逐块 GET（带 Range 从 0 开始，拿到 Content-Range 报总长）。
+  /// Aliran teks biasa: GET blok demi blok (dengan Range mulai dari 0, dapatkan total panjang dari Content-Range).
   Future<void> _runPlain(
     HttpClient client,
     List<Uri> candidates,
@@ -152,8 +152,8 @@ class DownloadTask {
       int received = 0;
       int total = 0;
       try {
-        // 边下边写流式响应；主地址断流时不重试已写部分（半成品会留下，
-        // 由调用方清理），直接上抛让用户重下。
+        // Download dan tulis stream secara bersamaan; saat alamat utama terputus tidak retry bagian yang sudah ditulis (setengah jadi akan tersisa,
+        // (dibersihkan oleh caller), langsung throw agar user download ulang.
         await for (final List<int> chunk
             in _openStream(client, candidates, (int t) {
           total = t;
@@ -167,7 +167,7 @@ class DownloadTask {
       } on DownloadCancelled {
         rethrow;
       } catch (error) {
-        // 与加密路径的错误文案保持一致，不把 HttpException 原文甩给用户。
+        // konsisten dengan pesan error untuk path terenkripsi, jangan langsung tampilkan HttpException aslinya ke user.
         throw DownloadUnsupported('Tidak bisa menyambung ke server video: $error');
       }
     } finally {

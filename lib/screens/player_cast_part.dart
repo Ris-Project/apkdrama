@@ -1,8 +1,8 @@
 part of 'player_screen.dart';
 
-/// 播放页的投屏会话接入：选设备、按集解析、连播、进度写历史、退出接回本地。
+/// Integrasi sesi screen casting halaman putar: pilih perangkat, resolve per episode, maraton, progres ke riwayat, keluar menyambung kembali ke lokal.
 extension _PlayerScreenCast on _PlayerScreenState {
-  /// 投屏按钮点击：投屏中唤出控制面板，否则先选设备。
+  /// Klik tombol screen casting: jika sedang casting, tampilkan panel kontrol; jika tidak, pilih perangkat dulu.
   Future<void> _openCast() async {
     final CastController? active = _cast;
     if (active != null && active.phase != CastPhase.idle) {
@@ -22,10 +22,10 @@ extension _PlayerScreenCast on _PlayerScreenState {
 
   Future<void> _startCast(DlnaDevice device) async {
     final CastController? previous = _cast;
-    // 「换一台设备」：整段会话原样搬过去（集号、进度、时长）。本地播放器
-    // 停在投屏前那一刻，拿它的集号配设备上的进度会从错误的集开始播。
+    // "Ganti Perangkat": seluruh sesi dipindah apa adanya (nomor episode, progress, durasi). Pemutar lokal
+    // Saat sebelum screen casting, jika menggunakan nomor episode untuk mencocokkan progress di perangkat, pemutaran akan dimulai dari episode yang salah.
     final Player? player = _player;
-    // 首次投屏从本地正在看的位置接着投；换设备则带着设备上的整段会话。
+    // Saat pertama kali screen casting, dilanjutkan dari posisi sedang ditonton secara lokal; jika mengganti perangkat, seluruh sesi di perangkat tersebut ikut terbawa.
     final int episode = previous?.episode ?? _episode;
     final Duration startAt =
         previous?.position ?? player?.state.position ?? Duration.zero;
@@ -35,13 +35,13 @@ extension _PlayerScreenCast on _PlayerScreenState {
       previous.dispose();
       _cast = null;
     } else {
-      // 只在首次投屏时记本地状态：换设备不能把「投屏前正在播放」覆盖成暂停。
+      // Hanya catat status lokal saat pertama kali screen casting: perangkat baru tidak boleh menimangi 'sedang diputar sebelum screen casting' menjadi jeda.
       _castLocalWasPlaying = _player?.state.playing ?? false;
-      // 预加载的下一集在投屏期间用不上，留着还会被切集快路径提升成主画面。
+      // Preload episode berikutnya tidak dipakai saat casting, menyebabkan episode cepat jadi main.
       _disposePreload();
       _clearPrefetch();
     }
-    // 先暂停本地播放，避免手机 / 电脑和电视同时出声。
+    // Pause pemutaran lokal dulu, hindari ponsi/komputer dan TV bersuara bersamaan.
     try {
       await player?.pause();
     } catch (_) {}
@@ -84,8 +84,8 @@ extension _PlayerScreenCast on _PlayerScreenState {
     }
   }
 
-  /// 为投屏解析第 [number] 集的媒体：当前集且已有缓存时直接复用，省一次
-  /// 解析额度。[fresh] 为 true（地址已过期后的重试）时作废缓存重新取址。
+  /// Untuk memutar media episode [number] ke perangkat: saat episode ini dan sudah ada cache, langsung gunakan kembali, menghemat satu
+  /// Parsing quota. When [fresh] is true (retry after address expires), invalidate cache and fetch new address.
   Future<CastMedia?> _loadCastEpisode(int number, {bool fresh = false}) async {
     final PlaybackRepository repo = ref.read(playbackRepositoryProvider);
     try {
@@ -111,14 +111,14 @@ extension _PlayerScreenCast on _PlayerScreenState {
           reusable ? current : await repo.resolveForPlayback(episode.id);
       return castMediaFor(bundle, preferred: _preferredDefinition);
     } on ApiException catch (error) {
-      // 取分集 / 解析失败的原因（额度、下架、需登录）要原样告诉用户，
-      // 不能落成「请检查 Wi-Fi」。
+      // Alasan gagal mengambil episode / parsing (kuota, dihapus, perlu login) harus diberitahu kepada pengguna apa adanya.
+      // Tidak bisa ditampilkan menjadi 'Periksa Wi-Fi'.
       throw StateError(error.userMessage);
     }
   }
 
   void _recordCastProgress(CastProgress progress) {
-    // 刚起播（不到 1 秒）就退出 / 换集，不拿 0 秒去覆盖已有的观看进度。
+    // Baru diputar (kurang dari 1 detik) sudah keluar / ganti episode, jangan gunakan 0 detik untuk menimpa progress tonton yang sudah ada.
     if (progress.position < const Duration(seconds: 1) && !progress.completed) {
       return;
     }
@@ -140,17 +140,17 @@ extension _PlayerScreenCast on _PlayerScreenState {
     );
   }
 
-  /// 停止投屏；[resumeLocal] 为 true 时把电视最后停的集号与进度接回本地。
+  /// Berhenti screen casting; saat [resumeLocal] bernilai true, episode dan posisi terakhir di TV dikembalikan ke pemutaran lokal.
   Future<void> _stopCast({required bool resumeLocal}) async {
     final CastController? controller = _cast;
     if (controller == null) {
       return;
     }
     final ({int episode, Duration position}) last = await controller.stop();
-    // 设备停完之前 `_cast` 一直留着：这段时间本地进度不许写历史，
-    // 本地播放入口也继续转给投屏会话。
+    // Sebelum perangkat selesai, `_cast` tetap ada: selama ini progress lokal tidak boleh ditulis ke riwayat,
+    // Juga terus arahkan pemutaran lokal ke sesi screen casting.
     _cast = null;
-    // 等设备回话的这几秒里用户可能已经退出了播放页（dispose 里销毁过一次）。
+    // Selama beberapa detik menunggu respons perangkat, pengguna mungkin telah keluar dari halaman pemutaran (telah dihancurkan sekali di dispose).
     if (!controller.disposed) {
       controller.dispose();
     }

@@ -21,7 +21,7 @@ void main() {
         <int>[0, 50],
       ]),
     ]) {
-      test('$name：任意粒度分段解密后与明文一致，且文件头不再带加密标记', () {
+      test('$name: setelah dekripsi tersegmentasi dengan granularitas apa pun konsisten dengan plaintext, dan header file tidak lagi membawa penanda enkripsi', () {
         final int mediaOffset = cencTestFile(key, spans).media;
         final (:Uint8List file, :Uint8List plain, :int media) = cencTestFile(
           key,
@@ -50,9 +50,9 @@ void main() {
       });
     }
 
-    test('moov 直接子级的 pssh 也被改成 free', () {
+    test('pssh anak langsung moov juga diubah menjadi free', () {
       final int mediaOffset = cencTestFile(key, null).media;
-      // 夹具本身会带上 pssh 后再算偏移，所以两次调用的 moovTail 必须一致。
+      // Fixture itu sendiri akan menambahkan pssh sebelum menghitung offset, jadi moovTail dari dua panggilan harus konsisten.
       List<int> tail() => <int>[...box('pssh', <int>[0, 0, 0, 32])];
       final int withTail = cencTestFile(key, null, moovTail: tail()).media;
       final Uint8List file = cencTestFile(
@@ -76,9 +76,9 @@ void main() {
       expect(mediaOffset, lessThan(withTail));
     });
 
-    test('子样本长度之和超过样本本身：拒绝而不是解出坏数据', () {
-      // 先按合法的子样本构造（第 0 帧 40 字节 = 5 明文 + 35 密文），再把
-      // 索引里那个 35 改成 40：声明的内容比样本本身还长。
+    test('Jumlah panjang subsampel melebihi sampel itu sendiri: menolak, bukan mengeluarkan data rusak', () {
+      // Bangun sub-sampel yang valid terlebih dahulu (frame 0, 40 byte = 5 plaintext + 35 ciphertext), kemudian
+      // Ubah 35 di index jadi 40: konten yang dideklarasikan lebih panjang dari sample itu sendiri.
       final Uint8List file = cencTestFile(
         key,
         <List<int>>[
@@ -92,7 +92,7 @@ void main() {
           if (box.type == type) {
             return box;
           }
-          // 只往容器盒里找：叶子盒的内容不是盒子列表。
+          // Hanya cari di dalam container box: konten box bukan daftar box.
           if (!_containers.contains(box.type)) {
             continue;
           }
@@ -105,7 +105,7 @@ void main() {
       }
 
       final Mp4Box senc = find(mp4Boxes(file, 0, file.length), 'senc')!;
-      // senc：版本/标志 4 + 条目数 4；每条：IV 8 + 子样本个数 2 + (明文 2 + 密文 4)。
+      // senc: versi/flag 4 + count 4; per item: IV 8 + subsample count 2 + (plaintext 2 + ciphertext 4).
       final int protectedLength = senc.body + 4 + 4 + 8 + 2 + 2;
       expect(ByteData.view(file.buffer, file.offsetInBytes).getUint32(protectedLength), 35);
       ByteData.view(file.buffer, file.offsetInBytes).setUint32(protectedLength, 40);
@@ -123,7 +123,7 @@ void main() {
       );
     });
 
-    test('密钥长度不对时给出明确错误', () {
+    test('Panjang kunci salah memberi error yang jelas', () {
       final Uint8List file = cencTestFile(key, null).file;
       final Mp4Box moovBox = mp4Boxes(file, 0, file.length).firstWhere((Mp4Box b) => b.type == 'moov');
       expect(

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
-/// 投屏弹层顶部的拖动把手（设备选择与控制面板共用）。
+/// Handle geser di bagian atas overlay screen casting (dipakai bersama pemilihan perangkat dan panel kontrol).
 class CastSheetHandle extends StatelessWidget {
   const CastSheetHandle({super.key});
 
@@ -23,12 +23,12 @@ class CastSheetHandle extends StatelessWidget {
   }
 }
 
-/// 弹层底部的运行提示：iOS 切后台即断流，其余平台只要应用还在跑就行。
+/// Petunjuk berjalan di bawah overlay: iOS langsung putus stream saat ke background, platform lain cukup aplikasi masih berjalan.
 String castKeepRunningHint() => defaultTargetPlatform == TargetPlatform.iOS
     ? 'Selama cast, jaga aplikasi tetap di depan dan jangan kunci layar: video didekripsi real-time di perangkat lalu dikirim ke TV.'
     : 'Video didekripsi di perangkat lalu dikirim ke TV; jaga aplikasi tetap berjalan selama autoplay & pencatatan progres.';
 
-/// 弹层底部提示的统一样式。
+/// Gaya seragam untuk petunjuk di bagian bawah overlay.
 class CastSheetHint extends StatelessWidget {
   const CastSheetHint(this.text, {super.key});
 

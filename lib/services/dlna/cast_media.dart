@@ -1,6 +1,6 @@
 import '../../models/playback.dart';
 
-/// 交给电视播放的一路流：电视从本机代理拉取，代理再回源。
+/// Satu jalur stream yang diserahkan ke TV: TV menarik dari proxy mesin ini, proxy menarik ulang dari sumber.
 class CastMedia {
   const CastMedia({
     required this.upstream,
@@ -12,10 +12,10 @@ class CastMedia {
   final Uri upstream;
   final Uri? backupUpstream;
 
-  /// 这一集的时长（解析结果给的）；判断「播完了」时用它兜底。
+  /// Durasi episode ini (dari hasil parsing); digunakan sebagai fallback untuk menentukan apakah 'selesai diputar'.
   final Duration duration;
 
-  /// CENC 内容密钥（小写十六进制）；明文流为空。
+  /// Kunci konten CENC (heksadesimal kecil) ; kosong untuk stream teks biasa.
   final String contentKeyHex;
 
   bool get encrypted => contentKeyHex.isNotEmpty;
@@ -26,11 +26,11 @@ class CastMedia {
 
 }
 
-/// 电视端能播的流：有地址、本机可解码、单文件、不是独立音轨的分段流。
+/// Stream yang bisa diputar di TV: ada alamat, bisa didekode mesin ini, file tunggal, bukan stream tersegmentasi dengan trek audio terpisah.
 ///
-/// 只支持单文件 MP4：HLS 的播放列表要改写分片地址、分片也要经本机代理，
-/// 而本机代理目前只转发一路字节流，明文 HLS 和加密 HLS 都投不了。
-/// 加密流还要求拿到了密钥且是 CENC。
+/// Hanya mendukung MP4 file tunggal: playlist HLS harus menulis ulang alamat segmen, segmen juga harus lewat proxy mesin ini,
+/// dan proxy mesin ini saat ini hanya meneruskan satu jalur byte stream, HLS plaintext dan HLS terenkripsi sama-sama tidak bisa di-cast.
+/// Stream terenkripsi juga menuntut kunci sudah didapat dan berformat CENC.
 StreamInfo? castableStream(StreamInfo stream, PlaybackBundle bundle) {
   if (stream.url.isEmpty || stream.undecodable || stream.dash || stream.hls) {
     return null;
@@ -42,9 +42,9 @@ StreamInfo? castableStream(StreamInfo stream, PlaybackBundle bundle) {
   return cenc && bundle.hasKey ? stream : null;
 }
 
-/// 挑选投屏用的一路：沿用用户选定的清晰度，其次对电视最友好的排序——
-/// 明文优先于加密，同档位下 H.264 优先于其他编码（老电视往往只硬解
-/// H.264），最后才比分辨率。
+/// Memilih satu jalur untuk screen casting: mengikuti kualitas yang dipilih pengguna, berikutnya urutan paling ramah TV —
+/// plaintext diprioritaskan di atas terenkripsi, pada kualitas sama H.264 diprioritaskan di atas codec lain (TV lama sering hanya hard-decode
+/// H.264), paling akhir baru bandingkan resolusi.
 StreamInfo? pickCastStream(PlaybackBundle bundle, {String? preferred}) {
   final List<StreamInfo> candidates = <StreamInfo>[
     for (final StreamInfo s in bundle.streams)
@@ -77,7 +77,7 @@ StreamInfo? pickCastStream(PlaybackBundle bundle, {String? preferred}) {
 bool _h264(StreamInfo s) =>
     s.codec == 'h264' || s.codec == 'avc' || s.codec == 'avc1';
 
-/// 由解析结果拼出投屏媒体；没有可投的流返回 null。
+/// Menyusun media casting dari hasil resolve; tidak ada stream yang bisa di-cast mengembalikan null.
 CastMedia? castMediaFor(PlaybackBundle bundle, {String? preferred}) {
   final StreamInfo? stream = pickCastStream(bundle, preferred: preferred);
   if (stream == null) {

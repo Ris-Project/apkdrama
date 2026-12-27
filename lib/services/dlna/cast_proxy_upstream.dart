@@ -1,8 +1,8 @@
 part of 'cast_proxy.dart';
 
-/// 回源：把设备的请求换成官方 UA 发给视频 CDN，主地址失败换备用地址。
+/// Menarik dari sumber: mengganti permintaan perangkat dengan UA resmi ke CDN video, alamat utama gagal ganti alamat cadangan.
 extension on CastProxyServer {
-  /// 依次尝试候选地址；主地址失败时换备用地址。
+  /// coba alamat alternatif satu per satu; ganti ke alamat cadang jika alamat utama gagal.
   Future<HttpClientResponse> _openUpstream(
     HttpClient client,
     String userAgent,
@@ -32,7 +32,7 @@ extension on CastProxyServer {
     final HttpClientRequest request =
         await client.getUrl(uri).timeout(const Duration(seconds: 10));
     request.headers.set(HttpHeaders.userAgentHeader, userAgent);
-    // 原样转发字节流，避免上游压缩后丢掉编码头导致电视无法解码。
+    // Forward byte stream apa adanya, hindari hilangnya header encoding setelah kompresi upstream yang menyebabkan TV tidak bisa dekode.
     request.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
     if (range != null) {
       request.headers.set(HttpHeaders.rangeHeader, range);

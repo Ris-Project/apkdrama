@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 弹幕开关：全局记忆，播放页控制栏的「弹」按钮切换。
+/// Toggle danmaku: diingat global, dialihkan lewat tombol "Dan" di control bar halaman putar.
 ///
-/// 与倍速一样属于用户习惯，换剧、重启都沿用；模式参考 playback_prefs。
+/// Seperti kecepatan putar, masuk kategori kebiasaan pengguna, berganti drama atau restart tetap dipakai; pola mengacu playback_prefs.
 final ValueNotifier<bool> danmakuEnabledNotifier = ValueNotifier<bool>(true);
 
 /// Teks terjemahan Indonesia di bawah layar (mode subtitle): global, ikut
@@ -16,12 +16,12 @@ final ValueNotifier<bool> indonesianSubtitleNotifier = ValueNotifier<bool>(true)
 /// pengguna menyalakan lewat setelan danmaku di pemutar.
 final ValueNotifier<bool> indonesianTtsNotifier = ValueNotifier<bool>(false);
 
-/// 弹幕出现位置。
+/// Posisi kemunculan danmaku.
 enum DanmakuArea { scroll, top, bottom }
 
-/// 弹幕渲染参数：字号、滚动速度（横穿屏幕所需时间）与出现位置。
+/// Parameter render danmaku: ukuran font, kecepatan scroll (waktu melintasi layar) dan posisi kemunculan.
 ///
-/// 同样是全局偏好，换剧、切集、重启都沿用；播放页与设置面板共用同一份。
+/// Sama-sama preferensi global, berganti drama, ganti episode, restart tetap dipakai; halaman putar dan panel setelan memakai satu file yang sama.
 @immutable
 class DanmakuSettings {
   const DanmakuSettings({
@@ -30,15 +30,15 @@ class DanmakuSettings {
     this.area = DanmakuArea.scroll,
   });
 
-  /// 字号，单位逻辑像素。
+  /// Ukuran font, dalam satuan piksel logis.
   final double fontSize;
 
-  /// 一条弹幕从右边缘走到左边缘外所需时间；越短越快。
+  /// Waktu yang dibutuhkan untuk satu barisan danmaku bergerak dari tepi kanan ke luar tepi kiri; semakin singkat semakin cepat.
   final Duration travel;
 
-  /// 出现位置：滚动 / 顶部 / 底部。
+  /// Posisi tampilan: scroll / atas / bawah.
   ///
-  /// 顶部与底部为停留式弹幕（水平居中、显示 [travel] 后消失）。
+  /// Bagian atas dan bawah adalah danmaku tetap (berpusat secara horizontal, menghilang setelah [travel]).
   final DanmakuArea area;
 
   DanmakuSettings copyWith({
@@ -65,17 +65,17 @@ class DanmakuSettings {
   int get hashCode => Object.hash(fontSize, travel, area);
 }
 
-/// 默认字号与滚动时长；与改动前的弹幕观感保持一致。
+/// Ukuran font default dan durasi scroll; konsisten dengan kesan danmaku sebelum perubahan.
 const double kDefaultDanmakuFontSize = 15;
 const int kDefaultDanmakuTravelMs = 8000;
 
-/// 字号合法区间：防止脏数据把弹幕画到看不见。
+/// Rentang legal ukuran font: mencegah data kotor membuat danmaku digambar tak terlihat.
 const double kMinDanmakuFontSize = 10;
 const double kMaxDanmakuFontSize = 40;
 const int kMinDanmakuTravelMs = 2000;
 const int kMaxDanmakuTravelMs = 20000;
 
-/// 弹幕设置的全局状态（默认值即旧版观感）。
+/// Status global setelan danmaku (nilai default = kesan versi lama).
 final ValueNotifier<DanmakuSettings> danmakuSettingsNotifier =
     ValueNotifier<DanmakuSettings>(const DanmakuSettings());
 
@@ -86,7 +86,7 @@ const String _kAreaKey = 'danmaku.area.v1';
 const String _kSubtitleIndoKey = 'player.subtitleIndo.v1';
 const String _kTtsIndoKey = 'player.ttsIndo.v1';
 
-/// 启动时恢复开关与设置（runApp 前调用）。SharedPreferences 不可用时用默认值。
+/// Saat start memulihkan toggle dan setelan (dipanggil sebelum runApp). Saat SharedPreferences tidak tersedia memakai nilai default.
 Future<void> loadDanmakuPrefs() async {
   try {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -130,18 +130,18 @@ DanmakuSettings _readSettings(SharedPreferences prefs) {
   );
 }
 
-/// 记住开关状态；落盘失败只影响下次启动的恢复。
+/// Mengingat status toggle; kegagalan penyimpanan hanya memengaruhi pemulihan saat start berikutnya.
 Future<void> saveDanmakuEnabled(bool enabled) async {
   danmakuEnabledNotifier.value = enabled;
   try {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kEnabledKey, enabled);
   } catch (_) {
-    // 落盘失败不影响本次播放。
+    // Disk write failure doesn't affect current playback.
   }
 }
 
-/// 应用并记住弹幕设置：立即通知播放页重绘，再落盘。
+/// Menerapkan dan mengingat setelan danmaku: langsung memberi tahu halaman putar repaint, baru disimpan ke disk.
 Future<void> saveDanmakuSettings(DanmakuSettings settings) async {
   danmakuSettingsNotifier.value = settings;
   try {
@@ -150,28 +150,28 @@ Future<void> saveDanmakuSettings(DanmakuSettings settings) async {
     await prefs.setInt(_kTravelMsKey, settings.travel.inMilliseconds);
     await prefs.setInt(_kAreaKey, settings.area.index);
   } catch (_) {
-    // 落盘失败不影响本次播放。
+    // Disk write failure doesn't affect current playback.
   }
 }
 
-/// 记住 subtitle Indonesia 开关；立即通知（值已先更新），失败只影响下次启动。
+/// Mengingat toggle subtitle Indonesia; langsung memberi tahu (nilai sudah diperbarui dulu), gagal hanya memengaruhi start berikutnya.
 Future<void> saveIndonesianSubtitle(bool enabled) async {
   indonesianSubtitleNotifier.value = enabled;
   try {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kSubtitleIndoKey, enabled);
   } catch (_) {
-    // 落盘失败不影响本次播放。
+    // Disk write failure doesn't affect current playback.
   }
 }
 
-/// 记住 sulih suara (TTS) 开关；开启/关闭时 pemutar 会 stop() 当前语音。
+/// Mengingat toggle sulih suara (TTS); saat mengaktifkan/menonaktifkan pemutar akan stop() suara saat ini.
 Future<void> saveIndonesianTts(bool enabled) async {
   indonesianTtsNotifier.value = enabled;
   try {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kTtsIndoKey, enabled);
   } catch (_) {
-    // 落盘失败不影响本次播放。
+    // Disk write failure doesn't affect current playback.
   }
 }

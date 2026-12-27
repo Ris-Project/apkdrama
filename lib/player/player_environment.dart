@@ -7,13 +7,13 @@ import 'package:media_kit_video/media_kit_video.dart';
 import '../services/diagnostic_log.dart';
 import 'video_output.dart';
 
-/// 播放入口：正常播放页，或「看剧」推荐流。
+/// Pintu masuk pemutaran: halaman putar normal, atau feed rekomendasi "Nonton Drama".
 enum PlayerEntry { playerScreen, watchFeed }
 
-/// 播放器在入口内的角色：正在播放的那一路，或为下一集预热的第二路。
+/// Peran pemutar di dalam pintu masuk: jalur yang sedang diputar, atau jalur kedua yang menghangatkan untuk episode berikutnya.
 enum PlayerRole { main, preload }
 
-/// 开流失败的固定类别；原始错误文本与接口码都不进入日志。
+/// Kategori tetap kegagalan mulai stream; teks error asli dan kode API sama sekali tidak masuk log.
 enum PlayerOpenFailure {
   api,
   noStream,
@@ -23,10 +23,10 @@ enum PlayerOpenFailure {
   exception,
 }
 
-/// 播放器上报错误的归类，只用于日志，不作为可展示文案。
+/// Klasifikasi error yang dilaporkan pemutar, hanya untuk log, tidak dipakai sebagai teks yang ditampilkan.
 enum PlayerErrorKind { open, auth, network, decode, audio, other }
 
-/// 把 mpv / 媒体层的报错文本归类；文本只用来判断类别，绝不写入日志。
+/// Mengelompokkan teks error mpv / layer media; teks hanya untuk menentukan kategori, sama sekali tidak ditulis ke log.
 PlayerErrorKind classifyPlayerErrorText(
   String text, {
   required PlayerErrorKind fallback,
@@ -48,8 +48,8 @@ const List<(PlayerErrorKind, List<String>)> _errorKeys = [
   (PlayerErrorKind.open, ['open', 'load']),
 ];
 
-/// 一路播放器的诊断探针：只订阅事件流、在固定节点记一条，不起定时器；
-/// 事件名与字段名固定，值只有布尔 / 数值 / 自带 enum，mpv 原文不落盘。
+/// Probe diagnostik satu jalur pemutar: hanya berlangganan event stream, mencatat satu entri di titik tetap, tidak memulai timer;
+/// Nama event dan nama field tetap, nilainya hanya boolean / angka / enum bawaan, teks asli mpv tidak ditulis ke disk.
 class PlayerProbe {
   PlayerProbe._(
     this._player, {
@@ -60,7 +60,7 @@ class PlayerProbe {
     required this._role,
   });
 
-  /// 进度快照间隔：15s 一张，25 分钟的短剧约 100 条。
+  /// Interval snapshot progres: satu setiap 15s, drama pendek 25 menit kira-kira 100 entri.
   static const Duration _gap = Duration(seconds: 15);
 
   final Player _player;
@@ -68,7 +68,7 @@ class PlayerProbe {
   final DateTime Function() _now;
   final PlayerEntry _entry;
 
-  /// 本次进程内的播放器编号，日志里的 `player` 字段。
+  /// ID pemutar dalam proses ini, field `player` di log.
   final int number;
   PlayerRole _role;
   final List<StreamSubscription<Object?>> _subs =
@@ -114,7 +114,7 @@ class PlayerProbe {
     ]);
   }
 
-  /// 预加载的播放器被提升为主播放器后，后续事件按新角色记账。
+  /// Setelah pemutar pra-muat dipromosikan menjadi pemutar utama, peristiwa berikutnya akan dicatat peran baru.
   void setRole(PlayerRole role) {
     if (role != _role) {
       _role = role;
@@ -122,11 +122,11 @@ class PlayerProbe {
     }
   }
 
-  /// 记一条与这路播放器相关的事件，自动带上编号、入口与角色。
+  /// Catat satu peristiwa yang terkait dengan pemutar ini, secara otomatis dengan nomor, akses, dan peran.
   void note(String event, [Map<String, Object> fields = const {}]) =>
       _emit(event, fields);
 
-  /// 随播放器释放：取消订阅并记下释放点，之后不再写任何事件。
+  /// Dilepaskan bersama pemutar: berhenti berlangganan dan catat titik pelepasan, tidak menulis event lagi setelahnya.
   void release() {
     if (_released) {
       return;
@@ -150,7 +150,7 @@ class PlayerProbe {
     }
   }
 
-  /// 视频尺寸：优先显示尺寸，再按旋转角度换算成画面实际朝向。
+  /// Ukuran video: menampilkan ukuran terlebih dahulu, kemudian menghitung orientasi sebenarnya berdasarkan sudut rotasi.
   void _onVideoParams(VideoParams params) {
     int width = params.dw ?? 0;
     int height = params.dh ?? 0;
@@ -173,7 +173,7 @@ class PlayerProbe {
     });
   }
 
-  /// 进度/缓存快照：位置事件很密，按 [_gap] 节流。
+  /// Snapshot progres/cache: event lokasi sangat sering, dibatasi menurut [_gap].
   void _onPosition(Duration position) {
     final DateTime at = _now();
     if (_snappedAt != null && at.difference(_snappedAt!) < _gap) {
@@ -200,20 +200,20 @@ class PlayerProbe {
   }
 }
 
-/// 播放器实例及其视频输出；没有原生视频输出时 [controller] 为 null。
+/// Instance pemutar dan output videonya; [controller] null saat tidak ada output video native.
 ///
-/// [probe] 在没有启用诊断时为 null，屏幕用它更新角色、随播放器释放。
+/// [probe] bernilai null saat diagnostik tidak diaktifkan, layar memakainya memperbarui karakter, dilepas bersama pemutar.
 typedef PlayerBundle = ({
   Player player,
   VideoController? controller,
   PlayerProbe? probe,
 });
 
-/// 播放页与「看剧」信息流共用的播放器依赖。
+/// Dependensi pemutar yang dipakai bersama halaman putar dan feed "Nonton Drama".
 ///
-/// 生产环境用 [live]：真实的 media_kit 播放器和系统时钟。widget 测试没有
-/// media_kit 的原生库，用 [platformPlayerFactory] 注入假的 `PlatformPlayer`，
-/// 让开流 / 停播 / 播完这些真实链路能在测试里跑通。
+/// Lingkungan produksi memakai [live]: pemutar media_kit nyata dan system clock. Widget test tidak punya
+/// Native library milik media_kit, inject `PlatformPlayer` palsu lewat [platformPlayerFactory],
+/// membuat rantai nyata mulai stream / hentikan / selesai bisa berjalan di test.
 @immutable
 class PlayerEnvironment {
   const PlayerEnvironment({
@@ -224,34 +224,34 @@ class PlayerEnvironment {
 
   static const PlayerEnvironment live = PlayerEnvironment();
 
-  /// 本次进程内创建的播放器编号，从 1 开始，用来关联同一路播放器的事件。
+  /// ID pemutar yang dibuat dalam proses ini, dimulai dari 1, untuk menghubungkan event pemutar yang sama.
   static int _playerNumbers = 0;
 
-  /// 墙钟：定时关闭据此计算剩余时间，诊断快照也按它节流。
+  /// Jam dinding: waktu tutup otomatis dihitung dari sini, snapshot diagnostik juga dibatasi lewatnya.
   final DateTime Function() now;
 
-  /// 替换 media_kit 的原生播放器实现；为 null 时创建真实播放器。
+  /// Ganti implementasi pemutar asli media_kit; saat null, buat pemutar asli.
   final PlatformPlayer Function()? platformPlayerFactory;
 
-  /// 诊断日志：测试注入带临时目录的实例。
+  /// Diagnostik log: tes injeksi instance dengan direktori sementara.
   final DiagnosticLog? diagnostics;
 
-  /// 本次实际使用的诊断服务。
+  /// Layanan diagnostik yang sebenarnya digunakan.
   ///
-  /// 显式注入优先；没注入时只给真实播放器（生产）回落到全局单例——
-  /// widget 测试注入的是假播放器，默认不产生诊断事件，测试结束时也就不会
-  /// 留下未完成的落盘定时器。
+  /// Injeksi eksplisit diprioritaskan; saat tidak diinjeksi, hanya memberikan pemutar asli (produksi) kembali ke singleton global——
+  /// widget test injects a fake player, by default doesn't generate diagnostic events, so at test end it won't
+  /// Biarkan timer penyimpanan yang belum selesai.
   DiagnosticLog? get diagnosticSink =>
       diagnostics ??
       (platformPlayerFactory == null ? DiagnosticLog.instance : null);
 
-  /// 创建播放器及其视频输出。
+  /// Buat pemutar dan output videonya.
   ///
-  /// 注入的实现没有原生视频输出，不建 [VideoController]（它依赖原生播放器的
-  /// 初始化时序），画面位置显示封面。
+  /// Implementasi yang disisipkan tidak memiliki output video native, tidak membuat [VideoController] (bergantung pada pemutar native
+  /// Urutan inisialisasi), posisi layar menampilkan sampul.
   ///
-  /// [entry] / [role] 只用于诊断：同一次运行里两路播放器（主播放器与下一集
-  /// 预加载）靠它们区分。
+  /// [entry] / [role] hanya untuk diagnostik: dua pemutar (pemutar utama dan episode berikutnya
+  /// (Pra-muat) membedakan mereka satu sama lain.
   PlayerBundle createPlayer(
     VideoControllerConfiguration configuration, {
     PlayerEntry entry = PlayerEntry.playerScreen,
@@ -279,8 +279,8 @@ class PlayerEnvironment {
         probe: _attachProbe(player, entry, role, true, outputMode),
       );
     } catch (_) {
-      // 建不出视频输出时把刚建的播放器放掉：异常抛出后调用方拿不到它，
-      // 不清理就泄漏一个原生播放器（与提取前两处调用方的兜底一致）。
+      // Jika gagal membuat output video, lepaskan pemutar baru yang baru dibuat: setelah pengecualian dilempar, pihak pemanggil tidak bisa mendapatkannya,
+      // Jika tidak dibersihkan akan bocor satu pemutar native (sesuai fallback di dua tempat pemanggil sebelum ekstraksi).
       try {
         unawaited(player.dispose());
       } catch (_) {}

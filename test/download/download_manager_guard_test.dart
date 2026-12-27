@@ -7,7 +7,7 @@ import 'package:apexduanju/providers/download_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 记录取址次数的假仓库：编号不合规的任务不该走到取址这一步。
+/// Repo palsu pencatat jumlah resolve: tugas dengan nomor tidak patuh seharusnya tidak sampai langkah resolve alamat.
 class _SpyRepository implements PlaybackRepository {
   int resolves = 0;
 
@@ -17,7 +17,7 @@ class _SpyRepository implements PlaybackRepository {
     throw StateError('不应取址');
   }
 
-  // implements 不继承默认实现，接口里带方法体的也要写一遍。
+  // implements tidak mewarisi implementasi default, metode dengan tubuh di interface juga harus ditulis ulang.
   @override
   Future<PlaybackBundle> resolveForPlayback(String episodeId) =>
       resolve(episodeId);
@@ -33,7 +33,7 @@ class _SpyRepository implements PlaybackRepository {
       const <DanmakuCue>[];
 }
 
-/// 等队列里没有排队 / 运行中的任务。
+/// dalam antrean tidak ada tugas yang mengantre / berjalan.
 Future<void> _settle(DownloadManager manager) async {
   for (int i = 0; i < 50; i++) {
     final bool busy = manager.queue.value.any(
@@ -61,7 +61,7 @@ void main() {
     manager = container.read(downloadManagerProvider);
   });
 
-  test('分集编号含路径分隔符：任务直接失败并给出可读原因，不取址', () async {
+  test('Nomor episode mengandung pemisah path: tugas langsung gagal dengan sebab yang terbaca, tanpa resolve alamat', () async {
     manager.enqueue(
       mockHero,
       const EpisodeInfo(
@@ -79,7 +79,7 @@ void main() {
     expect(item.error, 'Nomor episode ini tidak wajar, unduhan belum didukung');
   });
 
-  test('季编号含 ..：同样在取址前失败', () async {
+  test('Nomor musim mengandung ..: sama-sama gagal sebelum resolve alamat', () async {
     manager.enqueue(
       mockHero,
       const EpisodeInfo(

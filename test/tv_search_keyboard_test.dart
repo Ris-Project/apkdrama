@@ -50,13 +50,13 @@ void main() {
         ),
       ),
     );
-    // autofocus 落焦与帧后调起各需一帧；同时推进 mock 热搜的延迟定时器。
+    //autofocus membutuhkan satu frame untuk fokus dan satu lagi untuk panggilan pasca-frame; sekaligus majukan timer mock untuk pencarian populer dengan penundaan.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
   }
 
-  testWidgets('遥控模式进搜索页显示应用内键盘且无文本框', (
+  testWidgets('Masuk halaman pencarian mode remote menampilkan keyboard dalam aplikasi tanpa text field', (
     WidgetTester tester,
   ) async {
     tvControlModeNotifier.value = true;
@@ -68,11 +68,11 @@ void main() {
     expect(find.text('Z'), findsOneWidget);
     expect(find.text('Hapus'), findsOneWidget);
     expect(find.widgetWithText(AppPillButton, 'Cari'), findsOneWidget);
-    // 应用内键盘布局不再走系统输入法强行调起。
+    // Tata letak keyboard dalam aplikasi tidak lagi memakai sistem input method untuk dipaksakan muncul.
     expect(calls, isNot(contains('showKeyboard')));
   });
 
-  testWidgets('按字母键拼出拼音并删掉最后一个字符', (
+  testWidgets('Menekan tombol huruf merangkai pinyin dan menghapus karakter terakhir', (
     WidgetTester tester,
   ) async {
     tvControlModeNotifier.value = true;
@@ -90,7 +90,7 @@ void main() {
     expect(find.text('a'), findsOneWidget);
   });
 
-  testWidgets('拼拼音后右侧出现中文联想，点候选词提交搜索', (
+  testWidgets('Setelah merangkai pinyin muncul saran Tionghoa di kanan, memilih kandidat mengirim pencarian', (
     WidgetTester tester,
   ) async {
     tvControlModeNotifier.value = true;
@@ -100,7 +100,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('B'));
     await tester.pump();
-    // 防抖 350ms 后联想落地（mock 回显前缀）。
+    // debounce 350ms sebelum hasil saran muncul (mock menampilkan prefix sebelumnya).
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     expect(find.text('ab Drama'), findsOneWidget);
@@ -112,7 +112,7 @@ void main() {
     expect(find.textContaining('"ab Drama"'), findsWidgets);
   });
 
-  testWidgets('键盘搜索键只把焦点移到首条候选词不直接搜索', (
+  testWidgets('Tombol pencarian keyboard hanya memindahkan fokus ke kandidat pertama, tidak langsung mencari', (
     WidgetTester tester,
   ) async {
     tvControlModeNotifier.value = true;
@@ -128,7 +128,7 @@ void main() {
     await tester.tap(find.widgetWithText(AppPillButton, 'Cari'));
     await tester.pump();
 
-    // 焦点落在第一条候选词上，且没有提交搜索（结果态标题不出现）。
+    // Fokus pada kata kandidat pertama, dan belum mengirimkan pencarian (judul tidak muncul di state hasil).
     expect(
       FocusManager.instance.primaryFocus?.debugLabel,
       'search.suggest.first',
@@ -136,7 +136,7 @@ void main() {
     expect(find.textContaining('"ab Drama"'), findsNothing);
   });
 
-  testWidgets('非遥控模式进搜索页不调起系统键盘', (
+  testWidgets('Masuk halaman pencarian mode non-remote tidak memanggil keyboard sistem', (
     WidgetTester tester,
   ) async {
     tvControlModeNotifier.value = false;

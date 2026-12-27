@@ -28,14 +28,14 @@ import 'services/diagnostic_log.dart';
 import 'services/runtime_config.dart';
 import 'services/telemetry_service.dart';
 
-/// 编译期数据源开关：`--dart-define=USE_MOCK=true` 时启动即用 Mock 数据
-/// 已接入 SDK 的平台仍可在 SDK 调试页手动切换。
+/// Toggle sumber data saat compile: saat `--dart-define=USE_MOCK=true` langsung memakai data Mock saat start
+/// Platform yang sudah terhubung SDK tetap bisa berganti manual di halaman debug SDK.
 const bool _useMock = bool.fromEnvironment('USE_MOCK');
 
-/// Linux 的 SDK 原生桥：openhongguo 插件的 linux 实现随 pub 依赖编入，
-/// 构建期把 Go 核心编成 libopenhongguo.so，四个平台都有桥可用。
-/// 仅当裁剪构建显式传 `--dart-define=LINUX_SDK_BRIDGE=false` 时才按
-/// 无桥处理（Linux 回退演示数据）；其余平台不受影响。
+/// Bridge native SDK untuk Linux: implementasi linux plugin openhongguo ikut ter-compile lewat dependensi pub,
+/// Saat build, core Go di-compile menjadi libopenhongguo.so, keempat platform punya bridge tersedia.
+/// Hanya bila trimmed build eksplisit mengirim `--dart-define=LINUX_SDK_BRIDGE=false` baru menurut
+/// Penanganan tanpa bridge (Linux fallback data demo); platform lain tidak terpengaruh.
 const bool _linuxSdkBridge = bool.fromEnvironment(
   'LINUX_SDK_BRIDGE',
   defaultValue: true,
@@ -56,22 +56,22 @@ Future<void> main() async {
     return onPlatformError?.call(error, stack) ?? false;
   };
   diagnostics.record('app_start');
-  // window_manager（播放页窗口全屏用）要求在 runApp 前初始化。
-  // 该插件只有桌面实现：Android 上调用其 channel 会抛 MissingPluginException
-  // 且发生在 runApp 之前 → 黑屏（v1.1.0 线上事故），必须按平台 gating。
+  // window_manager (fullscreen page window) harus diinit sebelum runApp.
+  // Plugin ini hanya memiliki implementasi desktop: pada Android, memanggil channel-nya akan melempar MissingPluginException
+  // dan terjadi sebelum runApp → layar hitam (insiden v1.1.0), harus di-gating per platform.
   if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
     await windowManager.ensureInitialized();
   }
   try {
     MediaKit.ensureInitialized();
   } catch (error) {
-    // Windows 桌面壳阶段尚未引入 media_kit_libs_windows_video，libmpv-2.dll
-    // 缺失时 ensureInitialized 会抛异常。降级放行让 UI 壳照常启动；播放
-    // 内核依赖补齐后此处自然恢复成功，无需改回。Android/iOS 不受影响。
+    // Pada tahap desktop shell Windows, media_kit_libs_windows_video belum diperkenalkan, libmpv-2.dll
+    // Hilang, ensureInitialized akan melempar exception. Izinkan downgrade agar UI shell tetap bisa start; putar
+    // Setelah kernel dependency lengkap, ini akan kembali normal tanpa perlu diubah. Android/iOS tidak terpengaruh.
     diagnostics.record('media_kit_init_failed');
     debugPrint('MediaKit.ensureInitialized skipped: $error');
   }
-  // 性能探针：只在 --dart-define=PERF_PROBE=true 时接管启动，正常包不受影响。
+  // Probe performa: hanya mengambil alih saat startup jika --dart-define=PERF_PROBE=true, build normal tidak terkena dampak.
   if (kPerfProbeEnabled) {
     runApp(const PerfProbeHost());
     return;
@@ -80,9 +80,9 @@ Future<void> main() async {
   await loadProfile();
   await loadPlaybackPrefs();
   await loadBossKeyPrefs();
-  // 视频兼容输出（issue #150）：名单设备首次启动自动开启、已选过以手动
-  // 为准，然后在任何播放器创建前把选择下发原生置位。非名单设备下发
-  // false（原生默认即 false，无行为变化）。
+  // Output kompatibilitas video (issue #150): perangkat tertentu diaktifkan otomatis saat startup pertama, jika sudah dipilih maka manual
+  // untuk akurasi, sebelum membuat player apapun, kirim pilihan native ke setting. Non-list device kirim
+  // false (default asli adalah false, tidak ada perubahan perilaku).
   await autoEnableSurfaceTextureCompatIfNeeded();
   await applySurfaceCompat(surfaceTextureCompatNotifier.value);
   await loadDanmakuPrefs();
@@ -94,9 +94,9 @@ Future<void> main() async {
   await loadDownloadPrefs();
   await loadTvPrefs();
   await loadUpdateChannel();
-  // 先把磁盘里的运行时配置应用上（很快），保证 SDK 客户端创建时已经知道
-  // 签名服务地址；网络刷新放到 runApp 之后，不阻塞启动。
-  // Linux 自本版起有原生桥（见 [_linuxSdkBridge]），只有裁剪构建才回退演示数据。
+  // Terapkan konfigurasi runtime dari disk terlebih dahulu (cepat), untuk memastikan SDK klien
+  // Alamat layanan penandatanganan; refresh jaringan dipindahkan setelah runApp, tidak memblokir startup.
+  // Linux mulai versi ini memiliki native bridge (lihat [_linuxSdkBridge]), hanya build yang dipotong yang akan fallback ke demo data.
   final bool sdkAvailable = !Platform.isLinux || _linuxSdkBridge;
   if (sdkAvailable) {
     await RuntimeConfig.applyCached();
@@ -117,8 +117,8 @@ Future<void> main() async {
       child: const ApexApp(),
     ),
   );
-  // 安卓端探测电视环境：是电视 / 盒子且用户从未设置过，才自动开启
-  // 「电视遥控模式」。异步且在 runApp 之后，不阻塞启动（issue #88）。
+  // Deteksi lingkungan TV di Android: hanya untuk TV / box TV jika pengguna belum pernah mengatur, baru otomatis
+  // Mode"remote TV". Asynchronous dan setelah runApp, tidak memblokir startup (issue #88).
   unawaited(_autoDetectTvControl());
 }
 

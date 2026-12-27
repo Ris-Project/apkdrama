@@ -3,14 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:apexduanju/data/recommend_rotation.dart';
 
 void main() {
-  group('推荐轮转', () {
-    test('同一 seed 反复调用得到同一顺序', () {
+  group('Rotasi rekomendasi', () {
+    test('Seed sama dipanggil berulang menghasilkan urutan sama', () {
       final List<String> pool = <String>['a', 'b', 'c', 'd', 'e'];
 
       expect(rotateFrom(pool, 's1'), rotateFrom(pool, 's1'));
     });
 
-    test('轮转不丢条目也不重复，只是换了起点', () {
+    test('Rotasi tidak kehilangan entri dan tidak menduplikasi, hanya mengganti titik awal', () {
       final List<String> pool = <String>['a', 'b', 'c', 'd', 'e'];
 
       final List<String> rotated = rotateFrom(pool, 's1');
@@ -20,7 +20,7 @@ void main() {
       expect(rotated, isNot(equals(pool)));
     });
 
-    test('不同 seed 的起点通常不同', () {
+    test('Seed berbeda biasanya menghasilkan titik awal berbeda', () {
       final List<String> pool = <String>[
         for (int i = 0; i < 30; i++) 'item-$i',
       ];
@@ -28,11 +28,11 @@ void main() {
       expect(rotateFrom(pool, 's1'), isNot(equals(rotateFrom(pool, 's2'))));
     });
 
-    test('空池返回空列表，不抛错', () {
+    test('Pool kosong mengembalikan daftar kosong, tanpa melempar error', () {
       expect(rotateFrom(<String>[], 's1'), isEmpty);
     });
 
-    test('稳定哈希跨调用一致，且非负', () {
+    test('Hash stabil konsisten antar panggilan, dan non-negatif', () {
       expect(stableHash('s1'), stableHash('s1'));
       expect(stableHash('s1'), isNonNegative);
       expect(stableHash(''), isNonNegative);
@@ -40,24 +40,24 @@ void main() {
     });
   });
 
-  group('看剧流续播', () {
+  group('Lanjut memutar feed nonton drama', () {
     const List<String> pool = <String>['a', 'b', 'c', 'd'];
 
-    test('有记忆点时从它的下一部开始', () {
+    test('Ada titik ingatan: mulai dari drama setelahnya', () {
       expect(
         resumeFrom(pool, lastIndex: 1, fallbackSeed: 'x'),
         <String>['c', 'd', 'a', 'b'],
       );
     });
 
-    test('记忆点在最后一条时整页从头开始（循环）', () {
+    test('Titik ingatan di entri terakhir: seluruh halaman mulai dari awal (melingkar)', () {
       expect(
         resumeFrom(pool, lastIndex: 3, fallbackSeed: 'x'),
         <String>['a', 'b', 'c', 'd'],
       );
     });
 
-    test('没有记忆点时按种子轮转，而不是保持原顺序', () {
+    test('Tanpa titik ingatan berputar menurut seed, bukan mempertahankan urutan asli', () {
       final List<String> ordered = resumeFrom(
         <String>['a', 'b', 'c', 'd', 'e', 'f'],
         lastIndex: -1,
@@ -68,14 +68,14 @@ void main() {
       expect(ordered, isNot(equals(<String>['a', 'b', 'c', 'd', 'e', 'f'])));
     });
 
-    test('记忆点越界时退回按种子轮转', () {
+    test('Titik ingatan keluar batas kembali ke rotasi menurut seed', () {
       expect(
         resumeFrom(pool, lastIndex: 9, fallbackSeed: 'x'),
         rotateFrom(pool, 'x'),
       );
     });
 
-    test('不足两条时原样返回', () {
+    test('Kurang dari dua entri dikembalikan apa adanya', () {
       expect(
         resumeFrom(<String>['a'], lastIndex: 0, fallbackSeed: 'x'),
         <String>['a'],

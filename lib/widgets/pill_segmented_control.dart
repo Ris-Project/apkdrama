@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
-/// 胶囊分段控件：灰底轨道 + 白色拇指滑动，左右两段（可扩展多段）。
+/// Kontrol segmen kapsul: track dasar abu-abu + thumb putih menggeser, dua segmen kiri-kanan (bisa di-extend multi-segmen).
 ///
-/// 拇指用 [AppColors.surface]（浅色模式为纯白、深色模式为卡片色）配小阴影，
-/// 轨道用 surfaceMuted，与设置页其它行（开关等）同属一族中性面。
+/// Thumb memakai [AppColors.surface] (mode terang putih murni, mode gelap warna kartu) dengan bayangan kecil,
+/// Track memakai surfaceMuted, satu keluarga permukaan netral dengan baris setelan lain (toggle dll).
 class PillSegmentedControl extends StatelessWidget {
   const PillSegmentedControl({
     super.key,
@@ -19,7 +19,7 @@ class PillSegmentedControl extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelected;
 
-  /// 每段宽度（拇指同宽）。三字选项（如「预发布」）64 足够。
+  /// Lebar setiap paragraf (lebar ibu jari). Opsi tiga karakter (seperti 'Pra-rilis') 64 sudah cukup.
   final double segmentWidth;
 
   static const double _height = 30;

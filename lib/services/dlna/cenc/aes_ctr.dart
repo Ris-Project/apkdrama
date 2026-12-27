@@ -1,9 +1,9 @@
 import 'dart:typed_data';
 
-/// 纯 Dart 的 AES-128（仅加密方向）。
+/// AES-128 murni Dart (hanya arah enkripsi).
 ///
-/// 只给投屏的 CENC 解密用：AES-CTR 只需要加密方向生成密钥流。短剧码率
-/// 通常不到 1 MB/s，查表实现足够，不必为此引入加密库依赖。
+/// Hanya untuk dekripsi CENC screen casting: AES-CTR hanya butuh arah enkripsi menghasilkan keystream. Bitrate drama pendek
+/// Biasanya di bawah 1 MB/s, implementasi lookup table cukup, tak perlu menarik dependensi library enkripsi untuk ini.
 class Aes128 {
   Aes128(List<int> key) {
     if (key.length != 16) {
@@ -12,12 +12,12 @@ class Aes128 {
     _expand(key);
   }
 
-  /// 11 轮轮密钥，每轮 16 字节。
+  /// 11 Putaran kunci,  setiap putaran 16 byte.
   final Uint8List _roundKeys = Uint8List(176);
 
   static final Uint8List _sbox = _buildSbox();
 
-  /// 加密一个 16 字节块，结果写入 [out]（可与 [input] 是同一对象）。
+  /// Enkripsi blok 16 byte, hasil ditulis ke [out] (bisa objek yang sama dengan [input]).
   void encryptBlock(List<int> input, int inputOffset, Uint8List out) {
     final Uint8List state = Uint8List(16);
     for (int i = 0; i < 16; i++) {
@@ -96,7 +96,7 @@ class Aes128 {
         temp[1] = box[temp[2]];
         temp[2] = box[temp[3]];
         temp[3] = box[first];
-        // rcon 左移一位，超出 GF(2^8) 时约简。
+        // rcon geser ke kiri satu posisi, melebihi batas GF(2^8) akan direduksi.
         rcon[0] = _xtime(rcon[0]);
       }
       final int base = i * 4;
@@ -106,7 +106,7 @@ class Aes128 {
     }
   }
 
-  /// 按 GF(2^8) 求逆加仿射变换生成 S 盒，避免手抄 256 个常量出错。
+  /// Membuat S-box dengan invers GF(2^8) dan transformasi afin untuk menghindari kesalahan menyalin 256 konstanta secara manual.
   static Uint8List _buildSbox() {
     final Uint8List sbox = Uint8List(256);
     sbox[0] = 0x63;
@@ -130,10 +130,10 @@ class Aes128 {
       ((value << bits) | (value >> (8 - bits))) & 0xff;
 }
 
-/// AES-128-CTR 密钥流：按 CENC 规范使用完整 128 位大端计数器。
+/// Keystream AES-128-CTR: memakai counter 128-bit big-endian penuh sesuai spesifikasi CENC.
 ///
-/// 同一个流可以被任意切分后逐段处理，只要每段给出它在密钥流中的起始
-/// 偏移——投屏按 Range 回源时数据块边界不可控，必须支持这种用法。
+/// Stream yang sama boleh dipecah sembarang lalu diproses per segmen, asalkan tiap segmen memberikan posisi awalnya dalam keystream
+/// Offset — saat screen casting menarik dari sumber menurut Range batas blok data tidak terkontrol, harus mendukung pemakaian seperti ini.
 class AesCtr {
   AesCtr(this._aes);
 
@@ -141,9 +141,9 @@ class AesCtr {
   final Uint8List _counter = Uint8List(16);
   final Uint8List _keystream = Uint8List(16);
 
-  /// 就地异或 [data[start..end))；[iv] 是这一段所属样本的 16 字节初始
-  /// 计数器，[keystreamOffset] 是这一段在该样本密钥流中的字节偏移
-  /// （不必是 16 的倍数）。
+  /// XOR in-place [data[start..end)); [iv] adalah 16-byte inisial sampel untuk segmen ini.
+  /// Counter, [keystreamOffset] is the byte offset of this segment in its sample key stream
+  /// (Tidak harus kelipatan 16).
   void xor(
     Uint8List data, {
     required Uint8List iv,

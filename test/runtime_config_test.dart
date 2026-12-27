@@ -11,7 +11,7 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     RuntimeConfig.resetForTest();
-    // 单测不打真网络：默认所有镜像都不可达。
+    // Unit test tidak pakai jaringan asli: semua mirror dianggap tidak dapat diakses secara default.
     RuntimeConfig.fetchOverride = (Uri uri) async => null;
   });
 
@@ -19,14 +19,14 @@ void main() {
     RuntimeConfig.fetchOverride = null;
   });
 
-  test('没有任何缓存与网络时使用内置签名配置', () async {
+  test('Tanpa cache dan jaringan sama sekali memakai konfigurasi tanda tangan bawaan', () async {
     await RuntimeConfig.applyCached();
     expect(RuntimeConfig.signerUrl.value, RuntimeConfig.defaultSignerUrl);
     expect(RuntimeConfig.signerToken.value, RuntimeConfig.defaultSignerToken);
     expect(RuntimeConfig.signerScope.value, 'playback');
   });
 
-  test('签名范围随配置覆盖', () async {
+  test('Ruang lingkup tanda tangan ditimpa menurut konfigurasi', () async {
     await RuntimeConfig.load(
       now: () => base,
       fetch: (Uri uri) async =>
@@ -35,7 +35,7 @@ void main() {
     expect(RuntimeConfig.signerScope.value, 'all');
   });
 
-  test('通道名解析，未知取值回落到 auto', () {
+  test('Parse nama kanal, nilai tak dikenal fallback ke auto', () {
     expect(PlaybackChannel.parse('v5'), PlaybackChannel.v5);
     expect(PlaybackChannel.parse('video_tab'), PlaybackChannel.videoTab);
     expect(PlaybackChannel.parse(' VideoTab '), PlaybackChannel.videoTab);
@@ -50,7 +50,7 @@ void main() {
     expect(PlaybackChannel.legacy.wire, 'legacy');
   });
 
-  test('第一个镜像失败时换下一个，成功后写缓存', () async {
+  test('Mirror pertama gagal ganti berikutnya, sukses menulis cache', () async {
     final List<String> requested = <String>[];
     await RuntimeConfig.load(
       now: () => base,
@@ -70,7 +70,7 @@ void main() {
     expect(prefs.getInt(fetchedAtKey), base.millisecondsSinceEpoch);
   });
 
-  test('缓存未过期时不再请求', () async {
+  test('Cache belum kedaluwarsa tidak meminta lagi', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{
       channelKey: 'v5',
       fetchedAtKey: base.millisecondsSinceEpoch,
@@ -88,7 +88,7 @@ void main() {
     expect(RuntimeConfig.playbackChannel.value, PlaybackChannel.v5);
   });
 
-  test('缓存过期且所有镜像失败时沿用旧值', () async {
+  test('Cache kedaluwarsa dan semua mirror gagal: memakai nilai lama', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{
       channelKey: 'video_tab',
       fetchedAtKey: base.millisecondsSinceEpoch,
@@ -101,7 +101,7 @@ void main() {
     expect(RuntimeConfig.playbackChannel.value, PlaybackChannel.videoTab);
   });
 
-  test('签名服务地址与 token 一起读入并缓存', () async {
+  test('Alamat layanan tanda tangan dan token dibaca bersama dan di-cache', () async {
     await RuntimeConfig.load(
       now: () => base,
       fetch: (Uri uri) async =>
@@ -115,7 +115,7 @@ void main() {
     expect(prefs.getString('runtime.signerToken.v2'), 't1');
   });
 
-  test('缓存里的签名服务地址在启动时生效', () async {
+  test('Alamat layanan tanda tangan di cache efektif saat start', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{
       'runtime.signerUrl.v2': 'http://10.0.0.2:19830',
       'runtime.signerToken.v2': '',
@@ -126,7 +126,7 @@ void main() {
     expect(RuntimeConfig.signerUrl.value, 'http://10.0.0.2:19830');
   });
 
-  test('applyCached 只读缓存、不发请求', () async {
+  test('applyCached hanya membaca cache, tidak mengirim permintaan', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{
       'runtime.signerUrl.v2': 'https://sign.example.com',
       'runtime.playbackChannel.v2': 'video_tab',
@@ -138,7 +138,7 @@ void main() {
     expect(requested, isFalse);
   });
 
-  test('ready 有缓存时直接返回', () async {
+  test('ready dengan cache langsung mengembalikan', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{
       'runtime.signerUrl.v2': 'https://sign.example.com',
     });
@@ -146,8 +146,8 @@ void main() {
     expect(RuntimeConfig.signerUrl.value, 'https://sign.example.com');
   });
 
-  test('ready 在签名地址为空时会去拉一次', () async {
-    // 模拟「没有内置默认值也没有缓存」的情形。
+  test('ready saat alamat tanda tangan kosong akan menarik sekali', () async {
+    // Simulasi 'tidak ada nilai default bawaan dan tidak ada cache'.
     RuntimeConfig.signerUrl.value = '';
     int calls = 0;
     await RuntimeConfig.ready(
@@ -161,7 +161,7 @@ void main() {
     expect(RuntimeConfig.signerUrl.value, 'https://sign.example.com');
   });
 
-  test('refreshNow 清缓存后按新配置覆盖', () async {
+  test('refreshNow setelah membersihkan cache menimpa menurut konfigurasi baru', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{
       'runtime.signerUrl.v2': 'https://old.example.com',
     });
@@ -178,7 +178,7 @@ void main() {
     expect(prefs.getString('runtime.signerUrl.v2'), 'https://new.example.com');
   });
 
-  test('配置结构不对时保持默认回退链', () async {
+  test('Struktur konfigurasi salah mempertahankan rantai fallback default', () async {
     await RuntimeConfig.load(
       now: () => base,
       fetch: (Uri uri) async => '{"playback":{}}',

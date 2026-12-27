@@ -1,16 +1,16 @@
-﻿# 预发布 Release 转正脚本。
+# Script promosi pra-rilis Release menjadi resmi.
 #
-# 用法：powershell -ExecutionPolicy Bypass -File tool\promote_release.ps1 -Version 1.8.3
+# Penggunaan: powershell -ExecutionPolicy Bypass -File tool\promote_release.ps1 -Version 1.8.3
 #
-# 前置条件：updates.json 顶层已有该版本条目（notes 非空）。缺条目会被
-# 拒绝——没有条目的正式版永远进不了稳定通道的更新检查，这是防漏发闸门。
+# Prasyarat: updates.json sudah memiliki entri versi di tingkat atas (notes tidak kosong). Entri yang hilang akan
+# Menolak—versi resmi tanpa entri tidak akan pernah melewati pemeriksaan pembaruan saluran stabil, ini adalah gerbang pengamanan untuk mencegah rilis yang terlewat.
 #
-# 做三件事：
-#   1. 校验 updates.json 条目并提取 notes；
-#   2. 读回 Release 正文，用 tool/build_release_notes.py 插「本次更新」与
-#      下载徽标（保留 GitHub 自动生成的 What's Changed / Full Changelog）；
-#   3. gh release edit 去掉 prerelease 标记、标 latest、写回正文。
-# 包不变、tag 不动、不重建：预发布用户已装同一版本号，无感转正。
+# Lakukan tiga hal:
+#   1. Verifikasi entri updates.json dan ekstrak notes;
+#   2. Baca ulang isi Release, sisipkan "Pembaruan Ini" dengan tool/build_release_notes.py dan
+#      badge unduhan (biarkan What's Changed / Full Changelog yang dibuat otomatis GitHub);
+#   3. gh release edit untuk menghapus penanda prerelease, tandai latest, tulis kembali isi.
+# Bundle tidak berubah, tag tetap, tidak dibangun ulang: pengguna pra-rilis sudah menginstal versi yang sama, beralih ke rilis resmi tanpa perasaan.
 param(
     [Parameter(Mandatory = $true)]
     [string]$Version
@@ -19,71 +19,71 @@ param(
 $ErrorActionPreference = 'Stop'
 
 if ($Version -notmatch '^\d+\.\d+\.\d+$') {
-    Write-Error "版本号必须是 x.y.z 形式，当前为 $Version"
+    Write-Error "Nomor versi harus dalam format x.y.z, yang sekarang adalah $Version"
     exit 1
 }
 
-# 1. 校验 updates.json 条目。
+# 1. Verifikasi entri updates.json.
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $manifestPath = Join-Path $repoRoot 'updates.json'
 if (-not (Test-Path $manifestPath)) {
-    Write-Error "找不到 updates.json（应位于仓库根目录）"
+    Write-Error "Tidak dapat menemukan updates.json (seharusnya ada di akar repositori)"
     exit 1
 }
 $manifest = Get-Content $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
 $entry = $manifest.$Version
 if ($null -eq $entry -or [string]::IsNullOrWhiteSpace([string]$entry.notes)) {
-    Write-Error "updates.json 里没有 $Version 的条目（或 notes 为空）。请先补条目再转正，否则稳定通道用户收不到这个版本。"
+    Write-Error "Tidak ada entri untuk $Version di updates.json (atau notes kosong). Silakan tambahkan entri dulu sebelum rilis resmi, jika tidak pengguna saluran stabil tidak akan menerima versi ini."
     exit 1
 }
 
-# 2. 提取 notes 到临时文件，等待 gh 消费。
+# 2. Ekstrak catatan ke file sementara, menunggu gh mengonsumsi.
 $notesFile = Join-Path $env:TEMP "promote-$Version-notes.md"
 $bodyFile = Join-Path $env:TEMP "promote-$Version-body.md"
 $finalNotesFile = Join-Path $env:TEMP "promote-$Version-final.md"
 [IO.File]::WriteAllText($notesFile, [string]$entry.notes, (New-Object System.Text.UTF8Encoding($false)))
 
-# gh 必须在本仓库里跑，否则从当前目录的 git remote 找仓库：在别处调用会
-# 操作错仓库，或直接报 "not a git repository"。用 $repoRoot 钉死（与
-# package_windows.ps1 同一手法），不硬编码仓库名，fork 也能用。
+# gh harus dijalankan di repositori ini, jika tidak akan mencari repositori dari git remote direktori saat ini: jika dipanggil di tempat lain
+# Mengoperasikan repositori yang salah, atau langsung melaporkan "not a git repository". Gunakan $repoRoot untuk menetapkannya (dengan
+# package_windows.ps1 menggunakan metode yang sama), tidak hardcode nama repo, sehingga juga bisa digunakan untuk fork.
 Push-Location $repoRoot
 try {
-    # Windows PowerShell 5.1 下，$ErrorActionPreference='Stop' 时原生命令
-    # 写 stderr（哪怕 2>$null）也会抛 NativeCommandError 终止脚本。gh 调用
-    # 全部在局部 Continue 里跑，成败只看 $LASTEXITCODE。
+    # Di bawah Windows PowerShell 5.1, dengan $ErrorActionPreference='Stop', perintah bawaan
+    # Menulis stderr (bahkan jika 2>$null) akan melempar NativeCommandError yang menghentikan skrip. Pemanggilan gh
+    # Semua dijalankan di lokal Continue, keberhasilan hanya tergantung $LASTEXITCODE.
     $ErrorActionPreference = 'Continue'
     gh release view "v$Version" --json isPrerelease | Out-Null
     if ($LASTEXITCODE -ne 0) {
-        Write-Error "找不到 Release v$Version，请确认已按预发布流程发版"
+        Write-Error "Tidak ditemukan Release v$Version, pastikan rilis telah dibuat sesuai proses prarilis"
         exit 1
     }
     $release = gh release view "v$Version" --json isPrerelease | ConvertFrom-Json
     if ($release.isPrerelease -ne $true) {
-        Write-Error "v$Version 不是预发布版（isPrerelease=false），无需转正；如需覆写正文请直接用 gh release edit"
+        Write-Error "v$Version bukan versi prarilis (isPrerelease=false), tidak perlu diubah menjadi rilis; untuk menimpa isi rilis, gunakan gh release edit secara langsung"
         exit 1
     }
 
-    # 读回当前正文，用共用脚本插入「本次更新」与下载徽标（幂等，保留
-    # GitHub 自动生成的 What's Changed / Full Changelog）。
-    # PS 5.1 的 > 重定向会写 UTF-16LE（BOM 0xff 0xfe），Python 按 UTF-8 读
-    # 会崩；用变量接收后 WriteAllText 以无 BOM UTF-8 落盘。
+    # Baca kembali konten saat ini, gunakan skrip bersama untuk menyisipkan 'Pembaruan Ini' dan logo unduhan (idempoten, simpan
+    # What's Changed / Full Changelog yang di-generate otomatis oleh GitHub).
+    # PS 5.1 > redirect menulis UTF-16LE (BOM 0xff 0xfe), Python membaca sebagai UTF-8
+    # Akan crash; terima ke variabel lalu WriteAllText dengan UTF-8 tanpa BOM.
     $body = gh release view "v$Version" --json body -q .body
     if ($LASTEXITCODE -ne 0) {
-        Write-Error "读取 Release 正文失败（exit $LASTEXITCODE）"
+        Write-Error "Gagal membaca isi Release (exit $LASTEXITCODE)"
         exit 1
     }
     [IO.File]::WriteAllText($bodyFile, ($body -join "`n"), (New-Object System.Text.UTF8Encoding($false)))
-    # PowerShell 5.1 不支持 < 输入重定向、管道传中文又受 $OutputEncoding
-    # （默认 ASCII）影响：改为让 Python 直接读写 UTF-8 文件，脚本只传路径。
-    # Windows 上是 python（非 python3，见 PATH）。
+    # PowerShell 5.1 tidak mendukung < input redirect, pipe ke Chinese terpengaruh oleh $OutputEncoding
+    # (default ASCII) dampaknya: ganti agar Python langsung membaca/tulis file UTF-8, skrip hanya lewatkan path.
+    # Di Windows adalah python (bukan python3, lihat PATH).
     python (Join-Path $repoRoot 'tool/build_release_notes.py') $Version `
         --summary-file $notesFile --body-file $bodyFile --output-file $finalNotesFile
     if ($LASTEXITCODE -ne 0) {
-        Write-Error "构造 Release 正文失败（exit $LASTEXITCODE）"
+        Write-Error "Gagal membuat isi Release (exit $LASTEXITCODE)"
         exit 1
     }
 
-    Write-Host "转正 v$Version：去掉 prerelease 标记、标 latest、写回正文…"
+    Write-Host "Rilis resmi v$Version: hapus tanda prerelease, tandai sebagai latest, tulis kembali ke body…"
     gh release edit "v$Version" `
         --title "ApexDrama v$Version" `
         --prerelease=false `
@@ -91,10 +91,10 @@ try {
         --notes-file $finalNotesFile
 
     if ($LASTEXITCODE -ne 0) {
-        Write-Error "gh release edit 失败（exit $LASTEXITCODE）"
+        Write-Error "gh release edit gagal (exit $LASTEXITCODE)"
         exit 1
     }
-    Write-Host "v$Version 已转正。预发布用户无感（同版本号已是最新），稳定用户将收到更新提示。"
+    Write-Host "v$Version telah resmi dirilis. Pengguna pra-rilis tidak terdampak (versi ini sudah terbaru), pengguna stabil akan menerima notifikasi pembaruan."
 } finally {
     Pop-Location
     Remove-Item $notesFile, $bodyFile, $finalNotesFile -ErrorAction SilentlyContinue
