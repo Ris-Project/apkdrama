@@ -8,7 +8,10 @@
  * Fitur pengguna:
  * - 📥 Download Video : kirim link TikTok / Douyin / direct .mp4 → bot balas
  *   video HD tanpa watermark bila tersedia (+ tombol versi watermark & musik).
- * - ℹ️ Bantuan.
+ * - 📁 Video Saya : setiap video tersimpan OTOMATIS ke database video di
+ *   GitHub (telegram-bot/data/videos/<userId>.json, commit Contents API —
+ *   butuh env GITHUB_TOKEN; tanpa itu fallback KV/memori). Daftar bisa
+ *   dibuka & dikirim ulang kapan saja lewat file_id (tidak hilang).
  *
  * Fitur admin (semua lewat tombol):
  * - 🛠 Panel Admin : statistik, pengguna, broadcast, maintenance, webhook,
@@ -30,6 +33,10 @@
  * - WEBHOOK_SECRET (opsional): secret_token webhook untuk verifikasi.
  * - KV         (opsional TAPI DISARANKAN): binding Cloudflare KV supaya data
  *   pengguna & statistik permanen. Tanpa KV data hilang saat worker restart.
+ * - GITHUB_TOKEN (opsional): token GitHub (scope repo/contents) untuk DATABASE
+ *   VIDEO "Video Saya" — commit ke telegram-bot/data/videos/<userId>.json.
+ *   Tanpa ini daftar video hanya disimpan di KV/memori (bisa hilang).
+ * - GITHUB_REPO (opsional): repo database, default "Ris-Project/apkdrama".
  *
  * Endpoint:
  * - POST /          : webhook Telegram (dipanggil Telegram).
@@ -53,7 +60,7 @@ const BOT_USERNAME = '@DnTiktokbot';
 
 /** Label tombol reply keyboard — dipakai juga sebagai pemicu aksi. */
 const BTN_DOWNLOAD = '📥 Download Video';
-const BTN_HELP = 'ℹ️ Bantuan';
+const BTN_VIDS = '📁 Video Saya';
 const BTN_ADMIN = '🛠 Panel Admin';
 const BTN_STATS = '📊 Statistik';
 
@@ -162,7 +169,7 @@ function escapeHtml(s) {
 }
 
 function mainKeyboard(admin) {
-  const rows = [[{ text: BTN_DOWNLOAD }, { text: BTN_HELP }]];
+  const rows = [[{ text: BTN_DOWNLOAD }, { text: BTN_VIDS }]];
   if (admin) rows.push([{ text: BTN_ADMIN }, { text: BTN_STATS }]);
   return {
     keyboard: rows,
@@ -413,6 +420,7 @@ export default {
 async function statusPage(env, origin, info, forced) {
   const configured = Boolean(env.BOT_TOKEN);
   const devInfo = await developerInfo(env);
+  const ghOk = Boolean(ghConf(env));
   const webhookUrl = info?.url || '-';
   const ok = webhookUrl === `${origin}/`;
   const lastError = info?.last_error_message
@@ -447,6 +455,7 @@ async function statusPage(env, origin, info, forced) {
 <div class="row"><span>Error terakhir</span><b>${lastError}</b></div>
 <div class="row"><span>Admin</span><b>${escapeHtml(adminIds(env).join(', '))}</b></div>
 <div class="row"><span>Developer</span><b>${escapeHtml(devInfo.username ? '@' + devInfo.username : devInfo.name)}</b></div>
+<div class="row"><span>Database video</span><b class="${ghOk ? 'ok' : ''}">${ghOk ? 'GitHub (permanen)' : 'lokal — set GITHUB_TOKEN'}</b></div>
 <div class="row"><span>Penyimpanan</span><b>${env.KV ? 'Cloudflare KV (permanen)' : 'memori — pasang KV supaya data pengguna tidak hilang'}</b></div>
 ${configured ? '' : `<div class="row"><span>Cara setup</span><b>set variabel <code>BOT_TOKEN</code> di worker ini</b></div>`}
 </div></body></html>`;
@@ -526,7 +535,7 @@ async function handleUpdate(update, env) {
 }
 
 function isButtonLabel(text) {
-  return [BTN_DOWNLOAD, BTN_HELP, BTN_ADMIN, BTN_STATS].includes(text);
+  return [BTN_DOWNLOAD, BTN_VIDS, BTN_ADMIN, BTN_STATS].includes(text);
 }
 
 async function routeText(env, msg, text, admin) {
@@ -538,7 +547,9 @@ async function routeText(env, msg, text, admin) {
     case '/download':
       await sendDownloadHelp(env, chatId);
       return;
-    case BTN_HELP:
+    case BTN_VIDS:
+      await sendLibrary(env, chatId, msg.from?.id);
+      return;
     case '/help':
     case '/start':
       await sendStart(env, chatId, admin);
@@ -628,6 +639,7 @@ async function sendStart(env, chatId, admin) {
     `✅ HD tanpa watermark (bila tersedia)\n` +
     `💧 Ada tombol versi watermark\n` +
     `🎵 Bisa ambil musik latarnya\n` +
+    `📁 Video tersimpan otomatis di <b>Video Saya</b>\n` +
     `${DIVIDER}\n` +
     `📌 ${dev}`;
   // Menu utama = FOTO banner; bila gagal, jatuh ke banner teks.
@@ -650,7 +662,8 @@ async function sendHelp(env, chatId) {
     `• Direct link .mp4\n\n` +
     `Hasilnya:\n` +
     `• 🎬 Video HD tanpa watermark (bila tersedia)\n` +
-    `• 💧 Tombol <b>Versi Watermark</b> &amp; <b>🎵 Musik Latar</b> di bawah video\n\n` +
+    `• 💧 Tombol <b>Versi Watermark</b> &amp; <b>🎵 Musik Latar</b> di bawah video\n` +
+    `• 📁 Otomatis tersimpan di <b>Video Saya</b> — kirim ulang kapan saja\n\n` +
     `⚠️ Video harus <b>publik</b> — akun privat tidak bisa diambil.\n` +
     `🔄 Gagal? Ketuk tombol <b>🔄 Coba Lagi</b>.\n\n` +
     `📌 ${dev}`;
@@ -765,9 +778,18 @@ async function sendDirect(env, chatId, from, link, setLoad) {
   if (setLoad) await setLoad('📥 Mengambil video dari server sumber…');
   await tg(env, 'sendChatAction', { chat_id: chatId, action: 'upload_video' });
   const sent = await sendVideoByUrl(env, chatId, link, `📥 <b>Video</b>\n📌 ${await developerLine(env)}`, null);
-  if (sent) {
+  if (sent.ok) {
     await bumpStats(env, 'direct');
     await bumpUserDownloads(env, from?.id);
+    await saveVideoEntry(env, from?.id, {
+      id: newVideoId(),
+      title: 'Video langsung (.mp4)',
+      author: '-',
+      dur: '-',
+      fileId: sent.fileId || '',
+      url: link,
+      added: new Date().toISOString(),
+    });
     return { ok: true };
   }
   return { ok: false, reason: 'Video langsung tidak bisa diambil (server sumber menolak / terlalu besar).' };
@@ -829,9 +851,19 @@ async function sendTiktok(env, chatId, from, link, setLoad) {
 
   await tg(env, 'sendChatAction', { chat_id: chatId, action: 'upload_video' });
   const sent = await sendVideoByUrl(env, chatId, hd || nowm, caption, keyboard);
-  if (sent) {
+  if (sent.ok) {
     await bumpStats(env, 'tiktok');
     await bumpUserDownloads(env, from?.id);
+    // Simpan otomatis ke Video Saya (database video di GitHub).
+    await saveVideoEntry(env, from?.id, {
+      id: newVideoId(),
+      title: (title || 'Video TikTok').slice(0, 120),
+      author,
+      dur,
+      fileId: sent.fileId || '',
+      url: link,
+      added: new Date().toISOString(),
+    });
     return { ok: true };
   }
   return { ok: false, reason: 'Video ditemukan tapi gagal dikirim (bisa jadi terlalu besar). Coba versi lain.' };
@@ -865,14 +897,14 @@ async function sendVideoByUrl(env, chatId, url, caption, keyboard) {
   };
   if (keyboard) payload.reply_markup = keyboard;
   const sent = await tg(env, 'sendVideo', payload);
-  if (sent.ok) return true;
+  if (sent.ok) return { ok: true, fileId: sent.result?.video?.file_id || '' };
 
   // Cadangan: unduh manual lalu unggah sebagai file.
   try {
     const head = await fetch(url, { method: 'GET' });
-    if (!head.ok) return false;
+    if (!head.ok) return { ok: false };
     const len = Number(head.headers.get('content-length') || 0);
-    if (len > TELEGRAM_FILE_LIMIT) return false;
+    if (len > TELEGRAM_FILE_LIMIT) return { ok: false };
     const buf = await head.arrayBuffer();
     const form = new FormData();
     form.append('chat_id', String(chatId));
@@ -886,10 +918,23 @@ async function sendVideoByUrl(env, chatId, url, caption, keyboard) {
       body: form,
     });
     const res = await up.json();
-    return res?.ok === true;
+    if (res?.ok === true) return { ok: true, fileId: res.result?.video?.file_id || '' };
+    return { ok: false };
   } catch (_) {
-    return false;
+    return { ok: false };
   }
+}
+
+/* Kirim ulang video dari file_id yang tersimpan di Video Saya. */
+async function sendVideoById(env, chatId, fileId, caption) {
+  const sent = await tg(env, 'sendVideo', {
+    chat_id: chatId,
+    video: fileId,
+    caption,
+    parse_mode: 'HTML',
+    supports_streaming: true,
+  });
+  return { ok: sent.ok, fileId: sent.ok ? fileId : '' };
 }
 
 async function sendAudioByUrl(env, chatId, url, caption) {
@@ -917,6 +962,157 @@ async function sendAudioByUrl(env, chatId, url, caption) {
   } catch (_) {
     return false;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* 📁 Video Saya — database video di GitHub (agar tidak hilang)         */
+/* ------------------------------------------------------------------ */
+
+/* Setiap video yang berhasil diunduh disimpan OTOMATIS:
+   - GitHub: telegram-bot/data/videos/<userId>.json (commit via Contents API)
+     → database permanen di repo, aman walau worker di-recycle
+   - Tanpa GITHUB_TOKEN: fallback KV/memori (mode lokal)
+   Yang disimpan: file_id Telegram (video tetap di-host Telegram — kirim
+   ulang instan tanpa unduh ulang) + link sumber sebagai cadangan. */
+const LIB_MAX = 50;
+const libPath = (userId) => `telegram-bot/data/videos/${userId}.json`;
+
+function ghConf(env) {
+  const token = env.GITHUB_TOKEN;
+  if (!token) return null;
+  const repo = String(env.GITHUB_REPO || 'Ris-Project/apkdrama').replace(/\/+$/, '');
+  return { token, repo, api: `https://api.github.com/repos/${repo}/contents` };
+}
+
+function ghHeaders(token) {
+  return {
+    Authorization: `Bearer ${token}`,
+    Accept: 'application/vnd.github+json',
+    'Content-Type': 'application/json',
+    'User-Agent': `${BOT_TITLE}/2.0`,
+  };
+}
+
+function b64encodeUtf8(s) {
+  const bytes = new TextEncoder().encode(s);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
+}
+
+async function ghReadLib(env, userId) {
+  const c = ghConf(env);
+  if (!c) return null;
+  try {
+    const r = await fetch(`${c.api}/${libPath(userId)}?ref=main`, {
+      headers: ghHeaders(c.token),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!r.ok) return { sha: null, videos: [] }; // 404 = pengguna baru
+    const j = await r.json();
+    const bin = Uint8Array.from(atob(String(j.content || '').replace(/\s/g, '')), (ch) => ch.charCodeAt(0));
+    const parsed = JSON.parse(new TextDecoder().decode(bin));
+    return { sha: j.sha || null, videos: Array.isArray(parsed.videos) ? parsed.videos : [] };
+  } catch (_) {
+    return null;
+  }
+}
+
+async function ghWriteLib(env, userId, videos, sha) {
+  const c = ghConf(env);
+  if (!c) return false;
+  const body = {
+    message: `bot: database video pengguna ${userId}`,
+    content: b64encodeUtf8(JSON.stringify({ user: userId, videos }, null, 1)),
+    branch: 'main',
+  };
+  if (sha) body.sha = sha;
+  try {
+    const r = await fetch(`${c.api}/${libPath(userId)}`, {
+      method: 'PUT',
+      headers: ghHeaders(c.token),
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(20_000),
+    });
+    return r.ok;
+  } catch (_) {
+    return false;
+  }
+}
+
+function newVideoId() {
+  return `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+/* Muat daftar video pengguna: GitHub dulu, fallback KV/memori. */
+async function loadLibrary(env, userId) {
+  const gh = await ghReadLib(env, userId);
+  if (gh) return { videos: gh.videos, sha: gh.sha, via: 'github' };
+  const local = await getJson(env, `lib:${userId}`, null);
+  return { videos: Array.isArray(local?.videos) ? local.videos : [], sha: null, via: 'local' };
+}
+
+/* Tambah/perbarui entri video (dedupe per link, maks 50 terbaru).
+   Commit ke GitHub; bila commit gagal → simpan lokal supaya tidak hilang. */
+async function saveVideoEntry(env, userId, entry) {
+  try {
+    if (!userId) return;
+    const lib = await loadLibrary(env, userId);
+    const videos = lib.videos.filter((v) => v && v.id !== entry.id);
+    const dupe = videos.findIndex((v) => v.url === entry.url);
+    if (dupe >= 0) videos[dupe] = entry;
+    else videos.push(entry);
+    const kept = videos.slice(-LIB_MAX);
+    if (ghConf(env)) {
+      let sha = lib.sha;
+      for (let a = 0; a < 2; a++) {
+        if (await ghWriteLib(env, userId, kept, sha)) return;
+        const cur = await ghReadLib(env, userId); // sha bentrok → ambil ulang
+        sha = cur ? cur.sha : null;
+      }
+    }
+    await putJson(env, `lib:${userId}`, { videos: kept });
+  } catch (_) {
+    /* penyimpanan video tidak boleh menggagalkan pengiriman video */
+  }
+}
+
+/* Tampilan daftar Video Saya (teks + tombol inline, 5 video per halaman). */
+function libraryView(lib, page) {
+  const vids = lib.videos.slice().reverse(); // terbaru dulu
+  const PER = 5;
+  const pages = Math.max(1, Math.ceil(vids.length / PER));
+  page = Math.min(Math.max(0, page), pages - 1);
+  const slice = vids.slice(page * PER, page * PER + PER);
+  const rows = slice.map((v) => [
+    { text: `🎬 ${String(v.title || 'Video').slice(0, 32)}`, callback_data: `vid:${v.id}` },
+  ]);
+  if (pages > 1) {
+    rows.push([
+      { text: '◀️', callback_data: `vidp:${page - 1}` },
+      { text: `${page + 1}/${pages}`, callback_data: 'vidx' },
+      { text: '▶️', callback_data: `vidp:${page + 1}` },
+    ]);
+  }
+  const text = vids.length
+    ? `📁 <b>Video Saya</b>\n` +
+      `Total: <b>${vids.length}</b> video${lib.via === 'github' ? '' : ' (mode lokal — set GITHUB_TOKEN agar permanen)'}\n` +
+      `Ketuk video untuk <b>kirim ulang</b>.`
+    : `📁 <b>Video Saya</b>\n\nBelum ada video tersimpan.\nSetiap video yang berhasil diunduh lewat bot otomatis masuk ke sini — tidak akan hilang. 📌`;
+  return { text, markup: { inline_keyboard: rows } };
+}
+
+async function sendLibrary(env, chatId, userId, page = 0) {
+  const lib = await loadLibrary(env, userId);
+  const view = libraryView(lib, page);
+  await tg(env, 'sendMessage', {
+    chat_id: chatId,
+    text: view.text,
+    parse_mode: 'HTML',
+    reply_markup: lib.videos.length ? view.markup : mainKeyboard(false),
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -968,6 +1164,61 @@ async function handleCallback(cb, env) {
       return;
     }
 
+    if (data === 'vidx') {
+      await answer();
+      return;
+    }
+
+    // Halaman daftar Video Saya.
+    if (data.startsWith('vidp:')) {
+      const page = parseInt(data.slice(5), 10) || 0;
+      await answer();
+      const lib = await loadLibrary(env, fromId);
+      const view = libraryView(lib, page);
+      await tg(env, 'editMessageText', {
+        chat_id: chatId,
+        message_id: msg?.message_id,
+        text: view.text,
+        parse_mode: 'HTML',
+        reply_markup: view.markup,
+      });
+      return;
+    }
+
+    // Kirim ulang video tersimpan: file_id dulu, bila gagal → unduh ulang.
+    if (data.startsWith('vid:')) {
+      const id = data.slice(4);
+      const lib = await loadLibrary(env, fromId);
+      const v = lib.videos.find((x) => x && x.id === id);
+      if (!v) {
+        await answer('Video tidak ada di daftar.');
+        return;
+      }
+      await answer('📤 Mengirim ulang…');
+      let sent = { ok: false };
+      if (v.fileId) {
+        sent = await sendVideoById(
+          env,
+          chatId,
+          v.fileId,
+          `🎬 <b>${escapeHtml(v.title || 'Video')}</b>\n` +
+            `👤 ${escapeHtml(v.author || '-')}\n` +
+            `♻️ Dikirim ulang dari <b>Video Saya</b>\n` +
+            `📌 ${await developerLine(env)}`,
+        );
+      }
+      if (!sent.ok && v.url) {
+        if (detectPlatform(v.url) === 'direct') await sendDirect(env, chatId, cb.from, v.url, null);
+        else await sendTiktok(env, chatId, cb.from, v.url, null);
+      } else if (!sent.ok && !v.url) {
+        await tg(env, 'sendMessage', {
+          chat_id: chatId,
+          text: '❌ Video tidak bisa dikirim ulang (sumbernya tidak tersimpan). Coba unduh lagi lewat link TikTok-nya.',
+        });
+      }
+      return;
+    }
+
     if (data === 'dl:wm' || data === 'dl:music') {
       const job = await getJson(env, `job:${fromId}`, null);
       if (!job) {
@@ -977,14 +1228,14 @@ async function handleCallback(cb, env) {
       await answer('Siap, diproses…');
       await tg(env, 'sendChatAction', { chat_id: chatId, action: 'upload_video' });
       if (data === 'dl:wm') {
-        const ok = await sendVideoByUrl(
+        const res = await sendVideoByUrl(
           env,
           chatId,
           job.wm || job.nowm,
           `💧 <b>${escapeHtml(job.title || 'Video')}</b> (versi watermark)\n📌 ${await developerLine(env)}`,
           null,
         );
-        if (ok) {
+        if (res.ok) {
           await bumpStats(env, 'tiktok');
           await bumpUserDownloads(env, fromId);
         } else {

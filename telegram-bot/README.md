@@ -11,7 +11,9 @@ Bot Telegram **semua lewat tombol** (tanpa perintah slash) yang jalan di
 **Pengguna (tombol reply keyboard di bawah chat):**
 - 📥 **Download Video** — kirim link TikTok / Douyin / direct `.mp4`, bot balas
   video HD (tanpa watermark bila tersedia) + tombol versi watermark & musik.
-- ℹ️ **Bantuan**.
+- 📁 **Video Saya** — setiap video yang berhasil diunduh **tersimpan otomatis**
+  ke database video di GitHub (JSON per pengguna) supaya tidak hilang; buka
+  kapan saja untuk daftar + kirim ulang satu ketukan.
 - Menu utama berupa **foto banner** (`assets/banner.jpg`, diserve worker di
   `/banner.jpg`; bila gagal otomatis jatuh ke banner teks) dan setiap aksi
   selalu ada umpan balik ("⏳ Video sedang didownload…" → hasil; retry
@@ -103,6 +105,40 @@ npx wrangler kv namespace create KV   # atau buat lewat dashboard
 # salin id ke telegram-bot/wrangler.toml (binding "KV") lalu deploy ulang,
 # atau di dashboard: Settings → Bindings → KV namespace → binding "KV"
 ```
+
+## Database Video di GitHub (📁 Video Saya)
+
+Setiap video yang berhasil diunduh otomatis dicatat (judul, author, durasi,
+`file_id` Telegram, link sumber) ke:
+
+```
+telegram-bot/data/videos/<userId>.json
+```
+
+— satu file JSON per pengguna, di-commit bot langsung ke repo ini lewat
+GitHub Contents API (maks 50 video terbaru per pengguna). `file_id` berarti
+video tetap di-host Telegram: kirim ulang dari Video Saya **instan tanpa
+unduh ulang**; kalau `file_id` bermasalah, bot otomatis unduh ulang dari
+link sumber yang ikut tersimpan.
+
+Aktivasi (sekali saja):
+
+1. Buat token: GitHub → Settings → Developer settings → **Personal access
+   tokens** → Fine-grained → pilih repo `Ris-Project/apkdrama`, permission
+   **Contents: Read and write** (atau token classic dengan scope `repo`).
+2. Cloudflare Dashboard → Workers → `apkdrama` → **Settings → Variables and
+   Secrets** → tambah secret **`GITHUB_TOKEN`** = token tadi.
+3. (Opsional) var **`GITHUB_REPO`** bila database mau di repo lain — default
+   `Ris-Project/apkdrama`.
+
+Tanpa `GITHUB_TOKEN`, daftar video jatuh ke mode lokal (KV/memori worker) —
+bot tetap jalan, tapi daftar bisa hilang saat worker restart. Mode aktif
+terlihat di halaman `GET /` (baris "Database video").
+
+> Catatan: repo ini publik, jadi isi database (judul & link video) terbaca
+> publik. `file_id` hanya berlaku untuk bot ini, jadi video tetap tidak bisa
+> diakses orang lain lewat file_id. Bila mau privat, arahkan `GITHUB_REPO`
+> ke repo privat milik Anda.
 
 ## Keamanan
 
