@@ -69,7 +69,7 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
     } on ApiException catch (error) {
       final int wait = error.retryAfterMs ?? 0;
       _log('$label ✗ [${error.code}] ${error.message}'
-          '${wait > 0 ? ' (建议等待${wait}ms)' : ''}');
+          '${wait > 0 ? ' (disarankan tunggu ${wait}ms)' : ''}');
     } catch (error) {
       _log('$label ✗ $error');
     } finally {
@@ -126,7 +126,7 @@ class _SdkDebugScreenState extends ConsumerState<SdkDebugScreen> {
     _bundle = bundle;
     _selectedStream = bundle.preferred;
     _log('${bundle.streams.length} stream, '
-        'key=${bundle.hasKey ? '${bundle.contentKeyHex.substring(0, 8)}…' : '无'}, '
+        'key=${bundle.hasKey ? '${bundle.contentKeyHex.substring(0, 8)}…' : 'tidak ada'}, '
         'Durasi ${bundle.durationSeconds}s');
     if (bundle.hasKey) {
       _log('FULL-KEY ${bundle.contentKeyHex}');
