@@ -106,7 +106,34 @@ npx wrangler kv namespace create KV   # atau buat lewat dashboard
 # atau di dashboard: Settings → Bindings → KV namespace → binding "KV"
 ```
 
-## Database di GitHub (📁 Video Saya & 👥 Total User)
+## Proxy Unduhan (WAJIB PASANG — agar bot tidak sering gagal)
+
+**Masalah:** bot berjalan di Cloudflare Workers yang IP egress-nya **dipakai
+bersama ribuan bot lain**. Layanan unduh `tikwm.com` membatasi 10.000
+request/hari **per IP** — kuota IP Cloudflare sering sudah habis dipakai bot
+lain, sehingga SEMUA unduhan gagal ("Layanan TikTok sedang sibuk"). Jalur
+cadangan lain (API TikTok langsung & halaman web) juga memblokir IP
+Cloudflare. **Solusinya:** proxy kecil di Google Apps Script (IP Google,
+kuota segar) — gratis, sekali pasang, ±2 menit.
+
+1. Buka <https://script.google.com> → **New project**.
+2. Hapus isi `Code.gs`, tempel seluruh isi [`proxy-appscript.gs`](proxy-appscript.gs), simpan.
+3. **Deploy → New deployment** → ikon ⚙ → **Web app**:
+   - Execute as: **Me** · Who has access: **Anyone** → **Deploy**.
+4. Salin **Web app URL** (`https://script.google.com/macros/s/…/exec`).
+5. Cloudflare dashboard → worker ini → **Settings → Variables → Add**:
+   - Name: `CORS_PROXY` · Value: URL tadi **plus `?url=` di ujungnya**,
+     contoh: `https://script.google.com/macros/s/XXXX/exec?url=`
+6. Deploy ulang worker bila diminta. Selesai — halaman status bot kini
+   menampilkan **"Proxy unduhan: terpasang"**.
+
+Tanpa proxy bot tetap berjalan (tikwm dicoba ulang tiap 30 menit setiap
+kuota terdeteksi habis), tapi unduhan hanya berhasil saat kuota IP sedang
+segar — misalnya sesudah reset harian. Rencana unduhan & status tiap sumber
+tercatat di `data/diag.json`; cek juga `https://…workers.dev/probe?url=…`
+(allowlist host sumber) untuk menguji akses langsung dari IP worker.
+
+
 
 Dua database disimpan otomatis di repo ini lewat GitHub Contents API —
 satu token `GITHUB_TOKEN` mengaktifkan keduanya:

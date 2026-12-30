@@ -532,6 +532,7 @@ async function statusPage(env, origin, info, forced) {
 <div class="row"><span>Admin</span><b>${escapeHtml(adminIds(env).join(', '))}</b></div>
 <div class="row"><span>Developer</span><b>${escapeHtml(devInfo.username ? '@' + devInfo.username : devInfo.name)}</b></div>
 <div class="row"><span>Database video</span><b class="${ghOk ? 'ok' : ''}">${ghOk ? 'GitHub (permanen)' : 'lokal — set GITHUB_TOKEN'}</b></div>
+<div class="row"><span>Proxy unduhan</span><b class="${env.CORS_PROXY ? 'ok' : 'bad'}">${env.CORS_PROXY ? 'terpasang (CORS_PROXY)' : 'belum — kuota IP Cloudflare sering habis (README: Proxy Unduhan)'}</b></div>
 <div class="row"><span>Total pengguna</span><b>${tu.total}</b></div>
 <div class="row"><span>Penyimpanan</span><b>${env.KV ? 'Cloudflare KV (permanen)' : 'memori — pasang KV supaya data pengguna tidak hilang'}</b></div>
 ${configured ? '' : `<div class="row"><span>Cara setup</span><b>set variabel <code>BOT_TOKEN</code> di worker ini</b></div>`}
@@ -885,14 +886,23 @@ async function sendTiktok(env, chatId, from, link, setLoad) {
   const d = await resolveTiktokVideo(env, link, setLoad, diag);
   if (!d) {
     await saveDiagEntry(env, { at: new Date().toISOString(), link, outcome: 'gagal-resolve', sources: diag });
-    const gagal = diag.filter((x) => x && x.err).map((x) => `${x.src}: ${x.err}`);
-    return {
-      ok: false,
-      reason:
-        'Semua sumber unduhan gagal merespon' +
-        (gagal.length ? ` (${gagal.join(' · ')})` : '') +
-        '. Bisa karena layanan memblokir server bot / video privat — coba lagi beberapa saat.',
-    };
+    const gagal = diag.filter((x) => x && x.err).map((x) => `${x.src}: ${x.err}`).join(' · ');
+    const base =
+      'Semua jalur unduhan sedang dibatasi (kuota IP server bot sedang habis ' +
+      'atau video privat). Coba lagi beberapa saat ya.';
+    let reason = base;
+    if (isAdmin(env, from?.id)) {
+      reason += `\n\n🩺 Diagnostik: ${gagal || 'tidak ada data'} (detail: telegram-bot/data/diag.json)`;
+      if (!env.CORS_PROXY) {
+        reason +=
+          '\n\n💡 Solusi permanen (2 menit): pasang proxy unduhan gratis — ' +
+          'lihat bagian "Proxy Unduhan" di telegram-bot/README.md, lalu set ' +
+          'variabel CORS_PROXY di Cloudflare.';
+      }
+    } else {
+      reason += '\n\nKalau terus gagal, ketuk 🛠 Hubungi Admin.';
+    }
+    return { ok: false, reason };
   }
   const hd = d.hd || '';
   const nowm = d.nowm || '';
@@ -988,29 +998,42 @@ async function saveDiagEntry(env, entry) {
 /* ------------------------------------------------------------------ */
 
 async function resolveTiktokVideo(env, link, setLoad, diag) {
-  // Sumber 1: tikwm GET (kualitas HD bila tersedia).
-  let d = await fetchTikwmGet(link, true, diag);
-  if (d) return { ...d, via: 'tikwm' };
+  // Kuota tikwm gratis = 10.000 request/hari PER IP. IP egress Cloudflare
+  // Workers DIPAKAI BERSAMA ribuan bot lain — kuotanya sering sudah habis
+  // (diagnostik: "Free Api Limit"). Saat itu terdeteksi, tikwm langsung
+  // dilewati 30 menit ke depan (tidak membuang waktu tiap request).
+  const tikwmDead = env ? await isTikwmThrottled(env) : false;
+  let d = null;
 
-  await sleep(1500);
-  if (setLoad) await setLoad('🔁 Percobaan 2 — jalur cadangan layanan unduhan…');
-  // Sumber 2: tikwm POST (jalur berbeda — kadang lolos saat GET diblokir).
-  d = await fetchTikwmPost(link, diag);
-  if (d) return { ...d, via: 'tikwm (POST)' };
+  // Sumber 1 & 2: tikwm langsung (paling cepat saat kuota segar).
+  if (!tikwmDead) {
+    d = await fetchTikwmGet(env, link, true, diag);
+    if (d) return { ...d, via: 'tikwm' };
 
-  // Sumber 2.5 (opsional): tikwm GET lewat CORS_PROXY pribadi — bila IP
-  // Cloudflare Workers diblokir tikwm, proxy (mis. Apps Script milik
-  // admin) yang melakukan request dari IP lain.
+    await sleep(1200);
+    if (setLoad) await setLoad('🔁 Jalur cadangan layanan unduhan…');
+    d = await fetchTikwmPost(env, link, diag);
+    if (d) return { ...d, via: 'tikwm (POST)' };
+  }
+
+  // Sumber 2.5: tikwm via CORS_PROXY pribadi (mis. Google Apps Script) —
+  // request keluar dari IP proxy, bukan IP Cloudflare yang kuotanya habis.
+  // Inilah jalur utama yang stabil; setup 2 menit (lihat README bagian
+  // "Proxy Unduhan").
   const proxy = env?.CORS_PROXY;
   if (proxy) {
+    if (!tikwmDead) await sleep(1200);
+    if (setLoad) await setLoad('🔁 Jalur proxy unduhan…');
     d = await fetchTikwmViaProxy(proxy, link, diag);
     if (d) return { ...d, via: 'tikwm (proxy)' };
   }
 
   // Sumber 3 & 4 hanya untuk link TikTok (Douyin tidak didukung API mobile).
+  // Catatan: IP egress Cloudflare biasanya juga diblokir TikTok langsung
+  // (body kosong / halaman pengalihan) — jalur ini cadangan terakhir.
   if (/tiktok\.com/i.test(link)) {
-    await sleep(1500);
-    if (setLoad) await setLoad('🔁 Percobaan 3 — API TikTok langsung…');
+    await sleep(1200);
+    if (setLoad) await setLoad('🔁 API TikTok langsung…');
     const t0 = Date.now();
     const info = await expandTiktokUrl(link);
     diag.push({
@@ -1023,13 +1046,38 @@ async function resolveTiktokVideo(env, link, setLoad, diag) {
       d = await fetchTiktokMobile(info.id, diag);
       if (d) return { ...d, via: 'API TikTok' };
 
-      await sleep(2000);
-      if (setLoad) await setLoad('🔁 Percobaan 4 (terakhir) — halaman web TikTok…');
+      await sleep(1500);
+      if (setLoad) await setLoad('🔁 Percobaan terakhir — halaman web TikTok…');
       d = await fetchTiktokPage(info.url, diag);
       if (d) return { ...d, via: 'web TikTok' };
     }
   }
   return null;
+}
+
+/* Penanda kuota tikwm habis (dilewati 30 menit). Tersimpan di KV/memori. */
+const TIKWM_THROTTLE_KEY = 'tikwm-throttled-until';
+
+async function isTikwmThrottled(env) {
+  try {
+    const v = await getJson(env, TIKWM_THROTTLE_KEY, 0);
+    return Date.now() < Number(v || 0);
+  } catch (_) {
+    return false;
+  }
+}
+
+async function markTikwmThrottled(env) {
+  try {
+    await putJson(env, TIKWM_THROTTLE_KEY, Date.now() + 30 * 60_000);
+  } catch (_) {
+    /* penanda gagal ≠ fatal */
+  }
+}
+
+/* Respons "Free Api Limit" = kuota IP habis → tandai supaya dilewati. */
+function isTikwmQuotaError(json) {
+  return json && json.code === -1 && /free api limit/i.test(String(json.msg || ''));
 }
 
 /* Link pendek (vt./vm.tiktok.com) → URL penuh + ID video. Redirect
@@ -1075,7 +1123,7 @@ function mapTikwm(d) {
   };
 }
 
-async function fetchTikwmGet(link, hd, diag) {
+async function fetchTikwmGet(env, link, hd, diag) {
   const t0 = Date.now();
   const r = await fetchJsonDiag(
     `${TIKWM_API}?url=${encodeURIComponent(link)}${hd ? '&hd=1' : ''}`,
@@ -1083,6 +1131,7 @@ async function fetchTikwmGet(link, hd, diag) {
     10_000,
   );
   const d = r.json && r.json.code === 0 && r.json.data ? mapTikwm(r.json.data) : null;
+  if (!d && isTikwmQuotaError(r.json)) await markTikwmThrottled(env);
   diag?.push({
     src: 'tikwm GET',
     ms: Date.now() - t0,
@@ -1091,7 +1140,7 @@ async function fetchTikwmGet(link, hd, diag) {
   return d;
 }
 
-async function fetchTikwmPost(link, diag) {
+async function fetchTikwmPost(env, link, diag) {
   const t0 = Date.now();
   const r = await fetchJsonDiag(TIKWM_API, {
     method: 'POST',
@@ -1099,6 +1148,7 @@ async function fetchTikwmPost(link, diag) {
     body: `url=${encodeURIComponent(link)}&hd=1`,
   });
   const d = r.json && r.json.code === 0 && r.json.data ? mapTikwm(r.json.data) : null;
+  if (!d && isTikwmQuotaError(r.json)) await markTikwmThrottled(env);
   diag?.push({
     src: 'tikwm POST',
     ms: Date.now() - t0,
