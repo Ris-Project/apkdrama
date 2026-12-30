@@ -492,7 +492,8 @@ async function probeFetch(url) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Halaman status (GET /)                                              */
+/* Menu web + status (GET /) — tampilan tombol mengikuti menu web       */
+/* milik pengguna (biru penuh atas, 2 kolom warna, hijau penuh bawah). */
 /* ------------------------------------------------------------------ */
 
 async function statusPage(env, origin, info, forced) {
@@ -510,52 +511,56 @@ async function statusPage(env, origin, info, forced) {
   const html = `<!doctype html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${BOT_TITLE} — Status</title>
+<title>${BOT_TITLE} — Menu Bot</title>
 <style>
-  :root{--g:#66c15d;--r:#e26b6b;--b:#4eaef3;--y:#e9b93c;--p:#9c6fd8;--o:#ee9550}
+  :root{--g:#66c15d;--r:#e26b6b;--b:#4eaef3}
   *{box-sizing:border-box}
-  body{background:#f2f4f8;color:#223;font-family:system-ui,Segoe UI,Roboto,sans-serif;
-       display:flex;justify-content:center;min-height:100vh;margin:0;padding:14px}
-  .wrap{max-width:520px;width:100%}
-  .head{border-radius:16px;padding:20px 18px;color:#fff;margin-bottom:14px;
-        background:linear-gradient(90deg,var(--r),var(--o),var(--y),var(--g),var(--b),var(--p));
-        box-shadow:0 6px 18px rgba(60,90,160,.25)}
-  .head h1{margin:0;font-size:21px;text-shadow:0 1px 3px rgba(0,0,0,.35)}
-  .head .sub{font-size:13px;opacity:.95;text-shadow:0 1px 2px rgba(0,0,0,.3);margin-top:3px}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .tile{border-radius:12px;padding:13px 14px;color:#fff;min-height:74px;
-        display:flex;flex-direction:column;justify-content:center;
-        box-shadow:0 3px 10px rgba(30,40,60,.18)}
-  .tile .lb{font-size:11px;text-transform:uppercase;letter-spacing:.4px;opacity:.92;font-weight:600}
-  .tile .vl{font-size:15px;font-weight:700;margin-top:4px;word-break:break-word;line-height:1.3}
-  .t-g{background:var(--g)}.t-r{background:var(--r)}.t-b{background:var(--b)}
-  .t-y{background:var(--y)}.t-p{background:var(--p)}.t-o{background:var(--o)}
-  .chat{display:block;margin-top:12px;background:var(--g);color:#fff;text-align:center;
-        text-decoration:none;font-weight:700;font-size:15px;border-radius:12px;padding:15px;
-        box-shadow:0 3px 10px rgba(60,140,60,.3)}
-  .foot{margin-top:12px;background:#fff;border-radius:12px;padding:12px 14px;font-size:12.5px;
-        box-shadow:0 2px 8px rgba(30,40,60,.08)}
-  .foot .r{display:flex;justify-content:space-between;gap:10px;padding:5px 0}
-  .foot .r span{color:#68738a}
-  .foot b{color:#1d2740}
+  body{background:#fff;color:#223;font-family:system-ui,'Segoe UI',Roboto,sans-serif;
+       display:flex;justify-content:center;min-height:100vh;margin:0;padding:18px 14px}
+  .wrap{max-width:540px;width:100%}
+  .title{text-align:center;margin:6px 2px 16px}
+  .title h1{margin:0;font-size:20px;color:#20263a}
+  .title .sub{font-size:12.5px;color:#8b95a6;margin-top:4px}
+  .menu{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .btn{display:flex;align-items:center;justify-content:center;gap:7px;min-height:64px;
+       border-radius:22px;color:#fff;font-weight:700;font-size:15.5px;text-decoration:none;
+       text-align:center;padding:12px 8px;line-height:1.25;transition:transform .06s}
+  .btn:active{transform:scale(.98)}
+  .full{grid-column:1/-1;min-height:72px;font-size:16.5px}
+  .b-g{background:var(--g);box-shadow:0 4px 14px rgba(88,150,80,.3)}
+  .b-r{background:var(--r);box-shadow:0 4px 14px rgba(178,84,84,.28)}
+  .b-b{background:var(--b);box-shadow:0 4px 14px rgba(62,122,183,.3)}
+  .foot{margin-top:16px;border:1px solid #e8ecf2;border-radius:18px;overflow:hidden;background:#fff}
+  .foot .r{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;font-size:12.5px;
+           border-bottom:1px solid #eef1f5}
+  .foot .r:last-child{border-bottom:none}
+  .foot .r span{color:#8b95a6;white-space:nowrap}
+  .foot b{color:#1f2740;text-align:right;word-break:break-word}
   code{background:#eef2f8;padding:1px 6px;border-radius:6px;word-break:break-all;font-size:11.5px;color:#33507a}
-  .dim{opacity:.85}
-  @media(max-width:420px){.grid{grid-template-columns:1fr 1fr}.tile .vl{font-size:13.5px}}
+  @media(max-width:420px){.btn{font-size:14.5px;min-height:60px;border-radius:20px}
+    .full{min-height:68px;font-size:15.5px}}
 </style></head><body><div class="wrap">
-<div class="head">
-  <h1>&#9889; ${BOT_TITLE}</h1>
-  <div class="sub">Bot Telegram downloader TikTok &mdash; Cloudflare Workers${forced ? ' &middot; webhook dipaksa diset ulang' : ''}</div>
+<div class="title">
+  <h1>${BOT_TITLE}</h1>
+  <div class="sub">Bot Telegram downloader TikTok &mdash; ketuk tombol untuk mulai${forced ? ' &middot; webhook diset ulang' : ''}</div>
 </div>
-<div class="grid">
-  <div class="tile t-g"><div class="lb">&#9989; Status Bot</div><div class="vl">${configured ? (ok ? 'AKTIF &amp; ONLINE' : 'webhook belum aktif') : 'BOT_TOKEN belum diset'}</div></div>
-  <div class="tile t-r"><div class="lb">&#9888;&#65039; Error Terakhir</div><div class="vl">${lastError}</div></div>
-  <div class="tile t-b"><div class="lb">&#128228; Update Tertunda</div><div class="vl">${pending} update</div></div>
-  <div class="tile t-y"><div class="lb">&#128101; Total Pengguna</div><div class="vl">${tu.total} pengguna</div></div>
-  <div class="tile t-p"><div class="lb">&#128190; Database Video</div><div class="vl">${ghOk ? 'GitHub (permanen)' : 'lokal &mdash; set GITHUB_TOKEN'}</div></div>
-  <div class="tile t-o"><div class="lb">&#128295; Proxy Unduhan</div><div class="vl">${env.CORS_PROXY ? 'terpasang' : 'opsional (ssstik aktif)'}</div></div>
+<div class="menu">
+  <a class="btn b-b full" href="https://t.me/${BOT_USERNAME.slice(1)}" target="_blank" rel="noopener">&#128229; Download Video TikTok</a>
+  <a class="btn b-g" href="https://t.me/${BOT_USERNAME.slice(1)}?start=vids" target="_blank" rel="noopener">&#128193; Video Saya</a>
+  <a class="btn b-r" href="https://t.me/${BOT_USERNAME.slice(1)}?start=admin" target="_blank" rel="noopener">&#128295; Panel Admin</a>
+  <a class="btn b-r" href="https://t.me/${BOT_USERNAME.slice(1)}?start=stats" target="_blank" rel="noopener">&#128202; Statistik</a>
+  <a class="btn b-b" href="https://t.me/${BOT_USERNAME.slice(1)}?start=help" target="_blank" rel="noopener">&#10067; Bantuan</a>
+  <a class="btn b-b" href="https://t.me/${BOT_USERNAME.slice(1)}?start=pakai" target="_blank" rel="noopener">&#128214; Cara Pakai</a>
+  <a class="btn b-g" href="https://t.me/share/url?url=${encodeURIComponent('https://t.me/' + BOT_USERNAME.slice(1))}&amp;text=${encodeURIComponent('Coba ' + BOT_TITLE + ' — download video TikTok tanpa watermark, gratis!')}" target="_blank" rel="noopener">&#127873; Ajak Teman</a>
+  <a class="btn b-g full" href="${ADMIN_CONTACT}" target="_blank" rel="noopener">&#128172; Live Chat Admin</a>
 </div>
-<a class="chat" href="${ADMIN_CONTACT}" target="_blank" rel="noopener">&#128172; Live Chat Admin</a>
 <div class="foot">
+  <div class="r"><span>&#9989; Status Bot</span><b>${configured ? (ok ? 'AKTIF &amp; ONLINE' : 'webhook belum aktif') : 'BOT_TOKEN belum diset'}</b></div>
+  <div class="r"><span>&#9888;&#65039; Error terakhir</span><b>${lastError}</b></div>
+  <div class="r"><span>&#128228; Update tertunda</span><b>${pending} update</b></div>
+  <div class="r"><span>&#128101; Total pengguna</span><b>${tu.total} pengguna${tu.via === 'github' ? '' : ' (lokal)'}</b></div>
+  <div class="r"><span>&#128190; Database video</span><b>${ghOk ? 'GitHub (permanen)' : 'lokal &mdash; set GITHUB_TOKEN'}</b></div>
+  <div class="r"><span>&#128295; Proxy unduhan</span><b>${env.CORS_PROXY ? 'terpasang' : 'opsional (ssstik aktif)'}</b></div>
   <div class="r"><span>URL webhook</span><code>${escapeHtml(webhookUrl)}</code></div>
   <div class="r"><span>Token bot</span><b>${configured ? 'terpasang' : 'BELUM diset'}</b></div>
   <div class="r"><span>Penyimpanan</span><b>${env.KV ? 'Cloudflare KV (permanen)' : 'memori &mdash; pasang KV'}</b></div>
@@ -643,8 +648,28 @@ function isButtonLabel(text) {
   return [BTN_DOWNLOAD, BTN_VIDS, BTN_ADMIN, BTN_STATS].includes(text);
 }
 
+async function adminOnlyMsg(env, chatId) {
+  return tg(env, 'sendMessage', {
+    chat_id: chatId,
+    text: '🔒 Menu ini khusus admin.',
+    reply_markup: mainKeyboard(false),
+  });
+}
+
 async function routeText(env, msg, text, admin) {
   const chatId = msg.chat.id;
+
+  // Deep link dari menu web (t.me/<bot>?start=…): "/start <fitur>"
+  // → langsung buka fiturnya, sama seperti menekan tombol di keyboard bot.
+  if (text.startsWith('/start') && /\s/.test(text)) {
+    const p = text.split(/\s+/)[1].toLowerCase();
+    if (p === 'vids' || p === 'video') return sendLibrary(env, chatId, msg.from?.id);
+    if (p === 'admin' || p === 'panel') return admin ? sendAdminPanel(env, chatId) : adminOnlyMsg(env, chatId);
+    if (p === 'stats') return admin ? sendStats(env, chatId) : adminOnlyMsg(env, chatId);
+    if (p === 'help') return sendHelp(env, chatId);
+    if (p === 'pakai' || p === 'cara') return sendStart(env, chatId, admin);
+    // param tak dikenal → lanjut ke menu /start biasa di bawah.
+  }
 
   // Tombol reply keyboard (utama) & alias perintah lama.
   switch (text) {
