@@ -22,7 +22,7 @@
  * - setiap pesan (teks / bukan teks / tak dikenal) SELALU dibalas sesuatu;
  * - semua langkah beri umpan balik: "⏳ Video sedang didownload…" diedit
  *   berkala (rantai 4 sumber: tikwm GET/POST → API mobile TikTok → web
- *   TikTok) lalu jadi hasil / gagal dengan tombol 🔄 Coba Lagi;
+ *   TikTok) lalu jadi hasil / gagal dengan tombol 🟧🔄 Coba Lagi;
  * - semua fetch diberi batas waktu, error di laporkan ke pengguna (bukan diam);
  * - crash tak terduga pun tetap dikirim pesan ke pengguna + dicatat statistik.
  *
@@ -74,11 +74,14 @@ const ADMIN_CONTACT = 'https://t.me/RiswanTSM';
 const BOT_TITLE = 'DnTiktok Bot';
 const BOT_USERNAME = '@DnTiktokbot';
 
-/** Label tombol reply keyboard — dipakai juga sebagai pemicu aksi. */
-const BTN_DOWNLOAD = '📥 Download Video';
-const BTN_VIDS = '📁 Video Saya';
-const BTN_ADMIN = '🛠 Panel Admin';
-const BTN_STATS = '📊 Statistik';
+/** Label tombol reply keyboard — dipakai juga sebagai pemicu aksi.
+    Emoji warna pelangi (🟩🟦🟪🟨) di depan tiap tombol (permintaan
+    pengguna: semua tombol "warna pelangi" — API Telegram tidak bisa
+    mewarnai tombol, jadi warna hadir lewat emoji). */
+const BTN_DOWNLOAD = '🟩📥 Download Video';
+const BTN_VIDS = '🟦📁 Video Saya';
+const BTN_ADMIN = '🟪🛠 Panel Admin';
+const BTN_STATS = '🟨📊 Statistik';
 
 /** Prefix callback fitur LAMA yang sudah dihapus — diberi pesan jelas. */
 const LEGACY_CALLBACKS = /^(drama:|ep:|apk:|vset:|vnew$|cat$|ad:manage|adm:drama:|del:)/;
@@ -509,33 +512,57 @@ async function statusPage(env, origin, info, forced) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${BOT_TITLE} — Status</title>
 <style>
-  body{background:#05070f;color:#dfe9ff;font-family:system-ui,Segoe UI,Roboto,sans-serif;
-       display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0}
-  .card{max-width:560px;width:92%;background:#0b1120;border:1px solid #14304d;
-        border-radius:16px;padding:28px;box-shadow:0 0 40px rgba(62,225,255,.18)}
-  h1{margin:0 0 4px;font-size:22px;color:#40e5ff}
-  .sub{color:#7f95b5;font-size:13px;margin-bottom:18px}
-  .row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;
-       border-bottom:1px dashed #16283f;font-size:14px}
-  .row:last-child{border-bottom:none}
-  b{color:#ffffff}
-  .ok{color:#38e08a}.bad{color:#ff5f6d}
-  code{background:#0f1a2e;padding:2px 6px;border-radius:6px;color:#9fdcff;word-break:break-all}
-</style></head><body><div class="card">
-<h1>&#9889; ${BOT_TITLE}</h1>
-<div class="sub">Bot Telegram downloader TikTok di Cloudflare Workers ${forced ? '&mdash; webhook dipaksa diset ulang' : ''}</div>
-<div class="row"><span>Token bot</span><b class="${configured ? 'ok' : 'bad'}">${configured ? 'terpasang' : 'BELUM diset'}</b></div>
-<div class="row"><span>Webhook</span><b class="${ok ? 'ok' : 'bad'}">${ok ? 'aktif' : 'belum aktif'}</b></div>
-<div class="row"><span>URL webhook</span><code>${escapeHtml(webhookUrl)}</code></div>
-<div class="row"><span>Update tertunda</span><b>${pending}</b></div>
-<div class="row"><span>Error terakhir</span><b>${lastError}</b></div>
-<div class="row"><span>Admin</span><b>${escapeHtml(adminIds(env).join(', '))}</b></div>
-<div class="row"><span>Developer</span><b>${escapeHtml(devInfo.username ? '@' + devInfo.username : devInfo.name)}</b></div>
-<div class="row"><span>Database video</span><b class="${ghOk ? 'ok' : ''}">${ghOk ? 'GitHub (permanen)' : 'lokal — set GITHUB_TOKEN'}</b></div>
-<div class="row"><span>Proxy unduhan</span><b class="${env.CORS_PROXY ? 'ok' : ''}">${env.CORS_PROXY ? 'terpasang (CORS_PROXY)' : 'opsional (README: Rantai unduhan)'}</b></div>
-<div class="row"><span>Total pengguna</span><b>${tu.total}</b></div>
-<div class="row"><span>Penyimpanan</span><b>${env.KV ? 'Cloudflare KV (permanen)' : 'memori — pasang KV supaya data pengguna tidak hilang'}</b></div>
-${configured ? '' : `<div class="row"><span>Cara setup</span><b>set variabel <code>BOT_TOKEN</code> di worker ini</b></div>`}
+  :root{--g:#66c15d;--r:#e26b6b;--b:#4eaef3;--y:#e9b93c;--p:#9c6fd8;--o:#ee9550}
+  *{box-sizing:border-box}
+  body{background:#f2f4f8;color:#223;font-family:system-ui,Segoe UI,Roboto,sans-serif;
+       display:flex;justify-content:center;min-height:100vh;margin:0;padding:14px}
+  .wrap{max-width:520px;width:100%}
+  .head{border-radius:16px;padding:20px 18px;color:#fff;margin-bottom:14px;
+        background:linear-gradient(90deg,var(--r),var(--o),var(--y),var(--g),var(--b),var(--p));
+        box-shadow:0 6px 18px rgba(60,90,160,.25)}
+  .head h1{margin:0;font-size:21px;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+  .head .sub{font-size:13px;opacity:.95;text-shadow:0 1px 2px rgba(0,0,0,.3);margin-top:3px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tile{border-radius:12px;padding:13px 14px;color:#fff;min-height:74px;
+        display:flex;flex-direction:column;justify-content:center;
+        box-shadow:0 3px 10px rgba(30,40,60,.18)}
+  .tile .lb{font-size:11px;text-transform:uppercase;letter-spacing:.4px;opacity:.92;font-weight:600}
+  .tile .vl{font-size:15px;font-weight:700;margin-top:4px;word-break:break-word;line-height:1.3}
+  .t-g{background:var(--g)}.t-r{background:var(--r)}.t-b{background:var(--b)}
+  .t-y{background:var(--y)}.t-p{background:var(--p)}.t-o{background:var(--o)}
+  .chat{display:block;margin-top:12px;background:var(--g);color:#fff;text-align:center;
+        text-decoration:none;font-weight:700;font-size:15px;border-radius:12px;padding:15px;
+        box-shadow:0 3px 10px rgba(60,140,60,.3)}
+  .foot{margin-top:12px;background:#fff;border-radius:12px;padding:12px 14px;font-size:12.5px;
+        box-shadow:0 2px 8px rgba(30,40,60,.08)}
+  .foot .r{display:flex;justify-content:space-between;gap:10px;padding:5px 0}
+  .foot .r span{color:#68738a}
+  .foot b{color:#1d2740}
+  code{background:#eef2f8;padding:1px 6px;border-radius:6px;word-break:break-all;font-size:11.5px;color:#33507a}
+  .dim{opacity:.85}
+  @media(max-width:420px){.grid{grid-template-columns:1fr 1fr}.tile .vl{font-size:13.5px}}
+</style></head><body><div class="wrap">
+<div class="head">
+  <h1>&#9889; ${BOT_TITLE}</h1>
+  <div class="sub">Bot Telegram downloader TikTok &mdash; Cloudflare Workers${forced ? ' &middot; webhook dipaksa diset ulang' : ''}</div>
+</div>
+<div class="grid">
+  <div class="tile t-g"><div class="lb">&#9989; Status Bot</div><div class="vl">${configured ? (ok ? 'AKTIF &amp; ONLINE' : 'webhook belum aktif') : 'BOT_TOKEN belum diset'}</div></div>
+  <div class="tile t-r"><div class="lb">&#9888;&#65039; Error Terakhir</div><div class="vl">${lastError}</div></div>
+  <div class="tile t-b"><div class="lb">&#128228; Update Tertunda</div><div class="vl">${pending} update</div></div>
+  <div class="tile t-y"><div class="lb">&#128101; Total Pengguna</div><div class="vl">${tu.total} pengguna</div></div>
+  <div class="tile t-p"><div class="lb">&#128190; Database Video</div><div class="vl">${ghOk ? 'GitHub (permanen)' : 'lokal &mdash; set GITHUB_TOKEN'}</div></div>
+  <div class="tile t-o"><div class="lb">&#128295; Proxy Unduhan</div><div class="vl">${env.CORS_PROXY ? 'terpasang' : 'opsional (ssstik aktif)'}</div></div>
+</div>
+<a class="chat" href="${ADMIN_CONTACT}" target="_blank" rel="noopener">&#128172; Live Chat Admin</a>
+<div class="foot">
+  <div class="r"><span>URL webhook</span><code>${escapeHtml(webhookUrl)}</code></div>
+  <div class="r"><span>Token bot</span><b>${configured ? 'terpasang' : 'BELUM diset'}</b></div>
+  <div class="r"><span>Penyimpanan</span><b>${env.KV ? 'Cloudflare KV (permanen)' : 'memori &mdash; pasang KV'}</b></div>
+  <div class="r"><span>Admin</span><b>${escapeHtml(adminIds(env).join(', '))}</b></div>
+  <div class="r"><span>Developer</span><b>${escapeHtml(devInfo.username ? '@' + devInfo.username : devInfo.name)}</b></div>
+  ${configured ? '' : `<div class="r"><span>Cara setup</span><b>set variabel <code>BOT_TOKEN</code></b></div>`}
+</div>
 </div></body></html>`;
 
   return new Response(html, {
@@ -606,7 +633,7 @@ async function handleUpdate(update, env) {
     if (chatId != null) {
       await tg(env, 'sendMessage', {
         chat_id: chatId,
-        text: '⚠️ Terjadi kesalahan di server bot. Coba ulangi ya — kalau tetap gagal, ketuk 🔄 Coba Lagi.',
+        text: '⚠️ Terjadi kesalahan di server bot. Coba ulangi ya — kalau tetap gagal, ketuk 🟧🔄 Coba Lagi.',
       });
     }
   }
@@ -745,7 +772,7 @@ async function sendHelp(env, chatId) {
     `• 💧 Tombol <b>Versi Watermark</b> &amp; <b>🎵 Musik Latar</b> di bawah video\n` +
     `• 📁 Otomatis tersimpan di <b>Video Saya</b> — kirim ulang kapan saja\n\n` +
     `⚠️ Video harus <b>publik</b> — akun privat tidak bisa diambil.\n` +
-    `🔄 Gagal? Ketuk tombol <b>🔄 Coba Lagi</b>.\n\n` +
+    `🔄 Gagal? Ketuk tombol <b>🟧🔄 Coba Lagi</b>.\n\n` +
     `📌 ${dev}`;
   if (await sendBannerPhoto(env, chatId, caption, mainKeyboard(false))) return;
   await tg(env, 'sendMessage', {
@@ -841,14 +868,14 @@ async function processLink(env, chatId, from, link) {
   const retryKeyboard = {
     inline_keyboard: [
       [
-        { text: '🔄 Coba Lagi', callback_data: 'retry' },
-        { text: '🛠 Hubungi Admin', url: await adminContactUrl(env) },
+        { text: '🟧🔄 Coba Lagi', callback_data: 'retry' },
+        { text: '🟥🛠 Hubungi Admin', url: await adminContactUrl(env) },
       ],
     ],
   };
   await editWait(
     `❌ <b>Gagal memproses link.</b>\n${escapeHtml(result.reason || 'Sumber video tidak merespon.')}\n\n` +
-      `Cek: link valid & video publik, lalu ketuk <b>🔄 Coba Lagi</b>.`,
+      `Cek: link valid & video publik, lalu ketuk <b>🟧🔄 Coba Lagi</b>.`,
     retryKeyboard,
   );
   await bumpStats(env, 'errors');
@@ -899,7 +926,7 @@ async function sendTiktok(env, chatId, from, link, setLoad) {
           'lihat bagian "Rantai unduhan & Proxy Opsional" di telegram-bot/README.md.';
       }
     } else {
-      reason += '\n\nKalau terus gagal, ketuk 🛠 Hubungi Admin.';
+      reason += '\n\nKalau terus gagal, ketuk 🟥🛠 Hubungi Admin.';
     }
     return { ok: false, reason };
   }
@@ -925,8 +952,8 @@ async function sendTiktok(env, chatId, from, link, setLoad) {
   const keyboard = {
     inline_keyboard: [
       [
-        { text: '💧 Versi Watermark', callback_data: 'dl:wm' },
-        { text: '🎵 Musik Latar', callback_data: 'dl:music' },
+        { text: '🟦💧 Versi Watermark', callback_data: 'dl:wm' },
+        { text: '🟪🎵 Musik Latar', callback_data: 'dl:music' },
       ],
     ],
   };
@@ -2011,16 +2038,16 @@ async function sendAdminPanel(env, chatId) {
   const keyboard = {
     inline_keyboard: [
       [
-        { text: '📊 Statistik', callback_data: 'ad:stats' },
-        { text: '👥 Pengguna', callback_data: 'ad:users' },
+        { text: '🟨📊 Statistik', callback_data: 'ad:stats' },
+        { text: '🟩👥 Pengguna', callback_data: 'ad:users' },
       ],
       [
-        { text: '📢 Broadcast', callback_data: 'ad:bc' },
-        { text: `🛠 Maintenance: ${maint}`, callback_data: 'ad:maint' },
+        { text: '🟥📢 Broadcast', callback_data: 'ad:bc' },
+        { text: `🟧🛠 Maintenance: ${maint}`, callback_data: 'ad:maint' },
       ],
       [
-        { text: `⛔ Banned (${bans.length})`, callback_data: 'ad:banlist' },
-        { text: '🌐 Webhook', callback_data: 'ad:webhook' },
+        { text: `⬛⛔ Banned (${bans.length})`, callback_data: 'ad:banlist' },
+        { text: '🟦🌐 Webhook', callback_data: 'ad:webhook' },
       ],
     ],
   };
