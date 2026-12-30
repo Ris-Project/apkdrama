@@ -26,8 +26,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const BLOCK_TIKWM = process.env.BLOCK_TIKWM === '1';
 if (BLOCK_TIKWM) {
   block = block
-    .replace(/async function fetchTikwmGet\(link, hd\) \{/, 'async function fetchTikwmGet(link, hd) { if (true) return null;')
-    .replace(/async function fetchTikwmPost\(link\) \{\n  try \{/, 'async function fetchTikwmPost(link) {\n  if (true) return null;\n  try {');
+    .replace(/async function fetchTikwmGet\(link, hd, diag\) \{/, 'async function fetchTikwmGet(link, hd, diag) { diag?.push({src:"tikwm GET (blokir simulasi)",ms:0,err:"http-403"}); return null;')
+    .replace(/async function fetchTikwmPost\(link, diag\) \{/, 'async function fetchTikwmPost(link, diag) { diag?.push({src:"tikwm POST (blokir simulasi)",ms:0,err:"http-403"}); return null;');
 }
 
 const mod = await import(
@@ -85,22 +85,29 @@ assert(/^https:\/\/www\.tiktok\.com\/@.+\/video\/\d+/.test(info?.url || ''), 'UR
 
 // ---- 5. Rantai penuh: link penuh ----
 console.log('\n[5] resolveTiktokVideo — link penuh @tiktok');
-const d5 = await mod.resolveTiktokVideo('https://www.tiktok.com/@tiktok/video/7106594312292453675', null);
-assert(!!d5?.nowm, d5 ? `sukses; nowm: ${d5.nowm.slice(0, 60)}…` : 'gagal total');
-if (d5) console.log(`     author=${d5.author} dur=${d5.dur}dtk title="${(d5.title || '').slice(0, 40)}"`);
+const diag5 = [];
+const d5 = await mod.resolveTiktokVideo(null, 'https://www.tiktok.com/@tiktok/video/7106594312292453675', null, diag5);
+for (const x of diag5) console.log(`     • ${x.src}: ${x.ms}ms ${x.err ? '✗ ' + x.err : '✓'}`);
+if (!BLOCK_TIKWM) assert(!!d5?.nowm, d5 ? `sukses; nowm: ${d5.nowm.slice(0, 60)}…` : 'gagal total');
+else console.log(`     (mode blokir: sukses=${!!d5?.nowm} — dari IP datacenter sumber 3/4 memang diblokir TikTok)`);
+if (d5) console.log(`     author=${d5.author} dur=${d5.dur}dtk via=${d5.via}`);
 
 // ---- 6. Rantai penuh: short link ----
 console.log('\n[6] resolveTiktokVideo — short link vt.tiktok.com');
-const d6 = await mod.resolveTiktokVideo('https://vt.tiktok.com/ZStFFrQbM/', null);
-assert(!!d6?.nowm, d6 ? 'sukses via rantai' : 'gagal total');
+const d6 = await mod.resolveTiktokVideo(null, 'https://vt.tiktok.com/ZStFFrQbM/', null, []);
+if (!BLOCK_TIKWM) assert(!!d6?.nowm, d6 ? 'sukses via rantai' : 'gagal total');
+else console.log(`     (mode blokir: sukses=${!!d6?.nowm})`);
 
 // ---- 7. Rantai dengan tikwm diblokir → jatuh ke sumber 3/4 ----
 if (!BLOCK_TIKWM) {
   console.log('\n[7] jalankan ulang dengan BLOCK_TIKWM=1 untuk uji fallback');
 } else {
   console.log('\n[7] resolveTiktokVideo — tikwm diblokir');
-  const d7 = await mod.resolveTiktokVideo('https://www.tiktok.com/@tiktok/video/7106594312292453675', null);
-  console.log('     hasil:', d7 ? 'BERHASIL via API mobile/web (ip sandbox kena ratelimit, tapi jalur jalan)' : 'null (graceful, tidak crash)');
+  const diag7 = [];
+  const d7 = await mod.resolveTiktokVideo(null, 'https://www.tiktok.com/@tiktok/video/7106594312292453675', null, diag7);
+  for (const x of diag7) console.log(`     • ${x.src}: ${x.ms}ms ${x.err ? '✗ ' + x.err : '✓'}`);
+  console.log('     hasil:', d7 ? 'BERHASIL via API mobile/web' : 'null (graceful, tidak crash)');
+  assert(diag7.length >= 3 && diag7.every((x) => x && typeof x.ms === 'number'), 'diag per sumber terisi rapi');
 }
 
 console.log('\nSELESAI. exitCode =', process.exitCode || 0);

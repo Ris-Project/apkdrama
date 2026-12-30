@@ -35,8 +35,12 @@
  *   pengguna & statistik permanen. Tanpa KV data hilang saat worker restart.
  * - GITHUB_TOKEN (opsional): token GitHub (scope repo/contents) untuk DATABASE
  *   di repo — Video Saya: telegram-bot/data/videos/<userId>.json, Total User:
- *   telegram-bot/data/users.json. Tanpa ini data hanya di KV/memori.
+ *   telegram-bot/data/users.json, Diagnostik unduhan: telegram-bot/data/diag.json.
+ *   Tanpa ini data hanya di KV/memori.
  * - GITHUB_REPO (opsional): repo database, default "Ris-Project/apkdrama".
+ * - CORS_PROXY (opsional): URL proxy JSON pribadi (mis. Google Apps Script)
+ *   untuk mengakses tikwm bila IP Cloudflare Workers diblokir. Format:
+ *   "...exec?url=" (URL target di-append ter-encode) atau berisi "{url}".
  *
  * Endpoint:
  * - POST /          : webhook Telegram (dipanggil Telegram).
@@ -816,17 +820,21 @@ async function sendDirect(env, chatId, from, link, setLoad) {
 async function sendTiktok(env, chatId, from, link, setLoad) {
   // RANTAI MULTI-SUMBER: tikwm kadang memblokir IP Cloudflare Workers
   // (tempat bot ini berjalan) — jadi jangan bergantung pada satu layanan.
-  // Urutan: tikwm GET (HD) → tikwm POST → API mobile TikTok langsung →
-  // halaman web TikTok. Status tiap sumber ditulis ke pesan loading.
+  // Urutan: tikwm GET (HD) → tikwm POST → [proxy opsional] → API mobile
+  // TikTok langsung → halaman web TikTok. Status tiap sumber ditulis ke
+  // pesan loading + dicatat ke data/diag.json bila gagal.
   if (setLoad) await setLoad('🔎 Mengambil info video…');
-  const d = await resolveTiktokVideo(link, setLoad);
+  const diag = [];
+  const d = await resolveTiktokVideo(env, link, setLoad, diag);
   if (!d) {
+    await saveDiagEntry(env, { at: new Date().toISOString(), link, outcome: 'gagal-resolve', sources: diag });
+    const gagal = diag.filter((x) => x && x.err).map((x) => `${x.src}: ${x.err}`);
     return {
       ok: false,
       reason:
-        'Semua sumber unduhan sedang tidak merespon (sibuk / memblokir server bot), ' +
-        'atau link tidak valid / video privat. Bot sudah mencoba 4 jalur berbeda — ' +
-        'coba lagi beberapa saat.',
+        'Semua sumber unduhan gagal merespon' +
+        (gagal.length ? ` (${gagal.join(' · ')})` : '') +
+        '. Bisa karena layanan memblokir server bot / video privat — coba lagi beberapa saat.',
     };
   }
   const hd = d.hd || '';
@@ -874,38 +882,93 @@ async function sendTiktok(env, chatId, from, link, setLoad) {
     });
     return { ok: true };
   }
-  return { ok: false, reason: 'Video ditemukan tapi gagal dikirim (bisa jadi terlalu besar). Coba versi lain.' };
+  await saveDiagEntry(env, {
+    at: new Date().toISOString(),
+    link,
+    outcome: 'gagal-kirim',
+    via: d.via,
+    sources: diag,
+    kirim: sent.err || 'tidak diketahui',
+  });
+  return {
+    ok: false,
+    reason: `Video ditemukan (via ${d.via}) tapi gagal dikirim: ${sent.err || 'sumber menolak / terlalu besar'}.`,
+  };
+}
+
+/* Catat kegagalan unduhan ke telegram-bot/data/diag.json (maks 30 entri
+   terakhir) — supaya pola blokir per-sumber kelihatan dari repo.
+   Anti-spam: entri identik dalam 5 menit tidak dicatat ulang. */
+async function saveDiagEntry(env, entry) {
+  try {
+    if (!ghConf(env)) return;
+    const path = 'telegram-bot/data/diag.json';
+    const cur = await ghReadJson(env, path);
+    const list = Array.isArray(cur?.data?.entries) ? cur.data.entries : [];
+    const last = list[list.length - 1];
+    if (
+      last &&
+      last.link === entry.link &&
+      last.outcome === entry.outcome &&
+      Date.now() - Date.parse(last.at || 0) < 5 * 60_000
+    ) {
+      return;
+    }
+    list.push(entry);
+    await ghWriteJson(env, path, { entries: list.slice(-30) }, cur?.sha || null, 'bot: diagnostik unduhan');
+  } catch (_) {
+    /* diagnostik tidak boleh mengganggu alur utama */
+  }
 }
 
 /* ------------------------------------------------------------------ */
-/* Rantai resolver video TikTok (4 sumber)                             */
+/* Rantai resolver video TikTok (multi sumber + diagnostik)            */
 /* Semua sumber dinormalkan ke bentuk sama:                            */
-/*   { hd, nowm, wm, music, title, author, dur }                       */
+/*   { hd, nowm, wm, music, title, author, dur, via }                  */
+/* diag: array {src, ms, err} per sumber — dipakai untuk pesan error   */
+/* dan dicatat ke telegram-bot/data/diag.json supaya pola blokir IP    */
+/* Cloudflare Workers bisa dilihat admin dari repo.                    */
 /* ------------------------------------------------------------------ */
 
-async function resolveTiktokVideo(link, setLoad) {
+async function resolveTiktokVideo(env, link, setLoad, diag) {
   // Sumber 1: tikwm GET (kualitas HD bila tersedia).
-  let d = await fetchTikwmGet(link, true);
+  let d = await fetchTikwmGet(link, true, diag);
   if (d) return { ...d, via: 'tikwm' };
 
   await sleep(1500);
   if (setLoad) await setLoad('🔁 Percobaan 2 — jalur cadangan layanan unduhan…');
   // Sumber 2: tikwm POST (jalur berbeda — kadang lolos saat GET diblokir).
-  d = await fetchTikwmPost(link);
+  d = await fetchTikwmPost(link, diag);
   if (d) return { ...d, via: 'tikwm (POST)' };
+
+  // Sumber 2.5 (opsional): tikwm GET lewat CORS_PROXY pribadi — bila IP
+  // Cloudflare Workers diblokir tikwm, proxy (mis. Apps Script milik
+  // admin) yang melakukan request dari IP lain.
+  const proxy = env?.CORS_PROXY;
+  if (proxy) {
+    d = await fetchTikwmViaProxy(proxy, link, diag);
+    if (d) return { ...d, via: 'tikwm (proxy)' };
+  }
 
   // Sumber 3 & 4 hanya untuk link TikTok (Douyin tidak didukung API mobile).
   if (/tiktok\.com/i.test(link)) {
     await sleep(1500);
     if (setLoad) await setLoad('🔁 Percobaan 3 — API TikTok langsung…');
+    const t0 = Date.now();
     const info = await expandTiktokUrl(link);
+    diag.push({
+      src: 'buka link pendek',
+      ms: Date.now() - t0,
+      err: info ? null : 'ID video tidak ketemu',
+      id: info?.id || undefined,
+    });
     if (info) {
-      d = await fetchTiktokMobile(info.id);
+      d = await fetchTiktokMobile(info.id, diag);
       if (d) return { ...d, via: 'API TikTok' };
 
       await sleep(2000);
       if (setLoad) await setLoad('🔁 Percobaan 4 (terakhir) — halaman web TikTok…');
-      d = await fetchTiktokPage(info.url);
+      d = await fetchTiktokPage(info.url, diag);
       if (d) return { ...d, via: 'web TikTok' };
     }
   }
@@ -937,7 +1000,7 @@ async function expandTiktokUrl(link) {
   }
 }
 
-/* ---- Sumber 1 & 2: tikwm.com ------------------------------------- */
+/* ---- Sumber 1, 2, 2.5: tikwm.com ---------------------------------- */
 
 function mapTikwm(d) {
   if (!d) return null;
@@ -955,27 +1018,52 @@ function mapTikwm(d) {
   };
 }
 
-async function fetchTikwmGet(link, hd) {
-  const api = await fetchJson(`${TIKWM_API}?url=${encodeURIComponent(link)}${hd ? '&hd=1' : ''}`, 10_000);
-  return api && api.code === 0 && api.data ? mapTikwm(api.data) : null;
+async function fetchTikwmGet(link, hd, diag) {
+  const t0 = Date.now();
+  const r = await fetchJsonDiag(
+    `${TIKWM_API}?url=${encodeURIComponent(link)}${hd ? '&hd=1' : ''}`,
+    undefined,
+    10_000,
+  );
+  const d = r.json && r.json.code === 0 && r.json.data ? mapTikwm(r.json.data) : null;
+  diag?.push({
+    src: 'tikwm GET',
+    ms: Date.now() - t0,
+    err: d ? null : r.err || `code ${r.json?.code ?? '?'} ${String(r.json?.msg || '').slice(0, 30)}`,
+  });
+  return d;
 }
 
-async function fetchTikwmPost(link) {
-  try {
-    const res = await fetch(TIKWM_API, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        'User-Agent': `Mozilla/5.0 (${BOT_TITLE}/2.0)`,
-      },
-      body: `url=${encodeURIComponent(link)}&hd=1`,
-      signal: AbortSignal.timeout(10_000),
-    });
-    const api = await res.json();
-    return api && api.code === 0 && api.data ? mapTikwm(api.data) : null;
-  } catch (_) {
-    return null;
-  }
+async function fetchTikwmPost(link, diag) {
+  const t0 = Date.now();
+  const r = await fetchJsonDiag(TIKWM_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `url=${encodeURIComponent(link)}&hd=1`,
+  });
+  const d = r.json && r.json.code === 0 && r.json.data ? mapTikwm(r.json.data) : null;
+  diag?.push({
+    src: 'tikwm POST',
+    ms: Date.now() - t0,
+    err: d ? null : r.err || `code ${r.json?.code ?? '?'} ${String(r.json?.msg || '').slice(0, 30)}`,
+  });
+  return d;
+}
+
+async function fetchTikwmViaProxy(proxy, link, diag) {
+  const t0 = Date.now();
+  const target = `${TIKWM_API}?url=${encodeURIComponent(link)}&hd=1`;
+  const proxied = proxy.includes('{url}')
+    ? proxy.replace('{url}', encodeURIComponent(target))
+    : proxy + encodeURIComponent(target);
+  const r = await fetchJsonDiag(proxied, undefined, 15_000);
+  const d = r.json && r.json.code === 0 && r.json.data ? mapTikwm(r.json.data) : null;
+  diag?.push({
+    src: 'tikwm via proxy',
+    ms: Date.now() - t0,
+    err: d ? null : r.err || `code ${r.json?.code ?? '?'}`,
+  });
+  return d;
 }
 
 /* ---- Sumber 3: API mobile TikTok (aweme/v1/feed) ------------------ */
@@ -1005,16 +1093,26 @@ function mapAweme(a) {
   };
 }
 
-async function fetchTiktokMobile(id) {
+async function fetchTiktokMobile(id, diag) {
   const qs =
     `?aweme_id=${id}&version_code=262018&app_name=musical_lyrics&channel=App` +
     `&device_id=${Math.floor(1e18 + Math.random() * 9e18)}` +
     `&os_version=14.4.2&device_platform=iphone&device_type=iPhone9&region=US&carrier_region=US`;
-  for (const host of TIKTOK_MOBILE_HOSTS) {
-    const api = await fetchJson(host + '/aweme/v1/feed/' + qs, 8000);
-    const a = api?.aweme_list?.[0] || api?.aweme_detail;
-    const mapped = mapAweme(a);
-    if (mapped) return mapped;
+  let last = null;
+  for (let i = 0; i < TIKTOK_MOBILE_HOSTS.length; i++) {
+    const t0 = Date.now();
+    const r = await fetchJsonDiag(TIKTOK_MOBILE_HOSTS[i] + '/aweme/v1/feed/' + qs, undefined, 8000);
+    const a = r.json?.aweme_list?.[0] || r.json?.aweme_detail;
+    const d = mapAweme(a);
+    const err = d
+      ? null
+      : r.err ||
+        (r.json
+          ? `status_code ${r.json.status_code ?? '?'} / tanpa video${r.json.aweme_list?.length ? ' (region beda)' : ''}`
+          : 'kosong');
+    last = err;
+    diag?.push({ src: `API TikTok #${i + 1}`, ms: Date.now() - t0, err });
+    if (d) return d;
   }
   return null;
 }
@@ -1036,59 +1134,84 @@ function mapItemStruct(s) {
   };
 }
 
-async function fetchTiktokPage(url) {
+async function fetchTiktokPage(url, diag) {
+  const t0 = Date.now();
+  let err = 'tanpa data video';
   try {
     const res = await fetch(url, {
       redirect: 'follow',
       headers: { 'User-Agent': BROWSER_UA, 'Accept-Language': 'en-US,en;q=0.9' },
       signal: AbortSignal.timeout(10_000),
     });
-    if (!res.ok) return null;
-    // Halaman pengalihan datacenter (mis. /hk/about) tidak berisi video.
-    if (/\/(about|login|browse)(?:\/|$|\?)/.test(res.url || '')) return null;
-    const html = await res.text();
-
-    // Web baru: __UNIVERSAL_DATA_FOR_REHYDRATION__.
-    const m = html.match(/<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/);
-    if (m) {
-      try {
-        const j = JSON.parse(m[1]);
-        const s = j.__DEFAULT_SCOPE__?.['webapp.video-detail']?.itemInfo?.itemStruct;
-        const mapped = mapItemStruct(s);
-        if (mapped) return mapped;
-      } catch (_) {
-        /* JSON rusak → coba format lama */
-      }
-    }
-    // Web lama: SIGI_STATE.
-    const m2 = html.match(/<script id="SIGI_STATE"[^>]*>([\s\S]*?)<\/script>/);
-    if (m2) {
-      try {
-        const j = JSON.parse(m2[1]);
-        for (const k of Object.keys(j.itemModule || {})) {
-          const mapped = mapItemStruct(j.itemModule[k]);
-          if (mapped) return mapped;
+    if (!res.ok) {
+      err = `http-${res.status}`;
+    } else if (/\/(about|login|browse)(?:\/|$|\?)/.test(res.url || '')) {
+      // Halaman pengalihan datacenter (mis. /hk/about) tidak berisi video.
+      err = `pengalihan datacenter → ${(res.url || '').slice(-20)}`;
+    } else {
+      const html = await res.text();
+      // Web baru: __UNIVERSAL_DATA_FOR_REHYDRATION__.
+      const m = html.match(/<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/);
+      if (m) {
+        try {
+          const j = JSON.parse(m[1]);
+          const s = j.__DEFAULT_SCOPE__?.['webapp.video-detail']?.itemInfo?.itemStruct;
+          const mapped = mapItemStruct(s);
+          if (mapped) {
+            diag?.push({ src: 'web TikTok', ms: Date.now() - t0, err: null });
+            return mapped;
+          }
+        } catch (_) {
+          /* JSON rusak → coba format lama */
         }
-      } catch (_) {
-        /* abaikan */
+      }
+      // Web lama: SIGI_STATE.
+      const m2 = html.match(/<script id="SIGI_STATE"[^>]*>([\s\S]*?)<\/script>/);
+      if (m2) {
+        try {
+          const j = JSON.parse(m2[1]);
+          for (const k of Object.keys(j.itemModule || {})) {
+            const mapped = mapItemStruct(j.itemModule[k]);
+            if (mapped) {
+              diag?.push({ src: 'web TikTok', ms: Date.now() - t0, err: null });
+              return mapped;
+            }
+          }
+        } catch (_) {
+          /* abaikan */
+        }
       }
     }
-    return null;
-  } catch (_) {
-    return null;
+  } catch (e) {
+    err = e?.name === 'TimeoutError' ? 'timeout' : `jaringan: ${String(e?.message || e).slice(0, 40)}`;
+  }
+  diag?.push({ src: 'web TikTok', ms: Date.now() - t0, err });
+  return null;
+}
+
+/* fetch JSON dengan klasifikasi error → {json} atau {err}. */
+async function fetchJsonDiag(url, opts, timeoutMs = 10_000) {
+  try {
+    const res = await fetch(url, {
+      ...opts,
+      headers: { 'User-Agent': `Mozilla/5.0 (${BOT_TITLE}/2.0)`, ...(opts?.headers || {}) },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) return { err: `http-${res.status}` };
+    const text = await res.text();
+    try {
+      return { json: JSON.parse(text) };
+    } catch (_) {
+      return { err: `bukan-json: ${text.slice(0, 40).replace(/\s+/g, ' ')}` };
+    }
+  } catch (e) {
+    return { err: e?.name === 'TimeoutError' ? 'timeout' : `jaringan: ${String(e?.message || e).slice(0, 40)}` };
   }
 }
 
 async function fetchJson(url, timeoutMs = 20_000) {
-  try {
-    const res = await fetch(url, {
-      headers: { 'User-Agent': `Mozilla/5.0 (${BOT_TITLE}/2.0)` },
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    return await res.json();
-  } catch (_) {
-    return null;
-  }
+  const r = await fetchJsonDiag(url, undefined, timeoutMs);
+  return r.json || null;
 }
 
 function formatDuration(sec) {
@@ -1108,13 +1231,18 @@ async function sendVideoByUrl(env, chatId, url, caption, keyboard) {
   if (keyboard) payload.reply_markup = keyboard;
   const sent = await tg(env, 'sendVideo', payload);
   if (sent.ok) return { ok: true, fileId: sent.result?.video?.file_id || '' };
+  const tgErr = sent.description || 'sendVideo ditolak';
 
-  // Cadangan: unduh manual lalu unggah sebagai file.
+  // Cadangan: unduh manual lalu unggah sebagai file. CDN TikTok kadang
+  // butuh header browser (UA + Referer) supaya mau mengirim.
   try {
-    const head = await fetch(url, { method: 'GET' });
-    if (!head.ok) return { ok: false };
+    const head = await fetch(url, {
+      headers: { 'User-Agent': BROWSER_UA, Referer: 'https://www.tiktok.com/' },
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (!head.ok) return { ok: false, err: `sumber http-${head.status} (${tgErr})` };
     const len = Number(head.headers.get('content-length') || 0);
-    if (len > TELEGRAM_FILE_LIMIT) return { ok: false };
+    if (len > TELEGRAM_FILE_LIMIT) return { ok: false, err: `terlalu besar ${len} (${tgErr})` };
     const buf = await head.arrayBuffer();
     const form = new FormData();
     form.append('chat_id', String(chatId));
@@ -1129,9 +1257,9 @@ async function sendVideoByUrl(env, chatId, url, caption, keyboard) {
     });
     const res = await up.json();
     if (res?.ok === true) return { ok: true, fileId: res.result?.video?.file_id || '' };
-    return { ok: false };
-  } catch (_) {
-    return { ok: false };
+    return { ok: false, err: `unggah: ${res?.description || 'gagal'} (${tgErr})` };
+  } catch (e) {
+    return { ok: false, err: `unduh manual: ${String(e?.message || e).slice(0, 40)}` };
   }
 }
 
