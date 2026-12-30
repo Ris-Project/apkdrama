@@ -51,7 +51,7 @@ const mod = await import(
       prelude +
         block +
         `
-export { resolveTiktokVideo, expandTiktokUrl, mapTikwm, mapAweme, mapItemStruct, isTikwmQuotaError, isTikwmThrottled, markTikwmThrottled };
+export { resolveTiktokVideo, expandTiktokUrl, mapTikwm, mapAweme, mapItemStruct, mapSsstik, parseDurText, fetchSsstik, isTikwmQuotaError, isTikwmThrottled, markTikwmThrottled };
 `,
     ).toString('base64')
 );
@@ -111,6 +111,35 @@ assert(!(await mod.isTikwmThrottled(env)), 'awal: tidak throttle');
 await mod.markTikwmThrottled(env);
 assert(await mod.isTikwmThrottled(env), 'setelah ditandai: throttle aktif');
 env.__store.clear(); // bersihkan — request [6] mulai dari kondisi segar
+
+// ---- 4b. Unit: mapSsstik + parseDurText (respons asli tersimpan) ----
+console.log('\n[4b] mapSsstik — parse kartu hasil ssstik (respons asli)');
+let ssstikHtml = null;
+try {
+  ssstikHtml = readFileSync('/tmp/ssstik_res.html', 'utf8');
+} catch (_) {
+  /* sandbox lain mungkin tak punya file ini */
+}
+if (ssstikHtml && mod.mapSsstik) {
+  const sv = mod.mapSsstik(ssstikHtml);
+  assert(!!sv?.nowm && sv.nowm.startsWith('https://tikcdn.io/ssstik/'), 'link no-watermark terambil');
+  assert(!!sv?.music && sv.music.startsWith('https://tikcdn.io/ssstik/m/'), 'link MP3 terambil');
+  assert(sv.dur === 24, `durasi "00:24" → 24 dtk (dapat ${sv.dur})`);
+  assert(/frogs/.test(sv.title) && sv.author === 'TikTok', `judul & author terparse ("${sv.title.slice(0, 30)}…" / ${sv.author})`);
+} else if (mod.mapSsstik) {
+  assert(mod.parseDurText('1:02:03') === 3723 && mod.parseDurText('00:24') === 24, 'parseDurText benar');
+} else {
+  console.log('     (mapSsstik tidak diekspor — skip)');
+}
+
+// ---- 4c. Live: fetchSsstik end-to-end dari IP sandbox ----
+if (mod.fetchSsstik) {
+  console.log('\n[4c] fetchSsstik — live dari IP sandbox');
+  const diagS = [];
+  const ds = await mod.fetchSsstik('https://www.tiktok.com/@tiktok/video/7106594312292453675', diagS);
+  for (const x of diagS) console.log(`     • ${x.src}: ${x.ms}ms ${x.err ? '✗ ' + x.err : '✓'}`);
+  assert(!!ds?.nowm, ds ? `sukses; nowm: ${ds.nowm.slice(0, 60)}…` : 'gagal');
+}
 
 // ---- 5. expandTiktokUrl ----
 console.log('\n[5] expandTiktokUrl — resolusi vt.tiktok.com');

@@ -441,7 +441,7 @@ export default {
 /* ------------------------------------------------------------------ */
 
 const PROBE_HOSTS =
-  /^(www\.tikwm\.com|tikwm\.com|api16-normal-c-useast1a\.tiktokv\.com|api22-normal-c-useast2a\.tiktokv\.com|api16-normal-c-useast2a\.tiktokv\.com|api19-normal-c-useast1a\.tiktokv\.com|api-h2\.tiktokv\.com|www\.tiktok\.com|vt\.tiktok\.com|vm\.tiktok\.com|api\.tiklydown\.eu\.org|api\.codetabs\.com|api\.douyin\.wtf|demo\.douyin\.wtf)$/;
+  /^(www\.tikwm\.com|tikwm\.com|api16-normal-c-useast1a\.tiktokv\.com|api22-normal-c-useast2a\.tiktokv\.com|api16-normal-c-useast2a\.tiktokv\.com|api19-normal-c-useast1a\.tiktokv\.com|api-h2\.tiktokv\.com|www\.tiktok\.com|vt\.tiktok\.com|vm\.tiktok\.com|ssstik\.io|tikcdn\.io|api\.tiklydown\.eu\.org|api\.codetabs\.com|api\.douyin\.wtf|demo\.douyin\.wtf)$/;
 
 async function probeFetch(url) {
   const json = (obj, status = 200) =>
@@ -1029,6 +1029,16 @@ async function resolveTiktokVideo(env, link, setLoad, diag) {
     if (d) return { ...d, via: 'tikwm (POST)' };
   }
 
+  // Sumber 4: ssstik.io (scrape) — hanya untuk link TikTok. Berjalan dari
+  // IP Cloudflare manfaatkan server ssstik sendiri yang mengambil video
+  // dari sisi mereka (IP-nya bukan IP Cloudflare).
+  if (/tiktok\.com/i.test(link)) {
+    if (proxy || !tikwmDead) await sleep(1200);
+    if (setLoad) await setLoad('🔁 Jalur alternatif ssstik…');
+    d = await fetchSsstik(link, diag);
+    if (d) return { ...d, via: 'ssstik' };
+  }
+
   // Sumber 3 & 4 hanya untuk link TikTok (Douyin tidak didukung API mobile).
   // Catatan: IP egress Cloudflare biasanya juga diblokir TikTok langsung
   // (body kosong / halaman pengalihan) — jalur ini cadangan terakhir.
@@ -1172,6 +1182,94 @@ async function fetchTikwmViaProxy(proxy, link, diag) {
     err: d ? null : r.err || `code ${r.json?.code ?? '?'}`,
   });
   return d;
+}
+
+/* ---- Sumber: ssstik.io (scrape — token dari halaman + POST /abc) ---
+   Alur (terverifikasi): GET halaman depan → token s_tt di inline JS →
+   POST /abc?url=dl body {id: link, locale, tt} (htmx) → kartu hasil
+   berisi link unduhan tikcdn.io (no-watermark + MP3). Token tidak
+   terikat cookie. Douyin tidak didukung — hanya link TikTok. */
+const SSSTIK_HOME = 'https://ssstik.io/id';
+
+function unescapeHtml(s) {
+  return String(s || '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'");
+}
+
+/* "00:24" / "1:02:03" → detik. */
+function parseDurText(s) {
+  const p = String(s || '').trim().split(':').map(Number);
+  if (!p.length || p.some((x) => Number.isNaN(x))) return 0;
+  return p.reduce((a, b) => a * 60 + b, 0);
+}
+
+function mapSsstik(html) {
+  const nowm = html.match(/href="(https:\/\/tikcdn\.io\/ssstik\/[A-Za-z0-9]+\?[^"]*)"/)?.[1] || '';
+  if (!nowm) return null;
+  const music = html.match(/href="(https:\/\/tikcdn\.io\/ssstik\/m\/[^"]+)"/)?.[1] || '';
+  const text = (cls) =>
+    unescapeHtml(
+      (html.match(new RegExp(`class="${cls}"[^>]*>([\\s\\S]*?)</`)) || [])[1]?.replace(/<[^>]+>/g, '') || '',
+    ).trim();
+  return {
+    hd: '',
+    nowm,
+    wm: '',
+    music,
+    title: text('ssr-caption').slice(0, 300),
+    author: text('ssr-author') || '-',
+    dur: parseDurText(text('ssr-dur')),
+  };
+}
+
+async function fetchSsstik(link, diag) {
+  const t0 = Date.now();
+  let err = null;
+  try {
+    const page = await fetch(SSSTIK_HOME, {
+      headers: { 'User-Agent': BROWSER_UA, 'Accept-Language': 'id,en;q=0.8' },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!page.ok) {
+      err = `halaman http-${page.status}`;
+    } else {
+      const tt = (await page.text()).match(/s_tt\s*=\s*'([^']+)'/)?.[1] || '';
+      if (!tt) {
+        err = 'token s_tt tidak ketemu';
+      } else {
+        const res = await fetch('https://ssstik.io/abc?url=dl', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'User-Agent': BROWSER_UA,
+            Referer: SSSTIK_HOME,
+            Origin: 'https://ssstik.io',
+            'HX-Request': 'true',
+          },
+          body: `id=${encodeURIComponent(link)}&locale=id&tt=${encodeURIComponent(tt)}`,
+          signal: AbortSignal.timeout(15_000),
+        });
+        if (!res.ok) {
+          err = `abc http-${res.status}`;
+        } else {
+          const d = mapSsstik(await res.text());
+          if (d) {
+            diag?.push({ src: 'ssstik', ms: Date.now() - t0, err: null });
+            return d;
+          }
+          err = 'kartu hasil tanpa link video (video privat / diblokir)';
+        }
+      }
+    }
+  } catch (e) {
+    err = e?.name === 'TimeoutError' ? 'timeout' : `jaringan: ${String(e?.message || e).slice(0, 40)}`;
+  }
+  diag?.push({ src: 'ssstik', ms: Date.now() - t0, err });
+  return null;
 }
 
 /* ---- Sumber 3: API mobile TikTok (aweme/v1/feed) ------------------ */
