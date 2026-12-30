@@ -401,6 +401,59 @@
      "err": "tanpa data video"
     }
    ]
+  },
+  {
+   "at": "2026-12-30T08:17:39.442Z",
+   "link": "https://vt.tiktok.com/YSJJ9mwNUC/",
+   "outcome": "gagal-resolve",
+   "sources": [
+    {
+     "src": "tikwm via proxy",
+     "ms": 138,
+     "err": "http-404"
+    },
+    {
+     "src": "tikwm GET",
+     "ms": 252,
+     "err": "code -1 Free Api Limit: 10000 request/"
+    },
+    {
+     "src": "tikwm POST",
+     "ms": 210,
+     "err": "code -1 Free Api Limit: 10000 request/"
+    },
+    {
+     "src": "ssstik",
+     "ms": 1943,
+     "err": "kartu hasil tanpa link video (video privat / diblokir)"
+    },
+    {
+     "src": "buka link pendek",
+     "ms": 383,
+     "err": null,
+     "id": "7724490809898241298"
+    },
+    {
+     "src": "API TikTok #1",
+     "ms": 662,
+     "err": "bukan-json: "
+    },
+    {
+     "src": "API TikTok #2",
+     "ms": 187,
+     "err": "bukan-json: "
+    },
+    {
+     "src": "API TikTok #3",
+     "ms": 128,
+     "err": "bukan-json: "
+    },
+    {
+     "src": "web TikTok",
+     "ms": 286,
+     "err": "tanpa data video"
+    }
+   ]
   }
  ]
 }
