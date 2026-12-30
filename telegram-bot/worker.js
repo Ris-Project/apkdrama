@@ -413,6 +413,9 @@ export default {
       }
 
       if (request.method === 'GET') {
+        if (url.pathname === '/probe') {
+          return await probeFetch(url);
+        }
         if (url.pathname === '/setwebhook') {
           const origin = workerOrigin(env, url);
           const info = await ensureWebhook(env, origin, true);
@@ -430,6 +433,60 @@ export default {
     }
   },
 };
+
+/* ------------------------------------------------------------------ */
+/* GET /probe?url=… — uji akses sumber unduhan DARI IP worker ini     */
+/* (diagnostik blokir/kuota IP Cloudflare). Hanya host sumber bot     */
+/* yang diizinkan — BUKAN proxy terbuka.                               */
+/* ------------------------------------------------------------------ */
+
+const PROBE_HOSTS =
+  /^(www\.tikwm\.com|tikwm\.com|api16-normal-c-useast1a\.tiktokv\.com|api22-normal-c-useast2a\.tiktokv\.com|api16-normal-c-useast2a\.tiktokv\.com|api19-normal-c-useast1a\.tiktokv\.com|api-h2\.tiktokv\.com|www\.tiktok\.com|vt\.tiktok\.com|vm\.tiktok\.com|api\.tiklydown\.eu\.org|api\.codetabs\.com|api\.douyin\.wtf|demo\.douyin\.wtf)$/;
+
+async function probeFetch(url) {
+  const json = (obj, status = 200) =>
+    new Response(JSON.stringify(obj, null, 2), {
+      status,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    });
+  const target = url.searchParams.get('url');
+  if (!target) {
+    return json({
+      usage: '/probe?url=<URL sumber — hanya host yang diizinkan>',
+      hosts: PROBE_HOSTS.source,
+    });
+  }
+  let u;
+  try {
+    u = new URL(target);
+  } catch (_) {
+    return json({ error: 'URL tidak valid' }, 400);
+  }
+  if (!PROBE_HOSTS.test(u.hostname)) {
+    return json({ error: 'host tidak diizinkan', host: u.hostname }, 403);
+  }
+  const t0 = Date.now();
+  try {
+    const res = await fetch(target, {
+      headers: { 'User-Agent': BROWSER_UA, Accept: '*/*' },
+      signal: AbortSignal.timeout(15_000),
+    });
+    const text = (await res.text()).slice(0, 400);
+    return json({
+      host: u.hostname,
+      status: res.status,
+      ms: Date.now() - t0,
+      finalUrl: res.url,
+      head: text,
+    });
+  } catch (e) {
+    return json({
+      host: u.hostname,
+      error: e?.name === 'TimeoutError' ? 'timeout' : String(e?.message || e),
+      ms: Date.now() - t0,
+    });
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /* Halaman status (GET /)                                              */
