@@ -22,7 +22,7 @@
  * - setiap pesan (teks / bukan teks / tak dikenal) SELALU dibalas sesuatu;
  * - semua langkah beri umpan balik: "⏳ Video sedang didownload…" diedit
  *   berkala (rantai 4 sumber: tikwm GET/POST → API mobile TikTok → web
- *   TikTok) lalu jadi hasil / gagal dengan tombol 🟧🔄 Coba Lagi;
+ *   TikTok) lalu jadi hasil / gagal dengan tombol 🔄 Coba Lagi;
  * - semua fetch diberi batas waktu, error di laporkan ke pengguna (bukan diam);
  * - crash tak terduga pun tetap dikirim pesan ke pengguna + dicatat statistik.
  *
@@ -75,13 +75,13 @@ const BOT_TITLE = 'DnTiktok Bot';
 const BOT_USERNAME = '@DnTiktokbot';
 
 /** Label tombol reply keyboard — dipakai juga sebagai pemicu aksi.
-    Emoji warna pelangi (🟩🟦🟪🟨) di depan tiap tombol (permintaan
-    pengguna: semua tombol "warna pelangi" — API Telegram tidak bisa
-    mewarnai tombol, jadi warna hadir lewat emoji). */
-const BTN_DOWNLOAD = '🟩📥 Download Video';
-const BTN_VIDS = '🟦📁 Video Saya';
-const BTN_ADMIN = '🟪🛠 Panel Admin';
-const BTN_STATS = '🟨📊 Statistik';
+    Emoji kotak warna di depan label DIHAPUS (permintaan pengguna:
+    bukan warna emot — tombol tampil standar tema Telegram, karena
+    API Telegram memang tidak bisa mewarnai tombol). */
+const BTN_DOWNLOAD = '📥 Download Video';
+const BTN_VIDS = '📁 Video Saya';
+const BTN_ADMIN = '🛠 Panel Admin';
+const BTN_STATS = '📊 Statistik';
 
 /** Prefix callback fitur LAMA yang sudah dihapus — diberi pesan jelas. */
 const LEGACY_CALLBACKS = /^(drama:|ep:|apk:|vset:|vnew$|cat$|ad:manage|adm:drama:|del:)/;
@@ -633,7 +633,7 @@ async function handleUpdate(update, env) {
     if (chatId != null) {
       await tg(env, 'sendMessage', {
         chat_id: chatId,
-        text: '⚠️ Terjadi kesalahan di server bot. Coba ulangi ya — kalau tetap gagal, ketuk 🟧🔄 Coba Lagi.',
+        text: '⚠️ Terjadi kesalahan di server bot. Coba ulangi ya — kalau tetap gagal, ketuk 🔄 Coba Lagi.',
       });
     }
   }
@@ -772,7 +772,7 @@ async function sendHelp(env, chatId) {
     `• 💧 Tombol <b>Versi Watermark</b> &amp; <b>🎵 Musik Latar</b> di bawah video\n` +
     `• 📁 Otomatis tersimpan di <b>Video Saya</b> — kirim ulang kapan saja\n\n` +
     `⚠️ Video harus <b>publik</b> — akun privat tidak bisa diambil.\n` +
-    `🔄 Gagal? Ketuk tombol <b>🟧🔄 Coba Lagi</b>.\n\n` +
+    `🔄 Gagal? Ketuk tombol <b>🔄 Coba Lagi</b>.\n\n` +
     `📌 ${dev}`;
   if (await sendBannerPhoto(env, chatId, caption, mainKeyboard(false))) return;
   await tg(env, 'sendMessage', {
@@ -868,14 +868,14 @@ async function processLink(env, chatId, from, link) {
   const retryKeyboard = {
     inline_keyboard: [
       [
-        { text: '🟧🔄 Coba Lagi', callback_data: 'retry' },
-        { text: '🟥🛠 Hubungi Admin', url: await adminContactUrl(env) },
+        { text: '🔄 Coba Lagi', callback_data: 'retry' },
+        { text: '🛠 Hubungi Admin', url: await adminContactUrl(env) },
       ],
     ],
   };
   await editWait(
     `❌ <b>Gagal memproses link.</b>\n${escapeHtml(result.reason || 'Sumber video tidak merespon.')}\n\n` +
-      `Cek: link valid & video publik, lalu ketuk <b>🟧🔄 Coba Lagi</b>.`,
+      `Cek: link valid & video publik, lalu ketuk <b>🔄 Coba Lagi</b>.`,
     retryKeyboard,
   );
   await bumpStats(env, 'errors');
@@ -926,7 +926,7 @@ async function sendTiktok(env, chatId, from, link, setLoad) {
           'lihat bagian "Rantai unduhan & Proxy Opsional" di telegram-bot/README.md.';
       }
     } else {
-      reason += '\n\nKalau terus gagal, ketuk 🟥🛠 Hubungi Admin.';
+      reason += '\n\nKalau terus gagal, ketuk 🛠 Hubungi Admin.';
     }
     return { ok: false, reason };
   }
@@ -952,8 +952,8 @@ async function sendTiktok(env, chatId, from, link, setLoad) {
   const keyboard = {
     inline_keyboard: [
       [
-        { text: '🟦💧 Versi Watermark', callback_data: 'dl:wm' },
-        { text: '🟪🎵 Musik Latar', callback_data: 'dl:music' },
+        { text: '💧 Versi Watermark', callback_data: 'dl:wm' },
+        { text: '🎵 Musik Latar', callback_data: 'dl:music' },
       ],
     ],
   };
@@ -2038,16 +2038,16 @@ async function sendAdminPanel(env, chatId) {
   const keyboard = {
     inline_keyboard: [
       [
-        { text: '🟨📊 Statistik', callback_data: 'ad:stats' },
-        { text: '🟩👥 Pengguna', callback_data: 'ad:users' },
+        { text: '📊 Statistik', callback_data: 'ad:stats' },
+        { text: '👥 Pengguna', callback_data: 'ad:users' },
       ],
       [
-        { text: '🟥📢 Broadcast', callback_data: 'ad:bc' },
-        { text: `🟧🛠 Maintenance: ${maint}`, callback_data: 'ad:maint' },
+        { text: '📢 Broadcast', callback_data: 'ad:bc' },
+        { text: `🛠 Maintenance: ${maint}`, callback_data: 'ad:maint' },
       ],
       [
-        { text: `⬛⛔ Banned (${bans.length})`, callback_data: 'ad:banlist' },
-        { text: '🟦🌐 Webhook', callback_data: 'ad:webhook' },
+        { text: `⛔ Banned (${bans.length})`, callback_data: 'ad:banlist' },
+        { text: '🌐 Webhook', callback_data: 'ad:webhook' },
       ],
     ],
   };
