@@ -85,6 +85,49 @@
      "err": "tanpa data video"
     }
    ]
+  },
+  {
+   "at": "2026-12-30T06:34:12.748Z",
+   "link": "https://www.tiktok.com/@tiktok/video/7106594312292453675",
+   "outcome": "gagal-resolve",
+   "sources": [
+    {
+     "src": "tikwm GET",
+     "ms": 417,
+     "err": "code -1 Free Api Limit: 10000 request/"
+    },
+    {
+     "src": "tikwm POST",
+     "ms": 406,
+     "err": "code -1 Free Api Limit: 10000 request/"
+    },
+    {
+     "src": "buka link pendek",
+     "ms": 0,
+     "err": null,
+     "id": "7106594312292453675"
+    },
+    {
+     "src": "API TikTok #1",
+     "ms": 721,
+     "err": "http-429"
+    },
+    {
+     "src": "API TikTok #2",
+     "ms": 614,
+     "err": "bukan-json: "
+    },
+    {
+     "src": "API TikTok #3",
+     "ms": 304,
+     "err": "bukan-json: "
+    },
+    {
+     "src": "web TikTok",
+     "ms": 515,
+     "err": "pengalihan datacenter → .tiktok.com/hk/about"
+    }
+   ]
   }
  ]
 }
