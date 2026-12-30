@@ -42,6 +42,49 @@
      "err": "tanpa data video"
     }
    ]
+  },
+  {
+   "at": "2026-12-30T06:33:47.666Z",
+   "link": "https://vt.tiktok.com/ZStkRPWHj/",
+   "outcome": "gagal-resolve",
+   "sources": [
+    {
+     "src": "tikwm GET",
+     "ms": 219,
+     "err": "code -1 Free Api Limit: 10000 request/"
+    },
+    {
+     "src": "tikwm POST",
+     "ms": 206,
+     "err": "code -1 Free Api Limit: 10000 request/"
+    },
+    {
+     "src": "buka link pendek",
+     "ms": 370,
+     "err": null,
+     "id": "7720960748335238418"
+    },
+    {
+     "src": "API TikTok #1",
+     "ms": 577,
+     "err": "bukan-json: "
+    },
+    {
+     "src": "API TikTok #2",
+     "ms": 133,
+     "err": "bukan-json: "
+    },
+    {
+     "src": "API TikTok #3",
+     "ms": 8000,
+     "err": "timeout"
+    },
+    {
+     "src": "web TikTok",
+     "ms": 460,
+     "err": "tanpa data video"
+    }
+   ]
   }
  ]
 }
