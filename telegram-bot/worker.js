@@ -21,8 +21,8 @@
  * - setiap callback DIJAWAB (answerCallbackQuery) sebelum diproses;
  * - setiap pesan (teks / bukan teks / tak dikenal) SELALU dibalas sesuatu;
  * - semua langkah beri umpan balik: "⏳ Video sedang didownload…" diedit
- *   berkala (4 percobaan berjenjang ±20 dtk) lalu jadi hasil / gagal
- *   dengan tombol 🔄 Coba Lagi;
+ *   berkala (rantai 4 sumber: tikwm GET/POST → API mobile TikTok → web
+ *   TikTok) lalu jadi hasil / gagal dengan tombol 🔄 Coba Lagi;
  * - semua fetch diberi batas waktu, error di laporkan ke pengguna (bukan diam);
  * - crash tak terduga pun tetap dikirim pesan ke pengguna + dicatat statistik.
  *
@@ -52,6 +52,18 @@
 const DEFAULT_ORIGIN = 'https://apkdrama.evoslemon832.workers.dev';
 const DEFAULT_ADMIN_IDS = '7545471466';
 const TIKWM_API = 'https://www.tikwm.com/api/';
+
+/* API mobile TikTok (tanpa key, tanpa pihak ketiga) — dipakai sebagai
+   fallback bila tikwm memblokir IP egress Cloudflare Workers (terjadi
+   sejak ±28-29 Des 2026: semua request Worker ke tikwm gagal, padahal
+   dari IP biasa tikwm normal). Beberapa host dicoba bergantian. */
+const TIKTOK_MOBILE_HOSTS = [
+  'https://api16-normal-c-useast1a.tiktokv.com',
+  'https://api22-normal-c-useast2a.tiktokv.com',
+  'https://api16-normal-c-useast2a.tiktokv.com',
+];
+const BROWSER_UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 const TELEGRAM_FILE_LIMIT = 45 * 1024 * 1024;
 const ADMIN_CONTACT = 'https://t.me/RiswanTSM';
 
@@ -802,46 +814,36 @@ async function sendDirect(env, chatId, from, link, setLoad) {
 }
 
 async function sendTiktok(env, chatId, from, link, setLoad) {
-  // Percobaan berjenjang dengan jeda: layanan TikTok kadang sibuk — jangan
-  // langsung nyerah. 4 percobaan dengan jeda total ±18 detik di antaranya,
-  // status tiap percobaan ditulis ke pesan loading.
-  const tries = [
-    { wait: 0, hd: true, note: '🔎 Mengambil info video…' },
-    { wait: 4000, hd: false, note: '🔁 Percobaan 2 — layanan sibuk, mencoba lagi…' },
-    { wait: 6000, hd: true, note: '🔁 Percobaan 3 — tetap mencoba, mohon tunggu…' },
-    { wait: 8000, hd: false, note: '🔁 Percobaan 4 (terakhir)…' },
-  ];
-  let api = null;
-  for (const t of tries) {
-    if (t.wait) await sleep(t.wait);
-    if (setLoad) await setLoad(t.note);
-    api = await fetchJson(`${TIKWM_API}?url=${encodeURIComponent(link)}${t.hd ? '&hd=1' : ''}`, 10_000);
-    if (api && api.code === 0 && api.data) break;
-    api = null;
-  }
-  if (!api) {
+  // RANTAI MULTI-SUMBER: tikwm kadang memblokir IP Cloudflare Workers
+  // (tempat bot ini berjalan) — jadi jangan bergantung pada satu layanan.
+  // Urutan: tikwm GET (HD) → tikwm POST → API mobile TikTok langsung →
+  // halaman web TikTok. Status tiap sumber ditulis ke pesan loading.
+  if (setLoad) await setLoad('🔎 Mengambil info video…');
+  const d = await resolveTiktokVideo(link, setLoad);
+  if (!d) {
     return {
       ok: false,
       reason:
-        'Layanan TikTok sedang sibuk, atau link tidak valid / video privat ' +
-        '(bot sudah mencoba 4× dengan jeda ±20 detik).',
+        'Semua sumber unduhan sedang tidak merespon (sibuk / memblokir server bot), ' +
+        'atau link tidak valid / video privat. Bot sudah mencoba 4 jalur berbeda — ' +
+        'coba lagi beberapa saat.',
     };
   }
-  const d = api.data;
-  const hd = d.hdplay || '';
-  const nowm = d.play || '';
-  const wm = d.wmplay || '';
+  const hd = d.hd || '';
+  const nowm = d.nowm || '';
+  const wm = d.wm || d.nowm || '';
   const music = d.music || '';
-  const author = d.author?.unique_id ? `@${d.author.unique_id}` : '-';
-  const dur = formatDuration(d.duration || 0);
+  const author = d.author || '-';
+  const dur = formatDuration(d.dur || 0);
   const title = (d.title || '').slice(0, 300);
   const quality = hd ? 'HD tanpa watermark' : 'tanpa watermark';
+  const via = d.via ? ` · via ${escapeHtml(d.via)}` : '';
 
   const caption =
     `🎬 <b>${escapeHtml(title)}</b>\n\n` +
     `👤 Author: ${escapeHtml(author)}\n` +
     `⏱ Durasi: ${dur}\n` +
-    `📦 Kualitas: ${quality}\n\n` +
+    `📦 Kualitas: ${quality}${via}\n\n` +
     `📌 ${await developerLine(env)}`;
 
   await putJson(env, `job:${from?.id}`, { chatId, userId: from?.id, hd, nowm, wm, music, title, author });
@@ -873,6 +875,208 @@ async function sendTiktok(env, chatId, from, link, setLoad) {
     return { ok: true };
   }
   return { ok: false, reason: 'Video ditemukan tapi gagal dikirim (bisa jadi terlalu besar). Coba versi lain.' };
+}
+
+/* ------------------------------------------------------------------ */
+/* Rantai resolver video TikTok (4 sumber)                             */
+/* Semua sumber dinormalkan ke bentuk sama:                            */
+/*   { hd, nowm, wm, music, title, author, dur }                       */
+/* ------------------------------------------------------------------ */
+
+async function resolveTiktokVideo(link, setLoad) {
+  // Sumber 1: tikwm GET (kualitas HD bila tersedia).
+  let d = await fetchTikwmGet(link, true);
+  if (d) return { ...d, via: 'tikwm' };
+
+  await sleep(1500);
+  if (setLoad) await setLoad('🔁 Percobaan 2 — jalur cadangan layanan unduhan…');
+  // Sumber 2: tikwm POST (jalur berbeda — kadang lolos saat GET diblokir).
+  d = await fetchTikwmPost(link);
+  if (d) return { ...d, via: 'tikwm (POST)' };
+
+  // Sumber 3 & 4 hanya untuk link TikTok (Douyin tidak didukung API mobile).
+  if (/tiktok\.com/i.test(link)) {
+    await sleep(1500);
+    if (setLoad) await setLoad('🔁 Percobaan 3 — API TikTok langsung…');
+    const info = await expandTiktokUrl(link);
+    if (info) {
+      d = await fetchTiktokMobile(info.id);
+      if (d) return { ...d, via: 'API TikTok' };
+
+      await sleep(2000);
+      if (setLoad) await setLoad('🔁 Percobaan 4 (terakhir) — halaman web TikTok…');
+      d = await fetchTiktokPage(info.url);
+      if (d) return { ...d, via: 'web TikTok' };
+    }
+  }
+  return null;
+}
+
+/* Link pendek (vt./vm.tiktok.com) → URL penuh + ID video. Redirect
+   diambil MANUAL (hanya header Location) supaya tidak terseret ke
+   halaman pengalihan datacenter (mis. /hk/about) yang tidak berisi
+   data video. */
+async function expandTiktokUrl(link) {
+  try {
+    let url = link;
+    for (let i = 0; i < 3; i++) {
+      if (/\/(?:video|photo|v)\/\d+/.test(url)) break;
+      const res = await fetch(url, {
+        redirect: 'manual',
+        headers: { 'User-Agent': BROWSER_UA },
+        signal: AbortSignal.timeout(8000),
+      });
+      const loc = res.headers.get('location');
+      if (!loc) break;
+      url = new URL(loc, url).toString();
+    }
+    const m = url.match(/\/(?:video|photo|v)\/(\d+)/);
+    return m ? { url, id: m[1] } : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+/* ---- Sumber 1 & 2: tikwm.com ------------------------------------- */
+
+function mapTikwm(d) {
+  if (!d) return null;
+  const hd = d.hdplay || '';
+  const nowm = d.play || '';
+  if (!hd && !nowm) return null;
+  return {
+    hd,
+    nowm,
+    wm: d.wmplay || nowm,
+    music: d.music || '',
+    title: d.title || '',
+    author: d.author?.unique_id ? `@${d.author.unique_id}` : '-',
+    dur: d.duration || 0,
+  };
+}
+
+async function fetchTikwmGet(link, hd) {
+  const api = await fetchJson(`${TIKWM_API}?url=${encodeURIComponent(link)}${hd ? '&hd=1' : ''}`, 10_000);
+  return api && api.code === 0 && api.data ? mapTikwm(api.data) : null;
+}
+
+async function fetchTikwmPost(link) {
+  try {
+    const res = await fetch(TIKWM_API, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'User-Agent': `Mozilla/5.0 (${BOT_TITLE}/2.0)`,
+      },
+      body: `url=${encodeURIComponent(link)}&hd=1`,
+      signal: AbortSignal.timeout(10_000),
+    });
+    const api = await res.json();
+    return api && api.code === 0 && api.data ? mapTikwm(api.data) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+/* ---- Sumber 3: API mobile TikTok (aweme/v1/feed) ------------------ */
+
+function pickUrlList(addr) {
+  const list = addr?.url_list;
+  if (!Array.isArray(list) || !list.length) return '';
+  // Entri terakhir biasanya URL CDN langsung.
+  return String(list[list.length - 1]).replace(/^http:\/\//, 'https://');
+}
+
+function mapAweme(a) {
+  if (!a || !a.video) return null;
+  const nowm = pickUrlList(a.video.play_addr);
+  if (!nowm) return null;
+  // Durasi API mobile dalam milidetik.
+  let dur = Number(a.video.duration || 0);
+  if (dur > 10000) dur = Math.round(dur / 1000);
+  return {
+    hd: '',
+    nowm,
+    wm: pickUrlList(a.video.download_addr) || nowm,
+    music: pickUrlList(a.music?.play_url),
+    title: a.desc || '',
+    author: a.author?.unique_id ? `@${a.author.unique_id}` : a.author?.nickname || '-',
+    dur,
+  };
+}
+
+async function fetchTiktokMobile(id) {
+  const qs =
+    `?aweme_id=${id}&version_code=262018&app_name=musical_lyrics&channel=App` +
+    `&device_id=${Math.floor(1e18 + Math.random() * 9e18)}` +
+    `&os_version=14.4.2&device_platform=iphone&device_type=iPhone9&region=US&carrier_region=US`;
+  for (const host of TIKTOK_MOBILE_HOSTS) {
+    const api = await fetchJson(host + '/aweme/v1/feed/' + qs, 8000);
+    const a = api?.aweme_list?.[0] || api?.aweme_detail;
+    const mapped = mapAweme(a);
+    if (mapped) return mapped;
+  }
+  return null;
+}
+
+/* ---- Sumber 4: halaman web TikTok --------------------------------- */
+
+function mapItemStruct(s) {
+  if (!s || !s.video) return null;
+  const nowm = s.video.playAddr || '';
+  if (!nowm) return null;
+  return {
+    hd: '',
+    nowm,
+    wm: s.video.downloadAddr || nowm,
+    music: s.music?.playUrl || '',
+    title: s.desc || '',
+    author: s.author?.uniqueId ? `@${s.author.uniqueId}` : '-',
+    dur: Number(s.video.duration || 0) || 0,
+  };
+}
+
+async function fetchTiktokPage(url) {
+  try {
+    const res = await fetch(url, {
+      redirect: 'follow',
+      headers: { 'User-Agent': BROWSER_UA, 'Accept-Language': 'en-US,en;q=0.9' },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) return null;
+    // Halaman pengalihan datacenter (mis. /hk/about) tidak berisi video.
+    if (/\/(about|login|browse)(?:\/|$|\?)/.test(res.url || '')) return null;
+    const html = await res.text();
+
+    // Web baru: __UNIVERSAL_DATA_FOR_REHYDRATION__.
+    const m = html.match(/<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/);
+    if (m) {
+      try {
+        const j = JSON.parse(m[1]);
+        const s = j.__DEFAULT_SCOPE__?.['webapp.video-detail']?.itemInfo?.itemStruct;
+        const mapped = mapItemStruct(s);
+        if (mapped) return mapped;
+      } catch (_) {
+        /* JSON rusak → coba format lama */
+      }
+    }
+    // Web lama: SIGI_STATE.
+    const m2 = html.match(/<script id="SIGI_STATE"[^>]*>([\s\S]*?)<\/script>/);
+    if (m2) {
+      try {
+        const j = JSON.parse(m2[1]);
+        for (const k of Object.keys(j.itemModule || {})) {
+          const mapped = mapItemStruct(j.itemModule[k]);
+          if (mapped) return mapped;
+        }
+      } catch (_) {
+        /* abaikan */
+      }
+    }
+    return null;
+  } catch (_) {
+    return null;
+  }
 }
 
 async function fetchJson(url, timeoutMs = 20_000) {
