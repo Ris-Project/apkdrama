@@ -1005,27 +1005,28 @@ async function resolveTiktokVideo(env, link, setLoad, diag) {
   const tikwmDead = env ? await isTikwmThrottled(env) : false;
   let d = null;
 
-  // Sumber 1 & 2: tikwm langsung (paling cepat saat kuota segar).
+  // Sumber 1: tikwm via CORS_PROXY pribadi (mis. Google Apps Script) —
+  // request keluar dari IP proxy, bukan IP Cloudflare yang kuotanya habis.
+  // DIPAKAI PERTAMA bila terpasang karena inilah jalur yang stabil.
+  const proxy = env?.CORS_PROXY;
+  if (proxy) {
+    d = await fetchTikwmViaProxy(proxy, link, diag);
+    if (d) return { ...d, via: 'tikwm (proxy)' };
+  }
+
+  // Sumber 2 & 3: tikwm langsung (paling cepat saat kuota IP segar).
+  // Dilewati bila kuota terdeteksi habis (Free Api Limit) dalam 30 menit
+  // terakhir — hanya optimasi; tanpa KV penandanya per-isolate.
   if (!tikwmDead) {
+    if (proxy) await sleep(1200);
+    if (setLoad) await setLoad('🔁 Jalur layanan unduhan…');
     d = await fetchTikwmGet(env, link, true, diag);
     if (d) return { ...d, via: 'tikwm' };
 
     await sleep(1200);
-    if (setLoad) await setLoad('🔁 Jalur cadangan layanan unduhan…');
+    if (setLoad) await setLoad('🔁 Jalur cadangan layanan…');
     d = await fetchTikwmPost(env, link, diag);
     if (d) return { ...d, via: 'tikwm (POST)' };
-  }
-
-  // Sumber 2.5: tikwm via CORS_PROXY pribadi (mis. Google Apps Script) —
-  // request keluar dari IP proxy, bukan IP Cloudflare yang kuotanya habis.
-  // Inilah jalur utama yang stabil; setup 2 menit (lihat README bagian
-  // "Proxy Unduhan").
-  const proxy = env?.CORS_PROXY;
-  if (proxy) {
-    if (!tikwmDead) await sleep(1200);
-    if (setLoad) await setLoad('🔁 Jalur proxy unduhan…');
-    d = await fetchTikwmViaProxy(proxy, link, diag);
-    if (d) return { ...d, via: 'tikwm (proxy)' };
   }
 
   // Sumber 3 & 4 hanya untuk link TikTok (Douyin tidak didukung API mobile).
