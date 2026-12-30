@@ -128,6 +128,49 @@
      "err": "pengalihan datacenter → .tiktok.com/hk/about"
     }
    ]
+  },
+  {
+   "at": "2026-12-30T06:48:22.109Z",
+   "link": "https://vt.tiktok.com/ZStkRPWHj/",
+   "outcome": "gagal-resolve",
+   "sources": [
+    {
+     "src": "tikwm GET",
+     "ms": 211,
+     "err": "code -1 Free Api Limit: 10000 request/"
+    },
+    {
+     "src": "tikwm POST",
+     "ms": 220,
+     "err": "code -1 Free Api Limit: 10000 request/"
+    },
+    {
+     "src": "buka link pendek",
+     "ms": 126,
+     "err": null,
+     "id": "7720960748335238418"
+    },
+    {
+     "src": "API TikTok #1",
+     "ms": 602,
+     "err": "bukan-json: "
+    },
+    {
+     "src": "API TikTok #2",
+     "ms": 198,
+     "err": "bukan-json: "
+    },
+    {
+     "src": "API TikTok #3",
+     "ms": 163,
+     "err": "bukan-json: "
+    },
+    {
+     "src": "web TikTok",
+     "ms": 526,
+     "err": "tanpa data video"
+    }
+   ]
   }
  ]
 }
