@@ -106,15 +106,24 @@ npx wrangler kv namespace create KV   # atau buat lewat dashboard
 # atau di dashboard: Settings → Bindings → KV namespace → binding "KV"
 ```
 
-## Proxy Unduhan (WAJIB PASANG — agar bot tidak sering gagal)
+## Rantai unduhan & Proxy Opsional
 
-**Masalah:** bot berjalan di Cloudflare Workers yang IP egress-nya **dipakai
-bersama ribuan bot lain**. Layanan unduh `tikwm.com` membatasi 10.000
-request/hari **per IP** — kuota IP Cloudflare sering sudah habis dipakai bot
-lain, sehingga SEMUA unduhan gagal ("Layanan TikTok sedang sibuk"). Jalur
-cadangan lain (API TikTok langsung & halaman web) juga memblokir IP
-Cloudflare. **Solusinya:** proxy kecil di Google Apps Script (IP Google,
-kuota segar) — gratis, sekali pasang, ±2 menit.
+Bot mencoba beberapa sumber bergantian sampai satu berhasil (caption video
+menampilkan `via <sumber>` yang dipakai):
+
+1. `tikwm` via proxy pribadi (bila `CORS_PROXY` diset)
+2. `tikwm` langsung (GET lalu POST) — kuota 10.000/hari per IP; IP Cloudflare
+   yang shared sering sudah habis dipakai bot lain, otomatis dilewati 30
+   menit saat terdeteksi
+3. `ssstik.io` (scrape) — **jalur andalan saat kuota tikwm habis**: video
+   diambil server ssstik sendiri, bukan dari IP worker
+4. API mobile TikTok & halaman web (biasanya memblokir IP Cloudflare —
+   cadangan terakhir)
+
+**Proxy (opsional, menambah kestabilan):** bot berjalan di Cloudflare
+Workers yang IP egress-nya dipakai bersama ribuan bot lain — kalau semua
+jalur di atas sedang dibatasi sekaligus, proxy kecil di Google Apps Script
+(IP Google, kuota segar) memastikan bot tetap jalan:
 
 1. Buka <https://script.google.com> → **New project**.
 2. Hapus isi `Code.gs`, tempel seluruh isi [`proxy-appscript.gs`](proxy-appscript.gs), simpan.
@@ -127,11 +136,12 @@ kuota segar) — gratis, sekali pasang, ±2 menit.
 6. Deploy ulang worker bila diminta. Selesai — halaman status bot kini
    menampilkan **"Proxy unduhan: terpasang"**.
 
-Tanpa proxy bot tetap berjalan (tikwm dicoba ulang tiap 30 menit setiap
-kuota terdeteksi habis), tapi unduhan hanya berhasil saat kuota IP sedang
-segar — misalnya sesudah reset harian. Rencana unduhan & status tiap sumber
-tercatat di `data/diag.json`; cek juga `https://…workers.dev/probe?url=…`
-(allowlist host sumber) untuk menguji akses langsung dari IP worker.
+Tanpa proxy pun bot sudah berjalan normal berkat ssstik (terverifikasi:
+4 unduhan beruntun sukses saat kuota tikwm habis). Proxy hanya untuk
+menambah kestabilan bila ssstik ikut dibatasi. Kegagalan & status tiap
+sumber tercatat di `data/diag.json`; cek juga
+`https://…workers.dev/probe?url=…` (allowlist host sumber) untuk menguji
+akses langsung dari IP worker.
 
 
 

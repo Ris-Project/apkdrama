@@ -532,7 +532,7 @@ async function statusPage(env, origin, info, forced) {
 <div class="row"><span>Admin</span><b>${escapeHtml(adminIds(env).join(', '))}</b></div>
 <div class="row"><span>Developer</span><b>${escapeHtml(devInfo.username ? '@' + devInfo.username : devInfo.name)}</b></div>
 <div class="row"><span>Database video</span><b class="${ghOk ? 'ok' : ''}">${ghOk ? 'GitHub (permanen)' : 'lokal — set GITHUB_TOKEN'}</b></div>
-<div class="row"><span>Proxy unduhan</span><b class="${env.CORS_PROXY ? 'ok' : 'bad'}">${env.CORS_PROXY ? 'terpasang (CORS_PROXY)' : 'belum — kuota IP Cloudflare sering habis (README: Proxy Unduhan)'}</b></div>
+<div class="row"><span>Proxy unduhan</span><b class="${env.CORS_PROXY ? 'ok' : ''}">${env.CORS_PROXY ? 'terpasang (CORS_PROXY)' : 'opsional (README: Rantai unduhan)'}</b></div>
 <div class="row"><span>Total pengguna</span><b>${tu.total}</b></div>
 <div class="row"><span>Penyimpanan</span><b>${env.KV ? 'Cloudflare KV (permanen)' : 'memori — pasang KV supaya data pengguna tidak hilang'}</b></div>
 ${configured ? '' : `<div class="row"><span>Cara setup</span><b>set variabel <code>BOT_TOKEN</code> di worker ini</b></div>`}
@@ -895,9 +895,8 @@ async function sendTiktok(env, chatId, from, link, setLoad) {
       reason += `\n\n🩺 Diagnostik: ${gagal || 'tidak ada data'} (detail: telegram-bot/data/diag.json)`;
       if (!env.CORS_PROXY) {
         reason +=
-          '\n\n💡 Solusi permanen (2 menit): pasang proxy unduhan gratis — ' +
-          'lihat bagian "Proxy Unduhan" di telegram-bot/README.md, lalu set ' +
-          'variabel CORS_PROXY di Cloudflare.';
+          '\n\n💡 Menambah kestabilan (opsional, 2 menit): proxy unduhan gratis — ' +
+          'lihat bagian "Rantai unduhan & Proxy Opsional" di telegram-bot/README.md.';
       }
     } else {
       reason += '\n\nKalau terus gagal, ketuk 🛠 Hubungi Admin.';
