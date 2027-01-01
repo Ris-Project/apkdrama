@@ -57,7 +57,7 @@ class DramaCard extends StatelessWidget {
         onTap: onTap,
         // Tekan lama kartu = salin judul drama ke clipboard.
         onLongPress: () => copyTitle(drama.title),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -65,14 +65,14 @@ class DramaCard extends StatelessWidget {
               child: Container(
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: colors.hairline.withValues(alpha: 0.7),
                     width: 0.8,
                   ),
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(14),
                   child: Stack(
                     fit: StackFit.expand,
                     children: <Widget>[

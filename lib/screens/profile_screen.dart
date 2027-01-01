@@ -243,7 +243,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ],
                     AppPillButton(
                       icon: Icons.star_rounded,
-                      label: 'Beri Star di GitHub untuk $projectRepoName',
+                      label: 'Beri Bintang di GitHub untuk $projectRepoName',
                       tone: AppButtonTone.gold,
                       expand: true,
                       onPressed: () => openInBrowser(context, projectRepoUrl),
@@ -470,7 +470,7 @@ class _MembershipBanner extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       Text(
-                        'Member VIP',
+                        'Anggota VIP',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -507,7 +507,7 @@ class _MembershipBanner extends StatelessWidget {
                         vertical: 8,
                       ),
                       child: Text(
-                        'Aktifkan Member',
+                        'Aktifkan Keanggotaan',
                         style: TextStyle(
                           fontSize: 11.5,
                           height: 1.1,

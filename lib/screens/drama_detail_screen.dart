@@ -480,7 +480,9 @@ class _SeasonRowState extends State<_SeasonRow> {
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   child: Center(
                     child: Text(
-                      season.title,
+                      // Judul musim bawaan server (mis. 第一季) ditampilkan
+                      // sebagai 'Musim N' agar tidak ada teks China di UI.
+                      episodeUi(season.title),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -1159,7 +1161,7 @@ class _SynopsisSection extends StatelessWidget {
       ('Jumlah Episode', 'Total ${drama.episodes} episode'),
       ('Skor', drama.ratingLabel),
       ('Status', 'Semua episode sudah rilis'),
-      if (payType == 1) ('Tonton', 'Khusus Member'),
+      if (payType == 1) ('Tonton', 'Khusus Anggota'),
       if (payType == 2) ('Tonton', 'Beli per Episode'),
     ];
 

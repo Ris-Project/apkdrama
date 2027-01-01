@@ -662,7 +662,7 @@ class _DesktopSeasonBarState extends State<_DesktopSeasonBar> {
     for (int i = 0; i < widget.seasons.length; i++) {
       final TextPainter tp = TextPainter(
         text: TextSpan(
-          text: widget.seasons[i].title,
+          text: episodeUi(widget.seasons[i].title),
           style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
         ),
         maxLines: 1,
@@ -717,7 +717,7 @@ class _DesktopSeasonBarState extends State<_DesktopSeasonBar> {
           color: active ? palette.chipSelectedBg : palette.surfaceMuted,
         ),
         child: Text(
-          widget.seasons[index].title,
+          episodeUi(widget.seasons[index].title),
           style: TextStyle(
             fontSize: 12.5,
             fontWeight: active ? FontWeight.w700 : FontWeight.w500,

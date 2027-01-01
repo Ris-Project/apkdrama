@@ -16,6 +16,7 @@ import android.provider.MediaStore
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
 import android.util.Log
 import android.view.inputmethod.InputMethodManager
 import android.os.Environment
@@ -197,9 +198,10 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
-     * Buat mesin TTS sekali saja dan arahkan ke Bahasa Indonesia. Init TTS
-     * asinkron; sampai callback masuk, speak() mengembalikan false dan Dart
-     * cukup melewati ujaran itu (cue berikutnya mencoba lagi).
+     * Buat mesin TTS sekali saja dan arahkan ke suara Bahasa Indonesia yang
+     * paling alami. Init TTS asinkron; sampai callback masuk, speak()
+     * mengembalikan false dan Dart cukup melewati ujaran itu (cue berikutnya
+     * mencoba lagi).
      */
     private fun initTtsIfNeeded() {
         if (tts != null) {
@@ -214,15 +216,12 @@ class MainActivity : FlutterActivity() {
                         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                         .build(),
                 )
-                val result = tts?.setLanguage(Locale("id", "ID"))
-                if (
-                    result == TextToSpeech.LANG_MISSING_DATA ||
-                    result == TextToSpeech.LANG_NOT_SUPPORTED
-                ) {
-                    // Data suara Indonesia belum terpasang: pakai bahasa
-                    // default perangkat daripada gagal total.
-                    tts?.language = Locale.getDefault()
-                }
+                // Laju dan nada normal (1.0): jangan dipipihkan atau
+                // dipercepat, supaya ujaran terdengar alami dan tidak kaku
+                // seperti robot.
+                tts?.setSpeechRate(1.0f)
+                tts?.setPitch(1.0f)
+                ttsReady = applyIndonesianVoice()
                 tts?.setOnUtteranceProgressListener(
                     object : UtteranceProgressListener() {
                         override fun onStart(utteranceId: String?) {}
@@ -247,9 +246,78 @@ class MainActivity : FlutterActivity() {
                         }
                     },
                 )
+                Log.i(
+                    TAG,
+                    "TTS Indonesia siap=$ttsReady suara=${tts?.voice?.name}",
+                )
             }
             postTtsEvent("ready", ttsReady)
         }
+    }
+
+    /** true bila [result] berarti bahasa berhasil dipasang ke mesin. */
+    private fun isLanguageOk(result: Int?): Boolean =
+        result != TextToSpeech.LANG_MISSING_DATA &&
+            result != TextToSpeech.LANG_NOT_SUPPORTED
+
+    /** true bila [voice] memakai data jaringan (umumnya paling alami). */
+    private fun isNetworkVoice(voice: Voice): Boolean =
+        voice.isNetworkConnectionRequired ||
+            voice.name.contains("network", ignoreCase = true)
+
+    /**
+     * Pilih suara Indonesia terbaik yang tersedia di mesin.
+     *
+     * Urutan pilihan: kualitas suara tertinggi dulu; bila kualitas seri,
+     * suara jaringan (mis. "id-id-x-...-network" milik Google) ditang—suara
+     * jaringan jauh lebih alami daripada suara perangkat yang terdengar
+     * kaku seperti AI. Bahasa dipasang dulu lewat locale-nya, lalu suara
+     * spesifik disematkan di atasnya.
+     *
+     * Fallback berurutan: daftar suara → rantai locale (id-ID → id →
+     * in-ID → in, kode ISO lama) → bahasa Indonesia apa pun yang tersedia.
+     * Kembalikan false bila tidak ada suara Indonesia sama sekali: mesin
+     * dinyatakan tidak siap, lebih baik tanpa sulih suara daripada teks
+     * Indonesia dibacakan suara bahasa lain yang terdengar seperti robot
+     * rusak.
+     */
+    private fun applyIndonesianVoice(): Boolean {
+        val engine = tts ?: return false
+        val candidates = (engine.voices ?: emptySet<Voice>())
+            .filter { v -> v.locale.language == "id" || v.locale.language == "in" }
+            .sortedWith(
+                compareByDescending<Voice> { it.quality }
+                    .thenByDescending { isNetworkVoice(it) },
+            )
+        for (voice in candidates) {
+            val ok = runCatching {
+                if (!isLanguageOk(engine.setLanguage(voice.locale))) {
+                    return@runCatching false
+                }
+                engine.voice = voice
+                engine.voice?.name == voice.name
+            }.getOrDefault(false)
+            if (ok) {
+                return true
+            }
+        }
+        val locales = listOf(
+            Locale("id", "ID"),
+            Locale("id"),
+            Locale("in", "ID"),
+            Locale("in"),
+        )
+        for (locale in locales) {
+            if (isLanguageOk(engine.setLanguage(locale))) {
+                return true
+            }
+        }
+        engine.availableLanguages?.firstOrNull { locale ->
+            locale.language == "id" || locale.language == "in"
+        }?.let { locale ->
+            return isLanguageOk(engine.setLanguage(locale))
+        }
+        return false
     }
 
     /** Ucapkan [text]; QUEUE_FLUSH menggantikan ujaran yang sedang berjalan. */

@@ -67,7 +67,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
               bottom: false,
               child: Column(
                 children: <Widget>[
-                  const PageHeader(title: 'Aktifkan Member'),
+                  const PageHeader(title: 'Aktifkan Keanggotaan'),
                   Expanded(
                     child: SingleChildScrollView(
                       padding: EdgeInsets.fromLTRB(
@@ -81,7 +81,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
                           const _Crown(),
                           const SizedBox(height: 16),
                           Text(
-                            'Nikmati Privilege Member',
+                            'Nikmati Keistimewaan Anggota',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 24,
@@ -137,7 +137,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
                             label: 'Aktifkan Sekarang',
                             onPressed: () => openPlaceholder(
                               context,
-                              title: 'Aktifkan Member',
+                              title: 'Aktifkan Keanggotaan',
                               icon: Icons.workspace_premium_rounded,
                               message: 'Pembayaran akan hadir di versi berikutnya, saat ini hanya demo tampilan',
                             ),

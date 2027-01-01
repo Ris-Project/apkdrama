@@ -356,7 +356,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen>
                               focusNode: _usernameFocus,
                               onTap: _onFieldTap,
                               onKeyEvent: _handleTvConfirmKey,
-                              hint: 'Email Login Jianguoyun',
+                              hint: 'Email akun Jianguoyun',
                               keyboardType: TextInputType.emailAddress,
                             ),
                             _FieldRow(

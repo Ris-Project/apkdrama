@@ -551,7 +551,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
       error: (Object error, StackTrace stackTrace) => <Widget>[
         _errorSliver(
           icon: Icons.wifi_off_rounded,
-          title: 'Gagal memuat trending',
+          title: 'Gagal memuat tren',
           message: 'Sepertinya jaringan sedang rewel, coba lagi nanti',
           onRetry: () => ref.invalidate(searchHomeProvider),
         ),
@@ -560,7 +560,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
         if (home.guesses.isEmpty && home.hotBoard.isEmpty)
           _errorSliver(
             icon: Icons.local_fire_department_rounded,
-            title: 'Belum ada data trending',
+            title: 'Belum ada data tren',
             message: 'Istirahat sebentar, kembali lagi nanti untuk lihat apa yang sedang ditonton',
             onRetry: () => ref.invalidate(searchHomeProvider),
             retryLabel: 'Segarkan',
@@ -598,7 +598,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.fromLTRB(horizontal, 20, horizontal, 0),
-              child: const SectionHeader(title: 'Trending'),
+              child: const SectionHeader(title: 'Sedang Tren'),
             ),
           ),
           if (home.hotBoard.isEmpty)
@@ -607,7 +607,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
                 padding: const EdgeInsets.only(top: 18),
                 child: EmptyState(
                   icon: Icons.local_fire_department_rounded,
-                  title: 'Trending sedang kosong',
+                  title: 'Sedang Tren masih kosong',
                   message: 'Kembali lagi nanti untuk lihat apa yang ramai',
                 ),
               ),
@@ -846,8 +846,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
               child: EmptyState(
                 icon: Icons.search_off_rounded,
                 title: 'Tidak menemukan drama terkait',
-                message: 'Coba kata kunci lain, atau kembali ke Trending untuk lihat apa yang ramai',
-                actionLabel: 'Kembali ke Trending',
+                message: 'Coba kata kunci lain, atau kembali ke Sedang Tren untuk melihat yang ramai',
+                actionLabel: 'Kembali ke Sedang Tren',
                 onAction: _clear,
               ),
             ),
@@ -975,7 +975,7 @@ class _HotRow extends StatelessWidget {
         : colors.textTertiary;
     return Semantics(
       button: true,
-      label: 'Trending peringkat $rank, ${candidate.text}',
+      label: 'Sedang Tren peringkat $rank, ${candidate.text}',
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),

@@ -27,6 +27,7 @@ class MockCatalogRepository implements CatalogRepository {
     final String kindOf = <String, String>{
       'Drama': '短剧',
       'Film': '电影',
+      'Serial Televisi': '电视剧',
       'Serial TV': '电视剧',
       'Drama Animasi': '漫剧',
     }[channelLabel] ?? channelLabel;
@@ -181,7 +182,7 @@ class MockRankRepository implements RankRepository {
       actor: 'Zhou Xubai',
       actorId: 'actor-1002',
       score: '6,99 jt populer',
-      intro: '"Lahir Kembali: Comeback dari Nol"',
+      intro: '"Lahir Kembali: Bangkit dari Nol"',
       details: <String>['11 karya'],
     ),
     RankEntry(

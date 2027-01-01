@@ -408,44 +408,96 @@ class _HomeTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    // Gaya Melolo: pil pencarian penuh di baris pertama, tab kanal di bawahnya.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Expanded(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: <Widget>[
-                for (int i = 0; i < _HomeScreenState._tabs.length; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 18),
-                    child: _TopTab(
-                      label: _HomeScreenState._tabs[i],
-                      selected: i == selectedIndex,
-                      onTap: () => onSelect(i),
+        Row(
+          children: <Widget>[
+            Expanded(child: _SearchPill(onTap: onSearch)),
+            AppIconButton(
+              icon: Icons.emoji_events_outlined,
+              tooltip: 'Peringkat',
+              onPressed: onRank,
+              size: 38,
+              iconSize: 21,
+              plain: true,
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: <Widget>[
+              for (int i = 0; i < _HomeScreenState._tabs.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(right: 18),
+                  child: _TopTab(
+                    label: _HomeScreenState._tabs[i],
+                    selected: i == selectedIndex,
+                    onTap: () => onSelect(i),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 2),
+      ],
+    );
+  }
+}
+
+/// Pil pencarian gaya Melolo: bentuk kapsul, ikon dan petunjuk netral,
+/// seluruh permukaan bisa diketuk untuk membuka halaman pencarian.
+class _SearchPill extends StatelessWidget {
+  const _SearchPill({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors colors = context.colors;
+    return Semantics(
+      button: true,
+      label: 'Cari',
+      child: Material(
+        color: colors.surfaceMuted,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(21),
+          side: BorderSide(color: colors.hairline, width: 0.8),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(21),
+          child: SizedBox(
+            height: 42,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    Icons.search_rounded,
+                    size: 19,
+                    color: colors.textTertiary,
+                  ),
+                  const SizedBox(width: 9),
+                  Text(
+                    'Cari drama, aktor, atau genre',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      height: 1.2,
+                      color: colors.textTertiary,
                     ),
                   ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
-        const SizedBox(width: 4),
-        AppIconButton(
-          icon: Icons.emoji_events_outlined,
-          tooltip: 'Peringkat',
-          onPressed: onRank,
-          size: 38,
-          iconSize: 21,
-          plain: true,
-        ),
-        AppIconButton(
-          icon: Icons.search_rounded,
-          tooltip: 'Cari',
-          onPressed: onSearch,
-          size: 38,
-          iconSize: 22,
-          plain: true,
-        ),
-      ],
+      ),
     );
   }
 }
@@ -696,10 +748,69 @@ class _HeroPage extends StatelessWidget {
                     ),
                 ],
               ),
+              const SizedBox(height: 14),
+              // Ajakan menonton gaya Melolo: pil oranye dengan ikon putar,
+              // langsung membuka halaman detail drama.
+              _WatchNowButton(onTap: () => openDramaDetail(context, drama)),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Tombol ajakan menonton di carousel: pil gradien oranye, teks putih tebal.
+class _WatchNowButton extends StatelessWidget {
+  const _WatchNowButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors colors = context.colors;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: <Color>[colors.brandBright, colors.brandStrong],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ),
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: colors.brand.withValues(alpha: 0.35),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(Icons.play_arrow_rounded, size: 20, color: Colors.white),
+              SizedBox(width: 4),
+              Text(
+                'Tonton Sekarang',
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.2,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.2,
+                  color: Colors.white,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

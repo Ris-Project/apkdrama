@@ -435,7 +435,9 @@ class SdkCatalogRepository implements CatalogRepository {
             for (final Season season in album.seasons)
               SeasonInfo(
                 seriesId: season.seriesId,
-                title: season.title,
+                // Judul musim bawaan server (mis. 第一季) dikonversi lokal ke
+                // 'Musim N' tanpa jaringan supaya tidak ada teks China di UI.
+                title: episodeUi(season.title),
                 index: season.index,
                 episodeCount: season.episodeCount,
               ),
