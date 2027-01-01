@@ -84,7 +84,7 @@ class _AboutScreenState extends State<AboutScreen> {
                       ),
                       SettingTile(
                         icon: Icons.star_outline_rounded,
-                        title: 'Beri Star untuk $projectRepoName',
+                        title: 'Beri Bintang untuk $projectRepoName',
                         value: 'GitHub',
                         showDivider: false,
                         iconSize: 20,
@@ -95,7 +95,7 @@ class _AboutScreenState extends State<AboutScreen> {
                   const SizedBox(height: 22),
                   AppPillButton(
                     icon: Icons.star_rounded,
-                    label: 'Beri Star di GitHub untuk mendukung pembaruan berkelanjutan',
+                    label: 'Beri Bintang di GitHub untuk mendukung pembaruan berkelanjutan',
                     tone: AppButtonTone.gold,
                     expand: true,
                     onPressed: () => openInBrowser(context, projectRepoUrl),

@@ -100,7 +100,7 @@ void main() {
 
     // Hanya satu halaman: batas interval tidak boleh muncul.
     expect(find.text('1-30'), findsNothing);
-    await focusOn(tester, find.text('第1季'));
+    await focusOn(tester, find.text('Musim 1'));
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pump();
 
@@ -120,7 +120,7 @@ void main() {
 
     expect(find.text('1-30'), findsOneWidget);
 
-    await focusOn(tester, find.text('第1季'));
+    await focusOn(tester, find.text('Musim 1'));
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pump();
     expect(
@@ -145,7 +145,7 @@ void main() {
   testWidgets('Setelah ganti musik, ↓ tetap bisa jatuh ke episode pertama musim baru', (WidgetTester tester) async {
     await pumpBody(tester, episodeCount: 12, seasonCount: 2);
 
-    await focusOn(tester, find.text('第2季'));
+    await focusOn(tester, find.text('Musim 2'));
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pump();
 

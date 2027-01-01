@@ -45,9 +45,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Temukan drama berikutnya berdasarkan genre'), findsOneWidget);
 
-    await tester.tap(find.text('Urban').first);
+    await tester.tap(find.text('Perkotaan').first);
     await tester.pumpAndSettle();
-    expect(find.text('Urban · Drama Pilihan'), findsOneWidget);
+    expect(find.text('Perkotaan · Drama Pilihan'), findsOneWidget);
     await tester.tap(find.text('Semua'));
     await tester.pumpAndSettle();
 

@@ -32,7 +32,7 @@ class WatchSnapshot {
   final String seriesId;
   final String title;
 
-  /// Kategori (seperti 'Urban') dan tipe (drama pendek / serial TV / film).
+  /// Kategori (seperti 'Perkotaan') dan tipe (drama pendek / serial TV / film).
   final String category;
   final String kind;
   final int episodes;

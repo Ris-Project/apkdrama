@@ -124,9 +124,9 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColors colors = context.colors;
-    final Color color = selected
-        ? (context.isDark ? colors.brand : colors.brandDeep)
-        : colors.textTertiary;
+    // Tab aktif selalu memakai oranye merek cerah (gaya Melolo), bukan versi
+    // gelap merek; tab lain abu netral agar kontras tab aktif maksimal.
+    final Color color = selected ? colors.brand : colors.textTertiary;
 
     return Semantics(
       button: true,
@@ -158,7 +158,7 @@ class _NavItem extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 10.5,
                   height: 1.1,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color: color,
                 ),
                 child: FittedBox(

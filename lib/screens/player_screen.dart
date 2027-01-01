@@ -7322,7 +7322,7 @@ class _EpisodeSheetState extends State<_EpisodeSheet> {
                             child: Text(
                               season.index > 0
                                   ? 'Musim ${season.index}'
-                                  : season.title,
+                                  : episodeUi(season.title),
                               style: TextStyle(
                                 fontSize: 12.5,
                                 height: 1.1,

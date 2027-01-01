@@ -78,53 +78,53 @@ class AppColors extends ThemeExtension<AppColors> {
   );
 
   static const AppColors light = AppColors(
-    page: Color(0xFFFFF8F3),
+    page: Color(0xFFF7F7F8),
     surface: Color(0xFFFFFFFF),
-    surfaceMuted: Color(0xFFF7EFE8),
-    navBar: Color(0xFFFFFCFA),
-    textPrimary: Color(0xFF1D1917),
-    textSecondary: Color(0xFF6F635C),
-    textTertiary: Color(0xFF7E7066),
-    hairline: Color(0xFFF0E5DD),
-    brand: Color(0xFFF04A15),
-    brandBright: Color(0xFFFF7A3D),
-    brandStrong: Color(0xFFD0410E),
-    brandDeep: Color(0xFFC63C0F),
+    surfaceMuted: Color(0xFFF1F1F4),
+    navBar: Color(0xFFFFFFFF),
+    textPrimary: Color(0xFF17171B),
+    textSecondary: Color(0xFF63636B),
+    textTertiary: Color(0xFF82828A),
+    hairline: Color(0xFFECECEF),
+    brand: Color(0xFFFF4E16),
+    brandBright: Color(0xFFFF7A33),
+    brandStrong: Color(0xFFD84000),
+    brandDeep: Color(0xFFC23A00),
     onBrand: Color(0xFFFFFFFF),
-    accentText: Color(0xFFC63C0F),
-    accentSoft: Color(0xFFFFEDE2),
-    accentSoftBorder: Color(0xFFFFD8C4),
+    accentText: Color(0xFFC23A00),
+    accentSoft: Color(0xFFFFF0E7),
+    accentSoftBorder: Color(0xFFFFD9C4),
     goldText: Color(0xFF8A5A12),
     goldSoft: Color(0xFFFFF3DD),
     rankGold: Color(0xFFC98A35),
     shadow: Color(0x14000000),
-    glowPrimary: Color(0x2EFF6A3D),
-    glowSecondary: Color(0x24FFB067),
+    glowPrimary: Color(0x2EFF7A33),
+    glowSecondary: Color(0x24FF4E16),
   );
 
   static const AppColors dark = AppColors(
-    page: Color(0xFF0B0B0E),
-    surface: Color(0xFF16161B),
-    surfaceMuted: Color(0xFF222228),
-    navBar: Color(0xFF0E0E12),
-    textPrimary: Color(0xFFF5F3F5),
-    textSecondary: Color(0xFFA7A3AD),
-    textTertiary: Color(0xFF85818C),
-    hairline: Color(0xFF26262D),
-    brand: Color(0xFFFF3B5C),
-    brandBright: Color(0xFFFF6B85),
-    brandStrong: Color(0xFFD91B41),
-    brandDeep: Color(0xFFE01F45),
+    page: Color(0xFF0E0E11),
+    surface: Color(0xFF1A1A1F),
+    surfaceMuted: Color(0xFF25252B),
+    navBar: Color(0xFF0A0A0D),
+    textPrimary: Color(0xFFF4F3F5),
+    textSecondary: Color(0xFFA6A4AC),
+    textTertiary: Color(0xFF84828A),
+    hairline: Color(0xFF27272E),
+    brand: Color(0xFFFF5A1F),
+    brandBright: Color(0xFFFF8A4C),
+    brandStrong: Color(0xFFE8480A),
+    brandDeep: Color(0xFFD63F05),
     onBrand: Color(0xFFFFFFFF),
-    accentText: Color(0xFFFF8FA0),
-    accentSoft: Color(0xFF2A1219),
-    accentSoftBorder: Color(0xFF4A1E2B),
+    accentText: Color(0xFFFFA37C),
+    accentSoft: Color(0xFF2E1810),
+    accentSoftBorder: Color(0xFF4E2A18),
     goldText: Color(0xFFF0C078),
     goldSoft: Color(0xFF2A2114),
     rankGold: Color(0xFFF0B45C),
     shadow: Color(0x33000000),
-    glowPrimary: Color(0x33FF3B5C),
-    glowSecondary: Color(0x1FFF6B85),
+    glowPrimary: Color(0x33FF5A1F),
+    glowSecondary: Color(0x1FFF8A4C),
   );
 
   @override
@@ -249,11 +249,11 @@ abstract final class AppTokens {
   static const Color immersiveHairline = Color(0xFF2A2A31);
   static const Color immersiveTextSecondary = Color(0xB3FFFFFF);
   static const Color immersiveTextTertiary = Color(0x8AFFFFFF);
-  static const Color immersiveAccent = Color(0xFFFF3B5C);
-  static const Color immersiveAccentBright = Color(0xFFFF7A93);
+  static const Color immersiveAccent = Color(0xFFFF5A1F);
+  static const Color immersiveAccentBright = Color(0xFFFF8A4C);
 
-  /// Rose used for small text on a light chip inside the dark detail page.
-  static const Color immersiveAccentDeep = Color(0xFFC91036);
+  /// Oranye tua untuk teks kecil di atas chip terang di halaman detail gelap.
+  static const Color immersiveAccentDeep = Color(0xFFBF3D00);
 
   static const double pagePadding = 16;
   static const double maxContentWidth = 720;

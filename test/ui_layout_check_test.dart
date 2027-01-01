@@ -541,13 +541,13 @@ void main() {
 
     // Setelah data multi-musim siap, bar musim muncul, pilih musim 1 secara default (3 episode).
     expect(find.byKey(const Key('detail-season-row')), findsOneWidget);
-    expect(find.text('第一季'), findsOneWidget);
-    expect(find.text('第二季'), findsOneWidget);
+    expect(find.text('Musim 1'), findsOneWidget);
+    expect(find.text('Musim 2'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
     expect(find.text('4'), findsNothing);
 
     // Ubah ke musim 2: episode diambil ulang dengan seriesId baru (6 episode).
-    await tester.tap(find.text('第二季'));
+    await tester.tap(find.text('Musim 2'));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
     expect(find.text('4'), findsOneWidget);
@@ -561,11 +561,11 @@ void main() {
     for (final Size size in sizes) {
       await pumpScreen(tester, const SearchScreen(), size: size);
       expect(find.text('Tebakan pencarianmu'), findsOneWidget);
-      expect(find.text('Trending'), findsOneWidget);
+      expect(find.text('Sedang Tren'), findsOneWidget);
       // mock papan peringkat populer dari mockFeatured: tiga judul teratas harus dirender
       // (Muncul di chip rekomendasi pencarian, jadi adalah findsWidgets).
       expect(find.text('Suami Kilat Pewaris Konglomerat'), findsWidgets);
-      expect(find.text('Lahir Kembali: Comeback dari Nol'), findsWidgets);
+      expect(find.text('Lahir Kembali: Bangkit dari Nol'), findsWidgets);
       expect(find.text('Terlempar ke Kerajaan: Selir yang Berani'), findsWidgets);
     }
   });
@@ -579,7 +579,7 @@ void main() {
       size: const Size(390, 844),
       dark: true,
     );
-    expect(find.text('Trending'), findsOneWidget);
+    expect(find.text('Sedang Tren'), findsOneWidget);
     expect(find.text('Suami Kilat Pewaris Konglomerat'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
@@ -593,7 +593,7 @@ void main() {
       size: const Size(320, 640),
       textScale: 1.3,
     );
-    expect(find.text('Trending'), findsOneWidget);
+    expect(find.text('Sedang Tren'), findsOneWidget);
     expect(find.text('Suami Kilat Pewaris Konglomerat'), findsWidgets);
   });
 
@@ -638,7 +638,7 @@ void main() {
       // Panel filter dari filterPanelProvider: mock kembalikan 'genre' 12 opsi.
       expect(find.text('Genre'), findsOneWidget);
       expect(
-        find.descendant(of: find.byType(SoftChip), matching: find.text('Urban')),
+        find.descendant(of: find.byType(SoftChip), matching: find.text('Perkotaan')),
         findsOneWidget,
       );
       // Status 'Semua': tampilan grid drama pendek penuh (kosongkan selections = tidak ada filter).

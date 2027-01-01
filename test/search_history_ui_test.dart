@@ -76,7 +76,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Kondisi halaman utama (pencarian populer) telah diganti dengan kondisi hasil, dan kata pencarian telah dicatat ke daftar lokal.
-    expect(find.text('Trending'), findsNothing);
+    expect(find.text('Sedang Tren'), findsNothing);
     expect(find.textContaining('"Konglomerat"'), findsWidgets);
     expect(find.text('Suami Kilat Pewaris Konglomerat'), findsOneWidget);
   });
@@ -104,7 +104,7 @@ void main() {
     expect(searchHistory.value, isEmpty);
     expect(find.text('Riwayat Pencarian'), findsNothing);
     // Masih di beranda: membersihkan bukanlah aksi pencarian.
-    expect(find.text('Trending'), findsOneWidget);
+    expect(find.text('Sedang Tren'), findsOneWidget);
   });
 
   testWidgets('Kapsul lunak tetap mempertahankan semantik tekan lama (regresi)', (WidgetTester tester) async {
